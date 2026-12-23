@@ -56,7 +56,6 @@ func _process(_delta: float) -> void:
 	_bar.value = player.state.flat_speed()
 	var fast := player.state.flat_speed() > Settings.tuning.run_speed + 0.3
 	_bar.modulate = ACCENT if fast else Color.WHITE
-	_speed.modulate = ACCENT if fast else Color.WHITE
 
 
 func _on_happened(event: Event, amount: float) -> void:
