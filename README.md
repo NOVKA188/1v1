@@ -7,11 +7,11 @@ movement and an arena to try it in. There are no weapons and no opponent yet.
 
 Run `1v1.exe` on 64-bit Windows, or open this folder in Godot 4.8 and press F5.
 
-If the picture looks wrong or the game does not start, run it with Vulkan
-instead of Direct3D 12:
+If the picture looks wrong or the game does not start, open a terminal in its
+folder and run it with Vulkan instead of Direct3D 12:
 
 ```
-1v1.exe --rendering-driver vulkan
+.\1v1.exe --rendering-driver vulkan
 ```
 
 ## Controls
