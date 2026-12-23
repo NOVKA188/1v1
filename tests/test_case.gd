@@ -30,7 +30,7 @@ func _on_floor() -> Sim:
 	await _settle()
 	var sim := Sim.new(tree.root.get_world_3d().space, MoveTuning.new())
 	sim.at(_origin() + Vector3.UP * 0.01)
-	sim.run(0.1)
+	sim.run(0.2)
 	sim.events.clear()
 	sim.time = 0.0
 	return sim
@@ -40,6 +40,35 @@ func _high_up() -> Sim:
 	var sim := await _on_floor()
 	sim.at(_origin() + Vector3.UP * 60.0)
 	return sim
+
+
+## Beside a long wall that faces +z, moving towards +x. A width puts a second
+## wall opposite, a length makes the wall end early.
+func _along_a_wall(width := 0.0, length := 80.0) -> Sim:
+	var sim := await _on_floor()
+	_block(Vector3(-40.0 + length * 0.5, 0, -1.9), Vector3(length, 12, 1))
+	if width > 0.0:
+		_block(Vector3(0, 0, -0.9 + width), Vector3(80, 12, 1))
+	await _settle()
+	sim.at(_origin() + Vector3(-38, 0.01, 0))
+	return sim
+
+
+## Jumps at the wall at a slant, then looks along it.
+func _start_wall_run(sim: Sim, speed := 9.0) -> bool:
+	sim.look_at_angle(-65.0)
+	sim.forward()
+	sim.s.velocity = Vector3.FORWARD.rotated(Vector3.UP, sim.cmd.yaw) * speed
+	sim.press_jump()
+	var started := sim.run_until(func() -> bool: return sim.s.mode == Mode.WALL_RUN, 0.5)
+	sim.look_at_angle(-85.0)
+	return started
+
+
+## Runs until this many more hops have started.
+func _hop(sim: Sim, times: int) -> void:
+	var goal := sim.count(Event.HOP) + times
+	sim.run_until(func() -> bool: return sim.count(Event.HOP) >= goal, times * 1.0)
 
 
 func _block(at: Vector3, size: Vector3, shape := ArenaBlock.Shape.BOX, turned := 0.0) -> void:

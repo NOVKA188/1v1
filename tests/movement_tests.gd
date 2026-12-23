@@ -148,7 +148,7 @@ func test_jump_pressed_early_still_counts() -> void:
 		return sim.s.velocity.y < 0.0 and sim.s.position.y - _origin().y < 0.4)
 	sim.press_jump()
 	sim.run(0.15)
-	_check(sim.count(Event.JUMP) == 2, "second jump came out")
+	_check(sim.count(Event.HOP) == 1, "second jump came out")
 
 
 func test_timed_hops_keep_all_your_speed() -> void:
@@ -164,12 +164,49 @@ func test_timed_hops_keep_all_your_speed() -> void:
 	_near(sim.speed(), 16.0, 0.05, "speed after four hops")
 
 
+func test_hopping_straight_ahead_builds_speed() -> void:
+	var sim := await _on_floor()
+	sim.forward()
+	sim.run(0.5)
+	sim.cmd.jump = true
+	sim.run(0.5)
+	_near(sim.speed(), 9.0, 0.05, "the first jump adds nothing")
+	_hop(sim, 5)
+	_between(sim.speed(), 12.0, 13.5, "speed after five hops")
+	_hop(sim, 20)
+	_between(sim.speed(), 13.5, sim.mover.tuning.hop_cap, "speed after many hops")
+
+
+func test_hopping_without_pushing_adds_nothing() -> void:
+	var sim := await _on_floor()
+	sim.forward()
+	sim.run(0.5)
+	sim.cmd.move = Vector2.ZERO
+	sim.cmd.jump = true
+	_hop(sim, 3)
+	_near(sim.speed(), 9.0, 0.05, "speed after three hops")
+
+
+func test_a_low_ceiling_does_not_make_hopping_faster() -> void:
+	var gains: Array[float] = []
+	for ceiling: float in [10.0, 2.0]:
+		var sim := await _on_floor()
+		_block(Vector3(0, ceiling, 0), Vector3(200, 1, 20))
+		await _settle()
+		sim.forward()
+		sim.run(0.5)
+		sim.cmd.jump = true
+		sim.run(1.5)
+		gains.append(sim.speed() - 9.0)
+	_check(gains[1] <= gains[0] * 1.2, "gained %.1f in the open, %.1f under a ceiling" % gains)
+
+
 func test_holding_jump_hops_but_gives_no_edge_boost() -> void:
 	var sim := await _on_ledge(3.0)
 	sim.forward()
 	sim.cmd.jump = true
 	sim.run(3.0)
-	_check(sim.count(Event.JUMP) >= 2, "keeps hopping")
+	_check(sim.count(Event.HOP) >= 1, "keeps hopping")
 	_check(sim.edge_gain() == 0.0, "no free edge boost")
 
 
@@ -226,15 +263,61 @@ func test_strafing_never_passes_the_soft_cap() -> void:
 	_between(sim.speed(), 17.0, 22.5, "speed after 20 seconds")
 
 
-func test_forward_key_steers_in_the_air_without_adding_speed() -> void:
+func test_forward_key_turns_you_in_the_air_and_builds_some_speed() -> void:
+	var gains: Array[float] = []
+	for keys in [Vector2(0, 1), Vector2(-1, 0)]:
+		var sim := await _high_up()
+		sim.s.velocity = Vector3.RIGHT * 10.0
+		sim.cmd.move = keys
+		_turn_while_running(sim, 80.0, 0.8)
+		var heading := rad_to_deg(Vector3.RIGHT.angle_to(Vector3(sim.s.velocity.x, 0, sim.s.velocity.z)))
+		_between(heading, 60.0, 90.0, "degrees turned")
+		gains.append(sim.speed() - 10.0)
+	_check(gains[0] > 0.8, "W gains speed too (%.1f)" % gains[0])
+	_check(gains[1] > gains[0] * 1.3, "A or D alone gains more (%.1f)" % gains[1])
+
+
+func test_forward_key_adds_nothing_without_turning() -> void:
 	var sim := await _high_up()
 	sim.s.velocity = Vector3.RIGHT * 14.0
-	sim.look_at_angle(0.0)
+	sim.forward()
+	sim.run(1.0)
+	_near(sim.speed(), 14.0, 0.01, "speed")
+
+
+func test_turning_the_wrong_way_keeps_your_speed() -> void:
+	var sim := await _high_up()
+	sim.s.velocity = Vector3.RIGHT * 12.0
+	sim.cmd.move = Vector2(1.0, 0.0)
+	_turn_while_running(sim, 70.0, 0.67)
+	_check(sim.speed() >= 11.9, "speed kept (%.1f)" % sim.speed())
+
+
+func test_late_keys_still_gain_speed_while_hopping() -> void:
+	# Swings the mouse from side to side, changing keys well after the turn.
+	var sim := await _on_floor()
 	sim.forward()
 	sim.run(0.5)
-	var heading := rad_to_deg(Vector3.RIGHT.angle_to(Vector3(sim.s.velocity.x, 0, sim.s.velocity.z)))
-	_between(heading, 50.0, 90.0, "degrees turned")
-	_check(sim.speed() <= 14.01, "no extra speed (%.2f)" % sim.speed())
+	sim.cmd.jump = true
+	var slowest := 9.0
+	for i in int(4.0 * sim.hz):
+		var at := i / sim.hz
+		sim.look_at_angle(-90.0 + 35.0 * sin(TAU * at / 1.4))
+		sim.cmd.move = Vector2(-signf(cos(TAU * (at - 0.25) / 1.4)), 0.0)
+		sim.tick()
+		slowest = minf(slowest, sim.speed())
+	_check(sim.speed() > 12.0, "speed after four seconds (%.1f)" % sim.speed())
+	_check(slowest > 8.9, "never slower than running (%.1f)" % slowest)
+
+
+func test_strafe_keys_can_still_brake() -> void:
+	var sim := await _high_up()
+	sim.s.velocity = Vector3.RIGHT * 12.0
+	# Looking to the side, one of the two keys points straight back.
+	sim.look_at_angle(0.0)
+	sim.cmd.move = Vector2(-1.0, 0.0)
+	sim.run(0.3)
+	_check(sim.speed() < 6.0, "slowed down to %.1f" % sim.speed())
 
 
 func test_standing_jump_can_still_move() -> void:
@@ -452,7 +535,135 @@ func test_jump_near_a_wall_and_the_floor_waits_for_the_floor() -> void:
 		return sim.s.velocity.y < 0.0 and sim.s.position.y - _origin().y < 0.4)
 	sim.press_jump()
 	sim.run(0.1)
-	_check(sim.count(Event.JUMP) == 2 and sim.count(Event.KICK) == 0, "hops instead of kicking")
+	_check(sim.count(Event.HOP) == 1 and sim.count(Event.KICK) == 0, "hops instead of kicking")
+
+
+# --- Wall runs ------------------------------------------------------------
+
+
+func test_jumping_along_a_wall_runs_on_it() -> void:
+	var sim := await _along_a_wall()
+	_check(_start_wall_run(sim), "starts running")
+	var began := sim.s.position
+	sim.run(1.0)
+	_check(sim.s.mode == Mode.WALL_RUN, "still running after a second")
+	_between(sim.speed(), 10.9, 11.1, "speed")
+	_between(sim.s.position.y - began.y, -0.8, 1.4, "height gained")
+	sim.run_until(func() -> bool: return sim.s.mode != Mode.WALL_RUN)
+	_between(sim.s.position.x - began.x, 13.0, 20.0, "metres run")
+	_check(sim.run_until(sim.grounded, 1.0), "then falls to the floor")
+	_check(sim.count(Event.WALL_RUN) == 1, "without grabbing on again")
+
+
+func test_a_wall_run_keeps_the_speed_you_arrive_with() -> void:
+	var sim := await _along_a_wall()
+	_check(_start_wall_run(sim, 16.0), "starts running")
+	sim.run(0.3)
+	_between(sim.speed(), 15.0, 16.1, "speed")
+
+
+func test_hopping_beside_a_wall_does_not_grab_it() -> void:
+	var sim := await _along_a_wall()
+	sim.s.position.z = _origin().z - 0.8
+	sim.forward()
+	sim.cmd.jump = true
+	sim.run(3.0)
+	_check(sim.count(Event.WALL_RUN) == 0, "keeps hopping")
+	_check(sim.count(Event.HOP) >= 3, "never stops hopping")
+
+
+func test_no_wall_run_on_pillars_thin_edges_or_low_blocks() -> void:
+	for case in [
+		["pillar", Vector3(0, 0, -2), Vector3(3.2, 6, 3.2), ArenaBlock.Shape.PILLAR],
+		["edge", Vector3(0, 1.6, -2), Vector3(20, 0.6, 3), ArenaBlock.Shape.BOX],
+		["block", Vector3(0, 0, -2), Vector3(20, 1.5, 3), ArenaBlock.Shape.BOX],
+	]:
+		var sim := await _on_floor()
+		_block(case[1], case[2], case[3])
+		await _settle()
+		sim.at(_origin() + Vector3(-6, 0.01, 1.2), -70.0)
+		sim.forward()
+		sim.run(0.2)
+		sim.press_jump()
+		sim.run(1.2)
+		_check(sim.count(Event.WALL_RUN) == 0, "none on a %s" % case[0])
+
+
+func test_a_wall_run_ends_when_you_stop_pushing() -> void:
+	for ending in ["let go", "back", "away", "slide"]:
+		var sim := await _along_a_wall()
+		_check(_start_wall_run(sim), "starts running")
+		sim.run(0.2)
+		match ending:
+			"let go": sim.cmd.move = Vector2.ZERO
+			"back": sim.cmd.move = Vector2(0, -1)
+			"away": sim.cmd.move = Vector2(1, 0)
+			"slide": sim.hold_slide()
+		sim.run(0.05)
+		_check(sim.s.mode == Mode.AIR, "ends with: %s" % ending)
+
+
+func test_the_same_wall_gives_no_second_run_but_another_does() -> void:
+	var sim := await _along_a_wall(3.4)
+	_check(_start_wall_run(sim), "starts running")
+	sim.run(0.6)
+	sim.look_at_angle(-90.0)
+	sim.press_jump()
+	sim.tick()
+	_check(sim.count(Event.KICK) == 1, "jumps off")
+	sim.look_at_angle(-110.0)
+	_check(sim.run_until(func() -> bool: return sim.s.mode == Mode.WALL_RUN, 1.0), "runs on the wall opposite")
+	_check(sim.s.run_left > 1.4, "with a fresh start")
+
+	sim = await _along_a_wall()
+	_check(_start_wall_run(sim), "starts running")
+	sim.run(0.6)
+	sim.look_at_angle(-85.0)
+	sim.press_jump()
+	sim.run(0.2)
+	sim.look_at_angle(-50.0)
+	sim.run_until(sim.grounded, 3.0)
+	_check(sim.count(Event.KICK) == 1 and sim.count(Event.WALL_RUN) == 2, "comes back to the same wall")
+	_between(sim.time, 1.4, 2.6, "seconds in all, with no fresh start")
+
+
+func test_jumping_off_a_wall_run_goes_where_you_look() -> void:
+	var sim := await _along_a_wall()
+	_check(_start_wall_run(sim, 13.0), "starts running")
+	sim.run(0.3)
+	sim.look_at_angle(-130.0)
+	sim.press_jump()
+	sim.tick()
+	_check(sim.count(Event.KICK) == 1, "kicked off")
+	_check(sim.speed() > 13.0, "faster than before (%.1f)" % sim.speed())
+	var heading := Vector3(sim.s.velocity.x, 0, sim.s.velocity.z).normalized()
+	_check(heading.dot(Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(-130.0))) > 0.99, "towards the view")
+
+
+func test_a_wall_run_off_the_end_of_a_wall() -> void:
+	# Running straight off keeps the speed. A jump right at the corner is an edge boost.
+	for timed in [false, true]:
+		var sim := await _along_a_wall(0.0, 12.0)
+		_check(_start_wall_run(sim), "starts running")
+		var corner := _origin().x - 40.0 + 12.0
+		sim.run_until(func() -> bool: return sim.s.position.x > corner - 0.2)
+		_check(sim.s.mode == Mode.WALL_RUN, "reaches the end")
+		if timed:
+			sim.press_jump()
+		sim.run(0.2)
+		if timed:
+			_check(sim.edge_gain() > 3.0, "edge boost of %.1f" % sim.edge_gain())
+		else:
+			_check(sim.s.mode == Mode.AIR and sim.speed() > 10.8, "flies on at %.1f" % sim.speed())
+
+
+func test_grabbing_during_a_wall_run_latches() -> void:
+	var sim := await _along_a_wall()
+	_check(_start_wall_run(sim), "starts running")
+	sim.run(0.2)
+	sim.cmd.latch = true
+	sim.run(0.4)
+	_check(sim.s.mode == Mode.LATCH and sim.speed() < 0.5, "stops and hangs on")
 
 
 # --- Edge boosts ----------------------------------------------------------

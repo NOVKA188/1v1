@@ -16,10 +16,12 @@ const HELP := {
 	coyote_time = "You can still jump this long after leaving a ledge",
 	jump_buffer = "A jump pressed this early still counts on landing",
 	ramp_jump = "How much a ramp's upward speed adds to a jump",
-	hold_to_hop = "Holding jump keeps you hopping. Boosts still need a timed press",
+	hold_to_hop = "Holding jump keeps you hopping. Edge boosts still need a timed press",
 	air_accel = "How hard W, S and diagonals push in the air",
 	air_steer = "How fast holding W turns you toward where you look",
-	strafe_gain = "Speed gained by strafing: A or D while turning the mouse",
+	hop_boost = "Speed gained by each hop straight after a landing",
+	hop_cap = "Hopping straight adds no speed beyond this. Turning still does",
+	strafe_gain = "Speed gained by turning in the air. A or D alone gives more than W",
 	soft_cap = "Boosts fade out as you get near this speed",
 	slide_min_speed = "You need this much speed to start a slide",
 	slide_boost = "Push at the start of a slide",
@@ -40,6 +42,8 @@ const HELP := {
 	kick_up = "Upward push of a wall kick",
 	climb_kick = "Upward push when you kick while facing the wall",
 	wall_kicks = "Wall kicks before you must land again",
+	wall_run_time = "How long one wall run lasts. 0 turns wall running off",
+	wall_run_speed = "Slowest speed of a wall run. If you arrive faster, you stay faster",
 	edge_boost = "Push from leaving a ledge or wall corner right at its edge",
 	edge_window = "How far from the edge, in time, still counts",
 	edge_perfect = "This close to the edge gives the full push",
@@ -64,7 +68,9 @@ const HELP := {
 @export_group("Air")
 @export_range(0.0, 8.0, 0.1) var air_accel := 2.5
 @export_range(0.0, 360.0, 5.0, "suffix:°/s") var air_steer := 120.0
-@export_range(0.0, 3.0, 0.05, "suffix:m/s") var strafe_gain := 1.1
+@export_range(0.0, 4.0, 0.05, "suffix:m/s") var hop_boost := 1.2
+@export_range(9.0, 40.0, 0.5, "suffix:m/s") var hop_cap := 14.0
+@export_range(0.0, 4.0, 0.05, "suffix:m/s") var strafe_gain := 1.5
 @export_range(12.0, 40.0, 0.5, "suffix:m/s") var soft_cap := 22.0
 
 @export_group("Slide")
@@ -89,6 +95,8 @@ const HELP := {
 @export_range(0.0, 15.0, 0.5, "suffix:m/s") var kick_up := 6.5
 @export_range(0.0, 15.0, 0.5, "suffix:m/s") var climb_kick := 9.0
 @export_range(0, 10, 1) var wall_kicks := 3
+@export_range(0.0, 5.0, 0.1, "suffix:s") var wall_run_time := 1.6
+@export_range(4.0, 20.0, 0.5, "suffix:m/s") var wall_run_speed := 11.0
 
 @export_group("Edge")
 @export_range(0.0, 12.0, 0.1, "suffix:m/s") var edge_boost := 5.0
@@ -110,6 +118,10 @@ func headroom(speed: float) -> float:
 
 func slide_headroom(speed: float) -> float:
 	return _room_below(minf(slide_cap, soft_cap), speed)
+
+
+func hop_headroom(speed: float) -> float:
+	return _room_below(minf(hop_cap, soft_cap), speed)
 
 
 func _room_below(cap: float, speed: float) -> float:

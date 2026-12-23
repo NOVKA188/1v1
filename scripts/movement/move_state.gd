@@ -3,7 +3,7 @@ extends RefCounted
 ## Everything the movement step remembers from one tick to the next.
 ## Copying this object is all it takes to save, restore or rewind a player.
 
-enum Mode { GROUND, SLIDE, AIR, LATCH }
+enum Mode { GROUND, SLIDE, AIR, LATCH, WALL_RUN }
 
 ## Position of the feet.
 var position := Vector3.ZERO
@@ -38,6 +38,11 @@ var latch_time := 0.0
 var latch_left := 0.0
 var latch_lock := 0.0
 var kicks_left := 0
+
+## The last wall that was run along, and the time left on it. Only landing or
+## another wall gives a fresh run.
+var run_wall := Plane()
+var run_left := 0.0
 
 static var _fields: PackedStringArray
 

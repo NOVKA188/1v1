@@ -1,6 +1,6 @@
 extends Control
 ## A dot to aim with. Around it: a ring when a wall is close enough to grab, the
-## hang time left while holding on, and a mark for each wall kick left.
+## time left while hanging on or running along it, and a mark for each wall kick left.
 
 const RING := 20.0
 const SHADE := Color(0.08, 0.095, 0.14, 0.55)
@@ -22,16 +22,18 @@ func _draw() -> void:
 	if s.on_ground():
 		return
 
-	var latched := s.mode == MoveState.Mode.LATCH
-	if latched:
+	var on_wall := s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]
+	if on_wall:
 		var left := s.latch_left / maxf(Settings.tuning.latch_time, 0.01)
+		if s.mode == MoveState.Mode.WALL_RUN:
+			left = s.run_left / maxf(Settings.tuning.wall_run_time, 0.01)
 		var color := Color.WHITE if left > 0.3 else WARNING
 		_ring(middle, 1.0, SHADE, 6.0)
 		_ring(middle, left, color, 3.0)
 	elif s.wall_time < 0.05:
 		_ring(middle, 1.0, FAINT, 2.0)
 
-	if latched or s.wall_time < 0.5 or s.kicks_left < Settings.tuning.wall_kicks:
+	if on_wall or s.wall_time < 0.5 or s.kicks_left < Settings.tuning.wall_kicks:
 		_kicks_left(middle + Vector2(0.0, RING + 14.0), s.kicks_left)
 
 

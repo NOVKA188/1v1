@@ -7,10 +7,10 @@ extends RefCounted
 ## speed, and an online version can replay past ticks with it.
 
 ## Something worth a sound or a callout. The amount is a speed in m/s: the speed
-## gained, or for LAND the impact and for LATCH the speed carried in.
+## gained, or for LAND the impact and for LATCH and WALL_RUN the speed carried in.
 signal happened(event: Event, amount: float)
 
-enum Event { JUMP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, SLIDE, LATCH, KICK }
+enum Event { JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, SLIDE, LATCH, WALL_RUN, KICK }
 
 const RADIUS := 0.4
 const STAND_HEIGHT := 1.8
@@ -40,6 +40,10 @@ const LAUNCH_SLIDING := 2.0
 
 const STOP_SPEED := 3.0
 const STRAFE_ACCEL := 80.0
+## Turning with W held is easier, and gives this share of the speed.
+const FORWARD_SHARE := 0.6
+## A jump this soon after a landing is a hop.
+const HOP_GRACE := 0.15
 const SLIDE_STOP := 4.5
 const MAX_FALL := 40.0
 
@@ -54,6 +58,13 @@ const CARRY_LOSS := 20.0
 const KICK_MAX_RISE := 12.0
 const KICK_MIN_OUT := 0.35
 const CLIMB_OUT := 2.5
+
+const WALL_RUN_MIN := 4.0
+const WALL_RUN_ACCEL := 30.0
+const WALL_RUN_GRIP := 40.0
+## A wall run starts out climbing at this speed and ends up sinking.
+const WALL_RUN_CLIMB := 1.5
+const WALL_RUN_SINK := 2.0
 
 ## Slower than this there is no meaningful edge timing.
 const EDGE_MIN_SPEED := 4.0
@@ -95,9 +106,16 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_feel_for_wall(s, dt)
 			if not _try_late_jump(s, cmd) and not _try_kick(s, cmd):
 				_try_latch(s, cmd)
+				_try_wall_run(s, cmd)
 		MoveState.Mode.LATCH:
 			if not _try_kick(s, cmd) and (not cmd.latch or s.jump_buffer > 0.0):
 				_let_go(s)
+		MoveState.Mode.WALL_RUN:
+			s.wall_time = 0.0
+			if not _try_kick(s, cmd):
+				_try_latch(s, cmd)
+				if s.mode == MoveState.Mode.WALL_RUN and (cmd.slide or not _pushes_along(s, cmd)):
+					_let_go(s)
 
 	match s.mode:
 		MoveState.Mode.GROUND:
@@ -108,6 +126,8 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_fly(s, cmd, dt)
 		MoveState.Mode.LATCH:
 			_hang(s, dt)
+		MoveState.Mode.WALL_RUN:
+			_run_along_wall(s, dt)
 
 	_update_hull(s, cmd)
 
@@ -118,6 +138,7 @@ func place(s: MoveState, position: Vector3) -> void:
 	fresh.position = position
 	fresh.kicks_left = tuning.wall_kicks
 	fresh.latch_left = tuning.latch_time
+	fresh.run_left = tuning.wall_run_time
 	s.become(fresh)
 
 
@@ -255,6 +276,8 @@ func _land(s: MoveState, normal: Vector3, impact: float) -> void:
 	s.land_impact = impact
 	s.kicks_left = tuning.wall_kicks
 	s.latch_left = tuning.latch_time
+	s.run_left = tuning.wall_run_time
+	s.run_wall = Plane()
 	happened.emit(Event.LAND, impact)
 
 
@@ -291,10 +314,15 @@ func _jump(s: MoveState, cmd: MoveCommand, edge: float, sliding: bool) -> void:
 	if dir == Vector3.ZERO:
 		dir = cmd.wish().normalized()
 
-	var slide_gain := 0.0
+	var event := Event.JUMP
+	var gain := 0.0
 	if sliding:
-		slide_gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed())
-		s.velocity += dir * slide_gain
+		event = Event.SLIDE_JUMP
+		gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed())
+	elif s.land_time < HOP_GRACE:
+		event = Event.HOP
+		gain = _hop_gain(s, cmd, dir)
+	s.velocity += dir * gain
 	var edge_gain := 0.0
 	if edge > 0.0 and s.flat_speed() >= EDGE_MIN_SPEED:
 		edge_gain = tuning.edge_boost * edge * tuning.headroom(s.flat_speed())
@@ -304,9 +332,18 @@ func _jump(s: MoveState, cmd: MoveCommand, edge: float, sliding: bool) -> void:
 	s.jump_buffer = 0.0
 	s.coyote = 0.0
 	_go_airborne(s)
-	happened.emit(Event.SLIDE_JUMP if sliding else Event.JUMP, slide_gain)
+	happened.emit(event, gain)
 	if edge_gain > 0.0:
 		_report_edge(edge, edge_gain)
+
+
+## Hopping speeds you up while you push the way you move. Short hops count for
+## less, so bumping along under a ceiling is no faster.
+func _hop_gain(s: MoveState, cmd: MoveCommand, dir: Vector3) -> float:
+	if cmd.move == Vector2.ZERO or cmd.wish().dot(dir) < -0.5:
+		return 0.0
+	var full_hop := 2.0 * tuning.jump_speed() / tuning.gravity
+	return tuning.hop_boost * tuning.hop_headroom(s.flat_speed()) * minf(s.air_time / full_hop, 1.0)
 
 
 # --- Air ------------------------------------------------------------------
@@ -330,13 +367,17 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	var flat := _flat(s.velocity)
 	var before := flat.length()
 	var along := flat.dot(dir)
+	var fast := before > tuning.run_speed * 0.5
 
-	if absf(cmd.move.y) < 0.1 and before > tuning.run_speed * 0.5:
+	if fast and absf(cmd.move.y) < 0.1:
 		# Quake-style strafing. Only the speed along the key you hold is limited,
 		# so holding A or D while turning the mouse the same way adds speed.
 		var limit := tuning.strafe_gain * tuning.headroom(before)
 		if along < limit:
 			flat += dir * minf(limit - along, STRAFE_ACCEL * dt)
+			if along > -0.95 * before:
+				# Turning the wrong way only steers. It never costs speed.
+				flat = flat.normalized() * maxf(flat.length(), before)
 	else:
 		var missing := tuning.run_speed * wish.length() - along
 		if missing > 0.0:
@@ -344,8 +385,14 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			flat += dir * minf(missing, accel * tuning.run_speed * dt)
 		if cmd.move.y > 0.0:
 			flat = _turn(flat, dir, Vector3.UP, tuning.air_steer * dt)
-		# Pushing keys can bring you up to running speed, never past it.
-		flat = flat.limit_length(maxf(before, tuning.run_speed))
+		# Pushing keys brings you up to running speed. Only turning takes you past it.
+		var top := maxf(before, tuning.run_speed)
+		if fast and cmd.move.y > 0.0 and along > 0.0:
+			var turned := _flat(s.velocity).angle_to(flat)
+			var gain := FORWARD_SHARE * tuning.strafe_gain * tuning.headroom(before) * turned
+			flat += flat.normalized() * gain
+			top += gain
+		flat = flat.limit_length(top)
 
 	s.velocity.x = flat.x
 	s.velocity.z = flat.z
@@ -414,6 +461,71 @@ func _hang(s: MoveState, dt: float) -> void:
 		_let_go(s)
 	elif _cast(s.position, -s.wall_normal * (tuning.wall_reach + 0.05), s.low):
 		s.position += _hit.get_travel()
+
+
+## Starts when you steer into a wall while flying along it, so hopping beside
+## one is left alone.
+func _try_wall_run(s: MoveState, cmd: MoveCommand) -> void:
+	if s.mode != MoveState.Mode.AIR or s.wall_time > 0.0 or s.latch_lock > 0.0 or cmd.slide:
+		return
+	var along := _flat(s.velocity).slide(s.wall_normal)
+	if along.length() < WALL_RUN_MIN or s.velocity.dot(s.wall_normal) > 1.0:
+		return
+	if cmd.wish().dot(s.wall_normal) > -0.1 or not _pushes_along(s, cmd):
+		return
+	if not _can_run_on(s, along.normalized()) or _cast(s.position, Vector3.DOWN * LATCH_CLEARANCE, s.low):
+		return
+
+	var wall := Plane(s.wall_normal, s.position)
+	if s.run_wall.normal.dot(wall.normal) < 0.9 or absf(s.run_wall.d - wall.d) > 0.6:
+		s.run_wall = wall
+		s.run_left = tuning.wall_run_time
+	if s.run_left <= 0.0:
+		return
+	s.mode = MoveState.Mode.WALL_RUN
+	s.velocity = along + Vector3.UP * s.velocity.y
+	happened.emit(Event.WALL_RUN, s.carried_speed)
+
+
+func _run_along_wall(s: MoveState, dt: float) -> void:
+	s.run_left = maxf(s.run_left - dt, 0.0)
+	var spent := 1.0 - s.run_left / maxf(tuning.wall_run_time, dt)
+	var climb := lerpf(WALL_RUN_CLIMB, -WALL_RUN_SINK, spent)
+	var pull := tuning.gravity if s.velocity.y > climb else WALL_RUN_GRIP
+
+	s.carried_speed = maxf(s.carried_speed, tuning.wall_run_speed)
+	var dir := _flat(s.velocity).slide(s.wall_normal).normalized()
+	s.velocity = dir * move_toward(s.flat_speed(), s.carried_speed, WALL_RUN_ACCEL * dt)\
+			+ Vector3.UP * move_toward(s.velocity.y, climb, pull * dt)
+
+	_move(s, dt)
+	if s.mode != MoveState.Mode.WALL_RUN:
+		return
+	var normal := _nearest_wall(s.position)
+	if normal.dot(s.wall_normal) < 0.5 or s.flat_speed() < WALL_RUN_MIN:
+		_go_airborne(s)
+		return
+	s.wall_normal = normal
+	if s.run_left <= 0.0:
+		_let_go(s)
+	elif _cast(s.position, -normal * (tuning.wall_reach + 0.05), s.low):
+		s.position += _hit.get_travel()
+
+
+## Pushing the way the run goes, and not away from the wall.
+func _pushes_along(s: MoveState, cmd: MoveCommand) -> bool:
+	var dir := _flat(s.velocity).slide(s.wall_normal).normalized()
+	return cmd.wish().dot(dir) > 0.25 and cmd.wish().dot(s.wall_normal) < 0.8
+
+
+## A wall worth running on is flat, goes on ahead of you and is about your height.
+func _can_run_on(s: MoveState, dir: Vector3) -> bool:
+	var into := -s.wall_normal * (RADIUS + tuning.wall_reach + 0.1)
+	for height: float in [0.3, 1.5]:
+		var found := _ray(s.position + Vector3.UP * height + dir * 0.7, into, WORLD_LAYER)
+		if found.is_empty() or found.normal.dot(s.wall_normal) < 0.95:
+			return false
+	return true
 
 
 func _let_go(s: MoveState) -> void:

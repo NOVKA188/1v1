@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	_read_controls()
 	_mover.step(state, _command, delta)
 	position = state.position
-	if state.mode == MoveState.Mode.GROUND:
+	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN]:
 		steps += state.flat_speed() * delta / STEP_LENGTH
 	_body.scale.y = 0.55 if state.low else 1.0
 

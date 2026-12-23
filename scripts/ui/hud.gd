@@ -11,8 +11,11 @@ const NAMES := {
 	Event.SLIDE_JUMP: "Slide jump",
 	Event.EDGE: "Edge boost",
 	Event.PERFECT_EDGE: "Perfect edge",
+	Event.WALL_RUN: "Wall run",
 	Event.KICK: "Wall kick",
 }
+## These say something even when they add no speed.
+const ALWAYS_SHOWN := [Event.WALL_RUN, Event.KICK]
 
 @export var player: Player
 
@@ -20,6 +23,10 @@ var _top_speed := 0.0
 var _jumped_from := Vector3.INF
 var _last_jump := 0.0
 var _speed_before := 0.0
+## Hops in a row, the speed they started from and the callout that counts them.
+var _hops := 0
+var _hops_from := 0.0
+var _hop_label: Label
 
 @onready var _speed: Label = %Speed
 @onready var _bar: ProgressBar = %Bar
@@ -62,19 +69,34 @@ func _on_happened(event: Event, amount: float) -> void:
 	match event:
 		Event.JUMP, Event.SLIDE_JUMP, Event.KICK:
 			_jumped_from = player.state.position
+			_hops = 0
+			_hops_from = player.state.flat_speed()
+		Event.HOP:
+			_jumped_from = player.state.position
+			_count_hop()
 		Event.LAND:
 			if _jumped_from != Vector3.INF:
 				var flight := player.state.position - _jumped_from
 				_last_jump = Vector2(flight.x, flight.z).length()
 			_jumped_from = Vector3.INF
 
-	if event == Event.KICK:
+	if event in ALWAYS_SHOWN:
 		amount -= _speed_before
-	if NAMES.has(event) and (amount >= 0.5 or event == Event.KICK):
+	if NAMES.has(event) and (amount >= 0.5 or event in ALWAYS_SHOWN):
 		_call_out(NAMES[event], amount, event == Event.PERFECT_EDGE)
 
 
-func _call_out(what: String, gained: float, special: bool) -> void:
+## One callout counts a whole chain of hops and the speed they gained together.
+func _count_hop() -> void:
+	_hops += 1
+	if is_instance_valid(_hop_label):
+		_hop_label.free()
+	_hop_label = _call_out(
+			"1 hop" if _hops == 1 else "%d hops" % _hops,
+			player.state.flat_speed() - _hops_from, false)
+
+
+func _call_out(what: String, gained: float, special: bool) -> Label:
 	var label := Label.new()
 	label.theme_type_variation = &"HudCallout"
 	label.text = "%s  +%.1f" % [what, gained] if gained >= 0.5 else what
@@ -89,12 +111,14 @@ func _call_out(what: String, gained: float, special: bool) -> void:
 	fade.tween_interval(CALLOUT_SECONDS * 0.6)
 	fade.tween_property(label, "modulate:a", 0.0, CALLOUT_SECONDS * 0.4)
 	fade.tween_callback(label.queue_free)
+	return label
 
 
 func _on_spawned() -> void:
 	_top_speed = 0.0
 	_last_jump = 0.0
 	_jumped_from = Vector3.INF
+	_hops = 0
 
 
 func _on_settings_changed() -> void:

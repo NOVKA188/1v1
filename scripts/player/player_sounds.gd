@@ -47,6 +47,9 @@ func _on_happened(event: Event, amount: float) -> void:
 	match event:
 		Event.JUMP:
 			_play($Jump)
+		Event.HOP:
+			# Every hop of a good chain sounds a little higher than the last.
+			_play($Jump, remap(clampf(_player.state.flat_speed(), 9.0, 20.0), 9.0, 20.0, 1.0, 1.4))
 		Event.SLIDE_JUMP:
 			_play($Jump, 1.15)
 		Event.EDGE:
@@ -62,6 +65,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Slide)
 		Event.LATCH:
 			_play($Latch)
+		Event.WALL_RUN:
+			_play($Latch, 1.35)
 		Event.KICK:
 			_play($Kick)
 
