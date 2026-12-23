@@ -15,6 +15,7 @@ const HELP := {
 	show_controls = "The list of keys on screen. H also switches this",
 }
 
+@export_group("Settings")
 @export_range(0.05, 8.0, 0.05) var mouse_sensitivity := 1.5
 @export_range(70.0, 120.0, 1.0, "suffix:°") var field_of_view := 103.0
 @export_range(0.0, 100.0, 5.0, "suffix:%") var camera_motion := 100.0

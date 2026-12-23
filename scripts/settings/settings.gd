@@ -10,12 +10,23 @@ var path := "user://settings.cfg"
 var options := GameOptions.new()
 var tuning := MoveTuning.new()
 
+## An untouched copy of each kind of values. Exported programs cannot look up
+## what a script's defaults were.
+var _untouched := {}
+
 
 func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
 	_load("options", options)
 	_load("movement", tuning)
 	_apply()
-	get_window().size_changed.connect(_notice_fullscreen)
+
+
+## Runs ahead of the menu, so Alt+Enter does not also press a button there.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_fullscreen"):
+		change(options, &"fullscreen", not options.fullscreen)
+		get_viewport().set_input_as_handled()
 
 
 func _exit_tree() -> void:
@@ -45,7 +56,10 @@ func reset(target: Resource) -> void:
 
 
 func default_of(target: Resource, property: StringName) -> Variant:
-	return (target.get_script() as Script).get_property_default_value(property)
+	var kind: GDScript = target.get_script()
+	if not _untouched.has(kind):
+		_untouched[kind] = kind.new()
+	return _untouched[kind].get(property)
 
 
 func is_default(target: Resource, property: StringName) -> bool:
@@ -67,12 +81,9 @@ func exported(target: Resource) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var group := ""
 	for property in target.get_property_list():
-		var usage: int = property.usage
-		if usage & PROPERTY_USAGE_CATEGORY:
-			group = ""
-		elif usage & PROPERTY_USAGE_GROUP:
+		if property.usage & PROPERTY_USAGE_GROUP:
 			group = property.name
-		elif usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR:
+		elif property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.usage & PROPERTY_USAGE_EDITOR:
 			property.group = group
 			found.append(property)
 	return found
@@ -106,16 +117,11 @@ func _apply() -> void:
 	Engine.max_fps = int(options.frame_limit)
 	DisplayServer.window_set_vsync_mode(
 			DisplayServer.VSYNC_ENABLED if options.vsync else DisplayServer.VSYNC_DISABLED)
-	if options.fullscreen != _is_fullscreen():
-		get_window().mode = Window.MODE_FULLSCREEN if options.fullscreen else Window.MODE_WINDOWED
-
-
-## Keeps the option right when the window is switched with F11 or Alt+Enter.
-func _notice_fullscreen() -> void:
-	if options.fullscreen != _is_fullscreen():
-		options.fullscreen = _is_fullscreen()
-		changed.emit()
-
-
-func _is_fullscreen() -> bool:
-	return get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	var window := get_window()
+	var is_fullscreen := window.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	if options.fullscreen and not is_fullscreen:
+		window.mode = Window.MODE_EXCLUSIVE_FULLSCREEN
+	elif is_fullscreen and not options.fullscreen:
+		window.mode = Window.MODE_WINDOWED
+		window.size = DisplayServer.screen_get_usable_rect(window.current_screen).size * 3 / 4
+		window.move_to_center()

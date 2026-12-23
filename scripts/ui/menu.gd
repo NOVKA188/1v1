@@ -48,14 +48,13 @@ func _set_open(open: bool) -> void:
 		Settings.save()
 
 
-## One page per export group. Values outside any group are plain settings.
+## One page per export group.
 func _add_pages(target: Resource, help: Dictionary) -> void:
 	var page: VBoxContainer = null
 	for property in Settings.exported(target):
-		var title: String = property.group if property.group else "Settings"
-		if page == null or page.name != title:
+		if page == null or page.name != property.group:
 			page = VBoxContainer.new()
-			page.name = title
+			page.name = property.group
 			page.add_theme_constant_override("separation", 9)
 			_pages.add_child(page)
 		page.add_child(OptionRow.new(target, property, help.get(property.name, "")))

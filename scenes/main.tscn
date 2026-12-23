@@ -15,10 +15,5 @@ spawn = NodePath("../Arena/SpawnA")
 [node name="Hud" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
 player = NodePath("../Player")
 
-[node name="Crosshair" parent="Hud/Screen" node_paths=PackedStringArray("player")]
-player = NodePath("../../../Player")
-
 [node name="Menu" parent="." node_paths=PackedStringArray("hud") instance=ExtResource("menu")]
 hud = NodePath("../Hud")
-
-[editable path="Hud"]

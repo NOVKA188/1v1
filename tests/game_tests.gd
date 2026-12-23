@@ -63,6 +63,14 @@ func test_menu_pauses_the_game() -> void:
 		_check(not tree.paused and not _game.get_node("Menu").visible, "closes again")
 
 
+func test_f11_switches_fullscreen() -> void:
+	var before: bool = _settings.options.fullscreen
+	await _tap(KEY_F11)
+	_check(_settings.options.fullscreen != before, "switches")
+	await _tap(KEY_F11)
+	_check(_settings.options.fullscreen == before, "switches back")
+
+
 func test_menu_lists_every_value() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
 	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.tuning).size()
@@ -86,6 +94,7 @@ func _press(button: int, pressed := true) -> void:
 		Input.parse_input_event(click)
 	else:
 		var key := InputEventKey.new()
+		key.keycode = button as Key
 		key.physical_keycode = button as Key
 		key.pressed = pressed
 		Input.parse_input_event(key)

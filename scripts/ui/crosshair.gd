@@ -7,7 +7,7 @@ const SHADE := Color(0.08, 0.095, 0.14, 0.55)
 const FAINT := Color(1.0, 1.0, 1.0, 0.35)
 const WARNING := Color("ff8a5c")
 
-@export var player: Player
+var player: Player
 
 
 func _process(_delta: float) -> void:

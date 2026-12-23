@@ -1,0 +1,82 @@
+# 1v1
+
+A fast 1v1 first-person shooter, made with Godot 4.8. This first version is the
+movement and an arena to try it in. There are no weapons and no opponent yet.
+
+## Play
+
+Run `1v1.exe` on 64-bit Windows, or open this folder in Godot 4.8 and press F5.
+
+If the picture looks wrong or the game does not start, run it with Vulkan
+instead of Direct3D 12:
+
+```
+1v1.exe --rendering-driver vulkan
+```
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| W A S D | Run |
+| Space | Jump. Hold it to keep hopping |
+| Ctrl or C | Slide |
+| Shift or right mouse | Hold to grab a wall |
+| R | Start again |
+| Esc or Tab | Settings and movement sliders |
+| H | Show or hide the list of keys |
+| F11 | Fullscreen |
+
+If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
+the Windows keyboard settings, or grab walls with the right mouse button.
+
+## Moves
+
+- **Slide:** press slide while running for a push. Slopes speed you up.
+- **Slide jump:** jump during a slide to keep the speed and add a little more.
+- **Wall latch:** hold grab next to a wall to hang on it, for 1.2 seconds in all
+  before you have to land again.
+- **Wall kick:** jump off a wall in the direction you look. Look at the wall to
+  climb it. You get three kicks before you have to land again.
+- **Edge boost:** jump right as you leave a ledge, or kick off a wall right at its
+  corner. White trim marks the edges where this works. The closer to the edge,
+  the bigger the push.
+- **Air strafe:** in the air, let go of W, hold A or D and turn the mouse the same
+  way to gain speed.
+
+Every boost gets weaker the faster you already are, so tricks add up without
+running away.
+
+## Change how it feels
+
+Press Esc. Every number that shapes the movement has a slider, and changes work
+at once. "Copy my movement values" copies the ones you changed. To make them the
+new defaults, put them into `scripts/movement/move_tuning.gd`.
+
+## How the code is laid out
+
+| Folder | What is in it |
+| --- | --- |
+| `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick from their state and their keys, and uses nothing else. An online version can run the same step on a server and replay it. |
+| `scripts/arena`, `scenes/arena` | The arena. `arena_half.tscn` is used twice, the second time turned around, so both sides are always equal. |
+| `scripts/player` | Reads the keys, moves the camera, plays sounds. |
+| `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
+| `tests` | Automatic tests. |
+| `tools` | Makes the sounds and the licence file. |
+
+## Test and build
+
+`godot` stands for the Godot 4.8 program. Building needs its export templates.
+
+```
+godot --headless -s tests/run_tests.gd
+godot --headless --export-release Windows build/1v1.exe
+godot --headless -s tools/write_licenses.gd -- build/Licenses.txt
+```
+
+Add `-- slide` to the first line to run only the tests with "slide" in their name.
+
+## Licences
+
+The font is Barlow, under the SIL Open Font License (`fonts/OFL.txt`). The sounds
+are made by `tools/make_sounds.py`. Godot is under the MIT licence.

@@ -30,6 +30,7 @@ var _speed_before := 0.0
 
 
 func _ready() -> void:
+	%Crosshair.player = player
 	player.happened.connect(_on_happened)
 	player.spawned.connect(_on_spawned)
 	Settings.changed.connect(_on_settings_changed)

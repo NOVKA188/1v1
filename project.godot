@@ -27,13 +27,15 @@ Settings="*res://scripts/settings/settings.gd"
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
+window/size/mode=4
+window/size/enable_toggle_fullscreen_shortcut=false
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=0
 
 [input]
 
-ui_toggle_fullscreen={
+toggle_fullscreen={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,
 "resource_local_to_scene": false,
