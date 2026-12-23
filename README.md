@@ -25,7 +25,7 @@ instead of Direct3D 12:
 | R | Start again |
 | Esc or Tab | Settings and movement sliders |
 | H | Show or hide the list of keys |
-| F11 | Fullscreen |
+| F11 or Alt+Enter | Fullscreen on or off |
 
 If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
 the Windows keyboard settings, or grab walls with the right mouse button.
@@ -49,15 +49,15 @@ running away.
 
 ## Change how it feels
 
-Press Esc. Every number that shapes the movement has a slider, and changes work
-at once. "Copy my movement values" copies the ones you changed. To make them the
-new defaults, put them into `scripts/movement/move_tuning.gd`.
+Press Esc. The numbers that shape the movement have sliders, and changes work at
+once. "Copy my movement values" copies the ones you changed. To make them the new
+defaults, put them into `scripts/movement/move_tuning.gd`.
 
 ## How the code is laid out
 
 | Folder | What is in it |
 | --- | --- |
-| `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick from their state and their keys, and uses nothing else. An online version can run the same step on a server and replay it. |
+| `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so an online version can run the same step on a server and replay it. |
 | `scripts/arena`, `scenes/arena` | The arena. `arena_half.tscn` is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/player` | Reads the keys, moves the camera, plays sounds. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
