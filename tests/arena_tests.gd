@@ -13,7 +13,7 @@ func prepare() -> void:
 	# Loaded here, not at the top: its scripts use the Settings autoload, which
 	# does not exist yet while this file is being compiled.
 	_arena = load("res://scenes/arena/arena.tscn").instantiate()
-	tree.root.add_child(_arena)
+	stage.add_child(_arena)
 	await _settle()
 
 

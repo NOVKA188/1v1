@@ -6,6 +6,8 @@ extends SceneTree
 const SUITES: Array[GDScript] = [
 	preload("res://tests/movement_tests.gd"),
 	preload("res://tests/arena_tests.gd"),
+	preload("res://tests/settings_tests.gd"),
+	preload("res://tests/game_tests.gd"),
 ]
 
 
@@ -21,16 +23,20 @@ func _initialize() -> void:
 		var names := _tests_in(suite, only)
 		if names.is_empty():
 			continue
+		root.add_child(suite.stage)
 		await suite.prepare()
 		for test_name in names:
 			var before: int = suite.failures.size()
 			await suite.call(test_name)
 			var passed: bool = suite.failures.size() == before
 			print("%s %s" % ["ok  " if passed else "FAIL", test_name.trim_prefix("test_")])
+		suite.stage.free()
 		ran += names.size()
 		checks += suite.checks
 		failures.append_array(suite.failures)
 
+	# Sounds keep playing for a moment after their players are gone.
+	await create_timer(0.2).timeout
 	print("\n%d checks in %d tests, %d failed" % [checks, ran, failures.size()])
 	for failure in failures:
 		print("  ", failure)

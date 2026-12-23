@@ -6,6 +6,8 @@ const Event := PlayerMover.Event
 const Mode := MoveState.Mode
 
 var tree: SceneTree
+## Holds everything a file of tests builds. Removed when they are done.
+var stage := Node3D.new()
 var checks := 0
 var failures: Array[String] = []
 
@@ -46,7 +48,7 @@ func _block(at: Vector3, size: Vector3, shape := ArenaBlock.Shape.BOX, turned :=
 	block.size = size
 	block.position = _origin() + at
 	block.rotation_degrees.y = turned
-	tree.root.add_child(block)
+	stage.add_child(block)
 
 
 ## New blocks only exist for the physics engine after a tick.

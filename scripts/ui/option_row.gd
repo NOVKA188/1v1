@@ -91,7 +91,7 @@ func _show_value() -> void:
 		_value.text = "On" if value else "Off"
 	else:
 		_slider.set_value_no_signal(value)
-		var gap := "" if _suffix in ["%", "°"] else " "
+		var gap := "" if _suffix in ["", "%", "°"] else " "
 		_value.text = "%.*f%s%s" % [_decimals, value, gap, _suffix]
 
 	var untouched := Settings.is_default(_target, _name)

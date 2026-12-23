@@ -6,8 +6,7 @@ extends Node
 
 signal changed
 
-const PATH := "user://settings.cfg"
-
+var path := "user://settings.cfg"
 var options := GameOptions.new()
 var tuning := MoveTuning.new()
 
@@ -31,11 +30,18 @@ func change(target: Resource, property: StringName, value: Variant) -> void:
 	changed.emit()
 
 
-func reset(target: Resource) -> void:
-	for property in exported(target):
-		target.set(property.name, default_of(target, property.name))
+func change_all(target: Resource, values: Dictionary) -> void:
+	for property: String in values:
+		target.set(property, values[property])
 	_apply()
 	changed.emit()
+
+
+func reset(target: Resource) -> void:
+	var defaults := {}
+	for property in exported(target):
+		defaults[property.name] = default_of(target, property.name)
+	change_all(target, defaults)
 
 
 func default_of(target: Resource, property: StringName) -> Variant:
@@ -44,6 +50,15 @@ func default_of(target: Resource, property: StringName) -> Variant:
 
 func is_default(target: Resource, property: StringName) -> bool:
 	return target.get(property) == default_of(target, property)
+
+
+## Every value that is not at its default, by name.
+func changes(target: Resource) -> Dictionary:
+	var found := {}
+	for property in exported(target):
+		if not is_default(target, property.name):
+			found[property.name] = target.get(property.name)
+	return found
 
 
 ## The values of a resource that can be changed, in the order they are written.
@@ -65,16 +80,20 @@ func exported(target: Resource) -> Array[Dictionary]:
 
 func save() -> void:
 	var file := ConfigFile.new()
-	for entry: Array in [["options", options], ["movement", tuning]]:
-		for property in exported(entry[1]):
-			if not is_default(entry[1], property.name):
-				file.set_value(entry[0], property.name, entry[1].get(property.name))
-	file.save(PATH)
+	_store(file, "options", options)
+	_store(file, "movement", tuning)
+	file.save(path)
+
+
+func _store(file: ConfigFile, section: String, target: Resource) -> void:
+	var values := changes(target)
+	for property: String in values:
+		file.set_value(section, property, values[property])
 
 
 func _load(section: String, target: Resource) -> void:
 	var file := ConfigFile.new()
-	if file.load(PATH) != OK or not file.has_section(section):
+	if file.load(path) != OK or not file.has_section(section):
 		return
 	for property in exported(target):
 		var value: Variant = file.get_value(section, property.name, target.get(property.name))

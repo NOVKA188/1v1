@@ -5,8 +5,12 @@ extends CanvasLayer
 ## Hidden while the menu is open.
 @export var hud: CanvasLayer
 
+## The movement values a reset just threw away, so it can be taken back.
+var _before_reset := {}
+
 @onready var _pages: TabContainer = %Pages
 @onready var _copy: Button = %Copy
+@onready var _reset: Button = %Reset
 
 
 func _ready() -> void:
@@ -14,8 +18,8 @@ func _ready() -> void:
 	_add_pages(Settings.tuning, MoveTuning.HELP)
 	%Resume.pressed.connect(_set_open.bind(false))
 	%Quit.pressed.connect(get_tree().quit)
-	%Reset.pressed.connect(Settings.reset.bind(Settings.tuning))
-	_copy.pressed.connect(_copy_changes)
+	_copy.pressed.connect(_copy_movement)
+	_reset.pressed.connect(_reset_movement)
 	Settings.changed.connect(_on_settings_changed)
 	_on_settings_changed()
 	_set_open(false)
@@ -57,25 +61,33 @@ func _add_pages(target: Resource, help: Dictionary) -> void:
 		page.add_child(OptionRow.new(target, property, help.get(property.name, "")))
 
 
-func _changed_movement() -> Array[String]:
-	var lines: Array[String] = []
-	for property in Settings.exported(Settings.tuning):
-		if not Settings.is_default(Settings.tuning, property.name):
-			lines.append("%s = %s (was %s)" % [
-				property.name, Settings.tuning.get(property.name),
-				Settings.default_of(Settings.tuning, property.name),
-			])
-	return lines
+func _copy_movement() -> void:
+	var lines := ["My 1v1 movement values:"]
+	var values := Settings.changes(Settings.tuning)
+	for property: String in values:
+		var before: Variant = Settings.default_of(Settings.tuning, property)
+		lines.append("%s = %s (was %s)" % [property, values[property], before])
+	DisplayServer.clipboard_set("\n".join(lines))
 
-
-func _copy_changes() -> void:
-	DisplayServer.clipboard_set("My 1v1 movement values:\n" + "\n".join(_changed_movement()))
+	# Keep the width, or the reset button would slide under the mouse.
+	_copy.custom_minimum_size.x = _copy.size.x
 	_copy.text = "Copied"
 	await get_tree().create_timer(1.5).timeout
 	_copy.text = "Copy my movement values"
 
 
+func _reset_movement() -> void:
+	if _before_reset:
+		Settings.change_all(Settings.tuning, _before_reset)
+	else:
+		_before_reset = Settings.changes(Settings.tuning)
+		Settings.reset(Settings.tuning)
+
+
 func _on_settings_changed() -> void:
-	var untouched := _changed_movement().is_empty()
+	var untouched := Settings.changes(Settings.tuning).is_empty()
+	if not untouched:
+		_before_reset = {}
 	_copy.disabled = untouched
-	%Reset.disabled = untouched
+	_reset.disabled = untouched and _before_reset.is_empty()
+	_reset.text = "Undo reset" if _before_reset else "Reset movement"
