@@ -1,0 +1,6 @@
+# Godot
+.godot/
+/android/
+
+# Exported programs
+/build/

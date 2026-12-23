@@ -1,0 +1,116 @@
+class_name MoveTuning
+extends Resource
+## Every number that shapes how movement feels, in metres and seconds.
+##
+## The in-game tuning menu builds its sliders from this file: add an exported
+## value here plus a line in HELP, and it shows up as a slider.
+
+const HELP := {
+	run_speed = "Top speed on foot, with no tricks",
+	ground_accel = "How quickly you reach top speed",
+	ground_friction = "How quickly you stop when you let go",
+	overspeed_friction = "How fast extra speed bleeds off while running",
+	crouch_speed = "Speed while crouched",
+	gravity = "How hard you are pulled down",
+	jump_height = "Height of a plain jump",
+	coyote_time = "You can still jump this long after leaving a ledge",
+	jump_buffer = "A jump pressed this early still counts on landing",
+	ramp_jump = "How much a ramp's upward speed adds to a jump",
+	hold_to_hop = "Holding jump keeps you hopping. Boosts still need a timed press",
+	air_accel = "How hard W, S and diagonals push in the air",
+	air_steer = "How fast holding W turns you toward where you look",
+	strafe_gain = "Speed gained by strafing: A or D while turning the mouse",
+	soft_cap = "Boosts fade out as you get near this speed",
+	slide_min_speed = "You need this much speed to start a slide",
+	slide_boost = "Push at the start of a slide",
+	slide_cooldown = "Wait before the next slide push",
+	slide_cap = "Slides add no speed beyond this. Edges, kicks and strafing still do",
+	slide_friction = "How fast a slide slows down on flat ground",
+	slide_steer = "How fast you can turn while sliding",
+	slope_pull = "How strongly a slope speeds up a slide going down",
+	slope_drag = "How strongly a slope slows down a slide going up",
+	drop_slide = "Share of a hard fall turned into slide speed",
+	slide_jump_boost = "Push from jumping out of a slide",
+	wall_reach = "How close a wall must be to grab or kick it",
+	latch_time = "Total time you can hang on walls before landing again",
+	latch_grip = "How hard you brake when you grab a wall",
+	latch_memory = "How long a latch keeps the speed you arrived with",
+	kick_speed = "Slowest speed you leave a wall with",
+	kick_boost = "Extra speed from a wall kick",
+	kick_up = "Upward push of a wall kick",
+	climb_kick = "Upward push when you kick while facing the wall",
+	wall_kicks = "Wall kicks before you must land again",
+	edge_boost = "Push from leaving a ledge or wall corner right at its edge",
+	edge_window = "How far from the edge, in time, still counts",
+	edge_perfect = "This close to the edge gives the full push",
+	edge_min_drop = "A ledge must be at least this high to count",
+}
+
+@export_group("Run")
+@export_range(4.0, 16.0, 0.1, "suffix:m/s") var run_speed := 9.0
+@export_range(4.0, 30.0, 0.5) var ground_accel := 12.0
+@export_range(1.0, 20.0, 0.5) var ground_friction := 9.0
+@export_range(0.0, 10.0, 0.1) var overspeed_friction := 2.5
+@export_range(1.0, 8.0, 0.1, "suffix:m/s") var crouch_speed := 4.0
+
+@export_group("Jump")
+@export_range(10.0, 45.0, 0.5, "suffix:m/s²") var gravity := 25.0
+@export_range(0.5, 4.0, 0.05, "suffix:m") var jump_height := 1.4
+@export_range(0.0, 0.3, 0.01, "suffix:s") var coyote_time := 0.1
+@export_range(0.0, 0.3, 0.01, "suffix:s") var jump_buffer := 0.1
+@export_range(0.0, 1.0, 0.05) var ramp_jump := 0.5
+@export var hold_to_hop := true
+
+@export_group("Air")
+@export_range(0.0, 8.0, 0.1) var air_accel := 2.5
+@export_range(0.0, 360.0, 5.0, "suffix:°/s") var air_steer := 120.0
+@export_range(0.0, 3.0, 0.05, "suffix:m/s") var strafe_gain := 1.1
+@export_range(12.0, 40.0, 0.5, "suffix:m/s") var soft_cap := 22.0
+
+@export_group("Slide")
+@export_range(1.0, 12.0, 0.1, "suffix:m/s") var slide_min_speed := 5.0
+@export_range(0.0, 12.0, 0.1, "suffix:m/s") var slide_boost := 4.5
+@export_range(0.0, 4.0, 0.05, "suffix:s") var slide_cooldown := 1.0
+@export_range(9.0, 40.0, 0.5, "suffix:m/s") var slide_cap := 17.0
+@export_range(0.0, 15.0, 0.1, "suffix:m/s²") var slide_friction := 5.0
+@export_range(0.0, 270.0, 5.0, "suffix:°/s") var slide_steer := 80.0
+@export_range(0.0, 3.0, 0.05) var slope_pull := 0.7
+@export_range(0.0, 3.0, 0.05) var slope_drag := 0.5
+@export_range(0.0, 1.0, 0.05) var drop_slide := 0.3
+@export_range(0.0, 8.0, 0.1, "suffix:m/s") var slide_jump_boost := 2.0
+
+@export_group("Wall")
+@export_range(0.05, 1.0, 0.05, "suffix:m") var wall_reach := 0.35
+@export_range(0.0, 5.0, 0.05, "suffix:s") var latch_time := 1.2
+@export_range(10.0, 200.0, 5.0, "suffix:m/s²") var latch_grip := 70.0
+@export_range(0.0, 2.0, 0.05, "suffix:s") var latch_memory := 0.4
+@export_range(4.0, 20.0, 0.5, "suffix:m/s") var kick_speed := 11.0
+@export_range(0.0, 8.0, 0.1, "suffix:m/s") var kick_boost := 2.0
+@export_range(0.0, 15.0, 0.5, "suffix:m/s") var kick_up := 6.5
+@export_range(0.0, 15.0, 0.5, "suffix:m/s") var climb_kick := 9.0
+@export_range(0, 10, 1) var wall_kicks := 3
+
+@export_group("Edge")
+@export_range(0.0, 12.0, 0.1, "suffix:m/s") var edge_boost := 5.0
+@export_range(0.0, 0.3, 0.01, "suffix:s") var edge_window := 0.12
+@export_range(0.0, 0.2, 0.005, "suffix:s") var edge_perfect := 0.05
+@export_range(0.3, 3.0, 0.1, "suffix:m") var edge_min_drop := 0.9
+
+
+## Upward speed that reaches exactly jump_height.
+func jump_speed() -> float:
+	return sqrt(2.0 * gravity * jump_height)
+
+
+## How much of a boost still counts: all of it at running speed, fading to none
+## at the soft cap. Tricks always help, but never add up without limit.
+func headroom(speed: float) -> float:
+	return _room_below(soft_cap, speed)
+
+
+func slide_headroom(speed: float) -> float:
+	return _room_below(minf(slide_cap, soft_cap), speed)
+
+
+func _room_below(cap: float, speed: float) -> float:
+	return clampf((cap - speed) / maxf(cap - run_speed, 0.01), 0.0, 1.0)

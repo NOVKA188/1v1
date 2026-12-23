@@ -1,0 +1,722 @@
+class_name PlayerMover
+extends RefCounted
+## Moves one player by one tick: step(state, command, dt).
+##
+## The result depends only on those three, the tuning and the level geometry,
+## never on the scene tree or the clock. Tests can therefore run it at full
+## speed, and an online version can replay past ticks with it.
+
+## Something worth a sound or a callout. The amount is a speed in m/s: the speed
+## gained, or for LAND the impact and for LATCH the speed carried in.
+signal happened(event: Event, amount: float)
+
+enum Event { JUMP, SLIDE_JUMP, EDGE, LAND, SLIDE, LATCH, KICK }
+
+const RADIUS := 0.4
+const STAND_HEIGHT := 1.8
+const LOW_HEIGHT := 1.0
+const CHEST_HEIGHT := 1.1
+
+const WORLD_LAYER := 1
+const BOUNDS_LAYER := 4
+
+## Slopes up to about 45 degrees can be stood on.
+const WALKABLE := 0.7
+## Surfaces within about 20 degrees of vertical can be grabbed and kicked.
+const WALL_TILT := 0.35
+## Anything tilted more than about 8 degrees counts as a slope for slides.
+const SLOPED := 0.99
+const MAX_BUMPS := 5
+
+const STEP_HEIGHT := 0.45
+## In the air, a ledge you miss by less than this still catches you.
+const LIP_HEIGHT := 0.5
+const STEP_REACH := 0.06
+## How far down the ground may fall away before you leave it.
+const SNAP := 0.35
+## Going up faster than this at the top of a ramp throws you into the air.
+const LAUNCH_RUNNING := 5.0
+const LAUNCH_SLIDING := 2.0
+
+const STOP_SPEED := 3.0
+const STRAFE_ACCEL := 80.0
+const SLIDE_STOP := 4.5
+const MAX_FALL := 40.0
+
+const WALL_RAYS := 16
+const WALL_COYOTE := 0.1
+const LATCH_CLEARANCE := 0.4
+const LATCH_LOCK := 0.15
+const SLIP_SPEED := 4.0
+const SLIP_ACCEL := 10.0
+## Speed held for the next kick fades at this rate, in m/s per second.
+const CARRY_LOSS := 20.0
+const KICK_MAX_RISE := 12.0
+const KICK_MIN_OUT := 0.35
+const CLIMB_OUT := 2.5
+
+## Slower than this there is no meaningful edge timing.
+const EDGE_MIN_SPEED := 4.0
+const EDGE_WORST := 0.35
+
+var tuning: MoveTuning
+
+var _space: PhysicsDirectSpaceState3D
+var _stand_probe: RID
+var _low_probe: RID
+var _shapes: Array[RID] = []
+var _cast_params := PhysicsTestMotionParameters3D.new()
+var _hit := PhysicsTestMotionResult3D.new()
+var _ray_params := PhysicsRayQueryParameters3D.new()
+
+
+func _init(space: RID, move_tuning: MoveTuning) -> void:
+	tuning = move_tuning
+	_space = PhysicsServer3D.space_get_direct_state(space)
+	_stand_probe = _make_probe(space, STAND_HEIGHT)
+	_low_probe = _make_probe(space, LOW_HEIGHT)
+	_cast_params.max_collisions = 4
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for rid: RID in [_stand_probe, _low_probe] + _shapes:
+			PhysicsServer3D.free_rid(rid)
+
+
+func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	_tick_timers(s, cmd, dt)
+
+	match s.mode:
+		MoveState.Mode.GROUND, MoveState.Mode.SLIDE:
+			_update_slide(s, cmd)
+			_try_jump(s, cmd)
+		MoveState.Mode.AIR:
+			_feel_for_wall(s, dt)
+			if not _try_late_jump(s, cmd) and not _try_kick(s, cmd):
+				_try_latch(s, cmd)
+		MoveState.Mode.LATCH:
+			if not _try_kick(s, cmd) and (not cmd.latch or s.jump_buffer > 0.0):
+				_let_go(s)
+
+	match s.mode:
+		MoveState.Mode.GROUND:
+			_run(s, cmd, dt)
+		MoveState.Mode.SLIDE:
+			_slide(s, cmd, dt)
+		MoveState.Mode.AIR:
+			_fly(s, cmd, dt)
+		MoveState.Mode.LATCH:
+			_hang(s, dt)
+
+	_update_hull(s, cmd)
+
+
+## Puts a player down somewhere, at rest.
+func place(s: MoveState, position: Vector3) -> void:
+	var fresh := MoveState.new()
+	fresh.position = position
+	fresh.kicks_left = tuning.wall_kicks
+	fresh.latch_left = tuning.latch_time
+	s.become(fresh)
+
+
+func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	if cmd.jump_pressed:
+		s.jump_buffer = maxf(tuning.jump_buffer, dt)
+	else:
+		s.jump_buffer = maxf(s.jump_buffer - dt, 0.0)
+	s.coyote = maxf(s.coyote - dt, 0.0)
+	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
+	s.latch_lock = maxf(s.latch_lock - dt, 0.0)
+	s.air_time += dt
+	s.land_time += dt
+	s.wall_time += dt
+
+	if not cmd.slide:
+		s.slide_armed = false
+	elif cmd.slide_pressed or not s.on_ground():
+		s.slide_armed = true
+
+
+# --- Ground ---------------------------------------------------------------
+
+
+func _run(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	var top := tuning.crouch_speed if s.low else tuning.run_speed
+	var wish := cmd.wish()
+	var speed := s.velocity.length()
+
+	if speed > 0.0:
+		var drop: float
+		if speed > top and not s.low and wish.dot(s.velocity) > 0.0:
+			# Extra speed from tricks fades instead of being cut off.
+			drop = (speed - top) * tuning.overspeed_friction * dt
+		else:
+			drop = maxf(speed, STOP_SPEED) * tuning.ground_friction * dt
+		s.velocity *= maxf(speed - drop, 0.0) / speed
+
+	if wish != Vector3.ZERO:
+		var dir := wish.slide(s.ground_normal).normalized()
+		var target := top * wish.length()
+		var missing := target - s.velocity.dot(dir)
+		if missing > 0.0:
+			var most := maxf(s.velocity.length(), target)
+			s.velocity += dir * minf(missing, tuning.ground_accel * target * dt)
+			# Running never adds speed beyond this, not even by rubbing along walls.
+			s.velocity = s.velocity.limit_length(most)
+
+	_move(s, dt)
+	_follow_ground(s)
+
+
+func _update_slide(s: MoveState, cmd: MoveCommand) -> void:
+	var speed := s.velocity.length()
+	var sloped := s.ground_normal.y < SLOPED
+
+	if s.mode == MoveState.Mode.SLIDE:
+		if not cmd.slide or (speed < SLIDE_STOP and not sloped):
+			s.mode = MoveState.Mode.GROUND
+		return
+
+	if not s.slide_armed or (speed < tuning.slide_min_speed and not sloped):
+		return
+	s.mode = MoveState.Mode.SLIDE
+	s.low = true
+	s.slide_armed = false
+
+	var gained := 0.0
+	if speed >= tuning.slide_min_speed:
+		if s.slide_cooldown <= 0.0:
+			gained += tuning.slide_boost * tuning.slide_headroom(speed)
+			s.slide_cooldown = tuning.slide_cooldown
+		if s.land_time < 0.1:
+			# Only what is left over a plain jump's landing counts as a hard fall.
+			var fall := maxf(s.land_impact - tuning.jump_speed(), 0.0)
+			gained += tuning.drop_slide * fall * tuning.headroom(speed)
+			s.land_impact = 0.0
+	if speed > 0.0:
+		s.velocity *= (speed + gained) / speed
+	happened.emit(Event.SLIDE, gained)
+
+
+func _slide(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	# On a slope gravity alone sets the pace. Friction is for flat ground.
+	var friction := tuning.slide_friction * s.velocity.length() / tuning.run_speed
+	if s.ground_normal.y < SLOPED:
+		var share := tuning.slope_drag if s.velocity.y > 0.0 else tuning.slope_pull
+		s.velocity += Vector3.DOWN.slide(s.ground_normal) * tuning.gravity * share * dt
+		friction = 0.0
+
+	var speed := s.velocity.length()
+	var wish := cmd.wish().slide(s.ground_normal)
+	if speed > 0.0:
+		if wish.dot(s.velocity) < -0.5 * speed * wish.length():
+			friction += tuning.slide_friction * 3.0
+		elif wish.length() > 0.1:
+			s.velocity = _turn(s.velocity, wish, s.ground_normal, tuning.slide_steer * dt)
+		s.velocity *= maxf(speed - friction * dt, 0.0) / speed
+
+	_move(s, dt)
+	_follow_ground(s)
+
+
+## Keeps a grounded player on the floor as it bends, or lets go at a drop.
+func _follow_ground(s: MoveState) -> void:
+	if _cast(s.position, Vector3.DOWN * SNAP, s.low):
+		var travel := _hit.get_travel()
+		var normal := _face_normal(0)
+		if normal.y >= WALKABLE:
+			var launch := LAUNCH_SLIDING if s.mode == MoveState.Mode.SLIDE else LAUNCH_RUNNING
+			if s.velocity.y <= launch or s.velocity.dot(normal) < 0.5:
+				s.position += travel
+				s.ground_normal = normal
+				s.velocity = _bend(s.velocity, normal)
+				return
+
+	s.coyote = tuning.coyote_time
+	s.left_sliding = s.mode == MoveState.Mode.SLIDE
+	s.left_ledge = _ray(s.position, Vector3.DOWN * tuning.edge_min_drop).is_empty()
+	_go_airborne(s)
+
+
+func _go_airborne(s: MoveState) -> void:
+	s.mode = MoveState.Mode.AIR
+	s.air_time = 0.0
+	s.ground_normal = Vector3.UP
+
+
+func _land(s: MoveState, normal: Vector3, impact: float) -> void:
+	s.mode = MoveState.Mode.GROUND
+	s.ground_normal = normal
+	s.coyote = 0.0
+	s.wall_time = 1.0
+	s.land_time = 0.0
+	s.land_impact = impact
+	s.kicks_left = tuning.wall_kicks
+	s.latch_left = tuning.latch_time
+	happened.emit(Event.LAND, impact)
+
+
+func _update_hull(s: MoveState, cmd: MoveCommand) -> void:
+	if s.mode == MoveState.Mode.SLIDE or (s.mode == MoveState.Mode.GROUND and cmd.slide):
+		s.low = true
+	elif s.low and not _cast(s.position, Vector3.UP * (STAND_HEIGHT - LOW_HEIGHT), true):
+		s.low = false
+
+
+# --- Jumping --------------------------------------------------------------
+
+
+func _try_jump(s: MoveState, cmd: MoveCommand) -> void:
+	var timed := s.jump_buffer > 0.0
+	if timed or (tuning.hold_to_hop and cmd.jump):
+		var edge := _ledge_timing(s) if timed else 0.0
+		_jump(s, cmd, edge, s.mode == MoveState.Mode.SLIDE)
+
+
+## A jump pressed just after walking off something.
+func _try_late_jump(s: MoveState, cmd: MoveCommand) -> bool:
+	if s.coyote <= 0.0 or s.jump_buffer <= 0.0:
+		return false
+	var edge := _ledge_timing(s)
+	if s.left_ledge:
+		edge = maxf(edge, _edge_quality(tuning.coyote_time - s.coyote))
+	_jump(s, cmd, edge, s.left_sliding)
+	return true
+
+
+func _jump(s: MoveState, cmd: MoveCommand, edge: float, sliding: bool) -> void:
+	var dir := _flat(s.velocity).normalized()
+	if dir == Vector3.ZERO:
+		dir = cmd.wish().normalized()
+
+	var slide_gain := 0.0
+	if sliding:
+		slide_gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed())
+		s.velocity += dir * slide_gain
+	var edge_gain := 0.0
+	if edge > 0.0 and s.flat_speed() >= EDGE_MIN_SPEED:
+		edge_gain = tuning.edge_boost * edge * tuning.headroom(s.flat_speed())
+		s.velocity += dir * edge_gain
+
+	s.velocity.y = tuning.jump_speed() + maxf(s.velocity.y, 0.0) * tuning.ramp_jump
+	s.jump_buffer = 0.0
+	s.coyote = 0.0
+	_go_airborne(s)
+	happened.emit(Event.SLIDE_JUMP if sliding else Event.JUMP, slide_gain)
+	if edge_gain > 0.0:
+		happened.emit(Event.EDGE, edge_gain)
+
+
+# --- Air ------------------------------------------------------------------
+
+
+func _fly(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	_steer_in_air(s, cmd, dt)
+	# Half the gravity before moving and half after keeps jumps the same height
+	# at any tick rate.
+	s.velocity.y = maxf(s.velocity.y - tuning.gravity * dt * 0.5, -MAX_FALL)
+	_move(s, dt)
+	if s.mode == MoveState.Mode.AIR:
+		s.velocity.y = maxf(s.velocity.y - tuning.gravity * dt * 0.5, -MAX_FALL)
+
+
+func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	var wish := cmd.wish()
+	if wish == Vector3.ZERO:
+		return
+	var dir := wish.normalized()
+	var flat := _flat(s.velocity)
+	var before := flat.length()
+	var along := flat.dot(dir)
+
+	if absf(cmd.move.y) < 0.1 and before > tuning.run_speed * 0.5:
+		# Quake-style strafing. Only the speed along the key you hold is limited,
+		# so holding A or D while turning the mouse the same way adds speed.
+		var limit := tuning.strafe_gain * tuning.headroom(before)
+		if along < limit:
+			flat += dir * minf(limit - along, STRAFE_ACCEL * dt)
+	else:
+		var missing := tuning.run_speed * wish.length() - along
+		if missing > 0.0:
+			var accel := tuning.air_accel * (1.0 if along >= 0.0 else 2.0)
+			flat += dir * minf(missing, accel * tuning.run_speed * dt)
+		if cmd.move.y > 0.0:
+			flat = _turn(flat, dir, Vector3.UP, tuning.air_steer * dt)
+		# Pushing keys can bring you up to running speed, never past it.
+		flat = flat.limit_length(maxf(before, tuning.run_speed))
+
+	s.velocity.x = flat.x
+	s.velocity.z = flat.z
+
+
+# --- Walls ----------------------------------------------------------------
+
+
+## Notes any wall within reach, and the speed a kick off it could still use.
+func _feel_for_wall(s: MoveState, dt: float) -> void:
+	var normal := _nearest_wall(s.position)
+	if normal == Vector3.ZERO:
+		if s.wall_time > WALL_COYOTE:
+			s.carried_speed = 0.0
+		return
+	s.wall_normal = normal
+	s.wall_time = 0.0
+	s.carried_speed = maxf(s.flat_speed(), s.carried_speed - CARRY_LOSS * dt)
+
+
+func _nearest_wall(feet: Vector3) -> Vector3:
+	var chest := feet + Vector3.UP * CHEST_HEIGHT
+	var reach := RADIUS + tuning.wall_reach
+	var best := Vector3.ZERO
+	for i in WALL_RAYS:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / WALL_RAYS)
+		var found := _ray(chest, dir * reach, WORLD_LAYER)
+		if not found.is_empty() and absf(found.normal.y) < WALL_TILT:
+			reach = chest.distance_to(found.position)
+			best = found.normal
+	return _flat(best).normalized()
+
+
+func _try_latch(s: MoveState, cmd: MoveCommand) -> void:
+	if not cmd.latch or s.latch_left <= 0.0 or s.latch_lock > 0.0 or s.wall_time > 0.0:
+		return
+	if s.velocity.dot(s.wall_normal) > 1.0:
+		return
+	if _cast(s.position, Vector3.DOWN * LATCH_CLEARANCE, s.low):
+		return
+	s.mode = MoveState.Mode.LATCH
+	s.latch_time = 0.0
+	s.velocity = s.velocity.slide(s.wall_normal)
+	happened.emit(Event.LATCH, s.carried_speed)
+
+
+## Holding on: skid to a stop, hang, then slip once the grip runs out.
+func _hang(s: MoveState, dt: float) -> void:
+	s.latch_time += dt
+	s.latch_left = maxf(s.latch_left - dt, 0.0)
+	s.wall_time = 0.0
+	if s.latch_time > tuning.latch_memory:
+		s.carried_speed = maxf(s.carried_speed - CARRY_LOSS * dt, 0.0)
+
+	if s.latch_left > 0.0:
+		# Momentum still carries you up the wall a little way.
+		var grip := tuning.latch_grip * (0.5 if s.velocity.y > 0.0 else 1.0)
+		s.velocity = s.velocity.move_toward(Vector3.ZERO, grip * dt)
+	else:
+		s.velocity = s.velocity.move_toward(Vector3.DOWN * SLIP_SPEED, SLIP_ACCEL * dt)
+
+	_move(s, dt)
+	if s.mode != MoveState.Mode.LATCH:
+		return
+	if _nearest_wall(s.position) == Vector3.ZERO:
+		_let_go(s)
+	elif _cast(s.position, -s.wall_normal * (tuning.wall_reach + 0.05), s.low):
+		s.position += _hit.get_travel()
+
+
+func _let_go(s: MoveState) -> void:
+	s.latch_lock = LATCH_LOCK
+	s.jump_buffer = 0.0
+	_go_airborne(s)
+
+
+func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
+	if s.jump_buffer <= 0.0 or s.kicks_left <= 0 or s.wall_time > WALL_COYOTE:
+		return false
+	if s.mode == MoveState.Mode.AIR and _about_to_land(s):
+		return false
+
+	var normal := s.wall_normal
+	var look := cmd.look()
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP, cmd.yaw)
+
+	var speed := maxf(s.carried_speed, tuning.kick_speed)
+	speed += tuning.kick_boost * tuning.headroom(speed)
+	var edge := _corner_timing(s)
+	var edge_gain := tuning.edge_boost * edge * tuning.headroom(speed)
+	speed += edge_gain
+
+	# Leave the way you look, but always at least a little away from the wall.
+	# At a corner there is no wall left to push off, so keep going forward.
+	var least_out := lerpf(KICK_MIN_OUT, 0.05, edge)
+	var dir := ahead
+	if ahead.dot(normal) < least_out:
+		var along := ahead.slide(normal)
+		if along.length() > 0.05:
+			dir = along.normalized() * sqrt(1.0 - least_out * least_out) + normal * least_out
+		else:
+			dir = normal
+
+	var kick := dir * speed * _flat(look).length()
+	kick.y = minf(tuning.kick_up + look.y * speed * 0.6, KICK_MAX_RISE)
+
+	# Facing the wall, climb it instead of flying off backwards.
+	var climbing := smoothstep(0.7, 0.95, -ahead.dot(normal))
+	s.velocity = kick.lerp(normal * CLIMB_OUT + Vector3.UP * tuning.climb_kick, climbing)
+
+	s.kicks_left -= 1
+	s.latch_lock = LATCH_LOCK
+	s.jump_buffer = 0.0
+	s.coyote = 0.0
+	s.wall_time = 1.0
+	s.carried_speed = 0.0
+	_go_airborne(s)
+	happened.emit(Event.KICK, s.flat_speed())
+	if edge_gain > 0.0 and climbing < 0.5:
+		happened.emit(Event.EDGE, edge_gain)
+	return true
+
+
+## Close enough to the floor that a jump press should wait for the landing.
+func _about_to_land(s: MoveState) -> bool:
+	if s.velocity.y >= 0.0:
+		return false
+	return (_cast(s.position, Vector3.DOWN * -s.velocity.y * s.jump_buffer, s.low)
+			and _face_normal(0).y >= WALKABLE)
+
+
+# --- Edge timing ----------------------------------------------------------
+
+
+## 1 for a perfectly timed edge, less further away, 0 outside the window.
+func _edge_quality(seconds_off: float) -> float:
+	if seconds_off > tuning.edge_window:
+		return 0.0
+	var span := maxf(tuning.edge_window - tuning.edge_perfect, 0.0001)
+	var error := clampf((seconds_off - tuning.edge_perfect) / span, 0.0, 1.0)
+	return lerpf(1.0, EDGE_WORST, error)
+
+
+## How well a jump right now is timed to the lip of a ledge ahead.
+func _ledge_timing(s: MoveState) -> float:
+	var speed := s.flat_speed()
+	if speed < EDGE_MIN_SPEED:
+		return 0.0
+	var dir := _flat(s.velocity).normalized()
+	# Feet leave the ledge once the whole body has passed the lip.
+	var farthest := speed * tuning.edge_window - RADIUS
+
+	# Walk a probe along the floor, starting under the trailing edge of the body.
+	var at := -RADIUS
+	var height := s.position.y
+	while at < farthest:
+		var next := minf(at + 0.1, farthest)
+		var from := Vector3(s.position.x, height + 0.5, s.position.z)
+		if at > 0.0 and not _ray(from + dir * at, dir * (next - at)).is_empty():
+			return 0.0
+		var below := _ray(from + dir * next, Vector3.DOWN * (0.5 + tuning.edge_min_drop))
+		if below.is_empty():
+			var lip := (at + next) * 0.5
+			return _edge_quality(maxf(lip + RADIUS, 0.0) / speed)
+		height = below.position.y
+		at = next
+	return 0.0
+
+
+## How well a kick right now is timed to the vertical end of the wall.
+func _corner_timing(s: MoveState) -> float:
+	var speed := s.flat_speed()
+	if speed < EDGE_MIN_SPEED:
+		return 0.0
+	var dir := _flat(s.velocity).slide(s.wall_normal).normalized()
+	var chest := s.position + Vector3.UP * CHEST_HEIGHT
+	var into := -s.wall_normal * (RADIUS + tuning.wall_reach + 0.2)
+	var window := speed * tuning.edge_window
+
+	# Look for the spot where the wall stops, from just behind to just ahead.
+	var at := -window
+	var on_wall := not _ray(chest + dir * at, into, WORLD_LAYER).is_empty()
+	while at < window:
+		var next := minf(at + 0.1, window)
+		var still := not _ray(chest + dir * next, into, WORLD_LAYER).is_empty()
+		if on_wall and not still:
+			var corner := (at + next) * 0.5
+			if corner > 0.0 and not _ray(chest, dir * (corner + RADIUS), WORLD_LAYER).is_empty():
+				return 0.0
+			return _edge_quality(absf(corner) / speed)
+		on_wall = still
+		at = next
+	return 0.0
+
+
+# --- Collision ------------------------------------------------------------
+
+
+## Moves by velocity, sliding along whatever is in the way, and lands if it
+## comes down on something walkable.
+func _move(s: MoveState, dt: float) -> void:
+	var grounded := s.on_ground()
+	var wanted := s.velocity
+	var motion := wanted * dt
+	var planes: Array[Vector3] = []
+	var floor_normal := Vector3.ZERO
+	var impact := 0.0
+
+	for bump in MAX_BUMPS:
+		if motion.length_squared() < 1e-9:
+			break
+		var blocked := _cast(s.position, motion, s.low)
+		s.position += _hit.get_travel()
+		if not blocked:
+			break
+		motion = _hit.get_remainder()
+
+		var walls: Array[Vector3] = []
+		var floors: Array[Vector3] = []
+		for i in _hit.get_collision_count():
+			var normal := _hit.get_collision_normal(i)
+			if motion.dot(normal) >= 0.0:
+				continue
+			if normal.y >= WALKABLE:
+				floors.append(_face_normal(i))
+			elif grounded and _flat(normal).length() > 0.1:
+				walls.append(_flat(normal).normalized())
+			else:
+				walls.append(normal)
+
+		if not walls.is_empty():
+			var top := _step_over(s, motion, STEP_HEIGHT if grounded else LIP_HEIGHT)
+			if top != Vector3.ZERO:
+				# Still rising: carry on over the top instead of landing on it.
+				if not grounded and wanted.y <= 1.0:
+					floor_normal = top
+					planes.append(top)
+				break
+			planes.append_array(walls)
+
+		for normal in floors:
+			if grounded:
+				# The floor bends up into a ramp: follow it without losing speed.
+				wanted = _bend(wanted, normal)
+				motion = _bend(motion, normal)
+			else:
+				floor_normal = normal
+				impact = maxf(impact, -s.velocity.dot(normal))
+				planes.append(normal)
+		motion = _clip(motion, planes)
+
+	if not planes.is_empty():
+		s.velocity = _clip(wanted, planes)
+		if s.velocity.dot(wanted) <= 0.0:
+			s.velocity = Vector3.ZERO
+	else:
+		s.velocity = wanted
+
+	if floor_normal != Vector3.ZERO:
+		_land(s, floor_normal, impact)
+
+
+## Lifts the player over a low obstacle. Returns the normal of the surface they
+## now stand on, or zero if there was nothing to step onto.
+func _step_over(s: MoveState, motion: Vector3, height: float) -> Vector3:
+	var flat := _flat(motion)
+	if flat.length_squared() < 1e-10:
+		return Vector3.ZERO
+	var reach := flat.normalized() * maxf(flat.length(), STEP_REACH)
+
+	_cast(s.position, Vector3.UP * height, s.low)
+	var lift := _hit.get_travel()
+	_cast(s.position + lift, reach, s.low)
+	var across := _hit.get_travel()
+	if _flat(across).length() < reach.length() * 0.5:
+		return Vector3.ZERO
+	if not _cast(s.position + lift + across, Vector3.DOWN * (lift.y + 0.02), s.low):
+		return Vector3.ZERO
+	var settled := s.position + lift + across + _hit.get_travel()
+	var normal := _face_normal(0)
+	if normal.y < WALKABLE or settled.y < s.position.y + 0.002:
+		return Vector3.ZERO
+	s.position = settled
+	return normal
+
+
+## Sweeps the player's hull. The result is left in _hit.
+func _cast(from: Vector3, motion: Vector3, low: bool) -> bool:
+	_cast_params.from = Transform3D(Basis.IDENTITY, from)
+	_cast_params.motion = motion
+	var probe := _low_probe if low else _stand_probe
+	return PhysicsServer3D.body_test_motion(probe, _cast_params, _hit)
+
+
+func _ray(from: Vector3, motion: Vector3, mask := WORLD_LAYER | BOUNDS_LAYER) -> Dictionary:
+	_ray_params.from = from
+	_ray_params.to = from + motion
+	_ray_params.collision_mask = mask
+	return _space.intersect_ray(_ray_params)
+
+
+## Normal of the surface that was hit. Where the rim of the hull rests on an
+## edge the physics engine reports a slanted normal, so ask the face itself.
+func _face_normal(index: int) -> Vector3:
+	var normal := _hit.get_collision_normal(index)
+	if normal.y < 0.1 or normal.y > 0.999:
+		return normal
+	var point := _hit.get_collision_point(index)
+	var inward := -_flat(normal).normalized() * 0.04
+	var face := _ray(point + inward + Vector3.UP * 0.1, Vector3.DOWN * 0.3)
+	if not face.is_empty() and face.normal.y > normal.y:
+		return face.normal
+	return normal
+
+
+func _make_probe(space: RID, height: float) -> RID:
+	# A cylinder rather than a capsule: its flat bottom gives ledges a crisp lip.
+	var shape := PhysicsServer3D.cylinder_shape_create()
+	PhysicsServer3D.shape_set_data(shape, {"radius": RADIUS, "height": height})
+	_shapes.append(shape)
+	var probe := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_mode(probe, PhysicsServer3D.BODY_MODE_KINEMATIC)
+	PhysicsServer3D.body_add_shape(
+			probe, shape, Transform3D(Basis.IDENTITY, Vector3.UP * height * 0.5))
+	PhysicsServer3D.body_set_collision_layer(probe, 0)
+	PhysicsServer3D.body_set_collision_mask(probe, WORLD_LAYER | BOUNDS_LAYER)
+	PhysicsServer3D.body_set_space(probe, space)
+	return probe
+
+
+# --- Vector helpers -------------------------------------------------------
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
+## Turns v onto a surface, keeping its full length.
+static func _bend(v: Vector3, normal: Vector3) -> Vector3:
+	return v.slide(normal).normalized() * v.length()
+
+
+## Rotates v around axis towards target by at most max_degrees.
+static func _turn(v: Vector3, target: Vector3, axis: Vector3, max_degrees: float) -> Vector3:
+	if v.length_squared() < 0.01 or target.length_squared() < 0.0001:
+		return v
+	var limit := deg_to_rad(max_degrees)
+	return v.rotated(axis, clampf(v.signed_angle_to(target, axis), -limit, limit))
+
+
+## Removes the parts of v that point into any of the planes.
+static func _clip(v: Vector3, planes: Array[Vector3]) -> Vector3:
+	if _clears(v, planes):
+		return v
+	for plane in planes:
+		var clipped := v.slide(plane)
+		if _clears(clipped, planes):
+			return clipped
+	# Wedged between two planes: the only way left is along their crease.
+	for i in planes.size():
+		for j in i:
+			var crease := planes[i].cross(planes[j])
+			if crease.length_squared() > 0.0001:
+				var along := v.project(crease)
+				if _clears(along, planes):
+					return along
+	return Vector3.ZERO
+
+
+static func _clears(v: Vector3, planes: Array[Vector3]) -> bool:
+	for plane in planes:
+		if v.dot(plane) < -0.0001:
+			return false
+	return true
