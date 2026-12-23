@@ -7,10 +7,11 @@ extends RefCounted
 ## speed, and an online version can replay past ticks with it.
 
 ## Something worth a sound or a callout. The amount is a speed in m/s: the speed
-## gained, or for LAND the impact and for LATCH and WALL_RUN the speed carried in.
+## gained, or for LAND the impact, for BUMP the speed lost and for LATCH and
+## WALL_RUN the speed carried in.
 signal happened(event: Event, amount: float)
 
-enum Event { JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, SLIDE, LATCH, WALL_RUN, KICK }
+enum Event { JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK }
 
 const RADIUS := 0.4
 const STAND_HEIGHT := 1.8
@@ -46,6 +47,8 @@ const FORWARD_SHARE := 0.6
 const HOP_GRACE := 0.15
 const SLIDE_STOP := 4.5
 const MAX_FALL := 40.0
+## Losing this much speed at once means you ran into something.
+const BUMP := 3.0
 
 const WALL_RAYS := 16
 const WALL_COYOTE := 0.1
@@ -717,6 +720,9 @@ func _move(s: MoveState, dt: float) -> void:
 		s.velocity = _clip(wanted, planes)
 		if s.velocity.dot(wanted) <= 0.0:
 			s.velocity = Vector3.ZERO
+		var lost := _flat(wanted).length() - s.flat_speed()
+		if lost > BUMP:
+			happened.emit(Event.BUMP, lost)
 	else:
 		s.velocity = wanted
 

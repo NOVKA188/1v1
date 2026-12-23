@@ -32,17 +32,22 @@ the Windows keyboard settings, or grab walls with the right mouse button.
 
 ## Moves
 
+- **Bunny hop:** hold jump to keep hopping. While you push the way you go, every
+  hop adds speed, up to 14 m/s.
+- **Turn in the air:** turning while you hop goes faster still. Hold W, W with A
+  or D, or only A or D, and turn the mouse the same way.
 - **Slide:** press slide while running for a push. Slopes speed you up.
 - **Slide jump:** jump during a slide to keep the speed and add a little more.
 - **Wall latch:** hold grab next to a wall to hang on it, for 1.2 seconds in all
   before you have to land again.
 - **Wall kick:** jump off a wall in the direction you look. Look at the wall to
   climb it. You get three kicks before you have to land again.
+- **Wall run:** jump at a flat wall at a slant and keep holding W. You run along
+  it for up to 1.6 seconds. Jump to kick off the way you look. The same wall
+  gives no fresh run until you land or run on another wall.
 - **Edge boost:** jump right as you leave a ledge, or kick off a wall right at its
   corner. White trim marks the edges where this works. The closer to the edge,
   the bigger the push.
-- **Air strafe:** in the air, let go of W, hold A or D and turn the mouse the same
-  way to gain speed.
 
 Every boost gets weaker the faster you already are, so tricks add up without
 running away.

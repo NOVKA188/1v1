@@ -60,6 +60,34 @@ func test_tower_slide_lane_flows_into_the_far_side() -> void:
 	_check(sim.speed() > 10.0, "lands with speed left (%.1f)" % sim.speed())
 
 
+func test_a_wall_run_leads_from_the_tower_past_the_kicker() -> void:
+	var sim := _player(Vector3(-25, 5, -18.5), Vector3(-15, 5, -20.6))
+	sim.forward()
+	sim.run_until(func() -> bool: return sim.s.position.x > -17.4)
+	sim.press_jump()
+	_check(sim.run_until(func() -> bool: return sim.s.mode == Mode.WALL_RUN, 1.0), "grabs on to the outer wall")
+	_face(sim, sim.s.position + Vector3.RIGHT)
+	sim.run_until(func() -> bool: return sim.s.mode != Mode.WALL_RUN)
+	_check(sim.s.position.x > 1.0, "gets past the lane (x = %.1f)" % sim.s.position.x)
+	_check(sim.s.position.y > 4.5, "still high up (%.1f)" % sim.s.position.y)
+
+
+func test_wall_runs_cross_over_inside_the_canyon() -> void:
+	var sim := _player(Vector3(-5, 0, 13), Vector3(-10, 0, 11.4))
+	sim.forward()
+	sim.run_until(func() -> bool: return sim.s.position.x < -8.2)
+	sim.press_jump()
+	_check(sim.run_until(func() -> bool: return sim.s.mode == Mode.WALL_RUN, 1.0), "runs on the inner wall")
+	sim.look_at_angle(90.0)
+	sim.run(0.25)
+	var height := sim.s.position.y
+	sim.look_at_angle(140.0)
+	sim.press_jump()
+	sim.tick()
+	_check(sim.run_until(func() -> bool: return sim.s.mode == Mode.WALL_RUN, 1.0), "then on the outer wall")
+	_check(sim.s.position.y > height, "higher than before (%.1f, then %.1f)" % [height, sim.s.position.y])
+
+
 func test_only_sliding_gets_you_under_the_deck() -> void:
 	var sim := _player(Vector3(-13, 0, -1), Vector3(10, 0, -1))
 	sim.forward()

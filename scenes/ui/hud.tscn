@@ -148,7 +148,7 @@ text = "Space"
 
 [node name="What2" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
-text = "Jump. Hold it to keep hopping"
+text = "Jump. Hold it to hop faster and faster"
 
 [node name="Key3" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -177,6 +177,15 @@ text = "Space at a wall"
 layout_mode = 2
 text = "Kick off where you look"
 
+[node name="KeyWallRun" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "W along a wall"
+
+[node name="WhatWallRun" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Jump at it to run on it"
+
 [node name="Key6" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
@@ -189,11 +198,11 @@ text = "Edge boost, best at the last moment"
 [node name="Key7" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "A or D + mouse"
+text = "W, A or D + mouse"
 
 [node name="What7" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
-text = "Turn the same way in the air to gain speed"
+text = "Turn while hopping to gain more speed"
 
 [node name="Key8" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2

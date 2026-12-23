@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="player"]
 [ext_resource type="Script" path="res://scripts/player/player_view.gd" id="view"]
 [ext_resource type="Script" path="res://scripts/player/player_sounds.gd" id="sounds"]
+[ext_resource type="Script" path="res://scripts/player/wind_lines.gd" id="wind"]
+[ext_resource type="Shader" path="res://scripts/player/wind_lines.gdshader" id="wind_shader"]
 [ext_resource type="AudioStream" path="res://audio/jump.wav" id="jump"]
 [ext_resource type="AudioStream" path="res://audio/land.wav" id="land"]
 [ext_resource type="AudioStream" path="res://audio/slide.wav" id="slide"]
@@ -20,6 +22,9 @@
 [sub_resource type="CapsuleMesh" id="body"]
 radius = 0.36
 height = 1.75
+
+[sub_resource type="ShaderMaterial" id="wind"]
+shader = ExtResource("wind_shader")
 
 [sub_resource type="AudioStreamRandomizer" id="steps"]
 random_pitch = 1.1
@@ -48,6 +53,14 @@ top_level = true
 current = true
 fov = 70.5
 far = 200.0
+
+[node name="WindLines" type="MeshInstance3D" parent="."]
+physics_interpolation_mode = 2
+top_level = true
+material_override = SubResource("wind")
+cast_shadow = 0
+custom_aabb = AABB(-500, -500, -500, 1000, 1000, 1000)
+script = ExtResource("wind")
 
 [node name="Sounds" type="Node" parent="."]
 script = ExtResource("sounds")

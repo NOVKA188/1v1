@@ -1,7 +1,8 @@
 extends SceneTree
 ## Runs all tests. From the project folder:
 ##   godot --headless -s tests/run_tests.gd
-## Add "-- jump" to run only the tests with "jump" in their name.
+## Add "-- jump" to run only the tests with "jump" in their name, or
+## "-- arena_tests" for one whole file.
 
 const SUITES: Array[GDScript] = [
 	preload("res://tests/movement_tests.gd"),
@@ -17,6 +18,8 @@ func _initialize() -> void:
 	var checks := 0
 	var failures: Array[String] = []
 
+	# Nodes only count as part of the tree once the first frame has begun.
+	await process_frame
 	for script in SUITES:
 		var suite: Variant = script.new()
 		suite.tree = self
@@ -45,7 +48,8 @@ func _initialize() -> void:
 
 func _tests_in(suite: Object, only: String) -> Array[String]:
 	var names: Array[String] = []
+	var whole_file: bool = only in suite.get_script().resource_path.get_file()
 	for method in suite.get_method_list():
-		if method.name.begins_with("test_") and (only.is_empty() or only in method.name):
+		if method.name.begins_with("test_") and (whole_file or only in method.name):
 			names.append(method.name)
 	return names

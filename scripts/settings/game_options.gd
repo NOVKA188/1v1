@@ -6,7 +6,7 @@ extends Resource
 const HELP := {
 	mouse_sensitivity = "Same scale as Counter-Strike 2, so you can copy your value",
 	field_of_view = "Side to side, on a 16:9 screen",
-	camera_motion = "Landing dips, leaning and zoom at speed. 0 keeps the view steady",
+	camera_motion = "Zoom, leaning, dips, shakes and wind lines. 0 keeps the view steady",
 	volume = "All sounds",
 	fullscreen = "F11 and Alt+Enter also switch this",
 	vsync = "Stops the picture from tearing, but the mouse feels slower",
@@ -18,7 +18,7 @@ const HELP := {
 @export_group("Settings")
 @export_range(0.05, 8.0, 0.05) var mouse_sensitivity := 1.5
 @export_range(70.0, 120.0, 1.0, "suffix:°") var field_of_view := 103.0
-@export_range(0.0, 100.0, 5.0, "suffix:%") var camera_motion := 100.0
+@export_range(0.0, 200.0, 5.0, "suffix:%") var camera_motion := 100.0
 @export_range(0.0, 100.0, 5.0, "suffix:%") var volume := 60.0
 @export var fullscreen := true
 @export var vsync := false

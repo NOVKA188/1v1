@@ -113,6 +113,22 @@ func test_running_along_a_wall_slides_along_it() -> void:
 	_check(sim.s.position.x > _origin().x + 12.0, "kept moving")
 
 
+func test_running_into_a_wall_is_reported_once() -> void:
+	var sim := await _on_floor()
+	_block(Vector3(8, 0, 0), Vector3(1, 6, 60))
+	await _settle()
+	sim.forward()
+	sim.run(1.5)
+	_check(sim.count(Event.BUMP) == 1, "one bump, then only pushing")
+	_near(sim.amount(Event.BUMP), 9.0, 0.1, "speed lost")
+
+	# Brushing along it at a slant is not a bump.
+	sim.at(_origin() + Vector3(6, 0.01, -20), -190.0)
+	sim.forward()
+	sim.run(1.5)
+	_check(sim.count(Event.BUMP) == 0, "none for a light touch")
+
+
 func test_fast_players_do_not_go_through_thin_walls() -> void:
 	var sim := await _on_floor()
 	_block(Vector3(8, 0, 0), Vector3(0.1, 6, 60))
@@ -175,6 +191,33 @@ func test_hopping_straight_ahead_builds_speed() -> void:
 	_between(sim.speed(), 12.0, 13.5, "speed after five hops")
 	_hop(sim, 20)
 	_between(sim.speed(), 13.5, sim.mover.tuning.hop_cap, "speed after many hops")
+
+
+func test_hopping_works_with_w_and_a_or_d_held_together() -> void:
+	# Degrees per second the mouse turns, first with one key held all the time,
+	# then swinging from side to side with the key to match.
+	for side: float in [-1.0, 1.0]:
+		for turning: float in [0.0, 60.0, 120.0]:
+			var sim := await _on_floor()
+			sim.forward()
+			sim.run(0.5)
+			sim.cmd.move = Vector2(side, 1.0)
+			sim.cmd.jump = true
+			for i in int(4.0 * sim.hz):
+				sim.cmd.yaw -= deg_to_rad(turning * side) / sim.hz
+				sim.tick()
+			_check(sim.speed() > 12.5, "side %d, turning %d: %.1f" % [side, turning, sim.speed()])
+
+	var sim := await _on_floor()
+	sim.forward()
+	sim.run(0.5)
+	sim.cmd.jump = true
+	for i in int(4.0 * sim.hz):
+		var at := i / sim.hz
+		sim.look_at_angle(-90.0 + 35.0 * sin(TAU * at / 1.4))
+		sim.cmd.move = Vector2(-signf(cos(TAU * at / 1.4)), 1.0)
+		sim.tick()
+	_check(sim.speed() > 14.0, "swinging: %.1f" % sim.speed())
 
 
 func test_hopping_without_pushing_adds_nothing() -> void:

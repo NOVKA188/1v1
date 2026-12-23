@@ -5,6 +5,12 @@ const SettingsStore := preload("res://scripts/settings/settings.gd")
 const FILE := "user://settings_test.cfg"
 
 
+## An earlier run may have left its values behind.
+func prepare() -> void:
+	if FileAccess.file_exists(FILE):
+		DirAccess.remove_absolute(FILE)
+
+
 func test_every_value_is_explained_and_starts_on_its_slider() -> void:
 	for target: Resource in [GameOptions.new(), MoveTuning.new()]:
 		var help: Dictionary = target.get_script().get_script_constant_map().HELP

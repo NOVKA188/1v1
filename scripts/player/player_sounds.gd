@@ -61,6 +61,9 @@ func _on_happened(event: Event, amount: float) -> void:
 				var weight := clampf(amount / HARD_LANDING, 0.2, 1.0)
 				$Land.volume_linear = _land_volume * weight
 				_play($Land, lerpf(1.25, 0.9, weight))
+		Event.BUMP:
+			$Land.volume_linear = _land_volume * clampf(amount / HARD_LANDING, 0.2, 1.0)
+			_play($Land, 1.35)
 		Event.SLIDE:
 			_play($Slide)
 		Event.LATCH:
