@@ -17,24 +17,43 @@ void vertex() {
 	local_normal = NORMAL;
 }
 
-void fragment() {
-	// Distance from this point to the nearest edge worth marking.
-	float edge = 1000.0;
+// 1 where distance is below width, with a soft edge one pixel wide.
+float strip(float distance, float width) {
+	float pixel = fwidth(distance);
+	return 1.0 - smoothstep(width - pixel, width + pixel, distance);
+}
+
+// Distance from this point to the nearest edge worth marking.
+float edge_distance() {
 	vec3 inside = half_size - abs(local);
+	float below_top = half_size.y - local.y;
 	if (shape == 0) {
 		if (local_normal.y > 0.9) {
-			edge = min(inside.x, inside.z);
-		} else if (abs(local_normal.y) < 0.1) {
-			float corner = abs(local_normal.x) > 0.5 ? inside.z : inside.x;
-			edge = min(corner, half_size.y - local.y);
+			return min(inside.x, inside.z);
 		}
-	} else if (shape == 2) {
-		edge = local_normal.y > 0.9
+		if (abs(local_normal.y) < 0.1) {
+			return min(abs(local_normal.x) > 0.5 ? inside.z : inside.x, below_top);
+		}
+	} else if (shape == 1) {
+		if (local_normal.y > 0.1) {
+			return half_size.x - local.x;
+		}
+		if (local_normal.x > 0.9) {
+			return below_top;
+		}
+	} else {
+		return local_normal.y > 0.9
 				? min(half_size.x, half_size.z) - length(local.xz)
-				: half_size.y - local.y;
+				: below_top;
 	}
-	float strip = trimmed ? 1.0 - smoothstep(-fwidth(edge), fwidth(edge), edge - trim_width) : 0.0;
-	ALBEDO = mix(color, trim, strip);
+	return 1000.0;
+}
+
+void fragment() {
+	ALBEDO = color;
+	if (trimmed) {
+		ALBEDO = mix(color, trim, strip(edge_distance(), trim_width));
+	}
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }

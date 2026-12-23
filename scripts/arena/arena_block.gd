@@ -13,18 +13,15 @@ const SHADER := preload("res://scripts/arena/arena_block.gdshader")
 
 ## One plain colour per job, so the shape of a route can be read at a glance.
 const COLORS := {
-	Role.FLOOR: Color("c9ccd3"),
-	Role.WALL: Color("8d97ab"),
-	Role.DECK: Color("eceef2"),
-	Role.RAMP: Color("f2b84b"),
+	Role.FLOOR: Color("b7bdc9"),
+	Role.WALL: Color("98a2b6"),
+	Role.DECK: Color("78b0d2"),
+	Role.RAMP: Color("f0b445"),
 	Role.COVER: Color("6d7891"),
 	Role.CLIMB: Color("6a5fc1"),
 	Role.TEAM: Color("e8604c"),
 }
 const TRIM := Color("ffffff")
-## Edges at least this high above the block's base get a bright trim: those are
-## the ones an edge boost works on.
-const TRIM_MIN_HEIGHT := 0.9
 
 @export var shape := Shape.BOX:
 	set(value):
@@ -37,6 +34,12 @@ const TRIM_MIN_HEIGHT := 0.9
 @export var size := Vector3(2.0, 2.0, 2.0):
 	set(value):
 		size = value.abs().max(Vector3.ONE * 0.05)
+		_rebuild()
+## Edges an edge boost works on get a bright trim. Off for edges that join
+## something else, such as the top of a ramp that leads onto a platform.
+@export var trimmed := true:
+	set(value):
+		trimmed = value
 		_rebuild()
 ## Colour for TEAM blocks, set by the half of the arena they belong to.
 var team_color: Color = COLORS[Role.TEAM]:
@@ -111,6 +114,5 @@ func _material() -> ShaderMaterial:
 	material.set_shader_parameter("trim", TRIM)
 	material.set_shader_parameter("half_size", size * 0.5)
 	material.set_shader_parameter("shape", shape)
-	var raised := size.y >= TRIM_MIN_HEIGHT or position.y >= TRIM_MIN_HEIGHT
-	material.set_shader_parameter("trimmed", raised and role != Role.FLOOR and role != Role.WALL)
+	material.set_shader_parameter("trimmed", trimmed and role != Role.FLOOR and role != Role.WALL)
 	return material
