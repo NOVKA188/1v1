@@ -19,6 +19,10 @@ boot_splash/bg_color=Color(0.1254902, 0.14117648, 0.18039216, 1)
 boot_splash/show_image=false
 config/icon="res://icon.svg"
 
+[autoload]
+
+Settings="*res://scripts/settings/settings.gd"
+
 [display]
 
 window/size/viewport_width=1600

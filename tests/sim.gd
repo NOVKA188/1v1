@@ -84,3 +84,8 @@ func amount(event: PlayerMover.Event) -> float:
 		if e[0] == event:
 			return e[1]
 	return 0.0
+
+
+## Speed gained from the first edge boost, perfect or not.
+func edge_gain() -> float:
+	return maxf(amount(PlayerMover.Event.EDGE), amount(PlayerMover.Event.PERFECT_EDGE))

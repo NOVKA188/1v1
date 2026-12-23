@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/arena/arena_sky.gd" id="sky"]
 [ext_resource type="PackedScene" path="res://scenes/arena/arena_half.tscn" id="half"]
 
 [sub_resource type="BoxShape3D" id="bounds_west"]
@@ -35,6 +36,7 @@ ssao_intensity = 1.6
 
 [node name="Sky" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")
+script = ExtResource("sky")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-62, -118, 0)

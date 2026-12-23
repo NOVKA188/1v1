@@ -10,7 +10,7 @@ extends RefCounted
 ## gained, or for LAND the impact and for LATCH the speed carried in.
 signal happened(event: Event, amount: float)
 
-enum Event { JUMP, SLIDE_JUMP, EDGE, LAND, SLIDE, LATCH, KICK }
+enum Event { JUMP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, SLIDE, LATCH, KICK }
 
 const RADIUS := 0.4
 const STAND_HEIGHT := 1.8
@@ -306,7 +306,7 @@ func _jump(s: MoveState, cmd: MoveCommand, edge: float, sliding: bool) -> void:
 	_go_airborne(s)
 	happened.emit(Event.SLIDE_JUMP if sliding else Event.JUMP, slide_gain)
 	if edge_gain > 0.0:
-		happened.emit(Event.EDGE, edge_gain)
+		_report_edge(edge, edge_gain)
 
 
 # --- Air ------------------------------------------------------------------
@@ -465,7 +465,7 @@ func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
 	_go_airborne(s)
 	happened.emit(Event.KICK, s.flat_speed())
 	if edge_gain > 0.0 and climbing < 0.5:
-		happened.emit(Event.EDGE, edge_gain)
+		_report_edge(edge, edge_gain)
 	return true
 
 
@@ -487,6 +487,10 @@ func _edge_quality(seconds_off: float) -> float:
 	var span := maxf(tuning.edge_window - tuning.edge_perfect, 0.0001)
 	var error := clampf((seconds_off - tuning.edge_perfect) / span, 0.0, 1.0)
 	return lerpf(1.0, EDGE_WORST, error)
+
+
+func _report_edge(quality: float, gained: float) -> void:
+	happened.emit(Event.PERFECT_EDGE if quality >= 1.0 else Event.EDGE, gained)
 
 
 ## How well a jump right now is timed to the lip of a ledge ahead.

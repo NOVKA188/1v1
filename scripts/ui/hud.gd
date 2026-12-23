@@ -1,0 +1,104 @@
+extends CanvasLayer
+## Shows speed, what each move just gained, and the controls.
+
+const Event := PlayerMover.Event
+
+const ACCENT := Color("f0b445")
+const CALLOUT_SECONDS := 1.1
+const MAX_CALLOUTS := 3
+const NAMES := {
+	Event.SLIDE: "Slide",
+	Event.SLIDE_JUMP: "Slide jump",
+	Event.EDGE: "Edge boost",
+	Event.PERFECT_EDGE: "Perfect edge",
+	Event.KICK: "Wall kick",
+}
+
+@export var player: Player
+
+var _top_speed := 0.0
+var _jumped_from := Vector3.INF
+var _last_jump := 0.0
+var _speed_before := 0.0
+
+@onready var _speed: Label = %Speed
+@onready var _bar: ProgressBar = %Bar
+@onready var _records: Label = %Records
+@onready var _callouts: VBoxContainer = %Callouts
+@onready var _controls: Control = %Controls
+@onready var _fps: Label = %Fps
+
+
+func _ready() -> void:
+	player.happened.connect(_on_happened)
+	player.spawned.connect(_on_spawned)
+	Settings.changed.connect(_on_settings_changed)
+	_on_settings_changed()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_hints"):
+		Settings.change(Settings.options, &"show_controls", not Settings.options.show_controls)
+
+
+func _physics_process(_delta: float) -> void:
+	_speed_before = player.state.flat_speed()
+	_top_speed = maxf(_top_speed, _speed_before)
+	# Numbers that change every frame are a blur. Ten times a second is readable.
+	if Engine.get_physics_frames() % (Engine.physics_ticks_per_second / 10) == 0:
+		_speed.text = "%.1f" % _speed_before
+		_records.text = "Top %.1f     Last jump %.1f m" % [_top_speed, _last_jump]
+		_fps.text = "%d fps" % Engine.get_frames_per_second()
+
+
+func _process(_delta: float) -> void:
+	_bar.value = player.state.flat_speed()
+	var fast := player.state.flat_speed() > Settings.tuning.run_speed + 0.3
+	_bar.modulate = ACCENT if fast else Color.WHITE
+	_speed.modulate = ACCENT if fast else Color.WHITE
+
+
+func _on_happened(event: Event, amount: float) -> void:
+	match event:
+		Event.JUMP, Event.SLIDE_JUMP, Event.KICK:
+			_jumped_from = player.state.position
+		Event.LAND:
+			if _jumped_from != Vector3.INF:
+				var flight := player.state.position - _jumped_from
+				_last_jump = Vector2(flight.x, flight.z).length()
+			_jumped_from = Vector3.INF
+
+	if event == Event.KICK:
+		amount -= _speed_before
+	if NAMES.has(event) and (amount >= 0.5 or event == Event.KICK):
+		_call_out(NAMES[event], amount, event == Event.PERFECT_EDGE)
+
+
+func _call_out(what: String, gained: float, special: bool) -> void:
+	var label := Label.new()
+	label.theme_type_variation = &"HudCallout"
+	label.text = "%s  +%.1f" % [what, gained] if gained >= 0.5 else what
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if special:
+		label.modulate = ACCENT
+	_callouts.add_child(label)
+	if _callouts.get_child_count() > MAX_CALLOUTS:
+		_callouts.get_child(0).free()
+
+	var fade := label.create_tween()
+	fade.tween_interval(CALLOUT_SECONDS * 0.6)
+	fade.tween_property(label, "modulate:a", 0.0, CALLOUT_SECONDS * 0.4)
+	fade.tween_callback(label.queue_free)
+
+
+func _on_spawned() -> void:
+	_top_speed = 0.0
+	_last_jump = 0.0
+	_jumped_from = Vector3.INF
+
+
+func _on_settings_changed() -> void:
+	_controls.visible = Settings.options.show_controls
+	_bar.max_value = Settings.tuning.soft_cap
+	%RunMark.anchor_left = Settings.tuning.run_speed / Settings.tuning.soft_cap
+	%RunMark.anchor_right = %RunMark.anchor_left

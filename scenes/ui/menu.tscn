@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu.gd" id="menu"]
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Menu" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("menu")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 804.0
+offset_bottom = -24.0
+grow_vertical = 2
+theme = ExtResource("theme")
+
+[node name="Layout" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Panel/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Panel/Layout/Header"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "1v1"
+
+[node name="Subtitle" type="Label" parent="Panel/Layout/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Dim"
+text = "Movement test. Every number below changes the game right away."
+
+[node name="Pages" type="TabContainer" parent="Panel/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+use_hidden_tabs_for_min_size = true
+
+[node name="Footer" type="HBoxContainer" parent="Panel/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Resume" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MainButton"
+text = "Play"
+
+[node name="Copy" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Copy my movement values"
+
+[node name="Reset" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset movement"
+
+[node name="Gap" type="Control" parent="Panel/Layout/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Quit" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit"

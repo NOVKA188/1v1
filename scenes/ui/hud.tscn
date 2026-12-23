@@ -1,0 +1,237 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="crosshair"]
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Hud" type="CanvasLayer"]
+script = ExtResource("hud")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="Crosshair" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("crosshair")
+
+[node name="Callouts" type="VBoxContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -330.0
+offset_right = 300.0
+offset_bottom = -190.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = -6
+alignment = 2
+
+[node name="Meter" type="VBoxContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -170.0
+offset_right = 160.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="Speed" type="Label" parent="Screen/Meter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudNumber"
+theme_override_constants/line_spacing = 0
+text = "0.0"
+horizontal_alignment = 1
+
+[node name="Unit" type="Label" parent="Screen/Meter/Speed"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 72.0
+offset_top = -42.0
+offset_right = 112.0
+offset_bottom = -18.0
+theme_type_variation = &"HudSmall"
+text = "m/s"
+
+[node name="Bar" type="ProgressBar" parent="Screen/Meter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 8)
+layout_mode = 2
+mouse_filter = 2
+max_value = 22.0
+step = 0.01
+show_percentage = false
+
+[node name="RunMark" type="ColorRect" parent="Screen/Meter/Bar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.409
+anchor_right = 0.409
+anchor_bottom = 1.0
+offset_left = -1.0
+offset_top = -4.0
+offset_right = 1.0
+offset_bottom = 4.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.85)
+
+[node name="Records" type="Label" parent="Screen/Meter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "Top 0.0     Last jump 0.0 m"
+horizontal_alignment = 1
+
+[node name="Controls" type="PanelContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = -24.0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="Grid" type="GridContainer" parent="Screen/Controls"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="Key1" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "W A S D"
+
+[node name="What1" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Run"
+
+[node name="Key2" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Space"
+
+[node name="What2" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Jump. Hold it to keep hopping"
+
+[node name="Key3" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Ctrl or C"
+
+[node name="What3" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Slide. Jump out of it for speed"
+
+[node name="Key4" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Shift or right mouse"
+
+[node name="What4" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Hold to grab a wall"
+
+[node name="Key5" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Space at a wall"
+
+[node name="What5" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Kick off where you look"
+
+[node name="Key6" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Space at a white edge"
+
+[node name="What6" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Edge boost, best at the last moment"
+
+[node name="Key7" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "A or D + mouse"
+
+[node name="What7" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Turn the same way in the air to gain speed"
+
+[node name="Key8" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "R"
+
+[node name="What8" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Start again"
+
+[node name="Key9" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Esc"
+
+[node name="What9" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Settings and movement sliders"
+
+[node name="Key10" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "H"
+
+[node name="What10" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Hide this list"
+
+[node name="Fps" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -124.0
+offset_top = 14.0
+offset_right = -20.0
+offset_bottom = 40.0
+grow_horizontal = 0
+theme_type_variation = &"HudSmall"
+text = "0 fps"
+horizontal_alignment = 2

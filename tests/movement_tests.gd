@@ -170,7 +170,7 @@ func test_holding_jump_hops_but_gives_no_edge_boost() -> void:
 	sim.cmd.jump = true
 	sim.run(3.0)
 	_check(sim.count(Event.JUMP) >= 2, "keeps hopping")
-	_check(sim.count(Event.EDGE) == 0, "no free edge boost")
+	_check(sim.edge_gain() == 0.0, "no free edge boost")
 
 
 func test_late_jump_after_walking_off_still_works() -> void:
@@ -467,7 +467,7 @@ func test_edge_boost_rewards_timing_at_a_ledge() -> void:
 		sim.run_until(func() -> bool: return sim.s.position.x > _origin().x + 10.4 - left)
 		sim.press_jump()
 		sim.tick()
-		gains[left] = sim.amount(Event.EDGE)
+		gains[left] = sim.edge_gain()
 	_near(gains[2.0], 0.0, 0.0, "far from the edge")
 	_between(gains[0.9], 1.5, 3.5, "early")
 	_near(gains[0.4], 5.0, 0.01, "on time")
@@ -482,21 +482,21 @@ func test_edge_boost_works_just_after_leaving_the_ledge() -> void:
 	sim.run(0.03)
 	sim.press_jump()
 	sim.tick()
-	_near(sim.amount(Event.EDGE), 5.0, 0.01, "boost")
+	_near(sim.edge_gain(), 5.0, 0.01, "boost")
 
 
 func test_edge_boost_needs_a_real_drop() -> void:
 	var sim := await _running()
 	sim.press_jump()
 	sim.tick()
-	_check(sim.count(Event.EDGE) == 0, "not on flat ground")
+	_check(sim.edge_gain() == 0.0, "not on flat ground")
 
 	sim = await _on_ledge(0.6)
 	sim.forward()
 	sim.run_until(func() -> bool: return sim.s.position.x > _origin().x + 10.0)
 	sim.press_jump()
 	sim.tick()
-	_check(sim.count(Event.EDGE) == 0, "not on a low kerb")
+	_check(sim.edge_gain() == 0.0, "not on a low kerb")
 
 	sim = await _on_ledge(4.0)
 	_block(Vector3(15.5, 0, 0), Vector3(11, 4, 8), ArenaBlock.Shape.RAMP, 180.0)
@@ -505,7 +505,7 @@ func test_edge_boost_needs_a_real_drop() -> void:
 	sim.run_until(func() -> bool: return sim.s.position.x > _origin().x + 9.9)
 	sim.press_jump()
 	sim.tick()
-	_check(sim.count(Event.EDGE) == 0, "not at the top of a ramp down")
+	_check(sim.edge_gain() == 0.0, "not at the top of a ramp down")
 
 
 func test_edge_boost_stacks_with_a_slide_jump() -> void:
@@ -516,7 +516,7 @@ func test_edge_boost_stacks_with_a_slide_jump() -> void:
 	sim.run_until(func() -> bool: return sim.s.position.x > _origin().x + 10.0)
 	sim.press_jump()
 	sim.tick()
-	_check(sim.count(Event.SLIDE_JUMP) == 1 and sim.count(Event.EDGE) == 1, "both boosts")
+	_check(sim.count(Event.SLIDE_JUMP) == 1 and sim.edge_gain() > 0.0, "both boosts")
 	_between(sim.speed(), 15.5, 19.0, "speed")
 
 
@@ -533,7 +533,7 @@ func test_edge_boost_off_the_corner_of_a_wall() -> void:
 		sim.press_jump()
 		sim.tick()
 		_check(sim.count(Event.KICK) == 1, "kicked at %.1f" % at)
-		gains[at] = sim.amount(Event.EDGE)
+		gains[at] = sim.edge_gain()
 		if at > 9.0:
 			_check(sim.s.velocity.x > 16.0, "keeps going forward (%.1f)" % sim.s.velocity.x)
 	_near(gains[6.0], 0.0, 0.0, "middle of the wall")

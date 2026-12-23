@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena/arena.tscn" id="arena"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menu.tscn" id="menu"]
+
+[node name="Main" type="Node3D"]
+
+[node name="Arena" parent="." instance=ExtResource("arena")]
+
+[node name="Player" parent="." node_paths=PackedStringArray("spawn") instance=ExtResource("player")]
+spawn = NodePath("../Arena/SpawnA")
+
+[node name="Hud" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")
+
+[node name="Crosshair" parent="Hud/Screen" node_paths=PackedStringArray("player")]
+player = NodePath("../../../Player")
+
+[node name="Menu" parent="." node_paths=PackedStringArray("hud") instance=ExtResource("menu")]
+hud = NodePath("../Hud")
+
+[editable path="Hud"]

@@ -1,0 +1,26 @@
+class_name GameOptions
+extends Resource
+## Settings that are a matter of taste or hardware. None of them change how
+## movement works. The menu lists them the same way as MoveTuning.
+
+const HELP := {
+	mouse_sensitivity = "Same scale as Counter-Strike 2, so you can copy your value",
+	field_of_view = "Side to side, on a 16:9 screen",
+	camera_motion = "Landing dips, leaning and zoom at speed. 0 keeps the view steady",
+	volume = "All sounds",
+	fullscreen = "F11 and Alt+Enter also switch this",
+	vsync = "Stops the picture from tearing, but the mouse feels slower",
+	frame_limit = "Most frames per second to draw",
+	high_quality = "Smoother edges and soft shade. Turn it off if the game runs slowly",
+	show_controls = "The list of keys on screen. H also switches this",
+}
+
+@export_range(0.05, 8.0, 0.05) var mouse_sensitivity := 1.5
+@export_range(70.0, 120.0, 1.0, "suffix:°") var field_of_view := 103.0
+@export_range(0.0, 100.0, 5.0, "suffix:%") var camera_motion := 100.0
+@export_range(0.0, 100.0, 5.0, "suffix:%") var volume := 60.0
+@export var fullscreen := true
+@export var vsync := false
+@export_range(30.0, 500.0, 10.0, "suffix:fps") var frame_limit := 240.0
+@export var high_quality := true
+@export var show_controls := true

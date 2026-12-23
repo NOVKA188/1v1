@@ -1,8 +1,6 @@
 extends "res://tests/test_case.gd"
 ## Sends simulated players through the real arena to prove its routes work.
 
-const ARENA := preload("res://scenes/arena/arena.tscn")
-
 const HALF_LENGTH := 30.0
 const HALF_WIDTH := 21.0
 ## The corners are cut off where |x| + |z| reaches this.
@@ -12,7 +10,9 @@ var _arena: Node3D
 
 
 func prepare() -> void:
-	_arena = ARENA.instantiate()
+	# Loaded here, not at the top: its scripts use the Settings autoload, which
+	# does not exist yet while this file is being compiled.
+	_arena = load("res://scenes/arena/arena.tscn").instantiate()
 	tree.root.add_child(_arena)
 	await _settle()
 
@@ -123,11 +123,26 @@ func test_high_ground_is_connected_by_running_jumps() -> void:
 	var far_stone := Vector3(9, 3.6, -7.4)
 	for leap: Array in [
 		[tower, north_stone], [north_stone, deck], [north_stone, corner_wall],
-		[Vector3(-3, 3, 2.5), south_stone], [Vector3(1.4, 4.5, -11.9), far_stone],
+		[Vector3(-3, 3, 2.5), south_stone], [Vector3(0.9, 4.5, -11.9), far_stone],
 	]:
 		var sim := _player(leap[0], leap[1])
 		_jump_to(sim, leap[1])
 		_near(sim.s.position.y, leap[1].y, 0.02, "height after %v to %v" % leap)
+
+
+func test_a_timed_edge_boost_reaches_the_corner_wall_from_the_tower() -> void:
+	var start := Vector3(-23.5, 5, -16.2)
+	var wall := Vector3(-5, 4.5, -11.6)
+	var sim := _player(start, wall)
+	_jump_to(sim, wall)
+	_check(sim.s.position.y < 4.0, "a plain jump falls short")
+
+	sim = _player(start, wall)
+	sim.forward()
+	sim.run_until(func() -> bool: return sim.s.position.x > -16.9)
+	sim.press_jump()
+	sim.run_until(func() -> bool: return sim.count(Event.LAND) > 0, 2.0)
+	_near(sim.s.position.y, 4.5, 0.02, "height after an edge boost")
 
 
 # --- Chaos ----------------------------------------------------------------
