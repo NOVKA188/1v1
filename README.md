@@ -5,13 +5,16 @@ guns and a duel map. Play against a friend online, or against the computer.
 
 ## Play
 
-Download [1v1-windows.zip](https://github.com/NOVKA188/1v1/releases/latest/download/1v1-windows.zip),
-right-click it, choose **Extract All** and run `1v1.exe`. It needs 64-bit Windows 10
-or 11. You can also open this folder in Godot 4.8 and press F5.
+1. Download [1v1-windows.zip](https://github.com/NOVKA188/1v1/raw/HEAD/release/1v1-windows.zip).
+   You need 64-bit Windows 10 or 11.
+2. Right-click it and choose **Extract All**.
+3. Double-click `Update` in the new folder.
 
-**To update**, double-click `Update` in the game's folder. It gets the newest version
-if there is one, and starts the game. Your settings stay. The menu shows which version
-you have. If it does not work, download the zip again and extract it over the old one.
+`Update` gets the newest version if you do not have it yet, and then starts the game.
+So start it that way every time, and you are always up to date. Your settings stay, and
+the menu shows which version you have. Without internet, `1v1.exe` starts the game, too.
+
+You can also open this whole project in Godot 4.8 and press F5.
 
 If the picture looks wrong or the game does not start, open a terminal in its
 folder and run it with Vulkan instead of Direct3D 12:
@@ -180,7 +183,7 @@ defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file 
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
 | `tests` | Automatic tests. |
-| `release` | The update file that players get, and what publishes a new version. |
+| `release` | What players load: the whole game, the small part that changes with each version, and the update file that gets it. |
 | `tools` | Makes the sounds and the licence file, compares the guns, and finds the opponent's ways through a map. |
 
 ## Test and build
@@ -189,22 +192,18 @@ defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file 
 
 ```
 godot --headless --fixed-fps 120 -s tests/run_tests.gd
-godot --headless --export-release Windows build/1v1.exe
-godot --headless -s tools/write_licenses.gd -- build/Licenses.txt
+release/build.sh
 ```
 
 Add `-- slide` to the first line to run only the tests with "slide" in their name.
 
-Raise `config/version` in `project.godot` before you build a new version, since only
-the same versions can play each other. To put the build on GitHub, where `Update` finds
-it, push everything and then run:
+The second line builds the game into `build` and packs what players load into `release`.
+To publish a new version, raise `config/version` in `project.godot` first, run it, try
+the game, and then commit and push. `Update` finds it within five minutes. Only the same
+versions can play each other online.
 
-```
-release/publish.sh "What is new, in a sentence or two"
-```
-
-`tests/update_tests.py` tests the update file itself. GitHub runs it on Windows
-whenever the file changes.
+`tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
+that file changes.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

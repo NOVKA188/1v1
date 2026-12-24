@@ -4,10 +4,13 @@ rem kept somewhere else, so they stay as they are.
 setlocal
 title 1v1
 pushd "%~dp0"
-set "releases=https://github.com/NOVKA188/1v1/releases"
+set "from=https://github.com/NOVKA188/1v1/raw/HEAD/release"
 
+rem The program itself only changes along with Godot, so most of the time a new
+rem version is small. The size of the program tells which one is here.
 set "have="
-if exist Version.txt for /f "delims=" %%v in (Version.txt) do set "have=%%v"
+if exist 1v1.pck if exist Version.txt for /f %%v in (Version.txt) do set "have=%%v"
+for %%f in (1v1.exe) do set "size=%%~zf"
 
 rem Virus scanners that look into what you load, like Avast, keep this curl from
 rem working unless it gets this option. An old one does not know it.
@@ -15,32 +18,40 @@ set "windows=%SystemRoot%\System32"
 set "curl=%windows%\curl.exe --ssl-revoke-best-effort"
 %curl% --version >nul 2>nul
 if not %errorlevel%==0 set "curl=%windows%\curl.exe"
+set "curl=%curl% -L --fail"
 
-rem This address leads on to another one, which ends with the newest number.
 echo Looking for a new version...
-set "page="
-for /f "delims=" %%p in ('%curl% -s -o nul --max-time 15 -w "%%{redirect_url}" %releases%/latest') do set "page=%%p"
-if not defined page goto unknown
-set "newest=%page:*/tag/v=%"
-if "%newest%"=="%page%" goto unknown
-if "%newest%"=="%have%" goto newest
+set "newest="
+for /f "tokens=1,2" %%a in ('%curl% -s --max-time 15 %from%/Version.txt') do (
+	set "newest=%%a"
+	set "needs=%%b"
+)
+if not defined newest goto unknown
+if "%newest% %needs%"=="%have% %size%" goto newest
 
 rem The old version stays until all of the new one is here.
 echo Getting version %newest%...
 if exist 1v1-update rd /s /q 1v1-update
 md 1v1-update 2>nul
 if not exist 1v1-update goto locked
-%curl% -L --fail --progress-bar --speed-time 30 -o 1v1-update\new.zip %releases%/download/v%newest%/1v1-windows.zip
-if not %errorlevel%==0 goto failed
-%windows%\tar.exe -xf 1v1-update\new.zip -C 1v1-update
-if not %errorlevel%==0 goto failed
-if not exist 1v1-update\1v1.exe goto failed
-del 1v1-update\new.zip
+set "files=1v1-update.zip"
+if not "%needs%"=="%size%" set "files=1v1-windows.zip 1v1-update.zip"
+for %%z in (%files%) do (
+	%curl% --progress-bar --speed-time 30 -o 1v1-update\%%z %from%/%%z
+	if errorlevel 1 goto failed
+	%windows%\tar.exe -xf 1v1-update\%%z -C 1v1-update
+	if errorlevel 1 goto failed
+	del 1v1-update\%%z
+)
+if exist 1v1-update\1v1.exe for %%f in (1v1-update\1v1.exe) do set "size=%%~zf"
+if not "%needs%"=="%size%" goto failed
+if not exist 1v1-update\1v1.pck goto failed
 
-rem Windows keeps a running program from being replaced.
+rem Nothing may change under a running game.
 :swap
-move /y 1v1-update\1v1.exe . >nul 2>nul
-if not exist 1v1-update\1v1.exe goto finish
+%windows%\tasklist.exe /fi "imagename eq 1v1.exe" 2>nul | %windows%\find.exe "1v1.exe" >nul
+if not %errorlevel%==0 move /y 1v1-update\1v1.* . >nul 2>nul
+if not exist 1v1-update\1v1.* goto finish
 echo Close the game, then press a key here.
 pause >nul
 goto swap
@@ -54,7 +65,7 @@ rd /s /q 1v1-update
 echo The download did not work.
 
 :by_hand
-echo Try again later, or get the game here: %releases%/latest
+echo Try again later, or get the game here: %from%/1v1-windows.zip
 goto old
 
 :locked
