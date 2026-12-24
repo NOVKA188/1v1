@@ -1,14 +1,19 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/match/match.gd" id="match"]
+[ext_resource type="Script" path="res://scripts/match/reveals.gd" id="reveals"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu.tscn" id="menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/console.tscn" id="console"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("match")
 
 [node name="Player" parent="." instance=ExtResource("player")]
+
+[node name="Reveals" type="Node" parent="."]
+script = ExtResource("reveals")
 
 [node name="Hud" parent="." node_paths=PackedStringArray("game", "player") instance=ExtResource("hud")]
 game = NodePath("..")
@@ -16,4 +21,9 @@ player = NodePath("../Player")
 
 [node name="Menu" parent="." node_paths=PackedStringArray("hud", "player") instance=ExtResource("menu")]
 hud = NodePath("../Hud")
+player = NodePath("../Player")
+
+[node name="Console" parent="." node_paths=PackedStringArray("hud", "menu", "player") instance=ExtResource("console")]
+hud = NodePath("../Hud")
+menu = NodePath("../Menu")
 player = NodePath("../Player")

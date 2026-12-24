@@ -13,9 +13,11 @@ const SUITES: Array[GDScript] = [
 	preload("res://tests/health_tests.gd"),
 	preload("res://tests/bot_tests.gd"),
 	preload("res://tests/match_tests.gd"),
+	preload("res://tests/camp_tests.gd"),
 	preload("res://tests/online_tests.gd"),
 	preload("res://tests/online_match_tests.gd"),
 	preload("res://tests/online_menu_tests.gd"),
+	preload("res://tests/admin_tests.gd"),
 	preload("res://tests/settings_tests.gd"),
 	preload("res://tests/game_tests.gd"),
 ]

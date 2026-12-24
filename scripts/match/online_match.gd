@@ -4,24 +4,31 @@ extends Node
 ## where they are, what their shots hit, which packs they take and when they die.
 ## The host's game also has the rules, keeps the score and starts every match.
 
-enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK }
+enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK, KNIFE, TICKET, WISH, ANSWER }
 
 ## What has to come with each of these.
 const FORMS := {
 	Say.RULES: [TYPE_DICTIONARY],
 	# Which match this is.
 	Say.START: [TYPE_INT],
-	# The host's kills, the guest's, and whether that was the last one.
-	Say.SCORE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
+	# Kills, deaths and assists of the host, those of the guest, and whether that was
+	# the end.
+	Say.SCORE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
 	Say.MOVE: [TYPE_INT, TYPE_FLOAT],
-	# Gun, number of the shot, from where and which way.
-	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	# Gun, number of the shot, from where, which way and whether it is a heavy strike.
+	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL],
 	Say.BURST: [TYPE_INT, TYPE_VECTOR3],
 	# In which of your lives, gun, damage, whether it was a special hit, push, from where.
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
 	# In which match and life, whether they did it themselves, gun, push, from where.
 	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 	Say.PACK: [TYPE_INT],
+	# Whether they wind up for a heavy strike, or only spin it for show.
+	Say.KNIFE: [TYPE_BOOL],
+	# How a guest who is the admin changes the host's values. More about it in Wishes.
+	Say.TICKET: [TYPE_PACKED_BYTE_ARRAY],
+	Say.WISH: [TYPE_INT, TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_BYTE_ARRAY],
+	Say.ANSWER: [TYPE_INT],
 }
 ## A snapshot goes out every so many ticks.
 const EVERY := 2
@@ -38,6 +45,7 @@ var _has_news := false
 var _sent_rules := {}
 ## Counts the matches, so that nothing from the last one counts in this one.
 var _round := 0
+var _wishes: Wishes
 
 
 func _init(link: Link, player: Player) -> void:
@@ -54,19 +62,29 @@ func _ready() -> void:
 	_player.happened.connect(func(event: PlayerMover.Event, amount: float) -> void:
 		_tell([Say.MOVE, event, amount]))
 	_player.fired.connect(func(_gun: Gun) -> void:
-		_tell([Say.SHOT, _player.guns.current, _player.guns.fired, _player.eyes(), _player.aim()]))
+		var guns := _player.guns
+		_tell([Say.SHOT, guns.current, guns.fired, _player.eyes(), _player.aim(), guns.is_heavy]))
+	_player.wound_up.connect(func() -> void: _tell([Say.KNIFE, true]))
+	_player.twirled.connect(func() -> void: _tell([Say.KNIFE, false]))
 	_player.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell([Say.BURST, number, at]))
 	_player.died.connect(func(hit: Hit) -> void:
 		_tell([Say.DEATH, _round, _life(_player), hit.shooter == _player, _number(hit.gun), hit.push, hit.from]))
 	watch_packs()
+	_wishes = Wishes.new(Settings.admin, _link.session)
 	if Online.is_host:
 		tell_rules()
+		_tell([Say.TICKET, _wishes.give_ticket()])
+	elif Settings.admin.is_here():
+		Settings.wished.connect(_wishes.add)
 
 
 func _physics_process(_delta: float) -> void:
 	_ticks += 1
-	if Online.is_host and _ticks % RULES_EVERY == 0:
-		tell_rules()
+	if _ticks % RULES_EVERY == 0:
+		if Online.is_host:
+			tell_rules()
+		else:
+			_tell_wishes()
 	if _ticks % EVERY == 0 or _has_news:
 		_has_news = false
 		var picture := Snapshot.of(_player, _ticks / Snapshot.TICKS)
@@ -109,7 +127,14 @@ func tell_start() -> void:
 
 
 func tell_score() -> void:
-	_tell([Say.SCORE, _match.your_kills, _match.their_kills, _match.is_over()])
+	_tell([Say.SCORE] + _match.yours.counts() + _match.theirs.counts() + [_match.is_over()])
+
+
+## What the admin changed since the last time, if this is their PC.
+func _tell_wishes() -> void:
+	var bundle := _wishes.next()
+	if bundle:
+		_tell([Say.WISH] + bundle)
 
 
 func _tell(message: Array) -> void:
@@ -131,18 +156,19 @@ func _on_heard(message: Array) -> void:
 		return
 	match message[0]:
 		Say.RULES when not Online.is_host:
-			Settings.borrow(message[1])
+			Settings.borrow(_wishes.on_top_of(message[1]))
 			if friend == null:
 				_match.play_online()
 		Say.START when not Online.is_host:
 			_round = message[1]
 			_match.start(Match.GET_READY)
 		Say.SCORE when not Online.is_host:
-			_match.show_score(message[2], message[1], message[3])
+			var host := Tally.new(message[1], message[2], message[3])
+			_match.show_score(Tally.new(message[4], message[5], message[6]), host, message[7])
 		Say.MOVE when message[1] in PlayerMover.Event.values():
 			friend.show_move(message[1], message[2])
 		Say.SHOT when _is_gun(message[1]):
-			friend.show_shot(message[1], message[2], message[3], message[4])
+			friend.show_shot(message[1], message[2], message[3], message[4], message[5])
 		Say.BURST:
 			friend.show_burst(message[1], message[2])
 		Say.HIT when _is_gun(message[2]) and message[1] == _life(_player):
@@ -154,6 +180,18 @@ func _on_heard(message: Array) -> void:
 			friend.die(_hit(friend if message[3] else _player, message[4], message[5], message[6]))
 		Say.PACK when message[1] in range(_packs().size()):
 			_packs()[message[1]].go_away(_link.ping * 0.5)
+		Say.KNIFE:
+			friend.show_knife(message[1])
+		Say.TICKET when not Online.is_host:
+			_wishes.ticket = message[1]
+		Say.WISH when Online.is_host:
+			var wanted := _wishes.hear(message[1], message[2], message[3])
+			if wanted:
+				Settings.grant(wanted)
+				tell_rules()
+				_tell([Say.ANSWER, message[1]])
+		Say.ANSWER when not Online.is_host:
+			Settings.borrow(_wishes.answered(message[1]))
 
 
 func _hit(shooter: Fighter, gun: int, push: Vector3, from: Vector3) -> Hit:

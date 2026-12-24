@@ -5,8 +5,13 @@ extends Node
 ## later version reach everyone who never touched them.
 
 signal changed
+## The admin changed something in a match that a friend hosts. It is in use here, but
+## the friend has to hear about it.
+signal wished(section: String, values: Dictionary)
 
 var path := "user://settings.cfg"
+## Tests put one of their own here.
+var admin: Admin
 var options := GameOptions.new()
 var keys := KeyBinds.new()
 var loadout := Loadout.new()
@@ -22,12 +27,21 @@ var guns: Array[Gun] = [
 ## An untouched copy of each kind of values. Exported programs cannot look up
 ## what a script's defaults were.
 var _untouched := {}
-## Your own changes, by section, while a friend's values are in use.
+## Your own changes, by section, while other values are in use.
 var _put_aside := {}
+## Those are the ones of a friend whose match you play. Otherwise it is your match, and
+## the admin changed something in it.
+var _is_led := false
+## What the file says about values that only the admin can change. On other PCs they
+## have no effect, but they stay in the file.
+var _unused := {}
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	if admin == null:
+		admin = Admin.new()
+		admin.look_for_key(OS.get_executable_path().get_base_dir())
 	var sections := _sections()
 	for section: String in sections:
 		_load(section, sections[section])
@@ -63,6 +77,8 @@ func change(target: Resource, property: StringName, value: Variant) -> void:
 func change_all(target: Resource, values: Dictionary) -> void:
 	for property: String in values:
 		target.set(property, values[property])
+	if _put_aside:
+		_remember(target, values.keys())
 	if target == keys:
 		_apply_keys()
 	else:
@@ -70,10 +86,12 @@ func change_all(target: Resource, values: Dictionary) -> void:
 	changed.emit()
 
 
-func reset(target: Resource) -> void:
+## Everything, or only the values with these names.
+func reset(target: Resource, names: Array = []) -> void:
 	var defaults := {}
 	for property in exported(target):
-		defaults[property.name] = default_of(target, property.name)
+		if names.is_empty() or property.name in names:
+			defaults[property.name] = default_of(target, property.name)
 	change_all(target, defaults)
 
 
@@ -107,21 +125,61 @@ func shared_changes() -> Dictionary:
 
 ## Plays by a friend's values from now on. Yours are kept, and only they are saved.
 func borrow(theirs: Dictionary) -> void:
-	if _put_aside.is_empty():
-		_put_aside = shared_changes()
+	_put_own_aside()
+	_is_led = true
 	_use(theirs)
+
+
+## Changes what the admin wants while they play in your match. Your own values come
+## back when they leave.
+func grant(wishes: Dictionary) -> void:
+	_put_own_aside()
+	var sections := _sections()
+	for section: String in _shared_sections():
+		var wanted: Variant = wishes.get(section)
+		if wanted is Dictionary:
+			for property in exported(sections[section]):
+				if _fits(property, wanted.get(property.name)):
+					sections[section].set(property.name, wanted[property.name])
+	_apply()
+	changed.emit()
 
 
 func give_back() -> void:
 	if _put_aside:
 		var own := _put_aside
 		_put_aside = {}
+		_is_led = false
 		_use(own)
 
 
-## Whether a friend's values are in use here, so there is nothing to change.
+## The admin's own values, for a match that a friend hosts.
+func use_own() -> void:
+	for section: String in _put_aside:
+		var target: Resource = _sections()[section]
+		var wanted := {}
+		for property in exported(target):
+			var value: Variant = _put_aside[section].get(property.name, default_of(target, property.name))
+			if value != target.get(property.name):
+				wanted[property.name] = value
+		if wanted:
+			change_all(target, wanted)
+
+
+## You play by the values of a friend who hosts.
+func is_led() -> bool:
+	return _is_led
+
+
+## Whether a friend's values are in use here, and all you can do is look at them.
 func is_borrowed(target: Resource) -> bool:
-	return not _put_aside.is_empty() and _sections().find_key(target) in _shared_sections()
+	return _is_led and not admin.is_here() and _sections().find_key(target) in _shared_sections()
+
+
+## Whether you can change this one without being the admin.
+func is_for_everybody(property: Dictionary) -> bool:
+	return property.target in [options, keys, loadout]\
+			or (property.target == rules and property.name in MatchRules.FOR_EVERYBODY)
 
 
 ## The values of a resource that can be changed, in the order they are written.
@@ -160,6 +218,30 @@ func _shared_sections() -> Array:
 	return _sections().keys().filter(func(section: String) -> bool: return section not in ["options", "keys", "loadout"])
 
 
+func _put_own_aside() -> void:
+	if _put_aside.is_empty():
+		_put_aside = shared_changes()
+
+
+## You changed these while other values are in use.
+func _remember(target: Resource, names: Array) -> void:
+	var section: Variant = _sections().find_key(target)
+	if section not in _shared_sections():
+		return
+	if _is_led:
+		var values := {}
+		for title: String in names:
+			values[title] = target.get(title)
+		wished.emit(section, values)
+		return
+	# Your own match, so it stays changed after the admin has left.
+	for title: String in names:
+		if is_default(target, title):
+			_put_aside[section].erase(title)
+		else:
+			_put_aside[section][title] = target.get(title)
+
+
 ## Whatever is not among these values goes back to its default.
 func _use(values: Dictionary) -> void:
 	for section: String in _shared_sections():
@@ -176,6 +258,8 @@ func _store(file: ConfigFile, section: String, target: Resource) -> void:
 	var values: Dictionary = _put_aside.get(section, changes(target))
 	for property: String in values:
 		file.set_value(section, property, values[property])
+	for property: String in _unused.get(section, {}):
+		file.set_value(section, property, _unused[section][property])
 
 
 func _load(section: String, target: Resource) -> void:
@@ -184,7 +268,10 @@ func _load(section: String, target: Resource) -> void:
 		return
 	for property in exported(target):
 		var value: Variant = file.get_value(section, property.name, target.get(property.name))
-		if _fits(property, value):
+		if not (admin.is_here() or is_for_everybody(property)):
+			if file.has_section_key(section, property.name):
+				_unused.get_or_add(section, {})[property.name] = value
+		elif _fits(property, value):
 			target.set(property.name, value)
 
 
@@ -218,11 +305,21 @@ func _apply() -> void:
 ## A new version may bring an action whose key you already use for something else.
 ## Your choice wins.
 func _free_chosen_keys() -> void:
+	_free_right_mouse()
 	var chosen := changes(keys)
 	for action: String in chosen:
 		for other in exported(keys):
 			if not chosen.has(other.name):
 				keys.set(other.name, _without(keys.get(other.name), chosen[action]))
+
+
+## Up to version 0.5 it grabbed walls. So it is in the file of whoever changed the other
+## key for that, but not because they want it there instead of the zoom.
+func _free_right_mouse() -> void:
+	if "right mouse" in keys.latch and not changes(keys).has("zoom"):
+		keys.latch = _without(keys.latch, ["right mouse"])
+		if keys.latch.is_empty():
+			keys.latch = default_of(keys, &"latch")
 
 
 func _without(names: PackedStringArray, taken: PackedStringArray) -> PackedStringArray:
@@ -239,5 +336,3 @@ func _apply_keys() -> void:
 			var event := KeyBinds.event_for(key)
 			if event:
 				InputMap.action_add_event(action, event)
-	# Without this, a mistake could lock you out of the menu.
-	InputMap.action_add_event(&"menu", KeyBinds.event_for("Escape"))

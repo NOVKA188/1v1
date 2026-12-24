@@ -2,7 +2,7 @@ class_name MoveTuning
 extends Resource
 ## Every number that shapes how movement feels, in metres and seconds.
 ##
-## The in-game tuning menu builds its sliders from this file: add an exported
+## The admin's console builds its sliders from this file: add an exported
 ## value here plus a line in HELP, and it shows up as a slider.
 
 const HELP := {

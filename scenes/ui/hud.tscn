@@ -4,15 +4,19 @@
 [ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="crosshair"]
 [ext_resource type="Script" path="res://scripts/ui/hit_marks.gd" id="hit_marks"]
 [ext_resource type="Script" path="res://scripts/ui/scope.gd" id="scope"]
+[ext_resource type="Script" path="res://scripts/ui/reveal.gd" id="reveal"]
 [ext_resource type="Script" path="res://scripts/ui/vitals.gd" id="vitals"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
 [ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
 [ext_resource type="Script" path="res://scripts/ui/connection.gd" id="connection"]
+[ext_resource type="PackedScene" path="res://scenes/ui/board.tscn" id="board"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="res://audio/hit.wav" id="hit"]
 [ext_resource type="AudioStream" path="res://audio/hit_head.wav" id="hit_head"]
 [ext_resource type="AudioStream" path="res://audio/kill.wav" id="kill"]
 [ext_resource type="AudioStream" path="res://audio/hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://audio/warn.wav" id="warn"]
+[ext_resource type="AudioStream" path="res://audio/reveal.wav" id="revealed"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("hud")
@@ -82,6 +86,50 @@ volume_db = -8.0
 stream = ExtResource("hurt")
 volume_db = -8.0
 max_polyphony = 3
+
+[node name="Reveal" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("reveal")
+
+[node name="Distance" type="Label" parent="Screen/Reveal"]
+visible = false
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 28.0
+theme_type_variation = &"HudText"
+text = "12 m"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Warning" type="Label" parent="Screen/Reveal"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = 126.0
+offset_right = 300.0
+offset_bottom = 156.0
+grow_horizontal = 2
+theme_type_variation = &"HudText"
+theme_override_font_sizes/font_size = 24
+text = "They can see you"
+horizontal_alignment = 1
+
+[node name="Warn" type="AudioStreamPlayer" parent="Screen/Reveal"]
+stream = ExtResource("warn")
+volume_db = -16.0
+
+[node name="Revealed" type="AudioStreamPlayer" parent="Screen/Reveal"]
+stream = ExtResource("revealed")
+volume_db = -14.0
 
 [node name="Vitals" type="Control" parent="Screen"]
 layout_mode = 1
@@ -396,184 +444,10 @@ theme_type_variation = &"HudSmall"
 text = "Top 0.0     Last jump 0.0 m"
 horizontal_alignment = 1
 
-[node name="Controls" type="PanelContainer" parent="Screen"]
+[node name="Board" parent="Screen" instance=ExtResource("board")]
 unique_name_in_owner = true
+visible = false
 layout_mode = 1
-offset_left = 24.0
-offset_top = 24.0
-offset_right = 24.0
-offset_bottom = 24.0
-mouse_filter = 2
-theme_type_variation = &"HudPanel"
-
-[node name="Grid" type="GridContainer" parent="Screen/Controls"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/h_separation = 18
-theme_override_constants/v_separation = 2
-columns = 2
-
-[node name="Key1" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{move_forward} {move_left} {move_back} {move_right}"
-
-[node name="What1" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Run"
-
-[node name="Key2" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all jump}"
-
-[node name="What2" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Jump. Hold it to hop faster and faster"
-
-[node name="Key3" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all slide}"
-
-[node name="What3" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Slide. Jump out of it for speed"
-
-[node name="Key4" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all latch}"
-
-[node name="What4" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Hold to grab a wall"
-
-[node name="Key5" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{jump} at a wall"
-
-[node name="What5" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Kick off where you look"
-
-[node name="KeyWallRun" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{move_forward} along a wall"
-
-[node name="WhatWallRun" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Jump at it to run on it"
-
-[node name="Key6" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{jump} at a white edge"
-
-[node name="What6" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Edge boost, best at the last moment"
-
-[node name="Key7" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{move_forward}, {move_left} or {move_right} + mouse"
-
-[node name="What7" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Turn while hopping to gain more speed"
-
-[node name="KeyPad" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "Green pad"
-
-[node name="WhatPad" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Throws you up"
-
-[node name="KeyTile" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "Pink tile"
-
-[node name="WhatTile" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Speeds you up the way you go"
-
-[node name="KeyHealth" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "White cross"
-
-[node name="WhatHealth" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Heals you. Its ring fills up until it is back"
-
-[node name="KeyFire" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all fire}"
-
-[node name="WhatFire" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Fire. Guns load by themselves, {reload} does it at once"
-
-[node name="KeyGuns" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{gun_1} to {gun_6}, or {next_gun}"
-
-[node name="WhatGuns" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Swap guns. {last_gun} takes out the last one"
-
-[node name="KeyRocket" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{gun_3}, then fire at your feet"
-
-[node name="WhatRocket" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Rocket jump"
-
-[node name="Key8" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all respawn}"
-
-[node name="What8" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Start again, with a new match"
-
-[node name="KeyView" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all switch_view}"
-
-[node name="WhatView" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "First or third person"
-
-[node name="Key9" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all menu}"
-
-[node name="What9" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Settings, keys, movement and guns"
-
-[node name="Key10" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-theme_type_variation = &"Key"
-text = "{all key_list}"
-
-[node name="What10" type="Label" parent="Screen/Controls/Grid"]
-layout_mode = 2
-text = "Hide this list"
 
 [node name="Fps" type="Label" parent="Screen"]
 unique_name_in_owner = true

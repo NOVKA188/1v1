@@ -10,9 +10,8 @@ const GAP := 12.0
 
 var _target: Resource
 var _name: StringName
+var _property: Dictionary
 var _help := ""
-var _decimals := 0
-var _suffix := ""
 
 var _slider: HSlider
 var _switch: CheckButton
@@ -26,6 +25,7 @@ var _undo := Button.new()
 func _init(target: Resource, property: Dictionary, help: String) -> void:
 	_target = target
 	_name = property.name
+	_property = property
 	_help = help
 	add_theme_constant_override("separation", int(GAP))
 
@@ -45,9 +45,9 @@ func _init(target: Resource, property: Dictionary, help: String) -> void:
 	elif property.type == TYPE_PACKED_STRING_ARRAY:
 		_add_keys()
 	elif property.hint == PROPERTY_HINT_ENUM:
-		_add_choices(property.hint_string)
+		_add_choices()
 	else:
-		_add_slider(property.hint_string)
+		_add_slider()
 		_add_value()
 
 	_undo.theme_type_variation = &"TextButton"
@@ -61,6 +61,39 @@ func _ready() -> void:
 	_show_value()
 
 
+## Lets a long explanation take two lines. Otherwise it makes the whole page wider.
+func wrap() -> void:
+	_explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_explanation.add_theme_constant_override("line_spacing", -2)
+
+
+## A value the way people write it.
+static func written(property: Dictionary, value: Variant) -> String:
+	if property.type == TYPE_BOOL:
+		return "On" if value else "Off"
+	if property.hint == PROPERTY_HINT_ENUM:
+		return choices(property)[value]
+	var unit := ""
+	for part: String in property.hint_string.split(","):
+		if part.begins_with("suffix:"):
+			unit = part.trim_prefix("suffix:")
+	var gap := "" if unit in ["", "%", "°"] else " "
+	return "%.*f%s%s" % [step_decimals(limits_of(property)[2]), value, gap, unit]
+
+
+## What a choice is written as: "First:0,Second:1".
+static func choices(property: Dictionary) -> PackedStringArray:
+	return PackedStringArray(Array(property.hint_string.split(",")).map(
+			func(text: String) -> String: return text.get_slice(":", 0)))
+
+
+## The lowest value, the highest and the step between two. A range is written as
+## "lowest,highest,step,suffix:unit".
+static func limits_of(property: Dictionary) -> Array:
+	return Array(property.hint_string.split(",").slice(0, 3)).map(
+			func(text: String) -> float: return text.to_float())
+
+
 func _add_switch() -> void:
 	_switch = CheckButton.new()
 	_switch.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -68,16 +101,15 @@ func _add_switch() -> void:
 	add_child(_switch)
 
 
-## Written as "First:0,Second:1".
-func _add_choices(names: String) -> void:
+func _add_choices() -> void:
 	var group := ButtonGroup.new()
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = SIZE_SHRINK_CENTER
 	row.add_theme_constant_override("separation", 4)
-	for text in names.split(","):
+	for text in choices(_property):
 		var button := Button.new()
 		button.theme_type_variation = &"Choice"
-		button.text = text.get_slice(":", 0)
+		button.text = text
 		button.toggle_mode = true
 		button.button_group = group
 		button.pressed.connect(_change.bind(_choices.size()))
@@ -86,19 +118,14 @@ func _add_choices(names: String) -> void:
 	add_child(row)
 
 
-## The range is written as "lowest,highest,step,suffix:unit".
-func _add_slider(range_text: String) -> void:
-	var parts := range_text.split(",")
+func _add_slider() -> void:
+	var limits := limits_of(_property)
 	_slider = HSlider.new()
 	# Or scrolling down the page would turn every slider on the way.
 	_slider.scrollable = false
-	_slider.min_value = parts[0].to_float()
-	_slider.max_value = parts[1].to_float()
-	_slider.step = parts[2].to_float()
-	_decimals = step_decimals(_slider.step)
-	for part in parts:
-		if part.begins_with("suffix:"):
-			_suffix = part.trim_prefix("suffix:")
+	_slider.min_value = limits[0]
+	_slider.max_value = limits[1]
+	_slider.step = limits[2]
 	_slider.custom_minimum_size.x = SLIDER_WIDTH
 	_slider.size_flags_vertical = SIZE_SHRINK_CENTER
 	_slider.value_changed.connect(_change)
@@ -145,11 +172,10 @@ func _show_value() -> void:
 		_choices[value].set_pressed_no_signal(true)
 	elif _switch:
 		_switch.set_pressed_no_signal(value)
-		_value.text = "On" if value else "Off"
+		_value.text = written(_property, value)
 	else:
 		_slider.set_value_no_signal(value)
-		var gap := "" if _suffix in ["", "%", "°"] else " "
-		_value.text = "%.*f%s%s" % [_decimals, value, gap, _suffix]
+		_value.text = written(_property, value)
 
 	_explanation.text = Settings.keys.fill_in(_help) if "{" in _help else _help
 	var untouched := Settings.is_default(_target, _name)

@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/console.gd" id="console"]
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="line"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.13333334, 0.16470589, 0.23137255, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22745098, 0.27058825, 0.3764706, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="line_focus"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9411765, 0.7058824, 0.27058825, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="Console" type="CanvasLayer"]
+process_mode = 3
+visible = false
+layer = 10
+script = ExtResource("console")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 804.0
+offset_bottom = -24.0
+grow_vertical = 2
+theme = ExtResource("theme")
+
+[node name="Layout" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Panel/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Panel/Layout/Header"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Admin"
+
+[node name="Subtitle" type="Label" parent="Panel/Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Dim"
+text = "Everything you change here works right away."
+
+[node name="Line" type="LineEdit" parent="Panel/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.93333334, 0.94509804, 0.96862745, 1)
+theme_override_colors/font_placeholder_color = Color(0.44, 0.48, 0.57, 1)
+theme_override_colors/caret_color = Color(0.9411765, 0.7058824, 0.27058825, 1)
+theme_override_colors/selection_color = Color(0.9411765, 0.7058824, 0.27058825, 0.35)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("line")
+theme_override_styles/focus = SubResource("line_focus")
+placeholder_text = "rail damage 80"
+max_length = 80
+context_menu_enabled = false
+keep_editing_on_text_submit = true
+
+[node name="Answer" type="Label" parent="Panel/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Dim"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Groups" type="HFlowContainer" parent="Panel/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Panel/Layout/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="Warning" type="Label" parent="Panel/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.55, 0.47, 1)
+autowrap_mode = 3
+
+[node name="Footer" type="HBoxContainer" parent="Panel/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Close" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MainButton"
+text = "Close"
+
+[node name="Reset" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset all"
+
+[node name="Copy" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Copy changes"
+
+[node name="UseMine" type="Button" parent="Panel/Layout/Footer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Use my values"

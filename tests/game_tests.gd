@@ -115,6 +115,19 @@ func test_you_carry_the_three_guns_you_choose() -> void:
 	await _wait(0.5)
 
 
+func test_holding_r_does_not_keep_a_gun_full() -> void:
+	await _take_out(0)
+	await _wait(0.5)
+	_press(KEY_R)
+	_press(MOUSE_BUTTON_LEFT)
+	await _wait(1.5)
+	_release(MOUSE_BUTTON_LEFT)
+	_release(KEY_R)
+	var rifle: Gun = _settings.guns[0]
+	_between(_player.guns.loaded[0], rifle.shots - 16, rifle.shots - 13, "shots left after 1.5 s of fire")
+	await _wait(2.0)
+
+
 func test_right_mouse_strikes_hard_with_the_karambit() -> void:
 	await _put(Vector3(-15, 0.05, -14))
 	var strikes: Array[bool] = []
@@ -378,13 +391,26 @@ func test_the_view_is_in_place_even_if_the_menu_opens_at_once() -> void:
 	_near(camera.global_position.distance_to(_player.eyes()), 0.0, 0.03, "metres from your eyes")
 
 
-func test_menu_pauses_the_game() -> void:
-	for key: Key in [KEY_ESCAPE, KEY_TAB]:
-		await _tap(key)
-		_check(tree.paused and _game.get_node("Menu").visible, "opens and pauses")
-		_check(not _game.get_node("Hud").visible, "hides the speed display")
-		await _tap(key)
-		_check(not tree.paused and not _game.get_node("Menu").visible, "closes again")
+func test_esc_opens_the_menu_and_pauses_the_game() -> void:
+	await _tap(KEY_ESCAPE)
+	_check(tree.paused and _game.get_node("Menu").visible, "opens and pauses")
+	_check(not _game.get_node("Hud").visible, "hides the speed display")
+	await _tap(KEY_TAB)
+	_check(tree.paused, "Tab does not close it")
+	await _tap(KEY_ESCAPE)
+	_check(not tree.paused and not _game.get_node("Menu").visible, "closes again")
+
+
+func test_tab_shows_the_board_and_not_the_menu() -> void:
+	var board: Control = _game.get_node("Hud").get_node("%Board")
+	_check(not board.visible, "it is out of the way")
+	_press(KEY_TAB)
+	await _wait(0.1)
+	_check(board.visible and not _game.get_node("Menu").visible, "while you hold it")
+	_check(board.get_node("%Note").text.begins_with("Nobody"), "alone, it says how to find somebody")
+	_release(KEY_TAB)
+	await _wait(0.1)
+	_check(not board.visible, "until you let go")
 
 
 ## Both friends need the same one, and it shows whether an update worked.
@@ -401,14 +427,22 @@ func test_f11_switches_fullscreen() -> void:
 	_check(_settings.options.fullscreen == before, "switches back")
 
 
-func test_menu_lists_every_value() -> void:
+func test_the_menu_lists_every_value_that_everybody_can_change() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
-	var values := 0
-	for target: Resource in _settings._sections().values():
-		# The guns you carry have a page of their own.
-		if not target is Loadout:
-			values += _settings.exported(target).size()
+	var names := rows.map(func(row: Variant) -> StringName: return row._name)
+	# The guns you carry have a page of their own.
+	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.keys).size() + 3
 	_check(rows.size() == values, "%d rows for %d values" % [rows.size(), values])
+	_check([&"map", &"opponent", &"kills_to_win"].all(func(title: StringName) -> bool: return title in names), "three rules are there")
+	_check(&"health" not in names and &"damage" not in names and &"run_speed" not in names, "the rest is up to the admin")
+
+
+func test_nothing_tells_of_a_console_without_the_key() -> void:
+	_check(not _game.has_node("Console"), "it is not even there")
+	for key: Key in [KEY_F1, KEY_QUOTELEFT]:
+		await _tap(key)
+		_check(not tree.paused and not _player.hands_off and _game.get_node("Hud").visible,
+				"%s does nothing" % OS.get_keycode_string(key))
 
 
 func test_the_guns_page_puts_a_gun_on_a_key() -> void:
@@ -431,9 +465,21 @@ func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	await _wait(0.5)
 
 
+func test_how_to_play_explains_every_key() -> void:
+	var page: Control = _game.get_node("Menu").get_node("%Pages").get_node("How to play")
+	var written := str(page.get_script().get_script_constant_map())
+	for action: String in KeyBinds.HELP:
+		_check("{%s}" % action in written or "{all %s}" % action in written, "%s is on it" % action)
+	var words := page.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	_check(words.size() > 40, "%d texts" % words.size())
+	for text: String in words:
+		_check(text != "" and "{" not in text and "no key" not in text, "says what it means: %s" % text)
+	_check(words.any(func(text: String) -> bool: return "one spot for 10 seconds" in text), "and how long you may stay in one spot")
+
+
 func test_keys_can_be_changed_in_the_menu() -> void:
-	var list: Label = _game.get_node("Hud/Screen/Controls/Grid/Key2")
-	_check(list.text == "Space", "the key list starts with Space (%s)" % list.text)
+	var list := _explained("Jump")
+	_check(list.text == "Space", "How to play starts with Space (%s)" % list.text)
 	var button := _key_button(&"jump")
 
 	await _tap(KEY_ESCAPE)
@@ -446,7 +492,7 @@ func test_keys_can_be_changed_in_the_menu() -> void:
 	button.pressed.emit()
 	await _tap(MOUSE_BUTTON_WHEEL_UP)
 	_check(_settings.keys.jump[0] == "wheel up", "or the mouse wheel")
-	_check(list.text == "Wheel up", "the key list follows (%s)" % list.text)
+	_check(list.text == "Wheel up", "How to play follows (%s)" % list.text)
 	await _tap(KEY_ESCAPE)
 	_check(not tree.paused, "Esc closes the menu again")
 
@@ -461,6 +507,15 @@ func test_keys_can_be_changed_in_the_menu() -> void:
 	_check(_seen == [Event.JUMP], "one notch of the wheel does (%s)" % [_seen])
 	_settings.reset(_settings.keys)
 	_check(list.text == "Space", "back to Space")
+
+
+## Where How to play names the key for something, by the first words about it.
+func _explained(what: String) -> Label:
+	var page: Control = _game.get_node("Menu").get_node("%Pages").get_node("How to play")
+	for label: Label in page.find_children("*", "Label", true, false):
+		if label.text.begins_with(what):
+			return label.get_parent().get_child(label.get_index() - 1)
+	return null
 
 
 ## The first of an action's two places for a key.

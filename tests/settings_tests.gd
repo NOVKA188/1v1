@@ -4,6 +4,16 @@ extends "res://tests/test_case.gd"
 const SettingsStore := preload("res://scripts/settings/settings.gd")
 const FILE := "user://settings_test.cfg"
 
+## Whether the next start is on the admin's PC.
+var _is_admin := false
+
+
+class Somebody extends Admin:
+	var has_key := false
+
+	func is_here() -> bool:
+		return has_key
+
 
 ## An earlier run may have left its values behind.
 func prepare() -> void:
@@ -51,22 +61,44 @@ func test_movement_values_are_sorted_into_pages() -> void:
 
 
 func test_changes_survive_a_restart() -> void:
+	_is_admin = true
 	var before := _start()
 	before.change(before.tuning, &"run_speed", 11.0)
 	before.change(before.tuning, &"wall_kicks", 5)
-	before.change(before.options, &"show_controls", false)
+	before.change(before.options, &"vsync", true)
 	before.change(before.guns[2], &"flight_speed", 50.0)
 	before.free()
 
 	var after := _start()
 	_check(after.changes(after.tuning) == {run_speed = 11.0, wall_kicks = 5}, "movement values are back")
-	_check(after.changes(after.options).has("show_controls"), "options are back")
+	_check(after.changes(after.options) == {vsync = true}, "options are back")
 	_check(after.changes(after.guns[2]) == {flight_speed = 50.0}, "gun values are back")
 	_check(after.changes(after.guns[4]).is_empty(), "other guns are as they were")
 	after.reset(after.tuning)
 	after.free()
 
 	_check(_start().changes(MoveTuning.new()).is_empty(), "a reset is remembered too")
+	_is_admin = false
+
+
+func test_only_the_admins_changes_to_the_game_count() -> void:
+	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	file.store_string("[movement]\nrun_speed=12.0\n[rail gun]\ndamage=100.0\n[match]\nhealth=300.0\nkills_to_win=5\n")
+	file.close()
+	var settings := _start()
+	_check(settings.changes(settings.tuning).is_empty() and settings.changes(settings.guns[3]).is_empty(),
+			"movement and guns are normal, whatever the file says")
+	_check(settings.changes(settings.rules) == {kills_to_win = 5}, "everybody can choose only a few rules")
+	settings.change(settings.rules, &"kills_to_win", 7)
+	settings.free()
+
+	_is_admin = true
+	settings = _start()
+	_is_admin = false
+	_check(settings.tuning.run_speed == 12.0 and settings.guns[3].damage == 100.0 and settings.rules.health == 300.0,
+			"but they stay in the file, for a PC with the key")
+	_check(settings.rules.kills_to_win == 7, "next to what changed since then")
+	settings.free()
 
 
 func test_you_carry_three_different_guns_whatever_the_file_says() -> void:
@@ -125,28 +157,48 @@ func test_a_key_only_does_one_thing() -> void:
 
 	settings = _start()
 	_check(settings.keys.jump == PackedStringArray(["C", "wheel up"]), "new keys survive a restart")
-	settings.change(settings.keys, &"menu", PackedStringArray())
-	_check(InputMap.event_is_action(KeyBinds.event_for("Escape"), &"menu"), "Esc always opens the menu")
+	_check(InputMap.action_get_events(&"menu").size() == 1 and InputMap.event_is_action(KeyBinds.event_for("Escape"), &"menu"),
+			"the menu opens with Esc and nothing else")
 	settings.reset(settings.keys)
 	_check(settings.changes(settings.keys).is_empty(), "back to the start")
 
 
 func test_keys_you_chose_win_over_new_ones() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
-	file.store_string("[keys]\njump=PackedStringArray(\"R\", \"Space\")\n")
+	file.store_string("[keys]\njump=PackedStringArray(\"R\", \"Space\")\ndash=PackedStringArray(\"Tab\")\nmenu=PackedStringArray(\"M\")\n")
 	file.close()
 	var settings := _start()
 	_check(settings.keys.jump == PackedStringArray(["R", "Space"]), "jump keeps its keys")
 	_check(settings.keys.reload.is_empty(), "loading a gun, which came later, does without")
+	_check(settings.keys.dash == PackedStringArray(["Tab"]) and settings.keys.scores.is_empty(), "and so does the board")
 	_check(settings.keys.slide.size() == 2, "the rest is as it was")
 	settings.free()
+
+
+## Up to version 0.5 it grabbed walls, unless you changed that.
+func test_the_right_mouse_button_zooms_after_an_update() -> void:
+	for case: Array in [
+			['latch=PackedStringArray("G", "right mouse")', ["G"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")', ["Shift", "mouse 5"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")\nslide=PackedStringArray("Shift")', ["mouse 5"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")\nzoom=PackedStringArray()', ["right mouse"], []],
+			['jump=PackedStringArray("right mouse")', ["Shift", "mouse 5"], []]]:
+		var file := FileAccess.open(FILE, FileAccess.WRITE)
+		file.store_string("[keys]\n%s\n" % case[0])
+		file.close()
+		var settings := _start()
+		_check(Array(settings.keys.latch) == case[1] and Array(settings.keys.zoom) == case[2],
+				"%s: grab with %s, zoom with %s" % [case[0].c_escape(), settings.keys.latch, settings.keys.zoom])
+		settings.free()
 
 
 func test_a_damaged_file_changes_nothing() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	file.store_string("[movement]\nrun_speed=\"fast\"\ngone=3.0\nedge_boost=7.5\n[keys]\njump=3\n")
 	file.close()
+	_is_admin = true
 	var settings := _start()
+	_is_admin = false
 	_check(settings.changes(settings.tuning) == {edge_boost = 7.5}, "only the sound value is used")
 	_check(settings.changes(settings.keys).is_empty(), "the keys stay as they are")
 
@@ -154,5 +206,7 @@ func test_a_damaged_file_changes_nothing() -> void:
 func _start() -> SettingsStore:
 	var settings := SettingsStore.new()
 	settings.path = FILE
+	settings.admin = Somebody.new()
+	settings.admin.has_key = _is_admin
 	stage.add_child(settings)
 	return settings
