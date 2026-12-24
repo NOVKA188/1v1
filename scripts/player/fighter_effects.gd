@@ -25,9 +25,7 @@ const DASHING := 0.3
 ## Slower than this, in m/s, the dash is over.
 const DASH_SPEED := 18.0
 
-## Landings at this speed, in m/s, raise dust. The hardest ones raise a ring this wide.
-const HEAVY_LANDING := 18.0
-const HARDEST_LANDING := 32.0
+## The hardest landings send a ring this far over the floor, in metres.
 const DUST := 2.6
 ## A friend's landing is heard of while they still show up to this high above the floor.
 const FLOOR_REACH := 6.0
@@ -42,6 +40,7 @@ var _trails := TRAILS
 var _trail_ticks := TRAIL_TICKS
 
 @onready var _fighter: Fighter = get_parent()
+@onready var _body: PlayerBody = $"../Body"
 
 
 func _ready() -> void:
@@ -62,7 +61,8 @@ func _physics_process(delta: float) -> void:
 	if _ticks % _trail_ticks:
 		return
 	var at := _fighter.position
-	if at.distance_to(_trail_from) > DASH_SPEED * _trail_ticks * delta:
+	# Whoever looks through their own eyes would only have the lines in the way.
+	if at.distance_to(_trail_from) > DASH_SPEED * _trail_ticks * delta and not _body.shadow_only:
 		for start: Vector3 in _trails:
 			Effects.streak(_fighter, _trail_from + start, at + start, _fighter.color().lightened(0.35), 0.05, TRAIL_SECONDS)
 	_trail_from = at
@@ -78,7 +78,7 @@ func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 			_trail_from = _fighter.position
 			_ticks = 0
 		PlayerMover.Event.LAND:
-			if amount >= HEAVY_LANDING:
+			if amount >= Fighter.HEAVY_LANDING:
 				_raise_dust(amount)
 
 
@@ -90,9 +90,9 @@ func _raise_dust(impact: float) -> void:
 	var color := Color.WHITE
 	if below.block is ArenaBlock:
 		color = below.block.color()
-	var strength := clampf(inverse_lerp(HEAVY_LANDING, HARDEST_LANDING, impact), 0.0, 1.0)
-	Effects.ring(_fighter, below.point, below.normal, color.lightened(0.45), DUST * lerpf(0.6, 1.0, strength), 0.45)
-	Effects.chips(_fighter, below.point + below.normal * 0.1, below.normal, color.lightened(0.25), 16, 6.0)
+	var strength := clampf(inverse_lerp(Fighter.HEAVY_LANDING, Fighter.HARDEST_LANDING, impact), 0.0, 1.0)
+	Effects.ring(_fighter, below.point, below.normal, _fighter.color().lightened(0.35), DUST * lerpf(0.6, 1.0, strength), 0.45)
+	Effects.chips(_fighter, below.point + below.normal * 0.1, below.normal, color.darkened(0.3), 16, 6.0)
 
 
 func _on_fired(gun: Gun) -> void:

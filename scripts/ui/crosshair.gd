@@ -17,7 +17,7 @@ const LITTLE := 0.3
 ## Guns that stray less than this many degrees just hit the dot.
 const WIDE := 2.0
 ## With a scope in hand, everything else is this far below the middle.
-const OUT_OF_THE_WAY := 176.0
+const OUT_OF_THE_WAY := 192.0
 
 @onready var _player: Player = owner.player
 

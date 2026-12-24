@@ -439,10 +439,11 @@ def dive():
 def slam():
     """Two feet that hit the floor from high up, and the dust that comes off it."""
     return mix(
-        boom(0.5, 46, 0.12, 2.6),
-        band_noise(0.3, 130, 1100) * envelope(0.3, 0.001, 0.055) * 2.4,
-        band_noise(0.06, 1500, 5000) * envelope(0.06, 0.0005, 0.012) * 0.7,
-        later(0.04, whoosh(0.5, 1500, 800, 400, width=0.9) * envelope(0.5, 0.03, 0.12) * 0.45),
+        boom(0.5, 52, 0.11, 2.2) * 0.75,
+        np.tanh(tone(0.24, 520, 120, 0.03) * envelope(0.24, 0.0005, 0.05) * 2.4) * 0.6,
+        band_noise(0.3, 180, 1600) * envelope(0.3, 0.001, 0.05) * 3.2,
+        band_noise(0.06, 1500, 5000) * envelope(0.06, 0.0005, 0.012) * 0.9,
+        later(0.04, whoosh(0.5, 1500, 800, 400, width=0.9) * envelope(0.5, 0.03, 0.12) * 0.6),
     )
 
 
