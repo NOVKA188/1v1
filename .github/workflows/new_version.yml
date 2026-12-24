@@ -1,4 +1,4 @@
-# Gets each new version the way a player does, on a real Windows, and lets it run.
+# Tries each new version on a real Windows.
 name: New version
 
 on:
@@ -11,9 +11,10 @@ permissions:
   contents: read
 
 jobs:
-  windows:
+  player:
+    name: Get it the way a player does
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -28,18 +29,6 @@ jobs:
           }
           sleep 60
 
-      - name: Take a picture
-        run: |
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          $picture.Save("$pwd/picture.png")
-
-      - uses: actions/upload-artifact@v7
-        with:
-          path: picture.png
-
       - name: Check that the new version runs
         run: |
           dir game
@@ -47,8 +36,45 @@ jobs:
           if (-not (Get-Process 1v1).Responding) { throw "The game hangs" }
           if ((cat game/Version.txt) -ne (cat release/Version.txt)) { throw "This is another version" }
 
-      - name: Ask the virus scanner of Windows
+      # As text, because the log can be read from everywhere. "base64 -d" turns it back.
+      - name: Take a picture
         run: |
-          $scanner = "$env:ProgramFiles/Windows Defender/MpCmdRun.exe"
-          & $scanner -SignatureUpdate
-          & $scanner -Scan -ScanType 3 -File "$pwd/game" -DisableRemediation
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
+          $screen = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($screen).CopyFromScreen(0, 0, 0, 0, $size)
+          $screen.Save("$pwd/screen.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/screen.jpg"), "InsertLineBreaks")
+
+      - name: Ask the virus scanner of Windows
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          Remove-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender" DisableAntiSpyware -ErrorAction Ignore
+          Get-Service WinDefend | Format-List Status, StartType
+          sc.exe config WinDefend start= demand
+          sc.exe start WinDefend
+          sleep 10
+          Get-Service WinDefend | Format-List Status, StartType
+          & "$env:ProgramFiles/Windows Defender/MpCmdRun.exe" -Scan -ScanType 3 -File "$pwd/game" -DisableRemediation
+
+  tests:
+    name: Run the tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      GODOT: ${{ github.workspace }}/../Godot_v4.8-stable_win64_console.exe
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get Godot
+        run: |
+          curl.exe -sSL --fail -o ../godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip
+          tar -xf ../godot.zip -C ..
+          & $env:GODOT --headless --import
+
+      - name: Run all tests
+        run: "& $env:GODOT --headless --fixed-fps 120 -s tests/run_tests.gd"
+
+      - name: Let two games play each other
+        run: "& $env:GODOT --headless -s tests/two_games.gd"

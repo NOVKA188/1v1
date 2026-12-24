@@ -199,11 +199,19 @@ Add `-- slide` to the first line to run only the tests with "slide" in their nam
 
 The second line builds the game into `build` and packs what players load into `release`.
 To publish a new version, raise `config/version` in `project.godot` first, run it, try
-the game, and then commit and push. `Update` finds it within five minutes. Only the same
+the game, and then commit and push. From then on `Update` finds it. Only the same
 versions can play each other online.
 
+The tests only use a pretend network. After changing how two games talk to each other,
+let two real ones fight on this PC for a minute and compare what they saw:
+
+```
+godot --headless -s tests/two_games.gd
+```
+
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
-that file changes.
+that file changes. It also tries each new version there: it gets it the way a player
+does, starts it, runs all tests and lets two games play each other.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

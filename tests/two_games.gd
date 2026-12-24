@@ -1,0 +1,153 @@
+extends SceneTree
+## Lets two real games fight each other over the real network of this PC, and compares
+## what they saw. The other tests only use a pretend network. From the project folder:
+##   godot --headless -s tests/two_games.gd
+## It takes over a minute, because both have to run at the speed they have for people.
+
+const Mistakes := preload("res://tests/run_tests.gd").Mistakes
+const RESULT := "user://two_games.txt"
+const FIGHT := 60 * 120
+## Long enough for the last grenade to go off, and for whoever it hits to be back.
+const CALM := 7 * 120
+
+var _game: Variant
+var _player: Variant
+var _online: Variant
+var _mistakes := Mistakes.new()
+var _random := RandomNumberGenerator.new()
+var _aside := 0
+var _aim_error := Vector3.ZERO
+
+
+## The first game hosts and starts the second one, which gets the code to join with.
+func _initialize() -> void:
+	OS.add_logger(_mistakes)
+	var code := "".join(OS.get_cmdline_user_args())
+	var is_host := code == ""
+	change_scene_to_file("res://scenes/main.tscn")
+	await process_frame
+	await process_frame
+	_game = current_scene
+	_player = _game.get_node("Player")
+	_online = root.get_node("Online")
+	var settings: Variant = root.get_node("Settings")
+	settings.path = "user://two_games.cfg"
+	settings.rules.kills_to_win = 50
+
+	if is_host:
+		DirAccess.remove_absolute(RESULT)
+		_online.host()
+		await _until(func() -> bool: return _online.code_text() != "")
+		OS.create_process(OS.get_executable_path(), ["--headless", "--path",
+				ProjectSettings.globalize_path("res://"), "-s", "tests/two_games.gd", "--", _online.code_text()])
+	else:
+		_online.join_by(code)
+	if not await _until(_online.is_playing):
+		print("They did not find each other")
+		quit(1)
+		return
+
+	_game.get_node("Menu")._set_open(false)
+	var silence := 0.0
+	for tick in FIGHT + CALM:
+		if tick < FIGHT:
+			_fight(tick)
+		elif tick == FIGHT:
+			_let_go()
+		await physics_frame
+		if not _online.is_playing():
+			print("They lost touch after %.1f s" % (tick / 120.0))
+			quit(1)
+			return
+		silence = maxf(silence, _online.link.silence)
+	var seen := {
+		you = _player.position,
+		friend = _game.opponent.position,
+		your_kills = _game.your_kills,
+		their_kills = _game.their_kills,
+		your_health = _player.health,
+		their_health = _game.opponent.health,
+		ping = _online.link.ping,
+		silence = silence,
+		mistakes = _mistakes.take(),
+	}
+
+	if is_host:
+		await _until(func() -> bool: return FileAccess.file_exists(RESULT))
+		var problems := _compare(seen, str_to_var(FileAccess.get_file_as_string(RESULT)))
+		for problem in problems:
+			print("  ", problem)
+		quit(0 if problems.is_empty() else 1)
+	else:
+		# Under another name at first, so that the host never finds half of it.
+		var file := FileAccess.open(RESULT + ".new", FileAccess.WRITE)
+		file.store_string(var_to_str(seen))
+		file.close()
+		DirAccess.rename_absolute(RESULT + ".new", RESULT)
+		await create_timer(3.0).timeout
+		quit()
+
+
+func _until(happened: Callable) -> bool:
+	for tick in 30 * 120:
+		if happened.call():
+			return true
+		await physics_frame
+	return false
+
+
+## Runs at the friend and around, and shoots badly with one gun after the other.
+func _fight(tick: int) -> void:
+	var friend: Variant = _game.opponent
+	if tick % 40 == 0:
+		_aside = _random.randi_range(-1, 1)
+		_aim_error = Vector3(_random.randfn(0.0, 0.35), _random.randfn(0.0, 0.3), _random.randfn(0.0, 0.35))
+	for gun in 6:
+		_hold("gun_%d" % (gun + 1), tick % 300 == gun * 50)
+	var there: Vector3 = friend.middle() + _aim_error - _player.eyes()
+	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
+	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y), 0.2)
+	_hold("move_left", _aside < 0)
+	_hold("move_right", _aside > 0)
+	_hold("move_forward", there.length() > 6.0)
+	_hold("jump", tick % 90 < 40)
+	_hold("fire", not friend.down and tick % 240 < 200
+			and Trace.is_clear(_player, _player.eyes(), friend.middle()))
+
+
+func _hold(action: String, on: bool) -> void:
+	if on and not Input.is_action_pressed(action):
+		Input.action_press(action)
+	elif not on:
+		Input.action_release(action)
+
+
+func _let_go() -> void:
+	for action in InputMap.get_actions():
+		Input.action_release(action)
+
+
+func _compare(here: Dictionary, there: Variant) -> Array[String]:
+	if not there is Dictionary:
+		return ["The second game did not finish"]
+	var problems: Array[String] = []
+	problems.append_array(here.mistakes)
+	problems.append_array(there.mistakes)
+	print("Kills %d:%d, and %d:%d seen from the other side" % [
+			here.your_kills, here.their_kills, there.their_kills, there.your_kills])
+	if here.your_kills != there.their_kills or here.their_kills != there.your_kills:
+		problems.append("They do not agree on the score")
+	if here.your_kills + here.their_kills == 0:
+		problems.append("Nobody got killed")
+	var off := maxf(here.friend.distance_to(there.you), there.friend.distance_to(here.you))
+	print("A friend stands %.1f cm away from where you see them" % (off * 100.0))
+	if off > 0.1:
+		problems.append("They see each other in the wrong place")
+	if here.their_health != there.your_health or here.your_health != there.their_health:
+		problems.append("They do not agree on their health")
+	var ping := maxf(here.ping, there.ping)
+	var silence := maxf(here.silence, there.silence)
+	print("Ping %.0f ms, and never silent for longer than %.0f ms" % [ping * 1000.0, silence * 1000.0])
+	if silence > 1.0:
+		problems.append("They were out of touch for a while")
+	return problems
