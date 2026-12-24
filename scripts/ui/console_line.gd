@@ -13,6 +13,8 @@ const ALSO := {
 	"karambit": ["knife", "melee"],
 	"zoom": ["scope"],
 	"health": ["hp"],
+	"shots": ["ammo"],
+	"reveal": ["camping"],
 }
 
 
@@ -109,18 +111,17 @@ func _init(text: String, all: Array[Entry]) -> void:
 		_read_order(words, all)
 
 
-## What was reported is still so.
-func is_true() -> bool:
-	return orders.keys().all(func(entry: Entry) -> bool: return entry.value() == orders[entry])
-
-
-## What Enter does.
-func run() -> void:
+## Writes down what is about to happen, before the old values are gone.
+func make_report() -> void:
 	var first: Entry = orders.keys()[0]
 	report = "%s is %s now. It was %s." % [first.title, first.written(orders[first]), first.written(first.value())]
 	if orders.size() > 1:
 		report = "%d values are back to normal." % orders.size()
-	carry_out(orders)
+
+
+## What was reported is still so.
+func is_true() -> bool:
+	return orders.keys().all(func(entry: Entry) -> bool: return entry.value() == orders[entry])
 
 
 # --- Finding --------------------------------------------------------------

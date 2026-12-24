@@ -23,8 +23,8 @@ var _shortcuts: Dictionary[String, Button] = {}
 var _headings: Dictionary[String, Control] = {}
 var _resets: Dictionary[String, Button] = {}
 var _read: ConsoleLine
-## What the values of a group were before its last reset, so it can be taken back. The
-## empty name stands for all values.
+## What was changed in a group before its last reset, so it can be taken back. The empty
+## name stands for all groups together.
 var _before_reset: Dictionary[String, Dictionary] = {}
 ## The orders so far, and which one the arrow keys have brought back.
 var _said := PackedStringArray()
@@ -60,6 +60,10 @@ func _input(event: InputEvent) -> void:
 		if not event.is_echo():
 			_set_open(not visible)
 		get_viewport().set_input_as_handled()
+	elif visible and event.unicode > KEY_SPACE and not _line.has_focus():
+		# Whatever you clicked on last, you can always just type.
+		_line.grab_focus()
+		_line.select_all()
 
 
 func _set_open(open: bool) -> void:
@@ -216,7 +220,10 @@ func _obey() -> void:
 	if _said.is_empty() or _said[-1] != _line.text:
 		_said.append(_line.text)
 	_said_place = _said.size()
-	_read.run()
+	var done := _read
+	done.make_report()
+	_carry_out(done.orders)
+	_read = done
 	_show()
 	_line.select_all()
 
@@ -234,18 +241,28 @@ func _on_line_input(event: InputEvent) -> void:
 ## Pressing it again takes the reset back, as long as nothing else has changed there.
 func _reset(group: String) -> void:
 	if _before_reset.has(group):
-		var old: Dictionary[ConsoleLine.Entry, Variant] = _before_reset[group]
-		_before_reset.erase(group)
-		ConsoleLine.carry_out(old)
+		ConsoleLine.carry_out(_before_reset[group])
 		return
-	var before: Dictionary[ConsoleLine.Entry, Variant] = {}
 	var normal: Dictionary[ConsoleLine.Entry, Variant] = {}
 	for entry in _changed(group):
-		before[entry] = entry.value()
 		normal[entry] = entry.normal()
-	ConsoleLine.carry_out(normal)
-	_before_reset[group] = before
+	_carry_out(normal)
 	_show()
+
+
+## Every group in which nothing is changed after this can get its changes back.
+func _carry_out(wanted: Dictionary[ConsoleLine.Entry, Variant]) -> void:
+	var before: Dictionary[String, Dictionary] = {}
+	for group: String in [""] + _resets.keys():
+		var changes: Dictionary[ConsoleLine.Entry, Variant] = {}
+		for entry in _changed(group):
+			changes[entry] = entry.value()
+		if changes:
+			before[group] = changes
+	ConsoleLine.carry_out(wanted)
+	for group in before:
+		if _changed(group).is_empty():
+			_before_reset[group] = before[group]
 
 
 func _copy() -> void:
