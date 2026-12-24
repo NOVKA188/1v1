@@ -13,6 +13,11 @@ const CALM := 7 * 120
 const HOST_GUNS: PackedStringArray = ["Rifle", "Rocket launcher", "Grenade launcher"]
 const GUEST_GUNS: PackedStringArray = ["Shotgun", "Rail gun", "Plasma gun"]
 const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
+## The guest is the admin. Both get a pair of keys that only exists for this test, and in
+## the middle of the fight the guest opens the console and types this.
+const KEY_FILE := "user://two_games.key"
+const ORDERS := {1200: "rail damage 45", 1800: "run speed 10.5", 2400: "reset rail", 3000: "rocket damage 60"}
+const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 10.5}}
 
 var _game: Variant
 var _player: Variant
@@ -28,14 +33,16 @@ func _initialize() -> void:
 	OS.add_logger(_mistakes)
 	var code := "".join(OS.get_cmdline_user_args())
 	var is_host := code == ""
+	await process_frame
+	var settings: Variant = root.get_node("Settings")
+	settings.path = "user://two_games.cfg"
+	settings.admin = _admin(is_host)
 	change_scene_to_file("res://scenes/main.tscn")
 	await process_frame
 	await process_frame
 	_game = current_scene
 	_player = _game.get_node("Player")
 	_online = root.get_node("Online")
-	var settings: Variant = root.get_node("Settings")
-	settings.path = "user://two_games.cfg"
 	settings.rules.kills_to_win = 50
 	settings.change(settings.loadout, &"guns", HOST_GUNS if is_host else GUEST_GUNS)
 
@@ -57,6 +64,8 @@ func _initialize() -> void:
 	for tick in FIGHT + CALM:
 		if tick < FIGHT:
 			_fight(tick)
+			if not is_host and ORDERS.has(tick):
+				_order(ORDERS[tick])
 		elif tick == FIGHT:
 			_let_go()
 		await physics_frame
@@ -73,6 +82,7 @@ func _initialize() -> void:
 		board = [_game.yours.counts(), _game.theirs.counts()],
 		your_health = _player.health,
 		their_health = _game.opponent.health,
+		rules = settings.shared_changes(),
 		ping = _online.link.ping,
 		silence = silence,
 		mistakes = _mistakes.take(),
@@ -92,6 +102,36 @@ func _initialize() -> void:
 		DirAccess.rename_absolute(RESULT + ".new", RESULT)
 		await create_timer(3.0).timeout
 		quit()
+
+
+## The host makes the keys, but only has the public one.
+func _admin(is_host: bool) -> Admin:
+	if is_host:
+		var pair := Crypto.new().generate_rsa(2048)
+		pair.save(KEY_FILE)
+		pair.save(KEY_FILE + ".public", true)
+	var admin := Admin.new(FileAccess.get_file_as_string(KEY_FILE + ".public"))
+	if not is_host:
+		admin.look_for_key("res://", KEY_FILE)
+	return admin
+
+
+func _order(line: String) -> void:
+	_press_key(KEY_F1)
+	await physics_frame
+	_game.get_node("Console")._type(line)
+	_press_key(KEY_ENTER)
+	await physics_frame
+	_press_key(KEY_F1)
+
+
+func _press_key(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
 
 
 func _until(happened: Callable) -> bool:
@@ -163,6 +203,12 @@ func _compare(here: Dictionary, there: Variant) -> Array[String]:
 			here.your_health, there.your_health, there.their_health, here.their_health])
 	if absf(here.their_health - there.your_health) > 0.01 or absf(here.your_health - there.their_health) > 0.01:
 		problems.append("They do not agree on their health")
+	print("The guest is the admin and wanted %s" % ", ".join(ORDERS.values()))
+	for rules: Dictionary in [here.rules, there.rules]:
+		for section: String in rules:
+			rules[section].erase("kills_to_win")
+			if rules[section] != WANTED.get(section, {}):
+				problems.append("The %s is not what they wanted: %s" % [section, rules[section]])
 	var ping := maxf(here.ping, there.ping)
 	var silence := maxf(here.silence, there.silence)
 	print("Ping %.0f ms, and never silent for longer than %.0f ms" % [ping * 1000.0, silence * 1000.0])
