@@ -36,6 +36,7 @@ const CHAPTERS := {
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of everybody"],
 		["Top right", "Who killed whom, and with what. A gold head, a blade in the back or a crossed out scope tells how"],
 		["Standing around", "{camping}"],
+		["Void and lava", "Nobody survives them. Whoever hit you in the {push} seconds before gets the kill"],
 		["{all respawn}", "Start again, with a new match. With friends, only the host can"],
 		["{all switch_view}", "First or third person"],
 		["Esc", "This menu. With friends, the match goes on while it is open"],
@@ -108,5 +109,6 @@ func _fill_in() -> void:
 	var kicking := "where your keys for running point" if by_keys else "where you look"
 	for label: Label in _texts:
 		var text: String = _texts[label].replace("{goal}", str(rules.kills_to_win))\
-				.replace("{camping}", camping).replace("{wall_jump}", kicking)
+				.replace("{camping}", camping).replace("{wall_jump}", kicking)\
+				.replace("{push}", str(roundi(Fighter.PUSHED_IN)))
 		label.text = Settings.keys.fill_in(text)

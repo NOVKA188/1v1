@@ -199,6 +199,7 @@ func _meet_the_others() -> void:
 	for who: Fighter in shooting if shooting else others:
 		if _rival(who) == null:
 			_rivals.append(_get_to_know(who))
+	_runner.in_portions = _rivals.size() > 1
 
 
 func _get_to_know(who: Fighter) -> Rival:
@@ -909,6 +910,8 @@ func _on_was_hit(hit: Hit) -> void:
 	if _rival(hit.shooter) == null:
 		_meet_the_others()
 	var rival := _rival(hit.shooter)
+	if rival == null:
+		return
 	rival.at = hit.shooter.position
 	rival.noticed = maxf(rival.noticed, _now - 0.5)
 	rival.hurt_me = _now

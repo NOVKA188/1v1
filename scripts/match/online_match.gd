@@ -51,15 +51,17 @@ const ABOUT_A_FIGHTER := {
 	# Whom they hit and in which of their lives, gun, damage, whether it was a special hit
 	# and one without the scope, push, from where.
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
-	# In which match and life, by whom, gun, push, from where, and whether it was a special
-	# hit and one without the scope.
-	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL],
+	# In which match and life, by whom, gun, push, from where, whether it was a special hit
+	# and one without the scope, and the kind of place if that was what killed them.
+	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT],
 	Say.PACK: [TYPE_INT, TYPE_INT],
 	# Whether they wind up for a heavy strike, or only spin it for show.
 	Say.KNIFE: [TYPE_INT, TYPE_BOOL],
 	# In which match, how many shots they fired and how many of them hit.
 	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT],
 }
+## Somebody died in a deadly place without anybody's help.
+const NO_GUN := -1
 ## Pictures of everybody go out every so many ticks, and messages as soon as there are any.
 const EVERY := 2
 ## The rules only this often, or moving a slider would send hundreds. The same goes for
@@ -261,7 +263,7 @@ func _speak_for(who: Fighter) -> void:
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell_all([Say.BURST, who.seat, number, at]))
 	who.died.connect(func(hit: Hit) -> void:
 		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _number(hit.gun), hit.push, hit.from,
-				hit.is_special, hit.is_unscoped]))
+				hit.is_special, hit.is_unscoped, hit.place]))
 
 
 ## A shot from here hit a friend, so their game has to hear about it.
@@ -456,10 +458,11 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 		Say.HIT when _is_gun(message[4]) and message[2] in range(Seat.MOST):
 			_hear_hit(who, message)
 			return false
-		Say.DEATH when _is_gun(message[5]) and message[2] == _round:
+		Say.DEATH when message[2] == _round and _is_cause(message[5], message[10]):
 			var last := _hit(_fighter_at(message[4], who), message[5], message[6], message[7])
 			last.is_special = message[8]
 			last.is_unscoped = message[9]
+			last.place = message[10]
 			who.die_in(message[3] & 255, last)
 		Say.PACK when message[2] in range(_packs().size()):
 			_packs()[message[2]].go_away(from.link.ping * 0.5)
@@ -492,7 +495,7 @@ func _hear_hit(shooter: Friend, message: Array) -> void:
 func _hit(shooter: Fighter, gun: int, push: Vector3, from: Vector3) -> Hit:
 	var hit := Hit.new()
 	hit.shooter = shooter
-	hit.gun = Settings.guns[gun]
+	hit.gun = Settings.guns[gun] if gun != NO_GUN else null
 	hit.push = push
 	hit.from = from
 	return hit
@@ -524,8 +527,13 @@ func _is_gun(number: int) -> bool:
 	return number in range(Settings.guns.size())
 
 
+## Something has to have killed them.
+func _is_cause(gun: int, place: int) -> bool:
+	return place in DeadlyPlace.Kind.values() and (_is_gun(gun) or (gun == NO_GUN and place != DeadlyPlace.Kind.NONE))
+
+
 func _number(gun: Gun) -> int:
-	return Settings.guns.find(gun)
+	return Settings.guns.find(gun) if gun else NO_GUN
 
 
 ## The way snapshots count lives.

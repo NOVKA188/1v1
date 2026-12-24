@@ -142,9 +142,9 @@ func _tell_hit(life: int, gun: int, amount: float, is_special := false, is_unsco
 	_link.tell([_say.HIT, _there, _here, life, gun, amount, is_special, is_unscoped, push, Vector3.ZERO])
 
 
-## They died, of your shot or of their own.
-func _tell_death(killer: int, gun: int, is_special := false, is_unscoped := false, match_number := 1) -> void:
-	_link.tell([_say.DEATH, _there, match_number, _look.life, killer, gun, Vector3.ZERO, Vector3.ZERO, is_special, is_unscoped])
+## They died, of your shot or of their own, or in a deadly place.
+func _tell_death(killer: int, gun: int, is_special := false, is_unscoped := false, place := 0) -> void:
+	_link.tell([_say.DEATH, _there, 1, _look.life, killer, gun, Vector3.ZERO, Vector3.ZERO, is_special, is_unscoped, place])
 
 
 ## The number of a spawn on the map they both play.
@@ -172,6 +172,16 @@ func _put(at: Vector3) -> void:
 	_look.position = at
 	_look.life += 1
 	await _wait(0.15)
+
+
+## Turns the ground there into lava.
+func _deadly_place(at: Vector3) -> DeadlyPlace:
+	var place := DeadlyPlace.new()
+	place.kind = DeadlyPlace.Kind.LAVA
+	place.size = Vector3(3, 3, 3)
+	_game.arena.add_child(place)
+	place.global_position = at + Vector3.UP * 0.5
+	return place
 
 
 ## The names in one line of the kill feed.
@@ -554,6 +564,53 @@ func test_a_shot_without_the_scope_is_told_as_one() -> void:
 	await _part()
 
 
+func test_who_falls_into_a_deadly_place_is_told_with_the_place() -> void:
+	await _meet()
+	for pushed: bool in [false, true]:
+		var life: int = _player.life
+		if pushed:
+			_tell_hit(life, RIFLE, 1.0)
+			await _wait(0.1)
+		var place := _deadly_place(_player.position)
+		await _wait(0.1)
+		place.free()
+		var death: Array = _told(_say.DEATH)[-1]
+		_check(_player.down and death[3] == life, "it was your end")
+		_check(death[4] == (_there if pushed else _here), "%s: who did it (%s)" % [pushed, death])
+		_check(death[5] == (RIFLE if pushed else _game.online.NO_GUN) and death[10] == DeadlyPlace.Kind.LAVA, "and how")
+		_check(_told_score() == ([[0, 0, 2, 0], [2, 1, 0, 0], false] if pushed else [[0, 0, 1, 0], [1, 0, 0, 0], false]),
+				"%s: the score (%s)" % [pushed, _told_score()])
+		await _wait(Fighter.RESPAWN_TIME + 0.1)
+	await _part()
+
+
+func test_a_friend_only_falls_when_their_game_says_so() -> void:
+	await _meet()
+	var them: Fighter = _game.rival()
+	var deaths: Array[Hit] = []
+	them.died.connect(func(hit: Hit) -> void: deaths.append(hit))
+	var place := _deadly_place(them.position)
+	await _wait(0.3)
+	_check(not them.down, "you may see them somewhere else than they are")
+	place.free()
+
+	for nonsense: Array in [[_there, -1, 0], [_there, -1, 7], [_there, RIFLE, -1], [_there, -2, 1], [_there, 99, 2]]:
+		_tell_death(nonsense[0], nonsense[1], false, false, nonsense[2])
+	await _wait(0.1)
+	_check(deaths.is_empty(), "nobody dies of a place or a gun that does not exist")
+
+	_tell_death(_there, -1, false, false, DeadlyPlace.Kind.VOID)
+	await _wait(0.1)
+	_check(deaths.size() == 1 and deaths[0].place == DeadlyPlace.Kind.VOID and deaths[0].gun == null, "they fell")
+	_check(_told_score() == [[1, 0, 0, 0], [0, 0, 1, 0], false], "which gives you the point")
+	await _put(Vector3(5, 0, 5))
+	_tell_death(_here, RIFLE, false, false, DeadlyPlace.Kind.LAVA)
+	await _wait(0.1)
+	_check(deaths.size() == 2 and deaths[1].shooter == _player, "you pushed them")
+	_check(_told_score() == [[2, 1, 0, 0], [0, 0, 2, 0], false], "which is a kill")
+	await _part()
+
+
 func test_the_host_counts_for_both() -> void:
 	await _meet()
 	_stand(Vector3(0, 0, 8))
@@ -628,7 +685,7 @@ func test_their_hits_hurt_but_not_after_you_died() -> void:
 	_check(_player.down and _points(_game.rival()) == 1, "a deadly one gives them the point")
 	var deaths := _told(_say.DEATH)
 	_check(deaths.size() == 1 and deaths[0].slice(1, 6) == [_here, 1, life, _there, ROCKET], "and they get to know")
-	_check(deaths[0].slice(8) == [false, false], "also that it was nothing special")
+	_check(deaths[0].slice(8) == [false, false, 0], "also that it was nothing special")
 	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
 	_check(_feed_says(feed.lines[-1]) == ["Friend", "You"], "the feed shows who got you")
 	await _part()
