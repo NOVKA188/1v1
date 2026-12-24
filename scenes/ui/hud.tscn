@@ -135,7 +135,7 @@ columns = 2
 [node name="Key1" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "W A S D"
+text = "{move_forward} {move_left} {move_back} {move_right}"
 
 [node name="What1" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -144,7 +144,7 @@ text = "Run"
 [node name="Key2" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "Space"
+text = "{all jump}"
 
 [node name="What2" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -153,7 +153,7 @@ text = "Jump. Hold it to hop faster and faster"
 [node name="Key3" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "Ctrl or C"
+text = "{all slide}"
 
 [node name="What3" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -162,7 +162,7 @@ text = "Slide. Jump out of it for speed"
 [node name="Key4" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "Shift or right mouse"
+text = "{all latch}"
 
 [node name="What4" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -171,7 +171,7 @@ text = "Hold to grab a wall"
 [node name="Key5" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "Space at a wall"
+text = "{jump} at a wall"
 
 [node name="What5" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -180,7 +180,7 @@ text = "Kick off where you look"
 [node name="KeyWallRun" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "W along a wall"
+text = "{move_forward} along a wall"
 
 [node name="WhatWallRun" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -189,7 +189,7 @@ text = "Jump at it to run on it"
 [node name="Key6" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "Space at a white edge"
+text = "{jump} at a white edge"
 
 [node name="What6" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -198,7 +198,7 @@ text = "Edge boost, best at the last moment"
 [node name="Key7" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "W, A or D + mouse"
+text = "{move_forward}, {move_left} or {move_right} + mouse"
 
 [node name="What7" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -207,25 +207,34 @@ text = "Turn while hopping to gain more speed"
 [node name="Key8" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "R"
+text = "{all respawn}"
 
 [node name="What8" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 text = "Start again"
 
+[node name="KeyView" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "{all switch_view}"
+
+[node name="WhatView" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "First or third person"
+
 [node name="Key9" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "Esc"
+text = "{all menu}"
 
 [node name="What9" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
-text = "Settings and movement sliders"
+text = "Settings, keys and movement sliders"
 
 [node name="Key10" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"
-text = "H"
+text = "{all key_list}"
 
 [node name="What10" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2

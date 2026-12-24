@@ -5,6 +5,8 @@ extends Node3D
 ##
 ## Zoom, leaning and dips leave the crosshair where you aim. Only hard hits
 ## knock it aside, and only for a moment.
+##
+## In third person the camera hangs behind the right shoulder instead.
 
 const Event := PlayerMover.Event
 
@@ -68,6 +70,16 @@ const SHAKE_SHIFT := 0.09
 const NOD := 4.0
 const SQUEEZE := 9.0
 
+## Third person: how far right of the head, above and behind it the camera is.
+const SHOULDER := Vector3(0.6, 0.2, 2.8)
+## It trails this many seconds behind, so you pull ahead of it when you are fast.
+const TRAIL := 0.05
+## Leaning looks stronger from out there, so only this share is left.
+const LEAN_BEHIND := 0.4
+## Closer than this your own body would block the view.
+const TOO_CLOSE := 0.9
+const CAMERA_SIZE := 0.1
+
 var _eye := EYE_STANDING
 ## Height of a step the view still has to climb.
 var _step := 0.0
@@ -87,14 +99,33 @@ var _nod := 0.0
 var _nod_speed := 0.0
 var _noise := FastNoiseLite.new()
 
+## 0 is in the head, 1 is behind the shoulder.
+var _behind := 0.0
+## Metres from the head.
+var _distance := 0.0
+var _trail := Vector3.ZERO
+var _sweep := PhysicsShapeQueryParameters3D.new()
+
 @onready var _player: Player = get_parent()
+@onready var _body: PlayerBody = $"../Body"
 @onready var _camera: Camera3D = $Camera
 
 
 func _ready() -> void:
 	_noise.frequency = 1.0
+	var ball := SphereShape3D.new()
+	ball.radius = CAMERA_SIZE
+	_sweep.shape = ball
+	_sweep.collision_mask = PlayerMover.WORLD_LAYER
+	_behind = 1.0 if Settings.options.third_person else 0.0
 	_player.happened.connect(_on_happened)
 	_player.spawned.connect(_on_spawned)
+	Settings.changed.connect(_on_settings_changed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("switch_view"):
+		Settings.change(Settings.options, &"third_person", not Settings.options.third_person)
 
 
 ## Heights change on physics ticks, so they are smoothed along with the body.
@@ -147,12 +178,55 @@ func _process(delta: float) -> void:
 	var turn := Vector3(
 			_nod + _wobble(0) * shake * SHAKE_TURN,
 			_wobble(1) * shake * SHAKE_TURN,
-			_lean + _bank + _wobble(2) * rattle * SHAKE_ROLL) * motion
+			(_lean + _bank) * lerpf(1.0, LEAN_BEHIND, _behind) + _wobble(2) * rattle * SHAKE_ROLL) * motion
 	_camera.rotation = Vector3(_player.pitch, _player.yaw, 0.0)\
 			+ Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), deg_to_rad(turn.z))
-	_camera.position = get_global_transform_interpolated().origin\
-			+ _camera.basis * Vector3(_wobble(3), _wobble(4), 0.0) * rattle * SHAKE_SHIFT * motion
+	var shift := _camera.basis * Vector3(_wobble(3), _wobble(4), 0.0) * rattle * SHAKE_SHIFT * motion
+	_camera.position = _reach(_step_back(get_global_transform_interpolated().origin, delta), shift)
 	_camera.fov = _vertical(Settings.options.field_of_view + (_zoom + _zoom_kick) * motion)
+
+
+## Where the camera goes: in the head, or as far behind the shoulder as walls allow.
+func _step_back(head: Vector3, delta: float) -> Vector3:
+	var goal := 1.0 if Settings.options.third_person else 0.0
+	_behind = move_toward(lerpf(_behind, goal, _ease(9.0, delta)), goal, delta * 0.2)
+	_trail = _trail.lerp(-_player.state.velocity * TRAIL * _motion(), _ease(7.0, delta))
+	_body.shadow_only = true
+	if _behind == 0.0:
+		return head
+
+	# First aside, then back, so that a wall beside you does not pull the camera in.
+	var aim := Basis.from_euler(Vector3(_player.pitch, _player.yaw, 0.0))
+	var spot := _reach(head, _trail * _behind)
+	spot = _reach(spot, aim * Vector3(SHOULDER.x, SHOULDER.y, 0.0) * _behind)
+	spot = _reach(spot, aim.z * SHOULDER.z * _behind)
+
+	# Then straight from the head, so that no wall ever comes between. The camera
+	# gets out of a wall's way at once, but goes back out gently.
+	var out := spot - head
+	var free := out.length() * _share_free(head, out)
+	_distance = minf(free, lerpf(_distance, free, _ease(6.0, delta)))
+	_body.shadow_only = _distance < TOO_CLOSE
+	return head + out.normalized() * _distance
+
+
+func _reach(from: Vector3, motion: Vector3) -> Vector3:
+	return from + motion * _share_free(from, motion)
+
+
+## How much of a move the camera can make before it touches something, 0 to 1.
+func _share_free(from: Vector3, motion: Vector3) -> float:
+	_sweep.transform.origin = from
+	_sweep.motion = motion
+	return get_world_3d().direct_space_state.cast_motion(_sweep)[0]
+
+
+## The menu stops the game, so show what a change does behind it at once.
+func _on_settings_changed() -> void:
+	if get_tree().paused:
+		_behind = 1.0 if Settings.options.third_person else 0.0
+		_distance = SHOULDER.length()
+		_process(0.0)
 
 
 func _on_happened(event: Event, amount: float) -> void:
@@ -202,6 +276,8 @@ func _on_spawned() -> void:
 	_nod = 0.0
 	_nod_speed = 0.0
 	_shake = 0.0
+	_trail = Vector3.ZERO
+	_distance = SHOULDER.length()
 
 
 ## Into the direction of travel, or away from the wall while on it.

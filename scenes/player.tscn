@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/player_body.tscn" id="body"]
 [ext_resource type="Script" path="res://scripts/player/player_view.gd" id="view"]
 [ext_resource type="Script" path="res://scripts/player/player_sounds.gd" id="sounds"]
 [ext_resource type="Script" path="res://scripts/player/wind_lines.gd" id="wind"]
@@ -19,10 +20,6 @@
 [ext_resource type="AudioStream" path="res://audio/step_3.wav" id="step_3"]
 [ext_resource type="AudioStream" path="res://audio/step_4.wav" id="step_4"]
 
-[sub_resource type="CapsuleMesh" id="body"]
-radius = 0.36
-height = 1.75
-
 [sub_resource type="ShaderMaterial" id="wind"]
 shader = ExtResource("wind_shader")
 
@@ -38,10 +35,7 @@ stream_3/stream = ExtResource("step_4")
 [node name="Player" type="Node3D"]
 script = ExtResource("player")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-cast_shadow = 3
-mesh = SubResource("body")
+[node name="Body" parent="." instance=ExtResource("body")]
 
 [node name="View" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
@@ -52,6 +46,7 @@ physics_interpolation_mode = 2
 top_level = true
 current = true
 fov = 70.5
+near = 0.03
 far = 200.0
 
 [node name="WindLines" type="MeshInstance3D" parent="."]

@@ -27,6 +27,8 @@ var _speed_before := 0.0
 var _hops := 0
 var _hops_from := 0.0
 var _hop_label: Label
+## The key list as written in the scene, before the keys' names are put in.
+var _key_texts := {}
 
 @onready var _speed: Label = %Speed
 @onready var _bar: ProgressBar = %Bar
@@ -40,12 +42,14 @@ func _ready() -> void:
 	%Crosshair.player = player
 	player.happened.connect(_on_happened)
 	player.spawned.connect(_on_spawned)
+	for label: Label in _controls.find_children("Key*", "Label"):
+		_key_texts[label] = label.text
 	Settings.changed.connect(_on_settings_changed)
 	_on_settings_changed()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_hints"):
+	if event.is_action_pressed("key_list"):
 		Settings.change(Settings.options, &"show_controls", not Settings.options.show_controls)
 
 
@@ -126,3 +130,5 @@ func _on_settings_changed() -> void:
 	_bar.max_value = Settings.tuning.soft_cap
 	%RunMark.anchor_left = Settings.tuning.run_speed / Settings.tuning.soft_cap
 	%RunMark.anchor_right = %RunMark.anchor_left
+	for label: Label in _key_texts:
+		label.text = Settings.keys.fill_in(_key_texts[label])

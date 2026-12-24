@@ -22,8 +22,6 @@ var steps := 0.0
 var _mover: PlayerMover
 var _command := MoveCommand.new()
 
-@onready var _body: MeshInstance3D = $Body
-
 
 func _ready() -> void:
 	Input.use_accumulated_input = false
@@ -50,7 +48,6 @@ func _physics_process(delta: float) -> void:
 	position = state.position
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN]:
 		steps += state.flat_speed() * delta / STEP_LENGTH
-	_body.scale.y = 0.55 if state.low else 1.0
 
 
 func respawn() -> void:

@@ -23,9 +23,14 @@ folder and run it with Vulkan instead of Direct3D 12:
 | Ctrl or C | Slide |
 | Shift or right mouse | Hold to grab a wall |
 | R | Start again |
-| Esc or Tab | Settings and movement sliders |
+| V | First or third person |
+| Esc or Tab | Settings, keys and movement sliders |
 | H | Show or hide the list of keys |
 | F11 or Alt+Enter | Fullscreen on or off |
+
+You can change every key except Esc, F11 and Alt+Enter: open the menu and go to
+the Keys page. Mouse buttons and the wheel work too. Each action can have two keys,
+and a key you give to one action is taken from any other.
 
 If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
 the Windows keyboard settings, or grab walls with the right mouse button.
@@ -64,7 +69,7 @@ defaults, put them into `scripts/movement/move_tuning.gd`.
 | --- | --- |
 | `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so an online version can run the same step on a server and replay it. |
 | `scripts/arena`, `scenes/arena` | The arena. `arena_half.tscn` is used twice, the second time turned around, so both sides are always equal. |
-| `scripts/player` | Reads the keys, moves the camera, plays sounds. |
+| `scripts/player` | Reads the keys, moves the camera, poses the figure you see in third person, plays sounds. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
 | `tests` | Automatic tests. |
 | `tools` | Makes the sounds and the licence file. |

@@ -6,18 +6,20 @@ extends Resource
 const HELP := {
 	mouse_sensitivity = "Same scale as Counter-Strike 2, so you can copy your value",
 	field_of_view = "Side to side, on a 16:9 screen",
+	third_person = "See your player from behind. {switch_view} also switches this",
 	camera_motion = "Zoom, leaning, dips, shakes and wind lines. 0 keeps the view steady",
 	volume = "All sounds",
 	fullscreen = "F11 and Alt+Enter also switch this",
 	vsync = "Stops the picture from tearing, but the mouse feels slower",
 	frame_limit = "Most frames per second to draw",
 	high_quality = "Smoother edges and soft shade. Turn it off if the game runs slowly",
-	show_controls = "The list of keys on screen. H also switches this",
+	show_controls = "The list of keys on screen. {key_list} also switches this",
 }
 
 @export_group("Settings")
 @export_range(0.05, 8.0, 0.05) var mouse_sensitivity := 1.5
 @export_range(70.0, 120.0, 1.0, "suffix:°") var field_of_view := 103.0
+@export var third_person := false
 @export_range(0.0, 200.0, 5.0, "suffix:%") var camera_motion := 100.0
 @export_range(0.0, 100.0, 5.0, "suffix:%") var volume := 60.0
 @export var fullscreen := true

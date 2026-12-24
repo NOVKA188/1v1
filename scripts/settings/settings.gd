@@ -8,6 +8,7 @@ signal changed
 
 var path := "user://settings.cfg"
 var options := GameOptions.new()
+var keys := KeyBinds.new()
 var tuning := MoveTuning.new()
 
 ## An untouched copy of each kind of values. Exported programs cannot look up
@@ -18,8 +19,10 @@ var _untouched := {}
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	_load("options", options)
+	_load("keys", keys)
 	_load("movement", tuning)
 	_apply()
+	_apply_keys()
 
 
 ## Runs ahead of the menu, so Alt+Enter does not also press a button there.
@@ -36,15 +39,22 @@ func _exit_tree() -> void:
 func change(target: Resource, property: StringName, value: Variant) -> void:
 	if target.get(property) == value:
 		return
-	target.set(property, value)
-	_apply()
-	changed.emit()
+	var values := {property: value}
+	if target == keys:
+		# One key does one thing, so the other actions give it up.
+		for other in exported(keys):
+			if other.name != property:
+				values[other.name] = _without(keys.get(other.name), value)
+	change_all(target, values)
 
 
 func change_all(target: Resource, values: Dictionary) -> void:
 	for property: String in values:
 		target.set(property, values[property])
-	_apply()
+	if target == keys:
+		_apply_keys()
+	else:
+		_apply()
 	changed.emit()
 
 
@@ -92,6 +102,7 @@ func exported(target: Resource) -> Array[Dictionary]:
 func save() -> void:
 	var file := ConfigFile.new()
 	_store(file, "options", options)
+	_store(file, "keys", keys)
 	_store(file, "movement", tuning)
 	file.save(path)
 
@@ -125,3 +136,21 @@ func _apply() -> void:
 		window.mode = Window.MODE_WINDOWED
 		window.size = DisplayServer.screen_get_usable_rect(window.current_screen).size * 3 / 4
 		window.move_to_center()
+
+
+func _without(names: PackedStringArray, taken: PackedStringArray) -> PackedStringArray:
+	return PackedStringArray(Array(names).filter(func(key: String) -> bool: return key not in taken))
+
+
+func _apply_keys() -> void:
+	for property in exported(keys):
+		var action: StringName = property.name
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		InputMap.action_erase_events(action)
+		for key: String in keys.get(action):
+			var event := KeyBinds.event_for(key)
+			if event:
+				InputMap.action_add_event(action, event)
+	# Without this, a mistake could lock you out of the menu.
+	InputMap.action_add_event(&"menu", KeyBinds.event_for("Escape"))

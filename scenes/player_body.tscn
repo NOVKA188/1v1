@@ -1,0 +1,169 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_body.gd" id="body"]
+
+[sub_resource type="StandardMaterial3D" id="suit"]
+albedo_color = Color(0.909804, 0.376471, 0.298039, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="limb"]
+albedo_color = Color(0.215686, 0.254902, 0.352941, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="light"]
+albedo_color = Color(0.952941, 0.960784, 0.980392, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="torso"]
+material = SubResource("suit")
+top_radius = 0.21
+bottom_radius = 0.14
+height = 0.5
+radial_segments = 24
+rings = 1
+
+[sub_resource type="CylinderMesh" id="neck"]
+material = SubResource("limb")
+top_radius = 0.055
+bottom_radius = 0.065
+height = 0.16
+radial_segments = 16
+rings = 1
+
+[sub_resource type="SphereMesh" id="hips"]
+material = SubResource("limb")
+radius = 0.16
+height = 0.24
+radial_segments = 24
+rings = 12
+
+[sub_resource type="CapsuleMesh" id="head"]
+material = SubResource("limb")
+radius = 0.13
+height = 0.31
+radial_segments = 24
+rings = 8
+
+[sub_resource type="BoxMesh" id="visor"]
+material = SubResource("light")
+size = Vector3(0.19, 0.075, 0.1)
+
+[sub_resource type="CapsuleMesh" id="thigh"]
+material = SubResource("limb")
+radius = 0.075
+height = 0.6
+radial_segments = 16
+rings = 4
+
+[sub_resource type="CapsuleMesh" id="shin"]
+material = SubResource("limb")
+radius = 0.058
+height = 0.546
+radial_segments = 16
+rings = 4
+
+[sub_resource type="BoxMesh" id="shoe"]
+material = SubResource("light")
+size = Vector3(0.11, 0.09, 0.27)
+
+[sub_resource type="SphereMesh" id="shoulder"]
+material = SubResource("suit")
+radius = 0.082
+height = 0.164
+radial_segments = 16
+rings = 8
+
+[sub_resource type="CapsuleMesh" id="upper_arm"]
+material = SubResource("limb")
+radius = 0.055
+height = 0.39
+radial_segments = 16
+rings = 4
+
+[sub_resource type="CapsuleMesh" id="forearm"]
+material = SubResource("limb")
+radius = 0.047
+height = 0.364
+radial_segments = 16
+rings = 4
+
+[sub_resource type="SphereMesh" id="hand"]
+material = SubResource("light")
+radius = 0.065
+height = 0.13
+radial_segments = 16
+rings = 8
+
+[node name="Body" type="Node3D"]
+script = ExtResource("body")
+
+[node name="Torso" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+
+[node name="Chest" type="MeshInstance3D" parent="Torso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.66, 0, 0, 0)
+mesh = SubResource("torso")
+
+[node name="Neck" type="MeshInstance3D" parent="Torso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("neck")
+
+[node name="Hips" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("hips")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+mesh = SubResource("head")
+
+[node name="Visor" type="MeshInstance3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.095)
+mesh = SubResource("visor")
+
+[node name="ThighL" type="MeshInstance3D" parent="."]
+mesh = SubResource("thigh")
+
+[node name="ShinL" type="MeshInstance3D" parent="."]
+mesh = SubResource("shin")
+
+[node name="ShoeL" type="Node3D" parent="."]
+
+[node name="Sole" type="MeshInstance3D" parent="ShoeL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.035, -0.06)
+mesh = SubResource("shoe")
+
+[node name="ShoulderL" type="MeshInstance3D" parent="."]
+mesh = SubResource("shoulder")
+
+[node name="UpperArmL" type="MeshInstance3D" parent="."]
+mesh = SubResource("upper_arm")
+
+[node name="ForearmL" type="MeshInstance3D" parent="."]
+mesh = SubResource("forearm")
+
+[node name="HandL" type="MeshInstance3D" parent="."]
+mesh = SubResource("hand")
+
+[node name="ThighR" type="MeshInstance3D" parent="."]
+mesh = SubResource("thigh")
+
+[node name="ShinR" type="MeshInstance3D" parent="."]
+mesh = SubResource("shin")
+
+[node name="ShoeR" type="Node3D" parent="."]
+
+[node name="Sole" type="MeshInstance3D" parent="ShoeR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.035, -0.06)
+mesh = SubResource("shoe")
+
+[node name="ShoulderR" type="MeshInstance3D" parent="."]
+mesh = SubResource("shoulder")
+
+[node name="UpperArmR" type="MeshInstance3D" parent="."]
+mesh = SubResource("upper_arm")
+
+[node name="ForearmR" type="MeshInstance3D" parent="."]
+mesh = SubResource("forearm")
+
+[node name="HandR" type="MeshInstance3D" parent="."]
+mesh = SubResource("hand")

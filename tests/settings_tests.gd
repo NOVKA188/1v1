@@ -50,12 +50,48 @@ func test_changes_survive_a_restart() -> void:
 	_check(_start().changes(MoveTuning.new()).is_empty(), "a reset is remembered too")
 
 
+func test_every_key_is_explained_and_its_name_leads_back_to_it() -> void:
+	var keys := KeyBinds.new()
+	var actions := _start().exported(keys)
+	_check(actions.size() == KeyBinds.HELP.size(), "one explanation per action")
+	for action in actions:
+		_check(KeyBinds.HELP.has(action.name), "%s is explained" % action.name)
+		_check(keys.get(action.name).size() in [1, 2], "%s has a key" % action.name)
+		for key: String in keys.get(action.name):
+			_check(KeyBinds.name_of(KeyBinds.event_for(key)) == key, "%s leads back" % key)
+	for code: Key in [KEY_Q, KEY_1, KEY_F5, KEY_UP, KEY_ALT, KEY_QUOTELEFT, KEY_KP_0, KEY_ENTER, KEY_CAPSLOCK, KEY_COMMA]:
+		var press := InputEventKey.new()
+		press.physical_keycode = code
+		var key := KeyBinds.name_of(press)
+		var back: Variant = KeyBinds.event_for(key)
+		_check(back != null and back.physical_keycode == code, "%s leads back" % key)
+	_check(KeyBinds.event_for("no such key") == null, "a wrong name means no key")
+
+
+func test_a_key_only_does_one_thing() -> void:
+	var settings := _start()
+	settings.change(settings.keys, &"jump", PackedStringArray(["C", "wheel up"]))
+	_check(settings.keys.jump == PackedStringArray(["C", "wheel up"]), "jump gets its new keys")
+	_check(settings.keys.slide == PackedStringArray(["Ctrl"]), "slide gives one up")
+	_check(InputMap.event_is_action(KeyBinds.event_for("C"), &"jump"), "the game listens to it")
+	_check(not InputMap.event_is_action(KeyBinds.event_for("C"), &"slide"), "and no longer for a slide")
+	settings.free()
+
+	settings = _start()
+	_check(settings.keys.jump == PackedStringArray(["C", "wheel up"]), "new keys survive a restart")
+	settings.change(settings.keys, &"menu", PackedStringArray())
+	_check(InputMap.event_is_action(KeyBinds.event_for("Escape"), &"menu"), "Esc always opens the menu")
+	settings.reset(settings.keys)
+	_check(settings.changes(settings.keys).is_empty(), "back to the start")
+
+
 func test_a_damaged_file_changes_nothing() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
-	file.store_string("[movement]\nrun_speed=\"fast\"\ngone=3.0\nedge_boost=7.5\n")
+	file.store_string("[movement]\nrun_speed=\"fast\"\ngone=3.0\nedge_boost=7.5\n[keys]\njump=3\n")
 	file.close()
 	var settings := _start()
 	_check(settings.changes(settings.tuning) == {edge_boost = 7.5}, "only the sound value is used")
+	_check(settings.changes(settings.keys).is_empty(), "the keys stay as they are")
 
 
 func _start() -> SettingsStore:

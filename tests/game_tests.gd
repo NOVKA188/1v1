@@ -81,6 +81,60 @@ func test_camera_motion_off_keeps_the_view_steady() -> void:
 	_settings.options.camera_motion = before
 
 
+func test_v_switches_to_third_person_and_back() -> void:
+	var camera := tree.root.get_camera_3d()
+	var body: Variant = _player.get_node("Body")
+	await _put(Vector3(-15, 0.05, -14))
+	_check(body.shadow_only, "you do not see yourself in first person")
+
+	await _tap(KEY_V)
+	await _wait(0.8)
+	var out: Vector3 = camera.global_position - _head()
+	_between(out.z, 2.5, 3.1, "metres behind you")
+	_between(out.x, 0.4, 0.7, "metres to your right")
+	_check(not body.shadow_only, "you see yourself")
+
+	await _tap(KEY_V)
+	await _wait(0.8)
+	_near(camera.global_position.distance_to(_head()), 0.0, 0.01, "metres from your eyes")
+	_check(body.shadow_only, "only the shadow is left")
+
+
+func test_third_person_camera_never_looks_through_walls() -> void:
+	var camera := tree.root.get_camera_3d()
+	var space: PhysicsDirectSpaceState3D = _player.get_world_3d().direct_space_state
+	_settings.options.third_person = true
+	await _wait(0.8)
+	var rng := RandomNumberGenerator.new()
+	for i in 24:
+		rng.seed = i
+		# The first two stand with their back to a wall and in a low gap.
+		var at := Vector3(rng.randf_range(-28, 28), 7, rng.randf_range(-19, 19))
+		at = [Vector3(3, 0.05, 20.55), Vector3(1.2, 0.05, 0)][i] if i < 2 else at
+		await _put(at)
+		_player.yaw = rng.randf_range(-PI, PI) if i > 0 else 0.0
+		_player.pitch = rng.randf_range(-1.3, 1.3) if i > 1 else 0.0
+		await _wait(0.1)
+		var ray := PhysicsRayQueryParameters3D.create(_head(), camera.global_position, PlayerMover.WORLD_LAYER)
+		_check(space.intersect_ray(ray).is_empty(), "clear view from spot %d" % i)
+	_settings.options.third_person = false
+	await _wait(0.8)
+
+
+func test_changes_show_behind_the_open_menu() -> void:
+	var camera := tree.root.get_camera_3d()
+	await _put(Vector3(-15, 0.05, -14))
+	await _tap(KEY_ESCAPE)
+	var before := camera.fov
+	_settings.change(_settings.options, &"field_of_view", 80.0)
+	_check(camera.fov < before - 10.0, "field of view")
+	_settings.change(_settings.options, &"third_person", true)
+	_check(camera.global_position.distance_to(_head()) > 2.0, "third person")
+	_settings.reset(_settings.options)
+	_check(camera.global_position.distance_to(_head()) < 0.01, "and back")
+	await _tap(KEY_ESCAPE)
+
+
 func test_menu_pauses_the_game() -> void:
 	for key: Key in [KEY_ESCAPE, KEY_TAB]:
 		await _tap(key)
@@ -100,8 +154,50 @@ func test_f11_switches_fullscreen() -> void:
 
 func test_menu_lists_every_value() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
-	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.tuning).size()
+	var values := 0
+	for target: Resource in [_settings.options, _settings.keys, _settings.tuning]:
+		values += _settings.exported(target).size()
 	_check(rows.size() == values, "%d rows for %d values" % [rows.size(), values])
+
+
+func test_keys_can_be_changed_in_the_menu() -> void:
+	var list: Label = _game.get_node("Hud/Screen/Controls/Grid/Key2")
+	_check(list.text == "Space", "the key list starts with Space (%s)" % list.text)
+	var button := _key_button(&"jump")
+
+	await _tap(KEY_ESCAPE)
+	button.pressed.emit()
+	await _tap(KEY_ESCAPE)
+	_check(tree.paused and _settings.keys.jump[0] == "Space", "Esc only cancels")
+	button.pressed.emit()
+	await _tap(KEY_TAB)
+	_check(tree.paused and _settings.keys.jump[0] == "Tab", "any key can be chosen, even Tab")
+	button.pressed.emit()
+	await _tap(MOUSE_BUTTON_WHEEL_UP)
+	_check(_settings.keys.jump[0] == "wheel up", "or the mouse wheel")
+	_check(list.text == "Wheel up", "the key list follows (%s)" % list.text)
+	await _tap(KEY_ESCAPE)
+	_check(not tree.paused, "Esc closes the menu again")
+
+	await _put(Vector3(-15, 0.05, -14))
+	await _tap(KEY_SPACE)
+	_check(_seen.is_empty(), "Space no longer jumps")
+	await _wait(0.2)
+	# A notch of the wheel is pressed and let go at the same moment.
+	_press(MOUSE_BUTTON_WHEEL_UP)
+	_release(MOUSE_BUTTON_WHEEL_UP)
+	await _wait(0.05)
+	_check(_seen == [Event.JUMP], "one notch of the wheel does (%s)" % [_seen])
+	_settings.reset(_settings.keys)
+	_check(list.text == "Space", "back to Space")
+
+
+## The first of an action's two places for a key.
+func _key_button(action: StringName) -> Button:
+	for row: Variant in _game.get_node("Menu").find_children("*", "OptionRow", true, false):
+		if row._name == action:
+			return row._keys[0]
+	return null
 
 
 ## Drops the player from 8 metres. Returns how far that moves the camera.
@@ -116,6 +212,11 @@ func _fall() -> Dictionary:
 		knocked.dip = maxf(knocked.dip, 1.62 - camera.global_position.y)
 		knocked.turn = maxf(knocked.turn, rad_to_deg(camera.rotation.length()))
 	return knocked
+
+
+## Where the eyes are when nothing shakes them.
+func _head() -> Vector3:
+	return _player.get_node("View").global_position
 
 
 ## Sets the player down somewhere, looking straight along -z.

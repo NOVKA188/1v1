@@ -1,6 +1,8 @@
 extends CanvasLayer
-## Pauses the game. Holds the settings, and a slider for every number in
+## Pauses the game. Holds the settings, the keys, and a slider for every number in
 ## MoveTuning so movement can be adjusted while playing.
+
+const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
 
 ## Hidden while the menu is open.
 @export var hud: CanvasLayer
@@ -15,7 +17,9 @@ var _before_reset := {}
 
 func _ready() -> void:
 	_add_pages(Settings.options, GameOptions.HELP)
+	_add_pages(Settings.keys, KeyBinds.HELP)
 	_add_pages(Settings.tuning, MoveTuning.HELP)
+	_add_keys_hint()
 	%Resume.pressed.connect(_set_open.bind(false))
 	%Quit.pressed.connect(get_tree().quit)
 	_copy.pressed.connect(_copy_movement)
@@ -27,7 +31,7 @@ func _ready() -> void:
 
 ## Runs ahead of the buttons, so Tab closes the menu instead of moving focus.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_menu"):
+	if event.is_action_pressed("menu"):
 		_set_open(not visible)
 		get_viewport().set_input_as_handled()
 
@@ -58,6 +62,15 @@ func _add_pages(target: Resource, help: Dictionary) -> void:
 			page.add_theme_constant_override("separation", 9)
 			_pages.add_child(page)
 		page.add_child(OptionRow.new(target, property, help.get(property.name, "")))
+
+
+func _add_keys_hint() -> void:
+	var hint := Label.new()
+	hint.text = KEYS_HINT
+	hint.theme_type_variation = &"Dim"
+	var page := _pages.get_node("Keys")
+	page.add_child(hint)
+	page.move_child(hint, 0)
 
 
 func _copy_movement() -> void:
