@@ -223,6 +223,12 @@ func test_menu_pauses_the_game() -> void:
 		_check(not tree.paused and not _game.get_node("Menu").visible, "closes again")
 
 
+## Both friends need the same one, and it shows whether an update worked.
+func test_menu_tells_the_version() -> void:
+	var version: String = ProjectSettings.get_setting("application/config/version")
+	_check(version != "" and version in _game.get_node("Menu").get_node("%Version").text, "it is %s" % version)
+
+
 func test_f11_switches_fullscreen() -> void:
 	var before: bool = _settings.options.fullscreen
 	await _tap(KEY_F11)

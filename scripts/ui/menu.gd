@@ -31,6 +31,7 @@ func _ready() -> void:
 	for gun in Settings.guns:
 		_fill(_add_page(guns, gun.title, gun, gun.role), Settings.exported(gun), Gun.HELP)
 
+	%Version.text = "Version %s" % Online.version()
 	_pages.tab_changed.connect(func(_tab: int) -> void: _show_buttons())
 	%Resume.pressed.connect(_set_open.bind(false))
 	%Quit.pressed.connect(get_tree().quit)
