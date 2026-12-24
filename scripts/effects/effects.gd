@@ -16,7 +16,6 @@ const BEAM_SECONDS := 0.75
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
-static var _ring_mesh: TorusMesh
 static var _dot_mesh: CylinderMesh
 static var _scratch_mesh: BoxMesh
 static var _line_mesh: BoxMesh
@@ -166,20 +165,6 @@ static func _leave(shape: MeshInstance3D, at: Vector3, normal: Vector3, turn: fl
 	tween.tween_interval(MARK_SECONDS)
 	tween.tween_property(shape, "scale", Vector3.ONE * 0.01, 0.3)
 	tween.tween_callback(shape.queue_free)
-
-
-## A ring of dust that runs out over the floor and settles.
-static func ring(near: Node, at: Vector3, normal: Vector3, radius: float, color: Color) -> void:
-	if _ring_mesh == null:
-		_ring_mesh = TorusMesh.new()
-		_ring_mesh.inner_radius = 0.8
-		_ring_mesh.outer_radius = 1.0
-		_ring_mesh.rings = 40
-		_ring_mesh.ring_segments = 6
-	var dust := _shape(near, _ring_mesh, color)
-	var side := normal.cross(_any_side(normal)).normalized()
-	dust.global_transform = Transform3D(Basis(side, normal, side.cross(normal)), at)
-	_swell(dust, radius * 0.2, radius, 0.7, 0.45)
 
 
 ## A ball that swells up to the blast's full reach and fades.

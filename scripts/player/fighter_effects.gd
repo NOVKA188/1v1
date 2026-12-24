@@ -91,7 +91,7 @@ func _raise_dust(impact: float) -> void:
 	if below.block is ArenaBlock:
 		color = below.block.color()
 	var strength := clampf(inverse_lerp(HEAVY_LANDING, HARDEST_LANDING, impact), 0.0, 1.0)
-	Effects.ring(_fighter, below.point, below.normal, DUST * lerpf(0.6, 1.0, strength), color.lightened(0.45))
+	Effects.ring(_fighter, below.point, below.normal, color.lightened(0.45), DUST * lerpf(0.6, 1.0, strength), 0.45)
 	Effects.chips(_fighter, below.point + below.normal * 0.1, below.normal, color.lightened(0.25), 16, 6.0)
 
 
