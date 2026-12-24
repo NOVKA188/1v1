@@ -1,9 +1,10 @@
 extends CanvasLayer
 ## Pauses the game, unless you play against a friend. Holds the settings, the rules that
-## everybody can choose, your guns, the way to a friend and the keys.
+## everybody can choose, your guns, the way to a friend, the keys and how to play.
 
 const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
 const GunsPage := preload("res://scripts/ui/guns_page.gd")
+const HowToPlay := preload("res://scripts/ui/how_to_play.gd")
 const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
 const SPACE := 9
 
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_targets[choice] = Settings.loadout
 	_pages.add_child(ONLINE_PAGE.instantiate())
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
+	_pages.add_child(HowToPlay.new())
 
 	%Version.text = "Version %s" % Online.version()
 	_pages.tab_changed.connect(func(_tab: int) -> void: _show_buttons())
@@ -42,7 +44,7 @@ func _ready() -> void:
 	_set_open(false)
 
 
-## Runs ahead of the buttons, so Tab closes the menu instead of moving focus.
+## Runs ahead of the buttons, so Esc closes the menu whatever has the focus.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu") and not _is_console_open():
 		_set_open(not visible)

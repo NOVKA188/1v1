@@ -65,13 +65,13 @@ func test_changes_survive_a_restart() -> void:
 	var before := _start()
 	before.change(before.tuning, &"run_speed", 11.0)
 	before.change(before.tuning, &"wall_kicks", 5)
-	before.change(before.options, &"show_controls", false)
+	before.change(before.options, &"vsync", true)
 	before.change(before.guns[2], &"flight_speed", 50.0)
 	before.free()
 
 	var after := _start()
 	_check(after.changes(after.tuning) == {run_speed = 11.0, wall_kicks = 5}, "movement values are back")
-	_check(after.changes(after.options).has("show_controls"), "options are back")
+	_check(after.changes(after.options) == {vsync = true}, "options are back")
 	_check(after.changes(after.guns[2]) == {flight_speed = 50.0}, "gun values are back")
 	_check(after.changes(after.guns[4]).is_empty(), "other guns are as they were")
 	after.reset(after.tuning)
@@ -157,19 +157,20 @@ func test_a_key_only_does_one_thing() -> void:
 
 	settings = _start()
 	_check(settings.keys.jump == PackedStringArray(["C", "wheel up"]), "new keys survive a restart")
-	settings.change(settings.keys, &"menu", PackedStringArray())
-	_check(InputMap.event_is_action(KeyBinds.event_for("Escape"), &"menu"), "Esc always opens the menu")
+	_check(InputMap.action_get_events(&"menu").size() == 1 and InputMap.event_is_action(KeyBinds.event_for("Escape"), &"menu"),
+			"the menu opens with Esc and nothing else")
 	settings.reset(settings.keys)
 	_check(settings.changes(settings.keys).is_empty(), "back to the start")
 
 
 func test_keys_you_chose_win_over_new_ones() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
-	file.store_string("[keys]\njump=PackedStringArray(\"R\", \"Space\")\n")
+	file.store_string("[keys]\njump=PackedStringArray(\"R\", \"Space\")\ndash=PackedStringArray(\"Tab\")\nmenu=PackedStringArray(\"M\")\n")
 	file.close()
 	var settings := _start()
 	_check(settings.keys.jump == PackedStringArray(["R", "Space"]), "jump keeps its keys")
 	_check(settings.keys.reload.is_empty(), "loading a gun, which came later, does without")
+	_check(settings.keys.dash == PackedStringArray(["Tab"]) and settings.keys.scores.is_empty(), "and so does the board")
 	_check(settings.keys.slide.size() == 2, "the rest is as it was")
 	settings.free()
 

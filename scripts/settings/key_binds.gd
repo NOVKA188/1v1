@@ -26,9 +26,8 @@ const HELP := {
 	next_gun = "Take out the next gun",
 	previous_gun = "Take out the one before",
 	last_gun = "Back to the gun you had out last",
+	scores = "Hold it to see the kills, deaths and assists of both",
 	switch_view = "Switch between first and third person",
-	key_list = "Show or hide the list of keys",
-	menu = "Open or close this menu. Esc always does this too",
 }
 
 const MOUSE_BUTTONS := {
@@ -65,9 +64,8 @@ const MOUSE_BUTTONS := {
 @export var last_gun: PackedStringArray = ["Q"]
 
 @export_group("Other")
+@export var scores: PackedStringArray = ["Tab"]
 @export var switch_view: PackedStringArray = ["V"]
-@export var key_list: PackedStringArray = ["H"]
-@export var menu: PackedStringArray = ["Tab"]
 
 
 ## Puts key names into a text. {jump} becomes the first key for jumping, and
@@ -76,8 +74,6 @@ func fill_in(text: String) -> String:
 	var names := {}
 	for action: String in HELP:
 		var labels := Array(get(action)).map(label_of)
-		if action == "menu":
-			labels.append("Esc")
 		if labels.is_empty():
 			labels.append("(no key)")
 		names[action] = labels[0]

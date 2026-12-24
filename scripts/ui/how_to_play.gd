@@ -1,0 +1,98 @@
+extends ScrollContainer
+## The page of the menu that explains what you can do, and with which keys.
+
+## What to press or to look for, and what it does. Names in braces become your keys.
+const CHAPTERS := {
+	"Moving": [
+		["{move_forward} {move_left} {move_back} {move_right}", "Run"],
+		["{all jump}", "Jump. Hold it to keep hopping, every hop makes you faster"],
+		["{move_forward}, {move_left} or {move_right} + mouse", "Turn while you hop to gain even more speed"],
+		["{all slide}", "Slide. Jump out of it to keep the speed"],
+		["{all dash}", "Dash where you look, for half of your stamina. In the air it works once until you land"],
+		["{all latch}", "Hold it to hang on a wall, as long as your stamina lasts"],
+		["{move_forward} along a wall", "Jump at it at a slant, and you run on it"],
+		["{jump} at a wall", "Kick off where you look, and gain some height"],
+		["{jump} at a white edge", "Edge boost. Jump at the last moment for the biggest push"],
+		["Ring around the dot", "Your stamina. It fills up again while you are not on a wall"],
+		["Green pad", "Throws you up"],
+		["Pink tile", "Speeds you up the way you go"],
+	],
+	"Fighting": [
+		["{all fire}", "Fire. Guns load by themselves, {reload} does it at once"],
+		["{all zoom}", "Zoom in. The rail gun has a 4× scope"],
+		["{gun_1}, {gun_2}, {gun_3}", "Take out one of your three guns. You choose them on the page Guns"],
+		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],
+		["{all knife}", "Karambit: {fire} slashes, {zoom} strikes hard, {reload} spins it. From behind, it hurts twice as much"],
+		["Rocket launcher", "Fire at your feet and jump: the blast throws you up"],
+		["White cross", "Heals you. Its ring fills up until it is back"],
+	],
+	"The match": [
+		["First to {goal}", "One point each time they die, even if they blew themselves up"],
+		["{all scores}", "Hold it to see the kills, deaths and assists of both"],
+		["Standing around", "Stay in one place for 10 seconds, and the other side sees where you are"],
+		["{all respawn}", "Start again, with a new match. Against a friend, only the host can"],
+		["{all switch_view}", "First or third person"],
+		["Esc", "This menu. Against a friend, the match goes on while it is open"],
+	],
+}
+const KEY_WIDTH := 190.0
+const GAP := 10
+
+## The texts as written above, by the label that shows each of them.
+var _texts := {}
+
+
+func _init() -> void:
+	name = "How to play"
+	horizontal_scroll_mode = SCROLL_MODE_DISABLED
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", GAP)
+	add_child(list)
+	for chapter: String in CHAPTERS:
+		list.add_child(_chapter(chapter, CHAPTERS[chapter]))
+
+
+func _ready() -> void:
+	Settings.changed.connect(_fill_in)
+	_fill_in()
+
+
+func _chapter(title: String, lines: Array) -> Control:
+	var box := PanelContainer.new()
+	box.theme_type_variation = &"Box"
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 6)
+	box.add_child(words)
+	var heading := _label(title)
+	heading.theme_type_variation = &"Heading"
+	words.add_child(heading)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 6)
+	words.add_child(grid)
+	for line: Array in lines:
+		var key := _label(line[0])
+		key.theme_type_variation = &"Key"
+		key.custom_minimum_size.x = KEY_WIDTH
+		key.size_flags_vertical = SIZE_SHRINK_BEGIN
+		grid.add_child(key)
+		var what := _label(line[1])
+		what.size_flags_horizontal = SIZE_EXPAND_FILL
+		what.autowrap_mode = TextServer.AUTOWRAP_WORD
+		grid.add_child(what)
+	return box
+
+
+func _label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	_texts[label] = text
+	return label
+
+
+func _fill_in() -> void:
+	for label: Label in _texts:
+		label.text = Settings.keys.fill_in(_texts[label].replace("{goal}", str(Settings.rules.kills_to_win)))

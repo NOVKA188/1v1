@@ -40,8 +40,8 @@ folder and run it with Vulkan instead of Direct3D 12:
 | R | Reload at once, or spin the karambit |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
-| Esc or Tab | The menu: settings, match, online play, keys, movement and guns |
-| H | Show or hide the list of keys |
+| Tab | Hold it to see the kills, deaths and assists of both |
+| Esc | The menu: settings, match, guns, online play, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 
 You can change every key except Esc, F11 and Alt+Enter: open the menu and go to
@@ -82,6 +82,11 @@ The first to ten kills wins, and then the next match starts. Press Esc and open 
 Match page to choose the opponent: nobody, a target that only runs away, or an
 easy, medium or hard one. All of them play by your rules. They move with the same
 moves, only know what they can see or hear, and need a moment to react.
+
+Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
+died, and **A** the times they blew themselves up after you had hurt them in that life.
+The score at the top is how often the other one died, so blowing yourself up gives them
+the point. After the last kill, the board stays until the next match starts.
 
 ## Play against a friend
 
