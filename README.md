@@ -5,7 +5,13 @@ guns and a duel map. Play against a friend online, or against the computer.
 
 ## Play
 
-Run `1v1.exe` on 64-bit Windows, or open this folder in Godot 4.8 and press F5.
+Download [1v1-windows.zip](https://github.com/NOVKA188/1v1/releases/latest/download/1v1-windows.zip),
+right-click it, choose **Extract All** and run `1v1.exe`. It needs 64-bit Windows 10
+or 11. You can also open this folder in Godot 4.8 and press F5.
+
+**To update**, double-click `Update` in the game's folder. It gets the newest version
+if there is one, and starts the game. Your settings stay. The menu shows which version
+you have. If it does not work, download the zip again and extract it over the old one.
 
 If the picture looks wrong or the game does not start, open a terminal in its
 folder and run it with Vulkan instead of Direct3D 12:
@@ -66,7 +72,8 @@ moves, only know what they can see or hear, and need a moment to react.
 
 ## Play against a friend
 
-Press Esc and open the Online page. You both need the same version of the game.
+Press Esc and open the Online page. You both need the same version of the game, so
+double-click `Update` if yours are different.
 
 1. One of you clicks **Host**, then **Copy**, and sends the code to the other in any
    chat.
@@ -173,6 +180,7 @@ defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file 
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
 | `tests` | Automatic tests. |
+| `release` | The update file that players get, and what publishes a new version. |
 | `tools` | Makes the sounds and the licence file, compares the guns, and finds the opponent's ways through a map. |
 
 ## Test and build
@@ -186,6 +194,17 @@ godot --headless -s tools/write_licenses.gd -- build/Licenses.txt
 ```
 
 Add `-- slide` to the first line to run only the tests with "slide" in their name.
+
+Raise `config/version` in `project.godot` before you build a new version, since only
+the same versions can play each other. To put the build on GitHub, where `Update` finds
+it, push everything and then run:
+
+```
+release/publish.sh "What is new, in a sentence or two"
+```
+
+`tests/update_tests.py` tests the update file itself. GitHub runs it on Windows
+whenever the file changes.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 
