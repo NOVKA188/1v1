@@ -3,7 +3,7 @@
     python tests/update_tests.py
 
 Needs Windows and gcc. On Linux it uses mingw and Wine, which needs a curl.exe and
-a tar.exe in its PATH. Set CMD if Wine has to be started in some other way.
+a tar.exe in its system32. Set CMD if Wine has to be started in some other way.
 """
 
 import http.server
@@ -192,6 +192,7 @@ class UpdateTests(unittest.TestCase):
         self.run_update()
         self.check_old()
         self.assertIn("online", self.said)
+        self.assertIn(self.hub.address + "/releases/latest", self.said, "the way to get it by hand")
 
     def test_the_old_version_starts_if_there_is_no_release(self):
         self.hub.newest = ""
@@ -208,6 +209,7 @@ class UpdateTests(unittest.TestCase):
                 self.run_update()
                 self.check_old()
                 self.assertIn("did not work", self.said)
+                self.assertIn(self.hub.address + "/releases/latest", self.said, "the way to get it by hand")
 
     def test_it_waits_until_the_game_is_closed(self):
         run = [str(self.folder / "1v1.exe")] if ON_WINDOWS else [*CMD, "1v1.exe"]
@@ -224,6 +226,15 @@ class UpdateTests(unittest.TestCase):
                 folder = self.install(name)
                 self.assertEqual(self.run_update(folder), 0, self.said)
                 self.check_new(folder)
+
+    def test_it_only_uses_the_programs_of_windows(self):
+        # Whoever unpacks the game among their downloads may have anything lying there.
+        for name in ["curl", "tar", "timeout"]:
+            (self.folder / f"{name}.exe").write_bytes(self.games["0.5.0"])
+        self.assertEqual(self.run_update(), 0, self.said)
+        self.check_new()
+        self.assertEqual(self.run_update(), 0, self.said)
+        self.assertNotIn("0.5.0", self.started())
 
     def test_it_can_fetch_the_whole_game(self):
         for file in self.folder.iterdir():

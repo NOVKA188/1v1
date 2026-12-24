@@ -93,7 +93,8 @@ func _news() -> String:
 		Online.News.OTHER_GAME:
 			return "That code belongs to another game. Your friend has to join with the code below first."
 		Online.News.OTHER_VERSION:
-			return "You have version %s and your friend has %s. You both need the same one." % [
+			return ("You have version %s and your friend has %s. You both need the same one. "
+					+ "Double-click Update in the game's folder to get the newest.") % [
 					Online.version(), Online.their_version]
 		Online.News.BUSY:
 			return "Your friend is already playing with somebody."

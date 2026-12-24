@@ -180,6 +180,7 @@ func test_another_version_is_explained() -> void:
 	_online.join_by(_friend.meeting.code.text())
 	await _wait(0.3)
 	_check(_shows("News", "0.1") and _shows("News", _online.version()), "both versions are named")
+	_check(_shows("News", "Update"), "and what to do about it")
 	_check(_shows("HostRow"), "and you are back at the start")
 	_menu._set_open(false)
 
