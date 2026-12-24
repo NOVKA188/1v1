@@ -22,8 +22,11 @@ func _physics_process(delta: float) -> void:
 	if now == null:
 		return
 	is_away = now.away
+	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - delta, 0.0)
+	guns.load_left = maxf(guns.load_left - delta, 0.0)
 	if now.life != life:
 		life = now.life
+		_handler.refill(guns)
 		down = false
 		_follow(now)
 		reset_physics_interpolation()
@@ -56,11 +59,21 @@ func take(hit: Hit) -> void:
 	hit.shooter.landed_hit.emit(self, hit)
 
 
-func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: bool) -> void:
+func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: bool, how_close: float) -> void:
 	_hold(which)
+	guns.stop_loading()
+	guns.fire_wait[which] = 1.0 / arsenal[which].fire_rate
 	guns.is_heavy = is_heavy
+	zoomed = how_close
 	arsenal[which].shoot(self, from, way, number)
 	fired.emit(arsenal[which])
+
+
+func show_loading(which: int, loaded: int, goes_on: bool) -> void:
+	_hold(which)
+	guns.loaded[which] = loaded
+	guns.is_loading = goes_on
+	guns.load_left = arsenal[which].reload_time
 
 
 func show_burst(number: int, at: Vector3) -> void:
@@ -107,4 +120,5 @@ func _hold(which: int) -> void:
 	if which != guns.current and which < arsenal.size():
 		guns.last = guns.current
 		guns.current = which
+		guns.stop_loading()
 		swapped.emit(gun())

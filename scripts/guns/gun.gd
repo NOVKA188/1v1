@@ -13,9 +13,10 @@ const HELP := {
 	fire_rate = "Shots per second while you hold the button",
 	zoom = "How many times closer things look while you hold {zoom}",
 	shots = "Shots it holds when full",
-	reload_pause = "It starts to reload this long after your last shot",
-	reload_time = "Then one shot comes back each time this has passed",
+	reload_time = "How long it takes to load it, or one shot if they go in one by one",
 	spread = "How far shots stray from where you aim",
+	zoom_spread = "Share of that which is left while you hold {zoom}",
+	recoil = "How far a shot throws your aim up. It comes back by itself",
 	push = "How hard a hit pushes whoever it hits",
 	kickback = "How hard a shot pushes you back while you are in the air",
 	pellets = "Pellets in one shot. Each does this damage",
@@ -60,9 +61,10 @@ var best_to := 10.0
 @export_range(0.2, 20.0, 0.05, "suffix:/s") var fire_rate := 1.0
 @export_range(1.0, 10.0, 0.05, "suffix:×") var zoom := 1.0
 @export_range(1, 60, 1) var shots := 10
-@export_range(0.0, 3.0, 0.05, "suffix:s") var reload_pause := 0.5
-@export_range(0.02, 3.0, 0.02, "suffix:s") var reload_time := 0.5
+@export_range(0.1, 8.0, 0.05, "suffix:s") var reload_time := 2.0
 @export_range(0.0, 15.0, 0.1, "suffix:°") var spread := 0.0
+@export_range(0.0, 1.0, 0.05) var zoom_spread := 0.25
+@export_range(0.0, 20.0, 0.5, "suffix:°") var recoil := 0.0
 @export_range(0.0, 20.0, 0.5, "suffix:m/s") var kickback := 0.0
 
 
@@ -70,11 +72,17 @@ var best_to := 10.0
 @abstract func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void
 
 
+## How far shots stray for somebody who has zoomed in that far, from 0 to 1.
+func spread_at(zoomed: float) -> float:
+	return spread * lerpf(1.0, zoom_spread, zoomed)
+
+
 ## Where one shot of many goes. They fill the spread evenly and in a fixed order,
 ## so there is no luck in it.
-func _strayed(aim: Vector3, index: int, count: int) -> Vector3:
-	if spread <= 0.0:
+func _strayed(aim: Vector3, index: int, count: int, zoomed: float) -> Vector3:
+	var degrees := spread_at(zoomed)
+	if degrees <= 0.0:
 		return aim
-	var out := tan(deg_to_rad(spread)) * sqrt((index % count + 0.5) / count)
+	var out := tan(deg_to_rad(degrees)) * sqrt((index % count + 0.5) / count)
 	var side := aim.cross(Vector3.UP if absf(aim.y) < 0.99 else Vector3.RIGHT).normalized()
 	return (aim + side.rotated(aim, index * GOLDEN_TURN) * out).normalized()

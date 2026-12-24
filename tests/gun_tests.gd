@@ -15,56 +15,6 @@ func test_guns_fire_at_their_own_rate() -> void:
 		_near(fired, wanted, 1, "%s: shots in two seconds" % gun.title)
 
 
-func test_an_empty_gun_clicks_and_then_loads_itself() -> void:
-	for gun in _guns.slice(0, KARAMBIT):
-		var handler := GunHandler.new([gun] as Array[Gun])
-		var state := GunState.new()
-		var trigger := GunCommand.new()
-		var clicks := [0]
-		handler.clicked.connect(func() -> void: clicks[0] += 1)
-		handler.refill(state)
-		state.loaded[0] = 0
-		state.load_wait[0] = gun.reload_pause
-		trigger.fire = true
-		handler.step(state, trigger, TICK)
-		_check(clicks[0] == 1 and state.fired == 0, "%s only clicks" % gun.title)
-
-		trigger.fire = false
-		_run(handler, state, trigger, gun.reload_pause + gun.reload_time * gun.shots + 0.1)
-		_check(state.loaded[0] == gun.shots, "%s is full again (%d)" % [gun.title, state.loaded[0]])
-
-
-func test_reloading_by_hand_skips_the_pause_but_not_the_loading() -> void:
-	for gun in _guns:
-		if gun is Karambit:
-			continue
-		var handler := GunHandler.new([gun] as Array[Gun])
-		var state := GunState.new()
-		var trigger := GunCommand.new()
-		handler.refill(state)
-		trigger.reload = true
-		trigger.fire = true
-		handler.step(state, trigger, TICK)
-		_near(state.load_wait[0], gun.reload_pause + gun.reload_time, 0.02, "%s: seconds to the next shot while firing" % gun.title)
-		trigger.fire = false
-		handler.step(state, trigger, TICK)
-		_near(state.load_wait[0], gun.reload_time, 0.02, "%s: seconds once you let go" % gun.title)
-
-
-func test_guns_you_are_not_holding_load_too() -> void:
-	var handler := GunHandler.new(_guns)
-	var state := GunState.new()
-	var trigger := GunCommand.new()
-	handler.refill(state)
-	trigger.fire = true
-	handler.step(state, trigger, TICK)
-	_check(state.loaded[RIFLE] == _guns[RIFLE].shots - 1, "one shot fired")
-	trigger.fire = false
-	trigger.choose = RAIL
-	_run(handler, state, trigger, 1.0)
-	_check(state.current == RAIL and state.loaded[RIFLE] == _guns[RIFLE].shots, "the rifle is full again")
-
-
 func test_swapping_guns_takes_a_moment() -> void:
 	var handler := GunHandler.new(_guns)
 	var state := GunState.new()

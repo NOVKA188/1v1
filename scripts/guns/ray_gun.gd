@@ -15,7 +15,8 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	# A blast of pellets counts as one hit, or it would sound like many.
 	var hits := {}
 	for i in pellets:
-		var way := _strayed(aim, i, pellets) if pellets > 1 else _strayed(aim, number, SPREAD_STEPS)
+		var way := _strayed(aim, i, pellets, shooter.zoomed) if pellets > 1\
+				else _strayed(aim, number, SPREAD_STEPS, shooter.zoomed)
 		var found := Trace.line(shooter, eyes, eyes + way * REACH, shooter)
 		shooter.shot_landed.emit(self, found)
 		if found.target == null or not shooter.decides_hits():

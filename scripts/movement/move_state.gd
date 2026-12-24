@@ -25,6 +25,8 @@ var jump_buffer := 0.0
 ## The slide key was pressed, or held through a landing, since the last slide.
 var slide_armed := false
 var slide_cooldown := 0.0
+## Time since the slide going on began.
+var slide_time := 0.0
 var land_time := 1.0
 var land_impact := 0.0
 

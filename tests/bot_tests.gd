@@ -495,7 +495,6 @@ func _unload(fighter: Fighter) -> void:
 	for which in fighter.guns.loaded.size():
 		if which != KARAMBIT:
 			fighter.guns.loaded[which] = 0
-			fighter.guns.load_wait[which] = 1.0
 
 
 func _look_at_each_other() -> void:

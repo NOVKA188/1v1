@@ -12,13 +12,13 @@ func _init() -> void:
 	heft = 1.0
 	best_from = 6.0
 	best_to = 22.0
-	damage = 40.0
+	damage = 42.0
 	head_bonus = 2.5
 	fire_rate = 2.0
 	zoom = 1.6
 	shots = 7
-	reload_pause = 0.5
-	reload_time = 0.2
-	spread = 0.3
+	reload_time = 2.2
+	spread = 1.2
+	recoil = 8.0
 	push = 3.0
 	kickback = 2.0
