@@ -175,6 +175,11 @@ func has_arrived(s: MoveState) -> bool:
 	return goal < 0 or _is_there(s.position, _paths.spots[goal])
 
 
+## In the middle of a jump that falls short: the way a dash has to go.
+func way_to_save(s: MoveState) -> Vector3:
+	return _pilot.way_to_save(s, _tuning.gravity) if _trick.is_safe else Vector3.ZERO
+
+
 ## It heads there from its next decision on.
 func go_to(spot: int) -> void:
 	goal = spot
@@ -517,16 +522,23 @@ func _choose_keys(trick: Trick) -> void:
 	var then := randf_range(-PI, PI)
 	if randf() < taste.reverses:
 		then = first + PI + deg_to_rad(randfn(0.0, taste.stray))
-	trick.keys = _keys_for(first, facing)
-	trick.keys_after = _keys_for(then, facing)
+	trick.keys = _keys_at(angle_difference(facing, first))
+	trick.keys_after = _keys_at(angle_difference(facing, then))
 
 
 # --- Keys and mouse -------------------------------------------------------
 
 
-## The keys that take it about that way while it looks this way.
-func _keys_for(way: float, facing: float) -> Vector2:
-	var turned := roundi(angle_difference(facing, way) / (PI * 0.25)) * PI * 0.25
+## The keys that take you about that way while you look this way.
+static func keys_for(way: Vector3, facing: float) -> Vector2:
+	if way.length() < 0.5:
+		return Vector2.ZERO
+	return _keys_at(angle_difference(facing, atan2(-way.x, -way.z)))
+
+
+## The keys for this angle to the left of where you look.
+static func _keys_at(angle: float) -> Vector2:
+	var turned := roundi(angle / (PI * 0.25)) * PI * 0.25
 	return Vector2(roundf(-sin(turned)), roundf(cos(turned)))
 
 
@@ -536,8 +548,7 @@ func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float
 	cmd.dash_pressed = false
 	if trick.is_safe:
 		_go_safely(pilot, s, cmd, dt)
-		var wish := cmd.wish()
-		cmd.move = _keys_for(atan2(-wish.x, -wish.z), facing) if wish.length() > 0.5 else Vector2.ZERO
+		cmd.move = keys_for(cmd.wish(), facing)
 		cmd.yaw = facing
 		return
 	cmd.yaw = facing
