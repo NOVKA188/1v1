@@ -3,41 +3,19 @@ extends Node3D
 ## How a gun looks: a few plain shapes. The hand holds it at the origin and it
 ## points along -z.
 
-const FLASH_SECONDS := 0.045
-
 ## Off for the gun in the hands of your own shadow.
 var can_flash := true
 
-var _flash: MeshInstance3D
-var _flash_left := 0.0
+var _flash: MuzzleFlash
 
 @onready var _parts: Array[Node] = find_children("*", "MeshInstance3D")
 @onready var _muzzle: Node3D = find_child("Muzzle")
 
 
 func _ready() -> void:
-	# A diamond, long side forward.
-	var diamond := SphereMesh.new()
-	diamond.radius = 0.06
-	diamond.height = 0.12
-	diamond.radial_segments = 4
-	diamond.rings = 1
-	var material := ShaderMaterial.new()
-	material.shader = _parts[0].material_override.shader
-	_flash = MeshInstance3D.new()
-	_flash.mesh = diamond
-	_flash.material_override = material
-	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flash.visible = false
+	_flash = MuzzleFlash.new()
 	_muzzle.add_child(_flash)
 	_parts.append(_flash)
-
-
-func _process(delta: float) -> void:
-	_flash_left -= delta
-	if _flash_left <= 0.0:
-		_flash.visible = false
-		set_process(false)
 
 
 ## For a model that follows what its fighter does.
@@ -89,14 +67,9 @@ func hand() -> Vector3:
 	return Vector3.ZERO
 
 
-## The flash of a shot, in a pale shade of the gun's own colour.
 func flash(gun: Gun) -> void:
-	_flash.material_override.set_shader_parameter(&"color", gun.color.lerp(Color.WHITE, 0.55))
-	_flash.visible = can_flash
-	_flash.rotation.z = randf_range(0.0, PI)
-	_flash.scale = Vector3(1.0, 1.0, 2.2) * randf_range(0.8, 1.1) * lerpf(0.8, 1.7, gun.heft)
-	_flash_left = FLASH_SECONDS
-	set_process(true)
+	if can_flash:
+		_flash.burst(gun)
 
 
 ## Where shots come out.
