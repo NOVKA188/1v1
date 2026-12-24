@@ -14,12 +14,35 @@ const SUITES: Array[GDScript] = [
 	preload("res://tests/bot_tests.gd"),
 	preload("res://tests/match_tests.gd"),
 	preload("res://tests/online_tests.gd"),
+	preload("res://tests/online_match_tests.gd"),
 	preload("res://tests/settings_tests.gd"),
 	preload("res://tests/game_tests.gd"),
 ]
 
 
+## A mistake in a script only stops the function it is in. So tests would not notice.
+class Mistakes extends Logger:
+	var _found: Array[String] = []
+	var _lock := Mutex.new()
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			_lock.lock()
+			_found.append("%s:%d: %s" % [file, line, rationale if rationale else code])
+			_lock.unlock()
+
+	func take() -> Array[String]:
+		_lock.lock()
+		var taken := _found
+		_found = []
+		_lock.unlock()
+		return taken
+
+
 func _initialize() -> void:
+	var mistakes := Mistakes.new()
+	OS.add_logger(mistakes)
 	var only := "".join(OS.get_cmdline_user_args())
 	var ran := 0
 	var checks := 0
@@ -41,6 +64,8 @@ func _initialize() -> void:
 		for test_name in names:
 			var before: int = suite.failures.size()
 			await suite.call(test_name)
+			for mistake in mistakes.take():
+				suite.failures.append("%s: %s" % [test_name.trim_prefix("test_"), mistake])
 			var passed: bool = suite.failures.size() == before
 			print("%s %s" % ["ok  " if passed else "FAIL", test_name.trim_prefix("test_")])
 		suite.stage.free()
@@ -58,7 +83,7 @@ func _initialize() -> void:
 
 func _tests_in(suite: Object, only: String) -> Array[String]:
 	var names: Array[String] = []
-	var whole_file: bool = only in suite.get_script().resource_path.get_file()
+	var whole_file: bool = only in ["", suite.get_script().resource_path.get_file().get_basename()]
 	for method in suite.get_method_list():
 		if method.name.begins_with("test_") and (whole_file or only in method.name):
 			names.append(method.name)

@@ -54,8 +54,8 @@ var best_to := 10.0
 @export_range(0.0, 20.0, 0.5, "suffix:m/s") var kickback := 0.0
 
 
-## Fires one shot from the shooter's eyes. The number counts their shots.
-@abstract func shoot(shooter: Fighter, aim: Vector3, number: int) -> void
+## Fires one shot from where the shooter's eyes are. The number counts their shots.
+@abstract func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void
 
 
 ## Where one shot of many goes. They fill the spread evenly and in a fixed order,

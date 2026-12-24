@@ -13,9 +13,12 @@ signal swapped(gun: Gun)
 signal clicked
 ## A shot that arrives at once met something, or nothing.
 signal shot_landed(gun: Gun, where: Trace)
+## A shot that takes its time went off here.
+signal shot_burst(number: int, at: Vector3)
 signal was_hit(hit: Hit)
-## Somebody else took a hit from this fighter.
+## Somebody else took a hit from this fighter, and died of it.
 signal landed_hit(target: Fighter, hit: Hit)
+signal killed(target: Fighter, hit: Hit)
 signal died(hit: Hit)
 signal healed(amount: float)
 
@@ -44,6 +47,10 @@ var pitch := 0.0
 var health := 0.0
 ## Dead, until the next spawn.
 var down := false
+## Goes up each time they appear somewhere new.
+var life := 0
+## Seconds they still have to stand still, before a match starts.
+var held_left := 0.0
 ## Seconds until the next spawn.
 var down_left := 0.0
 ## How far the feet have run, counted in steps.
@@ -83,6 +90,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_decide(delta)
+	if held_left > 0.0:
+		held_left -= delta
+		_do_nothing()
 	_mover.step(state, _command, delta)
 	position = state.position
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN]:
@@ -98,13 +108,26 @@ func appear_at(spot: Node3D) -> void:
 	pitch = 0.0
 	health = rules.health
 	down = false
+	life += 1
 	_handler.refill(guns)
 	reset_physics_interpolation()
 	spawned.emit()
 
 
+## Back to the start for a new match, in which nobody moves for the first moment.
+func start_over(held := 0.0) -> void:
+	appear_at(spawn)
+	held_left = held
+
+
 func gun() -> Gun:
 	return arsenal[guns.current]
+
+
+## Whether this game decides what their shots hit. For a friend on another PC, the
+## game over there does.
+func decides_hits() -> bool:
+	return true
 
 
 ## Takes the damage and the push of a hit.
@@ -119,9 +142,7 @@ func take(hit: Hit) -> void:
 	if hit.shooter != self:
 		hit.shooter.landed_hit.emit(self, hit)
 	if health <= 0.0:
-		down = true
-		down_left = RESPAWN_TIME
-		died.emit(hit)
+		die(hit)
 		_mover.place(state, state.position)
 
 
@@ -136,6 +157,22 @@ func heal(amount: float) -> bool:
 
 func stay_down(seconds: float) -> void:
 	down_left = seconds
+
+
+func die(hit: Hit) -> void:
+	down = true
+	down_left = RESPAWN_TIME
+	died.emit(hit)
+	if hit.shooter != self:
+		hit.shooter.killed.emit(self, hit)
+
+
+## Takes everything out of the commands but where they look.
+func _do_nothing() -> void:
+	_command = MoveCommand.new()
+	_command.yaw = yaw
+	_command.pitch = pitch
+	_trigger = GunCommand.new()
 
 
 # --- Where the body is ----------------------------------------------------
@@ -172,6 +209,11 @@ func distance_to(point: Vector3) -> float:
 	return nearest_point(point).distance_to(point)
 
 
+## The way the last shot went.
+func aim() -> Vector3:
+	return _trigger.aim
+
+
 ## Where shots seem to come from. They really leave from the eyes.
 func muzzle() -> Vector3:
 	return _body.muzzle()
@@ -191,7 +233,7 @@ func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 
 
 func _on_fired(which: Gun, number: int) -> void:
-	which.shoot(self, _trigger.aim, number)
+	which.shoot(self, eyes(), _trigger.aim, number)
 	if state.mode == MoveState.Mode.AIR:
 		_mover.shove(state, -_trigger.aim * which.kickback)
 	fired.emit(which)

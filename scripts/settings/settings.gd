@@ -20,6 +20,8 @@ var guns: Array[Gun] = [
 ## An untouched copy of each kind of values. Exported programs cannot look up
 ## what a script's defaults were.
 var _untouched := {}
+## Your own changes, by section, while a friend's values are in use.
+var _put_aside := {}
 
 
 func _ready() -> void:
@@ -92,6 +94,33 @@ func changes(target: Resource) -> Dictionary:
 	return found
 
 
+## What both sides of an online match have to play by.
+func shared_changes() -> Dictionary:
+	var found := {}
+	for section: String in _shared_sections():
+		found[section] = changes(_sections()[section])
+	return found
+
+
+## Plays by a friend's values from now on. Yours are kept, and only they are saved.
+func borrow(theirs: Dictionary) -> void:
+	if _put_aside.is_empty():
+		_put_aside = shared_changes()
+	_use(theirs)
+
+
+func give_back() -> void:
+	if _put_aside:
+		var own := _put_aside
+		_put_aside = {}
+		_use(own)
+
+
+## Whether a friend's values are in use here, so there is nothing to change.
+func is_borrowed(target: Resource) -> bool:
+	return not _put_aside.is_empty() and _sections().find_key(target) in _shared_sections()
+
+
 ## The values of a resource that can be changed, in the order they are written.
 ## Each one also knows its export group and the resource it belongs to.
 func exported(target: Resource) -> Array[Dictionary]:
@@ -123,8 +152,25 @@ func _sections() -> Dictionary:
 	return sections
 
 
+## Everything a match depends on.
+func _shared_sections() -> Array:
+	return _sections().keys().filter(func(section: String) -> bool: return section not in ["options", "keys"])
+
+
+## Whatever is not among these values goes back to its default.
+func _use(values: Dictionary) -> void:
+	for section: String in _shared_sections():
+		var target: Resource = _sections()[section]
+		var wanted: Variant = values.get(section)
+		for property in exported(target):
+			var value: Variant = wanted.get(property.name) if wanted is Dictionary else null
+			target.set(property.name, value if _fits(property, value) else default_of(target, property.name))
+	_apply()
+	changed.emit()
+
+
 func _store(file: ConfigFile, section: String, target: Resource) -> void:
-	var values := changes(target)
+	var values: Dictionary = _put_aside.get(section, changes(target))
 	for property: String in values:
 		file.set_value(section, property, values[property])
 
@@ -135,11 +181,20 @@ func _load(section: String, target: Resource) -> void:
 		return
 	for property in exported(target):
 		var value: Variant = file.get_value(section, property.name, target.get(property.name))
-		if typeof(value) != property.type:
-			continue
-		if property.hint == PROPERTY_HINT_ENUM and value not in range(property.hint_string.split(",").size()):
-			continue
-		target.set(property.name, value)
+		if _fits(property, value):
+			target.set(property.name, value)
+
+
+## Whether the menu could have set this value.
+func _fits(property: Dictionary, value: Variant) -> bool:
+	if typeof(value) != property.type:
+		return false
+	if property.hint == PROPERTY_HINT_ENUM:
+		return value in range(property.hint_string.split(",").size())
+	if property.hint == PROPERTY_HINT_RANGE:
+		var limits: PackedStringArray = property.hint_string.split(",")
+		return value >= limits[0].to_float() - 0.0001 and value <= limits[1].to_float() + 0.0001
+	return true
 
 
 func _apply() -> void:

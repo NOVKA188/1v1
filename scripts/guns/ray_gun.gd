@@ -11,15 +11,14 @@ const REACH := 200.0
 @export_range(0.0, 20.0, 0.5, "suffix:m/s") var push := 0.0
 
 
-func shoot(shooter: Fighter, aim: Vector3, number: int) -> void:
-	var from := shooter.eyes()
+func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	# A blast of pellets counts as one hit, or it would sound like many.
 	var hits := {}
 	for i in pellets:
 		var way := _strayed(aim, i, pellets) if pellets > 1 else _strayed(aim, number, SPREAD_STEPS)
-		var found := Trace.line(shooter, from, from + way * REACH, shooter)
+		var found := Trace.line(shooter, eyes, eyes + way * REACH, shooter)
 		shooter.shot_landed.emit(self, found)
-		if found.target == null:
+		if found.target == null or not shooter.decides_hits():
 			continue
 		var hit: Hit = hits.get_or_add(found.target, Hit.new())
 		hit.amount += damage_at(found.distance) * (head_bonus if found.head else 1.0)
@@ -30,7 +29,7 @@ func shoot(shooter: Fighter, aim: Vector3, number: int) -> void:
 		var hit: Hit = hits[target]
 		hit.shooter = shooter
 		hit.gun = self
-		hit.from = from
+		hit.from = eyes
 		target.take(hit)
 
 

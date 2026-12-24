@@ -29,6 +29,11 @@ var _lookout_wire: Wire
 var _routers: Array[RouterPort] = []
 
 
+## Friends also call while the menu has stopped the game.
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+
+
 ## Runs before everything that moves, so what arrived counts in the same tick.
 func _physics_process(delta: float) -> void:
 	_let_routers_finish()

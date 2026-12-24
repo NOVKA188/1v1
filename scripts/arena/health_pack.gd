@@ -4,6 +4,8 @@ extends Node3D
 ## Gives health to whoever touches it, and comes back after a while. The ring on
 ## the floor fills up until then, so everybody can see how long it takes.
 
+signal taken(by: Fighter)
+
 const GROUP := &"health_packs"
 const RING_SHADER := preload("res://scripts/arena/health_pack_ring.gdshader")
 const PLAIN_SHADER := preload("res://scripts/guns/gun_model.gdshader")
@@ -58,8 +60,8 @@ func _physics_process(delta: float) -> void:
 		return
 	for fighter: Fighter in get_tree().get_nodes_in_group(Fighter.GROUP):
 		if _touches(fighter) and fighter.heal(gain_for(fighter)):
-			wait_left = back_after
-			_taken.play()
+			go_away()
+			taken.emit(fighter)
 			return
 
 
@@ -71,6 +73,12 @@ func _process(delta: float) -> void:
 	_cross.scale = Vector3.ONE * move_toward(_cross.scale.x, maxf(goal, 0.001), delta * 6.0)
 	_cross.visible = _cross.scale.x > 0.01
 	_ring.set_instance_shader_parameter(&"filled", 1.0 - maxf(wait_left, 0.0) / back_after)
+
+
+## Somebody took it, that many seconds ago.
+func go_away(ago := 0.0) -> void:
+	wait_left = maxf(back_after - ago, 0.01)
+	_taken.play()
 
 
 ## Puts it back at once.

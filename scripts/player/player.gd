@@ -9,6 +9,9 @@ const MAX_PITCH := deg_to_rad(89.0)
 ## bend the shot too far.
 const NEAREST_AIM := 1.0
 
+## The menu is open while the game goes on, so the keys are not meant for you.
+var hands_off := false
+
 @onready var _view: PlayerView = $View
 
 
@@ -33,6 +36,9 @@ func muzzle() -> Vector3:
 
 
 func _decide(_delta: float) -> void:
+	if hands_off:
+		_do_nothing()
+		return
 	_command.move = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
 	_command.yaw = yaw
 	_command.pitch = pitch

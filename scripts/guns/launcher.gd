@@ -16,19 +16,21 @@ var lift := 0.0
 var shot_model: PackedScene
 
 
-func shoot(shooter: Fighter, aim: Vector3, number: int) -> void:
+func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	var side := aim.cross(Vector3.UP).normalized()
 	var way := _strayed(aim, number, SPREAD_STEPS)
 	if side != Vector3.ZERO:
 		way = way.rotated(side, deg_to_rad(lift))
-	var shot := Projectile.new(self, shooter, way * flight_speed)
+	var shot := Projectile.new(self, shooter, way * flight_speed, number)
 	shooter.get_parent().add_child(shot)
-	shot.place(shooter.eyes(), shooter.muzzle())
+	shot.place(eyes, shooter.muzzle())
 
 
 ## Goes off at a point: hurts and throws everybody near it who is not behind a
 ## wall. Whoever was hit directly takes the full damage instead.
 func burst(at: Vector3, shooter: Fighter, struck: Fighter = null) -> void:
+	if not shooter.decides_hits():
+		return
 	for fighter: Fighter in shooter.get_tree().get_nodes_in_group(Fighter.GROUP):
 		if fighter.down:
 			continue

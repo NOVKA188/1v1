@@ -11,8 +11,9 @@ var target: Fighter
 var head := false
 
 
-## A width above 0 makes the line that much thicker for hitting people.
-static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = null, width := 0.0) -> Trace:
+## A width above 0 makes the line that much thicker for hitting people. It can also
+## go right through all of them.
+static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = null, width := 0.0, meets_people := true) -> Trace:
 	var found := Trace.new()
 	found.point = to
 	var wall := near.get_world_3d().direct_space_state.intersect_ray(
@@ -22,7 +23,7 @@ static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = nu
 		found.normal = wall.normal
 		found.block = wall.collider
 	for fighter: Fighter in near.get_tree().get_nodes_in_group(Fighter.GROUP):
-		if fighter != ignored and not fighter.down:
+		if meets_people and fighter != ignored and not fighter.down:
 			found._meet(fighter, from, width)
 	found.distance = from.distance_to(found.point)
 	return found

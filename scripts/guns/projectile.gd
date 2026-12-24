@@ -23,16 +23,19 @@ const JOIN_TIME := 0.15
 var gun: Launcher
 var shooter: Fighter
 var velocity: Vector3
+## Which of the shooter's shots this is.
+var number := 0
 
 var _age := 0.0
 var _look: Node3D
 var _from_barrel := Vector3.ZERO
 
 
-func _init(fired_from: Launcher, fired_by: Fighter, start_velocity: Vector3) -> void:
+func _init(fired_from: Launcher, fired_by: Fighter, start_velocity: Vector3, shot_number := 0) -> void:
 	gun = fired_from
 	shooter = fired_by
 	velocity = start_velocity
+	number = shot_number
 	add_to_group(GROUP)
 	_look = gun.shot_model.instantiate()
 	add_child(_look)
@@ -51,18 +54,18 @@ func _physics_process(delta: float) -> void:
 		return
 	_age += delta
 	if _age > LONGEST_FLIGHT or (gun.fuse > 0.0 and _age > gun.fuse):
-		_burst(global_position)
+		_arrive(global_position)
 		return
 	velocity.y -= gun.drop * delta
-	var found := Trace.line(self, global_position, global_position + velocity * delta, shooter, WIDTH)
+	var found := Trace.line(self, global_position, global_position + velocity * delta, shooter, WIDTH, shooter.decides_hits())
 	if found.target:
-		_burst(found.point, found.target)
+		_arrive(found.point, found.target)
 	elif found.normal == Vector3.ZERO:
 		global_position = found.point
 	elif gun.fuse > 0.0:
 		_bounce(found)
 	else:
-		_burst(found.point + found.normal * OFF_WALL)
+		_arrive(found.point + found.normal * OFF_WALL)
 	_draw()
 
 
@@ -75,7 +78,20 @@ func _bounce(found: Trace) -> void:
 		velocity = Vector3.ZERO
 
 
-func _burst(at: Vector3, struck: Fighter = null) -> void:
+## The game of whoever fired it says when it goes off. Everywhere else it waits for
+## that, which is a moment at most.
+func _arrive(at: Vector3, struck: Fighter = null) -> void:
+	if shooter.decides_hits():
+		go_off(at, struck)
+	elif _age > LONGEST_FLIGHT:
+		queue_free()
+	else:
+		global_position = at
+		velocity = Vector3.ZERO
+
+
+func go_off(at: Vector3, struck: Fighter = null) -> void:
+	shooter.shot_burst.emit(number, at)
 	gun.burst(at, shooter, struck)
 	var big := gun.blast_radius > 2.0
 	Effects.blast(self, at, gun.blast_radius, gun.color)

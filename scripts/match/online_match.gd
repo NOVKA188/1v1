@@ -1,0 +1,194 @@
+class_name OnlineMatch
+extends Node
+## Keeps one match the same in two games. Each game decides about its own player:
+## where they are, what their shots hit, which packs they take and when they die.
+## The host's game also has the rules, keeps the score and starts every match.
+
+enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK }
+
+## What has to come with each of these.
+const FORMS := {
+	Say.RULES: [TYPE_DICTIONARY],
+	# Which match this is.
+	Say.START: [TYPE_INT],
+	# The host's kills, the guest's, and whether that was the last one.
+	Say.SCORE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
+	Say.MOVE: [TYPE_INT, TYPE_FLOAT],
+	# Gun, number of the shot, from where and which way.
+	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	Say.BURST: [TYPE_INT, TYPE_VECTOR3],
+	# In which of your lives, gun, damage, whether it was the head, push, from where.
+	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
+	# In which match and life, whether they did it themselves, gun, push, from where.
+	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	Say.PACK: [TYPE_INT],
+}
+## A snapshot goes out every so many ticks.
+const EVERY := 2
+## The rules only this often, or moving a slider would send hundreds.
+const RULES_EVERY := 24
+
+var friend: Friend
+
+var _link: Link
+var _player: Player
+var _match: Match
+var _ticks := 0
+var _has_news := false
+var _sent_rules := {}
+## Counts the matches, so that nothing from the last one counts in this one.
+var _round := 0
+
+
+func _init(link: Link, player: Player) -> void:
+	_link = link
+	_player = player
+	# After everybody has moved, so what is sent is not a tick old.
+	process_physics_priority = 100
+
+
+func _ready() -> void:
+	_match = get_parent()
+	_link.heard.connect(_on_heard)
+	_link.seen.connect(_on_seen)
+	_player.happened.connect(func(event: PlayerMover.Event, amount: float) -> void:
+		_tell([Say.MOVE, event, amount]))
+	_player.fired.connect(func(_gun: Gun) -> void:
+		_tell([Say.SHOT, _player.guns.current, _player.guns.fired, _player.eyes(), _player.aim()]))
+	_player.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell([Say.BURST, number, at]))
+	_player.died.connect(func(hit: Hit) -> void:
+		_tell([Say.DEATH, _round, _life(_player), hit.shooter == _player, _number(hit.gun), hit.push, hit.from]))
+	watch_packs()
+	if Online.is_host:
+		tell_rules()
+
+
+func _physics_process(_delta: float) -> void:
+	_ticks += 1
+	if Online.is_host and _ticks % RULES_EVERY == 0:
+		tell_rules()
+	if _ticks % EVERY == 0 or _has_news:
+		_has_news = false
+		var picture := Snapshot.of(_player, _ticks / Snapshot.TICKS)
+		picture.away = _player.hands_off
+		_link.send(picture.to_bytes())
+
+
+## Nobody has the menu open.
+func both_are_here() -> bool:
+	return friend != null and not friend.is_away and not _player.hands_off
+
+
+## Follows a friend who has just been put into the arena.
+func follow(new_friend: Friend) -> void:
+	friend = new_friend
+	friend.struck.connect(func(hit: Hit) -> void:
+		_tell([Say.HIT, friend.life, _number(hit.gun), hit.amount, hit.head, hit.push, hit.from]))
+
+
+## The packs of an arena that was just put in place.
+func watch_packs() -> void:
+	var packs := _packs()
+	for i in packs.size():
+		packs[i].taken.connect(func(by: Fighter) -> void:
+			if by == _player:
+				_tell([Say.PACK, i]))
+
+
+func tell_rules() -> void:
+	var rules := Settings.shared_changes()
+	if rules != _sent_rules:
+		_sent_rules = rules
+		_tell([Say.RULES, rules])
+
+
+func tell_start() -> void:
+	tell_rules()
+	_round += 1
+	_tell([Say.START, _round])
+
+
+func tell_score() -> void:
+	_tell([Say.SCORE, _match.your_kills, _match.their_kills, _match.is_over()])
+
+
+func _tell(message: Array) -> void:
+	_link.tell(message)
+	_has_news = true
+
+
+# --- What the friend's game says ------------------------------------------
+
+
+func _on_seen(bytes: PackedByteArray) -> void:
+	var picture := Snapshot.from_bytes(bytes)
+	if picture and friend:
+		friend.playback.add(picture)
+
+
+func _on_heard(message: Array) -> void:
+	if not _is_complete(message) or (friend == null and message[0] != Say.RULES):
+		return
+	match message[0]:
+		Say.RULES when not Online.is_host:
+			Settings.borrow(message[1])
+			if friend == null:
+				_match.play_online()
+		Say.START when not Online.is_host:
+			_round = message[1]
+			_match.start(Match.GET_READY)
+		Say.SCORE when not Online.is_host:
+			_match.show_score(message[2], message[1], message[3])
+		Say.MOVE when message[1] in PlayerMover.Event.values():
+			friend.show_move(message[1], message[2])
+		Say.SHOT when _is_gun(message[1]):
+			friend.show_shot(message[1], message[2], message[3], message[4])
+		Say.BURST:
+			friend.show_burst(message[1], message[2])
+		Say.HIT when _is_gun(message[2]) and message[1] == _life(_player):
+			var hit := _hit(friend, message[2], message[5], message[6])
+			hit.amount = maxf(message[3], 0.0)
+			hit.head = message[4]
+			_player.take(hit)
+		Say.DEATH when _is_gun(message[4]) and message[1] == _round and message[2] == friend.life:
+			friend.die(_hit(friend if message[3] else _player, message[4], message[5], message[6]))
+		Say.PACK when message[1] in range(_packs().size()):
+			_packs()[message[1]].go_away(_link.ping * 0.5)
+
+
+func _hit(shooter: Fighter, gun: int, push: Vector3, from: Vector3) -> Hit:
+	var hit := Hit.new()
+	hit.shooter = shooter
+	hit.gun = Settings.guns[gun]
+	hit.push = push
+	hit.from = from
+	return hit
+
+
+func _is_complete(message: Array) -> bool:
+	var form: Array = FORMS.get(message[0], [TYPE_NIL])
+	if message.size() != form.size() + 1:
+		return false
+	for i in form.size():
+		var value: Variant = message[i + 1]
+		if typeof(value) != form[i] or (value is float and not is_finite(value))\
+				or (value is Vector3 and not value.is_finite()):
+			return false
+	return true
+
+
+func _is_gun(number: int) -> bool:
+	return number in range(Settings.guns.size())
+
+
+func _number(gun: Gun) -> int:
+	return Settings.guns.find(gun)
+
+
+## The way snapshots count lives.
+func _life(fighter: Fighter) -> int:
+	return fighter.life % 256
+
+
+func _packs() -> Array[Node]:
+	return get_tree().get_nodes_in_group(HealthPack.GROUP)

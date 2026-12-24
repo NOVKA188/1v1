@@ -8,6 +8,7 @@ extends StaticBody3D
 
 enum Kind { JUMP, SPEED }
 
+const GROUP := &"pads"
 const SHADER := preload("res://scripts/arena/arena_pad.gdshader")
 const GLOW_SHADER := preload("res://scripts/arena/arena_pad_glow.gdshader")
 const COLORS := {
@@ -39,6 +40,7 @@ var _reaction: Tween
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	collision_layer = PlayerMover.PAD_LAYER
 	collision_mask = 0
 	_plate = MeshInstance3D.new()

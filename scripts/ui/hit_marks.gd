@@ -27,6 +27,7 @@ var _wounds: Array[Dictionary] = []
 
 func _ready() -> void:
 	_player.landed_hit.connect(_on_landed_hit)
+	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
 	_player.spawned.connect(_wounds.clear)
 
@@ -63,13 +64,24 @@ func _draw() -> void:
 
 
 func _on_landed_hit(target: Fighter, hit: Hit) -> void:
-	var killed := target.health <= 0.0
 	_damage += hit.amount
+	_mark(HEAD_COLOR if hit.head else Color.WHITE)
+	# The sound of a kill comes instead.
+	if target.health > 0.0:
+		_play($HitHead if hit.head else $Hit)
+
+
+## With a friend on another PC, it takes a moment until their game says so.
+func _on_killed(_target: Fighter, _hit: Hit) -> void:
+	_mark(KILL_COLOR)
+	_play($Kill)
+
+
+func _mark(color: Color) -> void:
 	_chain_left = CHAIN_SECONDS
 	_mark_left = MARK_SECONDS
-	_mark_color = KILL_COLOR if killed else HEAD_COLOR if hit.head else Color.WHITE
-	_total.modulate = _mark_color
-	_play($Kill if killed else $HitHead if hit.head else $Hit)
+	_mark_color = color
+	_total.modulate = color
 
 
 func _on_was_hit(hit: Hit) -> void:

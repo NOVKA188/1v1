@@ -1,0 +1,110 @@
+class_name Snapshot
+extends RefCounted
+## What a fighter looks like at one moment, small enough to send many times a
+## second.
+
+const SIZE := 47
+const TICKS := 120.0
+
+enum { LOW = 8, DOWN = 16, AWAY = 32 }
+
+## Seconds on the clock of whoever sent it.
+var time := 0.0
+## Goes up each time they appear somewhere new. Counts up to 255 and starts over.
+var life := 0
+var position := Vector3.ZERO
+var velocity := Vector3.ZERO
+var mode := MoveState.Mode.AIR
+var low := false
+## Points out of the ground, or out of the wall while they are on one.
+var normal := Vector3.UP
+var yaw := 0.0
+var pitch := 0.0
+var steps := 0.0
+var health := 0.0
+var gun := 0
+var down := false
+## They have the menu open.
+var away := false
+
+
+static func of(fighter: Fighter, now: float) -> Snapshot:
+	var s := fighter.state
+	var made := Snapshot.new()
+	made.time = now
+	made.life = fighter.life
+	made.position = s.position
+	made.velocity = s.velocity
+	made.mode = s.mode
+	made.low = s.low
+	made.normal = s.ground_normal if s.on_ground() else s.wall_normal
+	made.yaw = fighter.yaw
+	made.pitch = fighter.pitch
+	made.steps = fighter.steps
+	made.health = fighter.health
+	made.gun = fighter.guns.current
+	made.down = fighter.down
+	return made
+
+
+func to_bytes() -> PackedByteArray:
+	var data := StreamPeerBuffer.new()
+	data.put_u32(roundi(time * TICKS))
+	data.put_u8(life)
+	for value: float in [position.x, position.y, position.z, yaw, pitch, steps, health]:
+		data.put_float(value)
+	for value: float in [velocity.x, velocity.y, velocity.z, normal.x, normal.y, normal.z]:
+		data.put_half(value)
+	data.put_u8(mode | (LOW if low else 0) | (DOWN if down else 0) | (AWAY if away else 0))
+	data.put_u8(gun)
+	return data.data_array
+
+
+## Returns null if this is not one.
+static func from_bytes(bytes: PackedByteArray) -> Snapshot:
+	if bytes.size() != SIZE:
+		return null
+	var data := StreamPeerBuffer.new()
+	data.data_array = bytes
+	var made := Snapshot.new()
+	made.time = data.get_u32() / TICKS
+	made.life = data.get_u8()
+	made.position = Vector3(data.get_float(), data.get_float(), data.get_float())
+	made.yaw = data.get_float()
+	made.pitch = data.get_float()
+	made.steps = data.get_float()
+	made.health = data.get_float()
+	made.velocity = Vector3(data.get_half(), data.get_half(), data.get_half())
+	made.normal = Vector3(data.get_half(), data.get_half(), data.get_half())
+	var flags := data.get_u8()
+	made.mode = (flags & 7) as MoveState.Mode
+	made.low = flags & LOW
+	made.down = flags & DOWN
+	made.away = flags & AWAY
+	made.gun = data.get_u8()
+	return made if made._makes_sense() else null
+
+
+## How they looked in between, from this one at 0 to the next one at 1.
+func towards(next: Snapshot, share: float) -> Snapshot:
+	var made := Snapshot.new()
+	made.time = lerpf(time, next.time, share)
+	made.life = life
+	made.position = position.lerp(next.position, share)
+	made.velocity = velocity.lerp(next.velocity, share)
+	made.normal = normal
+	made.yaw = lerp_angle(yaw, next.yaw, share)
+	made.pitch = lerpf(pitch, next.pitch, share)
+	made.steps = lerpf(steps, next.steps, share)
+	made.mode = mode
+	made.low = low
+	made.health = health
+	made.gun = gun
+	made.down = down
+	made.away = away
+	return made
+
+
+func _makes_sense() -> bool:
+	return is_finite(time + yaw + pitch + steps + health) and position.is_finite() and velocity.is_finite()\
+			and normal.is_finite() and normal.length() > 0.5 and mode in MoveState.Mode.values()

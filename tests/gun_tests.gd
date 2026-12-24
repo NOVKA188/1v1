@@ -257,7 +257,7 @@ func _face_off(distance: float) -> void:
 ## One shot at a point. Returns the hit if it landed at once.
 func _shoot(which: int, at: Vector3) -> Hit:
 	var before := _hits.size()
-	_guns[which].shoot(_shooter, (at - _shooter.eyes()).normalized(), 0)
+	_guns[which].shoot(_shooter, _shooter.eyes(), (at - _shooter.eyes()).normalized(), 0)
 	return _hits[-1] if _hits.size() > before else null
 
 

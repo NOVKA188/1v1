@@ -12,16 +12,23 @@ const MAPS := {
 	MatchRules.Map.PLAYGROUND: "res://scenes/arena/playground",
 }
 const BOT := preload("res://scenes/bot.tscn")
+const FRIEND := preload("res://scenes/friend.tscn")
 ## Seconds between the last kill and the next match.
 const LAST_LOOK := 4.0
+## Seconds both of you stand still at the start of an online match.
+const GET_READY := 3.0
 
 var your_kills := 0
 var their_kills := 0
-var opponent: Bot
+## The computer's fighter, a friend, or nobody.
+var opponent: Fighter
 var arena: Node3D
+## Only while you play against a friend.
+var online: OnlineMatch
 
-## Counts down to the next match once this one is over.
-var _restart_left := 0.0
+## Kills do not count until the next match starts.
+var _is_over := false
+var _start_wait := 0.0
 ## What is in place right now. The menu may already say something else.
 var _map := MatchRules.Map.FIGURE_EIGHT
 var _opponent_kind := MatchRules.Opponent.NONE
@@ -37,35 +44,43 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_player.died.connect(_on_died.bind(_player))
 	Settings.changed.connect(_on_settings_changed)
+	Online.joined.connect(_on_joined)
+	Online.left.connect(_on_left)
 	_bring_opponent()
 	_use_health_packs()
 	scored.emit()
 
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed("respawn"):
+	if Online.is_guest():
+		return
+	_start_wait -= delta
+	var wants_to := Input.is_action_just_pressed("respawn") or (_is_over and _start_wait <= 0.0)
+	if wants_to and (online == null or online.both_are_here()):
 		restart()
-	elif _restart_left > 0.0:
-		_restart_left -= delta
-		if _restart_left <= 0.0:
-			restart()
 
 
-## Both back to their start, with a clean score.
 func restart() -> void:
-	_restart_left = 0.0
+	if online:
+		online.tell_start()
+	start(GET_READY if online else 0.0)
+
+
+## Both back to their start, with a clean score. Nobody moves for that long.
+func start(held := 0.0) -> void:
+	_is_over = false
 	your_kills = 0
 	their_kills = 0
-	_player.appear_at(_player.spawn)
-	if opponent:
-		opponent.appear_at(opponent.spawn)
+	for fighter: Fighter in [_player, opponent]:
+		if fighter:
+			fighter.start_over(held)
 	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
 		pack.renew()
 	scored.emit()
 
 
 func is_over() -> bool:
-	return _restart_left > 0.0
+	return _is_over
 
 
 func _bring_arena() -> void:
@@ -75,26 +90,44 @@ func _bring_arena() -> void:
 	arena = load(MAPS[_map] + ".tscn").instantiate()
 	add_child(arena)
 	move_child(arena, 0)
-	$Player.spawn = arena.get_node("SpawnA")
+	_give_sides()
+	if online:
+		online.watch_packs()
+
+
+## In a friend's game, you have the other side.
+func _give_sides() -> void:
+	var sides := [arena.get_node("SpawnA"), arena.get_node("SpawnB")]
+	$Player.spawn = sides[1 if Online.is_guest() else 0]
+	if opponent:
+		opponent.spawn = sides[0 if Online.is_guest() else 1]
 
 
 func _bring_opponent() -> void:
 	_opponent_kind = Settings.rules.opponent
 	if opponent:
 		opponent.free()
-		opponent = null
-	if _opponent_kind == MatchRules.Opponent.NONE:
+	opponent = FRIEND.instantiate() if online else _new_bot()
+	if opponent == null:
 		return
-	opponent = BOT.instantiate()
 	opponent.tuning = Settings.tuning
 	opponent.rules = Settings.rules
 	opponent.arsenal = Settings.guns
-	opponent.skill = BotSkill.of(_opponent_kind)
-	opponent.paths = load(MAPS[_map] + "_paths.res")
-	opponent.paths.prepare()
-	opponent.spawn = arena.get_node("SpawnB")
+	_give_sides()
 	add_child(opponent)
 	opponent.died.connect(_on_died.bind(opponent))
+	if online:
+		online.follow(opponent)
+
+
+func _new_bot() -> Bot:
+	if _opponent_kind == MatchRules.Opponent.NONE:
+		return null
+	var bot: Bot = BOT.instantiate()
+	bot.skill = BotSkill.of(_opponent_kind)
+	bot.paths = load(MAPS[_map] + "_paths.res")
+	bot.paths.prepare()
+	return bot
 
 
 func _use_health_packs() -> void:
@@ -107,8 +140,10 @@ func _on_settings_changed() -> void:
 	if new_map:
 		get_tree().call_group(Projectile.GROUP, &"free")
 		_bring_arena()
-	if new_map or Settings.rules.opponent != _opponent_kind:
+	if online == null and (new_map or Settings.rules.opponent != _opponent_kind):
 		_bring_opponent()
+		restart()
+	elif new_map and not Online.is_guest():
 		restart()
 	_use_health_packs()
 	scored.emit()
@@ -116,14 +151,61 @@ func _on_settings_changed() -> void:
 
 ## Blowing yourself up counts for the other side too.
 func _on_died(_hit: Hit, who: Fighter) -> void:
-	if opponent == null or is_over():
+	if opponent == null or _is_over or Online.is_guest():
 		return
 	if who == _player:
 		their_kills += 1
 	else:
 		your_kills += 1
-	scored.emit()
 	if maxi(your_kills, their_kills) >= Settings.rules.kills_to_win:
-		_restart_left = LAST_LOOK
-		who.stay_down(LAST_LOOK + 1.0)
-		ended.emit(who != _player)
+		_end()
+	scored.emit()
+	if online:
+		online.tell_score()
+
+
+## The last one to die stays down, and everybody has a moment to look at it.
+func _end() -> void:
+	_is_over = true
+	_start_wait = LAST_LOOK
+	for fighter: Fighter in [_player, opponent]:
+		if fighter.down:
+			fighter.stay_down(INF)
+	ended.emit(your_kills > their_kills)
+
+
+# --- Against a friend -----------------------------------------------------
+
+
+## A guest has to know the host's rules first.
+func _on_joined() -> void:
+	online = OnlineMatch.new(Online.link, _player)
+	add_child(online)
+	if Online.is_host:
+		play_online()
+
+
+## Nothing counts until both have closed the menu.
+func play_online() -> void:
+	_bring_opponent()
+	start()
+	_is_over = true
+	_start_wait = 0.0
+	scored.emit()
+
+
+## The host's game keeps the score.
+func show_score(yours: int, theirs: int, is_the_end: bool) -> void:
+	your_kills = yours
+	their_kills = theirs
+	if is_the_end:
+		_end()
+	scored.emit()
+
+
+func _on_left() -> void:
+	online.free()
+	online = null
+	Settings.give_back()
+	_bring_opponent()
+	restart()
