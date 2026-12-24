@@ -25,7 +25,7 @@ const CHAPTERS := {
 		["{all zoom}", "Zoom in, and shots stray less. The rail gun has a 4× scope, and no crosshair without it"],
 		["{gun_1}, {gun_2}, {gun_3}", "Take out one of your three guns. You choose them on the page Guns"],
 		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],
-		["{all knife}", "Karambit: {fire} slashes, {zoom} strikes hard, {reload} spins it. From behind, it hurts twice as much"],
+		["{all knife}", "Karambit: {fire} slashes, {zoom} strikes hard, {reload} spins it. A hard strike in the back always kills"],
 		["Empty gun", "It loads by itself, but only in your hand. Taking out another one is quicker"],
 		["Desert Eagle", "One shot to the head kills. It throws your aim up, so wait for it or pull it back down"],
 		["Rocket launcher", "Fire at your feet and jump: the blast throws you up"],

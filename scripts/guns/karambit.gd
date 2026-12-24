@@ -2,13 +2,16 @@ class_name Karambit
 extends Gun
 ## A curved blade with a ring for the finger. Everybody always carries it on top of
 ## their guns. It is handled like a gun that never has to be loaded: the left mouse
-## button slashes, and the right one strikes hard, but only after a moment.
+## button slashes, and the right one strikes hard, but only after a moment. In the back
+## that kills, whoever it is.
 
 ## It meets whoever is within this many degrees of where you aim.
 const SLASH_WIDTH := 50.0
 const STRIKE_WIDTH := 35.0
 ## From within this many degrees of straight behind them, they cannot see it coming.
 const BEHIND := 65.0
+## More health than anybody can have.
+const DEADLY := 10000.0
 
 @export_range(1.0, 150.0, 1.0) var heavy_damage := 65.0
 @export_range(0.0, 1.0, 0.05, "suffix:s") var heavy_delay := 0.2
@@ -20,7 +23,7 @@ const BEHIND := 65.0
 
 func _init() -> void:
 	title = "Karambit"
-	role = "Within arm's reach. Quick slashes, a heavy strike, and twice the pain from behind."
+	role = "Within arm's reach. Quick slashes, and a heavy strike that always kills from behind."
 	color = Color("ff6bb0")
 	model = preload("res://scenes/guns/karambit.tscn")
 	sound = preload("res://audio/slash.wav")
@@ -47,8 +50,8 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, _number: int) -> void:
 	var hit := Hit.new()
 	hit.amount = heavy_damage if is_heavy else damage
 	if _is_behind(shooter, found.target):
-		hit.amount *= behind_bonus
-		hit.is_special = behind_bonus > 1.0
+		hit.amount = DEADLY if is_heavy else damage * behind_bonus
+		hit.is_special = hit.amount > damage
 	hit.push = aim * push
 	hit.shooter = shooter
 	hit.gun = self

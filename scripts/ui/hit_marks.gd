@@ -106,7 +106,8 @@ func _glow_at_edges(color: Color) -> void:
 
 
 func _on_landed_hit(target: Fighter, hit: Hit) -> void:
-	_damage += hit.amount
+	# A stab in the back takes everything they have.
+	_damage += minf(hit.amount, target.rules.health) if hit.amount >= Karambit.DEADLY else hit.amount
 	_mark(SPECIAL_COLOR if hit.is_special else Color.WHITE)
 	# The sound of a kill comes instead.
 	if target.health > 0.0:

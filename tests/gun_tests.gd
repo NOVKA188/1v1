@@ -172,7 +172,7 @@ func test_the_karambit_reaches_whoever_is_close_enough() -> void:
 	_check(_cut(_target.middle()) == null, "not through a wall")
 
 
-func test_the_karambit_hurts_twice_as_much_from_behind() -> void:
+func test_the_karambit_hurts_more_from_behind_and_a_heavy_strike_kills() -> void:
 	var blade: Karambit = _guns[KARAMBIT]
 	for case: Array in [[90.0, false], [0.0, false], [-90.0, true], [-60.0, true]]:
 		await _face_off(1.5)
@@ -181,8 +181,11 @@ func test_the_karambit_hurts_twice_as_much_from_behind() -> void:
 		_target.yaw = deg_to_rad(case[0])
 		var times := blade.behind_bonus if case[1] else 1.0
 		_near(_cut(_target.middle()).amount, blade.damage * times, 0.01, "a slash while they look %d degrees around" % case[0])
-		_near(_cut(_target.middle(), true).amount, blade.heavy_damage * times, 0.01, "a heavy strike")
-		_check(_hits[-1].is_special == case[1], "and it says so")
+		_check(_hits[-1].is_special == case[1] and not _target.down, "and it says so")
+		_target.health = 5000.0
+		var strike := _cut(_target.middle(), true)
+		_check(_target.down == case[1] and strike.is_special == case[1], "a heavy strike kills from behind, whatever health they have")
+		_check(is_finite(strike.amount) and (case[1] or strike.amount == blade.heavy_damage), "a heavy strike takes %.0f" % strike.amount)
 
 
 func test_a_heavy_strike_lands_after_a_moment() -> void:

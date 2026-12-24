@@ -504,7 +504,7 @@ func test_the_host_counts_for_both() -> void:
 	await _part()
 
 
-func test_a_stab_from_behind_hurts_them_twice_as_much() -> void:
+func test_a_heavy_stab_from_behind_always_kills_them() -> void:
 	await _meet()
 	var knife: Karambit = _settings.guns[KARAMBIT]
 	for behind: bool in [true, false]:
@@ -516,7 +516,7 @@ func test_a_stab_from_behind_hurts_them_twice_as_much() -> void:
 		await _press("zoom", 0.05)
 		await _wait(0.4)
 		var hits := _told(_say.HIT)
-		var amount := knife.heavy_damage * (knife.behind_bonus if behind else 1.0)
+		var amount := Karambit.DEADLY if behind else knife.heavy_damage
 		_check(hits.size() == 1 and hits[0].slice(1, 5) == [_look.life, KARAMBIT, amount, behind],
 				"%s: %s" % ["from behind" if behind else "from the front", hits])
 	await _part()

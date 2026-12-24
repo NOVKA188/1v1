@@ -79,9 +79,9 @@ two arcs run out until a slow gun can fire again.
 | Desert Eagle | Kills with one shot to the head, but each shot throws your aim far up |
 
 You always have the **karambit** with you as well, and it never runs out. It reaches
-2.4 m. A slash takes 30 health, and a heavy strike takes 65 but needs a moment to land.
-Both hurt twice as much from behind, so a heavy strike in the back is nearly always
-deadly. With it in hand you are 15 % faster on your feet, and hops and slides take you
+2.4 m. A slash takes 30 health, or twice that from behind. A heavy strike with the right
+mouse button takes 65 but needs a moment to land, and in the back it always kills,
+however much health they have. With it in hand you are 15 % faster on your feet, and hops and slides take you
 to a higher speed.
 
 You have 100 health and get it back when you respawn, or from the white crosses on

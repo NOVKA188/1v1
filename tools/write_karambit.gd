@@ -1,48 +1,72 @@
 extends SceneTree
-## Shapes the handle and the blade of the karambit from a few curves, and saves them.
+## Shapes the karambit from a few curves and saves its parts, one for each colour.
 ## Run it after changing a number here:
 ##   godot --headless --path . -s tools/write_karambit.gd
+##
+## The proportions are those of a real one. Handle and ring together are a little
+## shorter than the blade, which is a third as wide as it is long where it begins, and
+## bends by about 60 degrees on its way to the tip.
 
 const FOLDER := "res://scenes/guns/karambit_%s.res"
 
 ## Seen from the side, with the middle of the ring at 0. The handle goes down from
 ## there and the blade bends to the left. Four points for each curve.
-const HANDLE_BACK: Array[Vector2] = [Vector2(0.0125, -0.017), Vector2(0.02, -0.05), Vector2(0.021, -0.085), Vector2(0.0165, -0.13)]
-const HANDLE_FRONT: Array[Vector2] = [Vector2(-0.0125, -0.017), Vector2(-0.007, -0.05), Vector2(-0.007, -0.085), Vector2(-0.0165, -0.13)]
-const BLADE_BACK: Array[Vector2] = [Vector2(0.0175, -0.126), Vector2(0.023, -0.195), Vector2(-0.034, -0.245), Vector2(-0.118, -0.218)]
-const BLADE_FRONT: Array[Vector2] = [Vector2(-0.0165, -0.126), Vector2(-0.017, -0.163), Vector2(-0.047, -0.198), Vector2(-0.118, -0.218)]
+const HANDLE_BACK: Array[Vector2] = [Vector2(0.0145, -0.013), Vector2(0.0215, -0.044), Vector2(0.0275, -0.08), Vector2(0.0165, -0.112)]
+const HANDLE_FRONT: Array[Vector2] = [Vector2(-0.0145, -0.013), Vector2(-0.0125, -0.044), Vector2(-0.0105, -0.076), Vector2(-0.0235, -0.112)]
+const BLADE_BACK: Array[Vector2] = [Vector2(0.0145, -0.112), Vector2(0.018, -0.174), Vector2(-0.034, -0.246), Vector2(-0.126, -0.242)]
+const BLADE_EDGE: Array[Vector2] = [Vector2(-0.037, -0.112), Vector2(-0.036, -0.152), Vector2(-0.063, -0.211), Vector2(-0.126, -0.242)]
+## The guard between them. It ends in a spur that keeps the hand off the edge.
+const GUARD: Array[Vector2] = [Vector2(0.0185, -0.101), Vector2(0.018, -0.117), Vector2(-0.002, -0.1235),
+		Vector2(-0.039, -0.1225), Vector2(-0.049, -0.1125), Vector2(-0.0225, -0.1)]
 
-const HANDLE_DEPTH := 0.02
+const HANDLE_DEPTH := 0.0235
 ## Three hollows for the fingers, this deep.
-const HOLLOW := 0.0022
-const BLADE_DEPTH := 0.0085
-const BACK_DEPTH := 0.006
-## How much of the blade is ground down to the edge.
-const GROUND := 0.44
-const STEPS := 24
-const SIDES := 16
+const HOLLOW := 0.0042
+## Metal shows this much around the handle, and is this thick.
+const FRAME := 0.0016
+const FRAME_DEPTH := 0.0065
+const GUARD_DEPTH := 0.0255
+const CHAMFER := 0.0035
+const BLADE_DEPTH := 0.0095
+const BACK_DEPTH := 0.0065
+## Across the blade from its back: here it is thickest, and here the bright edge begins.
+const RIDGE := 0.42
+const BRIGHT := 0.86
+const PINS: Array[float] = [0.24, 0.72]
+const PIN := 0.0042
+const STEPS := 28
+const SIDES := 20
 
 
 func _initialize() -> void:
-	_save(_handle(), "handle")
-	_save(_blade(), "blade")
-	_save(_edge(), "edge")
+	_save(_handle(HANDLE_DEPTH, 0.0), "handle")
+	_save(_handle(FRAME_DEPTH, FRAME), "frame")
+	_save(_guard(), "guard")
+	_save(_blade(0), "blade")
+	_save(_blade(1), "bevel")
+	_save(_blade(2), "edge")
 	quit()
 
 
-func _handle() -> ArrayMesh:
+## A round tube along the handle, wider than its curves by this much.
+func _handle(depth: float, wider: float) -> ArrayMesh:
 	var tool := _start()
 	var rings: Array[PackedVector3Array] = []
 	for i in STEPS + 1:
 		var along := float(i) / STEPS
 		var back := _on(HANDLE_BACK, along)
 		var front := _on(HANDLE_FRONT, along)
-		front += (back - front).normalized() * HOLLOW * (1.0 - cos(along * TAU * 3.0)) * 0.5
+		var across := (back - front).normalized()
+		front += across * HOLLOW * (1.0 - cos(along * TAU * 3.0)) * 0.5
+		front -= across * wider
+		back += across * wider
 		var ring := PackedVector3Array()
 		for side in SIDES:
 			var turn := Vector2.from_angle(TAU * side / SIDES)
+			# Flatter sides than those of an egg.
+			turn = turn.sign() * Vector2(pow(absf(turn.x), 0.7), pow(absf(turn.y), 0.7))
 			var flat := (back + front) * 0.5 + (back - front) * 0.5 * turn.x
-			ring.append(Vector3(flat.x, flat.y, HANDLE_DEPTH * 0.5 * turn.y))
+			ring.append(Vector3(flat.x, flat.y, depth * 0.5 * turn.y))
 		rings.append(ring)
 	for i in STEPS:
 		for side in SIDES:
@@ -54,47 +78,72 @@ func _handle() -> ArrayMesh:
 	return _finish(tool)
 
 
-## The two flat sides of the blade, and its back.
-func _blade() -> ArrayMesh:
+## A plate with its corners cut off, and the two pins that hold the handle.
+func _guard() -> ArrayMesh:
+	var tool := _start()
+	var middle := Vector2.ZERO
+	for corner in GUARD:
+		middle += corner / GUARD.size()
+	var inside := Vector3(middle.x, middle.y, 0.0)
+	for side: float in [-1.0, 1.0]:
+		var top := GUARD.map(func(corner: Vector2) -> Vector3:
+			var pulled := corner.move_toward(middle, CHAMFER)
+			return Vector3(pulled.x, pulled.y, side * GUARD_DEPTH * 0.5))
+		var rim := GUARD.map(func(corner: Vector2) -> Vector3:
+			return Vector3(corner.x, corner.y, side * (GUARD_DEPTH * 0.5 - CHAMFER)))
+		for i in GUARD.size() - 2:
+			_face(tool, 0, [top[0], top[i + 1], top[i + 2]], inside)
+		for i in GUARD.size():
+			var next := (i + 1) % GUARD.size()
+			_face(tool, 10 + i, [top[i], top[next], rim[next], rim[i]], inside)
+			if side > 0.0:
+				var under := Vector3(1.0, 1.0, -1.0)
+				_face(tool, 30 + i, [rim[i], rim[next], rim[next] * under, rim[i] * under], inside)
+	for along in PINS:
+		var at := (_on(HANDLE_BACK, along) + _on(HANDLE_FRONT, along)) * 0.5
+		for i in SIDES:
+			var from := Vector2.from_angle(TAU * i / SIDES) * PIN + at
+			var to := Vector2.from_angle(TAU * (i + 1) / SIDES) * PIN + at
+			for side: float in [-1.0, 1.0]:
+				var high := side * (HANDLE_DEPTH * 0.5 + 0.0008)
+				_face(tool, 60, [Vector3(at.x, at.y, high), Vector3(from.x, from.y, high), Vector3(to.x, to.y, high)], Vector3(at.x, at.y, 0.0))
+	return _finish(tool)
+
+
+## One of the three colours of the blade: its flat sides and its back, the part that is
+## ground down, or the edge.
+func _blade(which: int) -> ArrayMesh:
 	var tool := _start()
 	for i in STEPS:
 		var here := _section(i)
 		var next := _section(i + 1)
 		var inside := _middle(here)
-		_face(tool, 0, [here[0], next[0], next[1], here[1]], inside)
-		_face(tool, 1, [here[2], next[2], next[3], here[3]], inside)
-		_face(tool, 2, [here[0], next[0], next[2], here[2]], inside)
+		for side in 2:
+			var a := side * 3 + which
+			var b := a + 1 if which < 2 else 6
+			_face(tool, side, [here[a], next[a], next[b], here[b]], inside)
+		if which == 0:
+			_face(tool, 2, [here[0], next[0], next[3], here[3]], inside)
 	return _finish(tool)
 
 
-## The part that is ground down, on both sides.
-func _edge() -> ArrayMesh:
-	var tool := _start()
-	for i in STEPS:
-		var here := _section(i)
-		var next := _section(i + 1)
-		var inside := _middle(here)
-		_face(tool, 0, [here[1], next[1], next[4], here[4]], inside)
-		_face(tool, 1, [here[3], next[3], next[4], here[4]], inside)
-	return _finish(tool)
-
-
-## A cut across the blade: back and ridge on one side, the same on the other, and
-## the edge.
+## A cut across the blade: its back, its thickest place and the beginning of the edge,
+## on one side and on the other, and the edge itself.
 func _section(step: int) -> PackedVector3Array:
 	# Closer together at the tip, where it bends the most.
 	var along := 1.0 - pow(1.0 - float(step) / STEPS, 1.4)
 	var back := _on(BLADE_BACK, along)
-	var front := _on(BLADE_FRONT, along)
-	var ridge := front.lerp(back, GROUND)
-	var thin := 1.0 - pow(along, 3.0) * 0.9
-	var deep := BLADE_DEPTH * 0.5 * thin
-	var shallow := BACK_DEPTH * 0.5 * thin
-	return PackedVector3Array([
-		Vector3(back.x, back.y, shallow), Vector3(ridge.x, ridge.y, deep),
-		Vector3(back.x, back.y, -shallow), Vector3(ridge.x, ridge.y, -deep),
-		Vector3(front.x, front.y, 0.0),
-	])
+	var edge := _on(BLADE_EDGE, along)
+	var ridge := back.lerp(edge, RIDGE)
+	var bright := back.lerp(edge, BRIGHT)
+	var thin := 1.0 - pow(along, 3.0) * 0.92
+	var points := PackedVector3Array()
+	for side: float in [0.5, -0.5]:
+		points.append(Vector3(back.x, back.y, side * BACK_DEPTH * thin * (1.0 - smoothstep(0.45, 1.0, along))))
+		points.append(Vector3(ridge.x, ridge.y, side * BLADE_DEPTH * thin))
+		points.append(Vector3(bright.x, bright.y, side * BLADE_DEPTH * 0.34 * thin))
+	points.append(Vector3(edge.x, edge.y, 0.0))
+	return points
 
 
 # --- Helpers --------------------------------------------------------------

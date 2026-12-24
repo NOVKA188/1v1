@@ -4,17 +4,15 @@
 [ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
 [ext_resource type="Shader" path="res://scripts/guns/swoosh.gdshader" id="swoosh"]
 [ext_resource type="ArrayMesh" path="res://scenes/guns/karambit_handle.res" id="handle"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/karambit_frame.res" id="frame"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/karambit_guard.res" id="guard"]
 [ext_resource type="ArrayMesh" path="res://scenes/guns/karambit_blade.res" id="blade"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/karambit_bevel.res" id="bevel"]
 [ext_resource type="ArrayMesh" path="res://scenes/guns/karambit_edge.res" id="edge"]
-
-[sub_resource type="ShaderMaterial" id="finger"]
-resource_local_to_scene = true
-shader = ExtResource("shader")
-shader_parameter/color = Color(0.909804, 0.376471, 0.298039, 1)
 
 [sub_resource type="ShaderMaterial" id="dark"]
 shader = ExtResource("shader")
-shader_parameter/color = Color(0.223529, 0.254902, 0.309804, 1)
+shader_parameter/color = Color(0.2, 0.225, 0.28, 1)
 
 [sub_resource type="ShaderMaterial" id="color"]
 shader = ExtResource("shader")
@@ -22,30 +20,25 @@ shader_parameter/color = Color(1, 0.419608, 0.690196, 1)
 
 [sub_resource type="ShaderMaterial" id="steel"]
 shader = ExtResource("shader")
-shader_parameter/color = Color(0.356863, 0.396078, 0.466667, 1)
+shader_parameter/color = Color(0.42, 0.47, 0.55, 1)
+
+[sub_resource type="ShaderMaterial" id="ground"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.68, 0.73, 0.81, 1)
 
 [sub_resource type="ShaderMaterial" id="edge"]
 shader = ExtResource("shader")
-shader_parameter/color = Color(1, 0.72, 0.85, 1)
+shader_parameter/color = Color(1, 0.93, 0.97, 1)
 
 [sub_resource type="ShaderMaterial" id="trail"]
 shader = ExtResource("swoosh")
 shader_parameter/color = Color(1, 0.62, 0.8, 1)
 
-[sub_resource type="CapsuleMesh" id="finger_mesh"]
-radius = 0.015
-height = 0.1
-radial_segments = 16
-rings = 4
-
 [sub_resource type="TorusMesh" id="ring_mesh"]
-inner_radius = 0.0135
-outer_radius = 0.023
+inner_radius = 0.0125
+outer_radius = 0.0245
 rings = 32
-ring_segments = 12
-
-[sub_resource type="BoxMesh" id="guard_mesh"]
-size = Vector3(0.04, 0.009, 0.024)
+ring_segments = 16
 
 [sub_resource type="ImmediateMesh" id="trail_mesh"]
 resource_local_to_scene = true
@@ -55,13 +48,7 @@ script = ExtResource("model")
 
 [node name="Hand" type="Node3D" parent="."]
 
-[node name="Finger" type="MeshInstance3D" parent="Hand"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.026, -0.045)
-material_override = SubResource("finger")
-mesh = SubResource("finger_mesh")
-
 [node name="Blade" type="Node3D" parent="Hand"]
-transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0.026, -0.062)
 
 [node name="Ring" type="MeshInstance3D" parent="Hand/Blade"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
@@ -72,14 +59,21 @@ mesh = SubResource("ring_mesh")
 material_override = SubResource("dark")
 mesh = ExtResource("handle")
 
-[node name="Guard" type="MeshInstance3D" parent="Hand/Blade"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.128, 0)
-material_override = SubResource("color")
-mesh = SubResource("guard_mesh")
+[node name="Frame" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("ground")
+mesh = ExtResource("frame")
 
-[node name="Steel" type="MeshInstance3D" parent="Hand/Blade"]
+[node name="Guard" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("color")
+mesh = ExtResource("guard")
+
+[node name="Back" type="MeshInstance3D" parent="Hand/Blade"]
 material_override = SubResource("steel")
 mesh = ExtResource("blade")
+
+[node name="Bevel" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("ground")
+mesh = ExtResource("bevel")
 
 [node name="Edge" type="MeshInstance3D" parent="Hand/Blade"]
 material_override = SubResource("edge")
