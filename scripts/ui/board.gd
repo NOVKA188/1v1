@@ -9,9 +9,10 @@ const ALONE := "Nobody to fight. Press Esc and choose an opponent on the page Ma
 const NUMBER_WIDTH := 84.0
 const EDGE := 14
 
-## What it says at the top, then for each side: a name and three words.
+## The labels of the first line, and those of both sides: a name and three words each.
 var _head: Array[Label] = []
 var _lines: Array[Array] = []
+var _boxes: Array[Control] = []
 var _ping := _label(&"HudSmall")
 
 @onready var _game: Match = owner.game
@@ -33,8 +34,8 @@ func _process(_delta: float) -> void:
 
 func _show() -> void:
 	var is_alone := _game.opponent == null
-	for line in [_head] + _lines:
-		line[1].get_parent().get_parent().visible = not is_alone
+	for box in _boxes:
+		box.visible = not is_alone
 	%Note.text = ALONE if is_alone else NOTE
 	_fill(_head, "First to %d" % Settings.rules.kills_to_win, ["K", "D", "A"])
 	_fill(_lines[0], "You", _game.yours.counts())
@@ -62,6 +63,7 @@ func _add_line(kind: StringName, color: Color) -> Array[Label]:
 	row.add_theme_constant_override("separation", 0)
 	box.add_child(row)
 	$Layout.add_child(box)
+	_boxes.append(box)
 
 	var names := HBoxContainer.new()
 	names.size_flags_horizontal = SIZE_EXPAND_FILL
