@@ -16,7 +16,8 @@ var position := Vector3.ZERO
 var velocity := Vector3.ZERO
 var mode := MoveState.Mode.AIR
 var low := false
-## Points out of the ground, or out of the wall while they are on one.
+## Points out of the ground, or out of the wall while they are on one. In the air
+## there may be nothing to point out of.
 var normal := Vector3.UP
 var yaw := 0.0
 var pitch := 0.0
@@ -107,4 +108,5 @@ func towards(next: Snapshot, share: float) -> Snapshot:
 
 func _makes_sense() -> bool:
 	return is_finite(time + yaw + pitch + steps + health) and position.is_finite() and velocity.is_finite()\
-			and normal.is_finite() and normal.length() > 0.5 and mode in MoveState.Mode.values()
+			and normal.is_finite() and (normal.length() > 0.5 or mode == MoveState.Mode.AIR)\
+			and mode in MoveState.Mode.values()

@@ -6,11 +6,13 @@ extends RefCounted
 
 ## In case the game never gets to take it back.
 const LASTS := 4 * 60 * 60
-const SEARCH_TIME := 1500
+## Milliseconds for each of the few kinds of routers it looks for.
+const SEARCH_TIME := 1000
 
 ## Where friends can call from now on, as "ip:port". Empty if the router said no.
 var address := ""
 
+var _routers: UPNP
 var _port := 0
 var _thread := Thread.new()
 var _over := Semaphore.new()
@@ -22,6 +24,9 @@ var _is_closed := false
 func open(port: int) -> void:
 	if not _thread.is_started():
 		_port = port
+		_routers = UPNP.new()
+		# Godot complains if the very first of these is made in a thread.
+		UPNPDevice.new()
 		_thread.start(_work)
 
 
@@ -47,17 +52,16 @@ func finish() -> void:
 
 
 func _work() -> void:
-	var routers := UPNP.new()
 	var opened := false
-	if routers.discover(SEARCH_TIME) == UPNP.UPNP_RESULT_SUCCESS and routers.get_gateway()\
-			and routers.get_gateway().is_valid_gateway():
+	if _routers.discover(SEARCH_TIME) == UPNP.UPNP_RESULT_SUCCESS and _routers.get_gateway()\
+			and _routers.get_gateway().is_valid_gateway():
 		# Some routers only know "until I say so", which is 0.
 		for seconds: int in [LASTS, 0]:
-			opened = opened or routers.add_port_mapping(_port, _port, "1v1", "UDP", seconds) == UPNP.UPNP_RESULT_SUCCESS
+			opened = opened or _routers.add_port_mapping(_port, _port, "1v1", "UDP", seconds) == UPNP.UPNP_RESULT_SUCCESS
 		if opened:
-			var ip := routers.query_external_address()
+			var ip := _routers.query_external_address()
 			address = "%s:%d" % [ip, _port] if ip.is_valid_ip_address() else ""
 	_has_answer = true
 	_over.wait()
 	if opened:
-		routers.delete_port_mapping(_port, "UDP")
+		_routers.delete_port_mapping(_port, "UDP")

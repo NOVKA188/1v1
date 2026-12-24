@@ -23,6 +23,9 @@ var _wire: Wire
 var _link: Link
 var _look: Snapshot
 var _heard: Array[Array] = []
+## Every picture they got of the player, and where the player really was then.
+var _pictures: Array[Snapshot] = []
+var _places := PackedVector3Array()
 ## Runs every tick, to move them.
 var _moves := Callable()
 var _ticks := 0
@@ -69,7 +72,12 @@ func _meet(as_host := true, rules := {}, away := false) -> void:
 	_wire.open(true)
 	_link = Link.new(_wire, HERE, 7)
 	_link.heard.connect(func(message: Array) -> void: _heard.append(message))
+	_link.seen.connect(func(picture: PackedByteArray) -> void:
+		_pictures.append(Snapshot.from_bytes(picture))
+		_places.append(_player.position))
 	_heard.clear()
+	_pictures.clear()
+	_places.clear()
 	_look = Snapshot.new()
 	_look.life = 1
 	_look.health = 100.0
@@ -256,6 +264,39 @@ func test_a_friend_moves_smoothly_over_a_bad_connection() -> void:
 	_check(least > 5.0 and most < 15.0, "they run at %.1f to %.1f m/s, really 10" % [least, most])
 	_between(behind, 0.04, 0.12, "seconds behind")
 	_check(turned < deg_to_rad(5.0), "turning is smooth, too: %.1f degrees at once" % rad_to_deg(turned))
+	await _part()
+
+
+func test_the_friend_sees_everything_you_do() -> void:
+	await _meet()
+	_net.delay = 0.0
+	await _wait(_game.GET_READY)
+	_pictures.clear()
+	_places.clear()
+	var random := RandomNumberGenerator.new()
+	random.seed = 6
+	var modes := {}
+	for i in 300:
+		for action: String in ["move_forward", "move_left", "move_right", "jump", "slide", "latch"]:
+			if random.randf() < 0.2:
+				if Input.is_action_pressed(action):
+					Input.action_release(action)
+				else:
+					Input.action_press(action)
+		_player.yaw += random.randfn(0.0, 0.3)
+		modes[_player.state.mode] = true
+		await _physics_ticks(12)
+	for action: String in ["move_forward", "move_left", "move_right", "jump", "slide", "latch"]:
+		Input.action_release(action)
+	_check(modes.size() == Mode.size(), "in %d of %d ways to move" % [modes.size(), Mode.size()])
+	_check(_pictures.size() > 1700, "they got %d pictures" % _pictures.size())
+	var broken := _pictures.count(null)
+	_check(broken == 0, "%d of them could not be read" % broken)
+	var furthest := 0.0
+	for i in _pictures.size():
+		if _pictures[i]:
+			furthest = maxf(furthest, _pictures[i].position.distance_to(_places[i]))
+	_check(furthest < 0.5, "you were at most %.2f m from where they saw you" % furthest)
 	await _part()
 
 

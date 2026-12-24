@@ -18,6 +18,9 @@ const CALL_EVERY := 0.2
 const LOOK_AGAIN := 5.0
 ## Only then does a friend need their router's help, too.
 const HOPE := 3.0
+## A router has this long to answer. After that, the code goes without it, and gets
+## another address if the router still agrees.
+const PATIENCE := 3.0
 
 ## What to send to the other side. Null until it is known.
 var code: JoinCode
@@ -83,7 +86,7 @@ func step(delta: float) -> void:
 	_code_wait -= delta
 	if _code_wait <= 0.0 and not busy:
 		_find_code()
-		_code_wait = LOOK_AGAIN if code else 0.0
+		_code_wait = LOOK_AGAIN if code and _has_router_answered() else CALL_EVERY
 
 	if _addresses:
 		calling_for += delta
@@ -165,9 +168,14 @@ func _answer(from: String, secret: int, call_id: int, version: String) -> void:
 		refused.emit(why, version)
 
 
-## Once the servers and the router have answered, or will not any more.
+func _has_router_answered() -> bool:
+	return _router == null or _router.has_answer()
+
+
+## Once the servers and the router have answered, or took too long.
 func _find_code() -> void:
-	if not finder.is_done() or (_router and not _router.has_answer()):
+	var late := PATIENCE if _is_host else HOPE + PATIENCE
+	if not finder.is_done() or not (_has_router_answered() or _time > late):
 		return
 	var outside := finder.addresses()
 	var at := PackedStringArray()
