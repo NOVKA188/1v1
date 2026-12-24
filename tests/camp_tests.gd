@@ -222,6 +222,14 @@ func test_you_see_the_other_one_through_walls_until_they_move() -> void:
 	_beat(other, _player)
 	await _wait(0.1)
 	_check(not _shines(other) and not _mark().visible, "nothing is left of the dead")
+
+	_game.restart()
+	_freeze(other)
+	await _wait(1.4)
+	_check(_mark().visible, "they camp once more")
+	_game.restart()
+	await _wait(0.1)
+	_check(not _shines(other) and not _mark().visible, "but a new match does not show where they start")
 	_settings.reset(_settings.rules)
 	_settings.rules.opponent = MatchRules.Opponent.TARGET
 	_settings.rules.map = MatchRules.Map.PLAYGROUND

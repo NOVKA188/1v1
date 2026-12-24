@@ -29,7 +29,7 @@ const CHAPTERS := {
 	"The match": [
 		["First to {goal}", "One point each time they die, even if they blew themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths and assists of both"],
-		["Standing around", "Stay in one place for 10 seconds, and the other side sees where you are"],
+		["Standing around", "{camping}"],
 		["{all respawn}", "Start again, with a new match. Against a friend, only the host can"],
 		["{all switch_view}", "First or third person"],
 		["Esc", "This menu. Against a friend, the match goes on while it is open"],
@@ -94,5 +94,10 @@ func _label(text: String) -> Label:
 
 
 func _fill_in() -> void:
+	var rules := Settings.rules
+	var camping := "Is fine in this match"
+	if rules.reveal_after > 0.0:
+		camping = "Stay in one spot for %d seconds, and they see you through walls" % rules.reveal_after
 	for label: Label in _texts:
-		label.text = Settings.keys.fill_in(_texts[label].replace("{goal}", str(Settings.rules.kills_to_win)))
+		var text: String = _texts[label].replace("{goal}", str(rules.kills_to_win)).replace("{camping}", camping)
+		label.text = Settings.keys.fill_in(text)

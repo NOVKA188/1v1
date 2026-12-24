@@ -18,6 +18,9 @@ var clearness := 0.0
 
 var _yours := CampWatch.new()
 var _theirs := CampWatch.new()
+## Whose mark it is, and in which of their lives.
+var _who := 0
+var _life := 0
 
 @onready var _match: Match = get_parent()
 @onready var _player: Player = $"../Player"
@@ -33,12 +36,16 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var other := _match.opponent
-	if other == null or other.down:
+	var who := other.get_instance_id() if other else 0
+	var life := other.life if other else 0
+	if other == null or other.down or who != _who or life != _life:
 		clearness = 0.0
 	elif other.is_revealed:
 		clearness = move_toward(clearness, 1.0, delta / SHOWS)
 	else:
 		clearness = move_toward(clearness, 0.0, delta / FADES)
+	_who = who
+	_life = life
 	if other:
 		other.show_through_walls(Color(COLOR, clearness))
 

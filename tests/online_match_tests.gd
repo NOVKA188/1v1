@@ -599,9 +599,13 @@ func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:
 	_player.state.velocity = Vector3(20, 0, 0)
 	await _wait(0.1)
 	_check(not _player.is_revealed and not _pictures[-1].revealed, "and once you move on, they no longer see you")
+	_look.revealed = true
+	await _wait(0.3)
+	_check(mark.visible, "they camp again")
 	_settings.reset(_settings.rules)
 	_settings.rules.opponent = MatchRules.Opponent.TARGET
 	await _part()
+	_check(_game.opponent != friend and not mark.visible, "and leave: the one who comes instead has no mark")
 
 
 func test_nonsense_does_no_harm() -> void:
