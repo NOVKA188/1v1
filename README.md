@@ -82,9 +82,11 @@ just as far.
 The first to ten kills wins, and then the next match starts. Press Esc and open the
 Match page to choose the opponent: nobody, a target that only runs away, or an
 easy, medium or hard one. All of them play by your rules. They move with the same
-moves, only know what they can see or hear, and need a moment to react. They take three
-other guns in each life. The better ones dash out of the way of your rockets and come
-from behind with the karambit.
+moves, only know what they can see or hear, and need a moment to react. They have
+trained to stay fast without going straight on for long, so lead your shots and watch
+for the next turn. The easy one takes it slower. They take three other guns in each
+life. The better ones dash out of the way of your rockets and come from behind with the
+karambit.
 
 Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
 died, and **A** the times they blew themselves up after you had hurt them in that life.
@@ -232,13 +234,13 @@ openssl rsa -in admin.key -pubout
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, and how the guns look. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
-| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. |
+| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |
 | `release` | What players load: the whole game, the small part that changes with each version, and the update file that gets it. |
-| `tools` | Makes the sounds, the shapes of the karambit and the licence file, compares the guns, and finds the opponent's ways through a map. |
+| `tools` | Makes the sounds, the shapes of the karambit and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
 
 ## Test and build
 
@@ -278,6 +280,21 @@ sides carry three guns and the karambit, and the last column shows how much a gu
 whoever has it against somebody who does not. The lines below the table tell what the
 karambit is worth. All of it takes about 20 minutes. Computers aim and move in other
 ways than people, so take it as a hint.
+
+After changing how players move, let the opponent train again:
+
+```
+godot --headless --fixed-fps 120 -s tools/train_bot.gd -- running 30
+godot --headless --fixed-fps 120 -s tools/train_bot.gd -- fighting 30
+```
+
+The numbers in `scripts/bot/runner.gd` say what it likes: speed, room ahead, being hard
+to hit and so on. The training tries out other numbers and keeps what the best ones have
+in common. What counts is how long it stays above a certain speed, how often shots at
+where it seems to be going would miss, and how soon it gets to where it wants to be. The
+second line trains it while somebody shoots at it. There the damage counts instead of
+the way. The bar for the speed goes up as soon as it can hold it. In the end the tool
+prints the numbers to put into that file.
 
 After changing a map, let the opponent find its ways through it again:
 

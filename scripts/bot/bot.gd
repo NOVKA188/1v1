@@ -25,6 +25,8 @@ const SHAKE_RATE := 1.1
 ## Metres it walks at most to get to a better place during a fight.
 const SIDESTEP := 9
 const IDEAS := 7
+## Spots on the way to a place that counts as somewhere else.
+const FAR_AWAY := 8
 const LOW_HEALTH := 0.35
 ## It takes a detour of up to this many metres for a health pack that gives back
 ## all of its health.
@@ -73,6 +75,8 @@ var skill: BotSkill
 ## How it likes to move while it goes somewhere, and while somebody is around.
 var running := Runner.running()
 var fighting := Runner.fighting()
+var keeps_going := 1.0
+var keeps_on := 0.5
 
 var _runner: Runner
 var _pilot: Pilot
@@ -305,7 +309,29 @@ func _make_plan() -> void:
 		_runner.go_to(paths.nearest(_known))
 	else:
 		_plan_left = 8.0
-		_runner.go_to(randi_range(0, paths.spots.size() - 1))
+		_runner.go_to(_somewhere_else(here))
+
+
+## Any place, but rather one to which it can go on without turning around.
+func _somewhere_else(here: int) -> int:
+	var best := here
+	var best_score := -INF
+	for i in IDEAS:
+		var spot := randi_range(0, paths.spots.size() - 1)
+		var route := paths.find(here, spot)
+		if route.size() < FAR_AWAY:
+			continue
+		var score := randf_range(0.0, 0.5) + keeps_going * _is_ahead(paths.spots[route[FAR_AWAY - 1]])
+		if score > best_score:
+			best_score = score
+			best = spot
+	return best
+
+
+## From 1 for straight ahead to -1 for where it comes from. 0 while it stands.
+func _is_ahead(at: Vector3) -> float:
+	var speed := state.velocity * FLAT
+	return (at - position).normalized().dot(speed.limit_length(1.0))
 
 
 ## The more it is hurt, the further it goes. While it sees you it only goes when it
@@ -343,6 +369,7 @@ func _best_place(here: int) -> int:
 		score += (-1.5 if hides else 1.5) if open else 0.0
 		score -= absf(at.distance_to(_known) - ideal) / 10.0
 		score += clampf((at.y - _known.y) * 0.15, -0.6, 0.6)
+		score += keeps_on * _is_ahead(at)
 		if score > best_score:
 			best_score = score
 			best = spot
