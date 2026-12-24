@@ -474,6 +474,7 @@ func test_how_to_play_explains_every_key() -> void:
 	_check(words.size() > 40, "%d texts" % words.size())
 	for text: String in words:
 		_check(text != "" and "{" not in text and "no key" not in text, "says what it means: %s" % text)
+	_check(words.any(func(text: String) -> bool: return "one spot for 10 seconds" in text), "and how long you may stay in one spot")
 
 
 func test_keys_can_be_changed_in_the_menu() -> void:

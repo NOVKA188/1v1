@@ -7,6 +7,9 @@ extends Fighter
 ## Degrees to either side of where it looks.
 const VIEW := 60.0
 const HEARING := 26.0
+## A blade makes less noise than feet do, and guns make more.
+const BLADE_HEARING := 10.0
+const GUN_HEARING := 52.0
 ## It looks again this often.
 const LOOK_TIME := 0.08
 ## It goes on looking for you this long.
@@ -28,6 +31,31 @@ const LOW_HEALTH := 0.35
 const PACK_DETOUR := 60.0
 const PACK_WAIT := 2.0
 
+## Among the three guns it takes along, one has to be good at each of these distances.
+const DISTANCES: Array[float] = [5.0, 12.0, 24.0]
+## It creeps up on somebody's back from this close, and goes at whoever faces it from
+## this close once its guns are empty. Next to you is closer still.
+const CREEP := 6.0
+const LAST_RESORT := 4.5
+const NEXT_TO_YOU := 2.2
+## The karambit stays out until you are this much further away.
+const STAY_OUT := 1.5
+## It goes past you, to a place this far behind your back.
+const PAST_YOU := 1.2
+## Slower than this, you will still be there when a heavy strike lands.
+const SLOW := 4.0
+
+## Seconds it gives itself to turn before a dash, and degrees that are close enough.
+## To get out of the way, about right will do.
+const TURN_TIME := 0.45
+const TURNED := 6.0
+const ROUGHLY := 20.0
+## It only dashes across open ground with this many metres ahead.
+const OPEN_GROUND := 8.0
+## Seconds before a chance to dash comes up again that it did not take.
+const MISSED := 1.5
+const FLAT := Vector3(1.0, 0.0, 1.0)
+
 var paths: ArenaPaths
 var skill: BotSkill
 
@@ -46,6 +74,7 @@ var _unseen_for := INF
 var _known := Vector3.ZERO
 var _known_velocity := Vector3.ZERO
 var _known_flying := false
+var _known_yaw := 0.0
 
 var _noise := FastNoiseLite.new()
 var _firing := false
@@ -53,6 +82,19 @@ var _burst_left := 0.0
 var _swap_left := 0.0
 ## How much it likes each gun right now, so it does not always take the same.
 var _moods: Array[float] = []
+var _likes_blade := false
+## It got you with the karambit and wants to show off with it.
+var _is_proud := false
+
+## Where it wants to dash, and the seconds left to turn there.
+var _dash_way := Vector3.ZERO
+var _dash_slack := 0.0
+var _turn_left := 0.0
+var _dash_wait := 0.0
+## It dashed off its way.
+var _has_strayed := false
+## When their rail gun can fire again.
+var _rail_ready := INF
 
 var _plan_left := 0.0
 var _hop_left := 0.0
@@ -66,6 +108,13 @@ func _ready() -> void:
 	_pilot.may_hop = skill.hops
 	spawned.connect(_on_spawned)
 	was_hit.connect(_on_was_hit)
+	killed.connect(func(_target: Fighter, _hit: Hit) -> void: _is_proud = gun() is Karambit)
+
+
+## With three other guns each time.
+func appear_at(spot: Node3D) -> void:
+	carry(_pick_guns())
+	super(spot)
 
 
 func _decide(delta: float) -> void:
@@ -74,6 +123,7 @@ func _decide(delta: float) -> void:
 	_look_out(delta)
 	_go(delta)
 	_aim(delta)
+	_dash(delta)
 	_shoot(delta)
 
 
@@ -86,7 +136,7 @@ func _find_enemy() -> void:
 	for fighter: Fighter in get_tree().get_nodes_in_group(GROUP):
 		if fighter != self:
 			_enemy = fighter
-			_enemy.fired.connect(func(_gun: Gun) -> void: _hear(HEARING * 2.0))
+			_enemy.fired.connect(_on_shot_heard)
 			_enemy.happened.connect(func(_event: PlayerMover.Event, _amount: float) -> void: _hear(HEARING))
 
 
@@ -98,7 +148,7 @@ func _look_out(delta: float) -> void:
 	if _in_view and is_instance_valid(_enemy):
 		_sightings.append({
 			at = _enemy.position, velocity = _enemy.state.velocity,
-			flying = not _enemy.state.on_ground(), time = _now,
+			flying = not _enemy.state.on_ground(), yaw = _enemy.yaw, time = _now,
 		})
 
 	_sees = false
@@ -108,12 +158,18 @@ func _look_out(delta: float) -> void:
 		_known = seen.at
 		_known_velocity = seen.velocity
 		_known_flying = seen.flying
+		_known_yaw = seen.yaw
 	if _sees:
 		_seen_for += delta
 		_unseen_for = 0.0
 	else:
 		_seen_for = maxf(_seen_for - delta, 0.0)
 		_unseen_for += delta
+		if _is_told():
+			_known = _enemy.position
+			_known_velocity = Vector3.ZERO
+			_known_flying = false
+			_known_yaw = _enemy.yaw
 
 
 func _can_see_enemy() -> bool:
@@ -123,6 +179,17 @@ func _can_see_enemy() -> bool:
 	if _look_direction().angle_to(way) > deg_to_rad(VIEW) and way.length() > 3.0:
 		return false
 	return Trace.is_clear(self, eyes(), _enemy.eyes()) or Trace.is_clear(self, eyes(), _enemy.middle())
+
+
+## Whoever stays in one spot for too long is shown to everybody, also through walls.
+func _is_told() -> bool:
+	return is_instance_valid(_enemy) and _enemy.is_revealed and not _enemy.down
+
+
+func _on_shot_heard(which: Gun) -> void:
+	_hear(BLADE_HEARING if which is Karambit else GUN_HEARING)
+	if which is RailGun:
+		_rail_ready = _now + 1.0 / which.fire_rate
 
 
 ## A noise only gives a rough idea of where somebody is.
@@ -138,18 +205,37 @@ func _hear(range_of_sound: float) -> void:
 
 
 func _go(delta: float) -> void:
-	_plan_left -= delta
-	if _plan_left <= 0.0 or _pilot.has_arrived() or _pilot.is_stuck():
-		_make_plan()
 	_command.move = Vector2.ZERO
 	_command.jump = false
 	_command.jump_pressed = false
-	_pilot.follow(state, _command, delta)
+	if _has_strayed and state.dash_left <= 0.0 and state.on_ground():
+		_has_strayed = false
+		_pilot.find_again(position)
+	if not _goes_for_them():
+		_plan_left -= delta
+		if _plan_left <= 0.0 or _pilot.has_arrived() or _pilot.is_stuck():
+			_make_plan()
+		_pilot.follow(state, _command, delta)
 
 	_hop_left -= delta
 	if _sees and _hop_left <= 0.0 and state.on_ground():
 		_hop_left = randf_range(0.5, 1.5) / maxf(skill.jumpy, 0.01)
 		_command.jump_pressed = true
+
+
+## With the karambit out, straight at them. A good one goes past them, to be behind
+## them when it strikes. Returns false if something is in the way.
+func _goes_for_them() -> bool:
+	if not gun() is Karambit or _unseen_for > 0.6:
+		return false
+	var goal := _where_they_are()
+	if skill.strikes_hard and _pilot.is_open(position, goal - _their_look() * PAST_YOU):
+		goal -= _their_look() * PAST_YOU
+	elif not _pilot.is_open(position, goal):
+		return false
+	_pilot.stop()
+	_pilot.steer(state, _command, goal, ArenaPaths.Way.WALK)
+	return true
 
 
 func _make_plan() -> void:
@@ -158,6 +244,12 @@ func _make_plan() -> void:
 	if pack:
 		_plan_left = 2.0
 		_pilot.go_to(position, paths.nearest(pack.global_position))
+	elif gun() is Karambit and _unseen_for < 0.6:
+		_plan_left = 0.3
+		_pilot.go_to(position, paths.nearest(_known))
+	elif _is_told() and not _sees:
+		_plan_left = 4.0
+		_pilot.go_to(position, _way_to_get_at(_known, here))
 	elif _unseen_for < 1.5:
 		_plan_left = randf_range(0.6, 1.4) * skill.restless
 		_pilot.go_to(position, _best_place(here))
@@ -210,14 +302,167 @@ func _best_place(here: int) -> int:
 	return best
 
 
-# --- Aiming and shooting --------------------------------------------------
+## Somewhere with a clear shot at that place, best of all from behind them, from
+## above, and not too far to go.
+func _way_to_get_at(at: Vector3, here: int) -> int:
+	var there := paths.nearest(at)
+	var best := there
+	var best_score := -INF
+	for i in IDEAS * 2:
+		var spot := paths.wander(there, randi_range(4, SIDESTEP + 3))
+		var out := paths.spots[spot] - at
+		if out.length() < 3.0 or not Trace.is_clear(self, paths.spots[spot] + Vector3.UP * EYES, at + Vector3.UP * EYES):
+			continue
+		var score := randf_range(0.0, 0.5) - 1.5 * _their_look().dot((out * FLAT).normalized())
+		score += clampf(out.y * 0.15, -0.6, 0.6)
+		score -= paths.spots[spot].distance_to(paths.spots[here]) / 20.0
+		if score > best_score:
+			best_score = score
+			best = spot
+	return best
+
+
+# --- Dashing --------------------------------------------------------------
+
+
+## It goes where it looks, as yours does, so it has to turn there first.
+func _dash(delta: float) -> void:
+	_command.pitch = 0.0
+	_command.dash_pressed = false
+	_turn_left -= delta
+	_dash_wait -= delta
+	if _turn_left > 0.0:
+		if _is_turned():
+			_command.yaw = yaw
+			_command.pitch = pitch
+			_command.dash_pressed = true
+			_turn_left = 0.0
+			_dash_wait = randf_range(0.4, 1.0)
+			_has_strayed = state.on_ground()
+	elif _dash_wait <= 0.0 and _can_dash():
+		if not _finds_a_dash():
+			_dash_wait = LOOK_TIME * 0.5
+		elif randf() < skill.dashes:
+			_turn_left = TURN_TIME
+		else:
+			_dash_wait = MISSED
+
+
+func _can_dash() -> bool:
+	return (state.stamina >= tuning.dash_cost and state.dash_left <= 0.0
+			and (state.on_ground() or state.dashes_left > 0))
+
+
+func _is_turned() -> bool:
+	var look := _look_direction()
+	if look.angle_to(_dash_way) > deg_to_rad(_dash_slack):
+		return false
+	return _dash_slack <= TURNED or _pilot.has_room(state, (look * FLAT).normalized(), tuning.dash_length)
+
+
+## The best use for a dash right now, if there is one.
+func _finds_a_dash() -> bool:
+	return (_wants_to_dash(_pilot.way_to_save(state, tuning.gravity), TURNED)
+			or _wants_to_dash(_way_out_of_a_blast(), ROUGHLY)
+			or _wants_to_dash(_way_out_of_a_line(), ROUGHLY)
+			or _wants_to_dash(_way_closer(), TURNED)
+			or _wants_to_dash(_way_ahead(), TURNED))
+
+
+func _wants_to_dash(way: Vector3, slack: float) -> bool:
+	_dash_way = way
+	_dash_slack = slack
+	return way != Vector3.ZERO
+
+
+## Away from one of their shots that it has noticed, if there is still time.
+func _way_out_of_a_blast() -> Vector3:
+	for shot: Projectile in get_tree().get_nodes_in_group(Projectile.GROUP):
+		if shot.shooter == self or shot.gun.blast_radius < 2.0 or shot.age() < skill.reaction:
+			continue
+		var at := shot.global_position
+		if _look_direction().angle_to(at - eyes()) > deg_to_rad(VIEW) or not Trace.is_clear(self, eyes(), at):
+			continue
+		var gap := _gap_to(shot, state.velocity * FLAT, 0.0)
+		if gap < shot.gun.blast_radius * 0.8:
+			return _way_from(shot, gap)
+	return Vector3.ZERO
+
+
+## Of eight ways the one that gets it furthest away, and further than it gets by walking.
+func _way_from(shot: Projectile, gap_so_far: float) -> Vector3:
+	var best := Vector3.ZERO
+	var best_gap := gap_so_far + 1.0
+	for i in range(-3, 5):
+		var way := Vector3.FORWARD.rotated(Vector3.UP, yaw + i * PI * 0.25)
+		var turning := maxf(absf(i) * 45.0 - ROUGHLY, 0.0) / skill.turning * 1.3
+		var gap := minf(_gap_to(shot, way * tuning.dash_length / tuning.dash_time, turning), shot.gun.blast_radius + 1.0)
+		gap -= absf(i) * 0.1
+		if gap > best_gap and _pilot.has_room(state, way, tuning.dash_length):
+			best_gap = gap
+			best = way
+	return best
+
+
+## How close a shot gets until it goes off, if it moves on like this after a moment.
+func _gap_to(shot: Projectile, moving: Vector3, wait: float) -> float:
+	var time := _time_until(shot)
+	var gap := INF
+	for share: float in [0.25, 0.5, 0.75, 1.0]:
+		var at := middle() + moving * maxf(time * share - wait, 0.0)
+		gap = minf(gap, at.distance_to(shot.global_position + shot.velocity * time * share))
+	return gap
+
+
+## Seconds until a shot is nearest, or goes off by itself. A second at most.
+func _time_until(shot: Projectile) -> float:
+	if shot.gun.fuse > 0.0:
+		return clampf(shot.gun.fuse - shot.age(), 0.0, 0.8)
+	var closing := shot.velocity - state.velocity
+	return clampf((middle() - shot.global_position).dot(closing) / maxf(closing.length_squared(), 0.01), 0.0, 1.0)
+
+
+## Aside, just when their rail gun can fire again.
+func _way_out_of_a_line() -> Vector3:
+	if not _sees or not _enemy.gun() is RailGun or absf(_now - _rail_ready) > 0.35 or _known.distance_to(position) < 10.0:
+		return Vector3.ZERO
+	var side := (_known - position).cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
+	for way: Vector3 in [side, -side]:
+		if _pilot.has_room(state, way, tuning.dash_length):
+			return way
+	return Vector3.ZERO
+
+
+## Straight at them, if what it holds only works from closer.
+func _way_closer() -> Vector3:
+	var way := (_where_they_are() - position) * FLAT
+	var far := way.length()
+	var is_blade := gun() is Karambit
+	var is_worth_it := far > 3.5 if is_blade else (gun().best_to < 8.0 and _is_loaded(guns.current)
+			and far > gun().best_to + 1.0 and far < gun().best_to + tuning.dash_length)
+	if not _sees or not is_worth_it or not _pilot.has_room(state, way / far, minf(far, tuning.dash_length)):
+		return Vector3.ZERO
+	return way / far
+
+
+## On across open ground, while nobody shoots at it. A second dash stays in store.
+func _way_ahead() -> Vector3:
+	if (_sees and health > rules.health * LOW_HEALTH) or not state.on_ground() or state.stamina < 0.95 \
+			or _pilot.heading.length() < OPEN_GROUND:
+		return Vector3.ZERO
+	return (_pilot.heading * FLAT).normalized()
+
+
+# --- Aiming ---------------------------------------------------------------
 
 
 func _aim(delta: float) -> void:
 	var goal := position + _command.wish() * 6.0 + Vector3.UP * EYES
-	if _unseen_for < 1.2 and skill.shoots:
+	if _turn_left > 0.0:
+		goal = eyes() + _dash_way
+	elif skill.shoots and (_unseen_for < 1.2 or (_is_told() and gun() is GrenadeLauncher)):
 		goal = _aim_point()
-	elif _unseen_for < MEMORY and _known.distance_to(position) < 14.0:
+	elif (_unseen_for < MEMORY or _is_told()) and _known.distance_to(position) < 14.0:
 		goal = _known + Vector3.UP
 	var way := goal - eyes()
 	if way.length() < 0.1:
@@ -225,6 +470,8 @@ func _aim(delta: float) -> void:
 	way = way.normalized()
 
 	var wander := deg_to_rad(skill.shake) * lerpf(STARTLED, 1.0, minf(_seen_for / SETTLING, 1.0)) * 1.6
+	if _turn_left > 0.0:
+		wander = 0.0
 	var wanted := Vector2(
 			atan2(-way.x, -way.z) + _noise.get_noise_2d(_now * SHAKE_RATE, 0.0) * wander,
 			asin(clampf(way.y, -1.0, 1.0)) + _noise.get_noise_2d(_now * SHAKE_RATE, 90.0) * wander * 0.6)
@@ -233,6 +480,14 @@ func _aim(delta: float) -> void:
 	yaw = wrapf(yaw + clampf(angle_difference(yaw, wanted.x) * pull, -most, most), -PI, PI)
 	pitch = clampf(pitch + clampf((wanted.y - pitch) * pull, -most, most), -1.5, 1.5)
 	_trigger.aim = _look_direction()
+
+
+func _where_they_are() -> Vector3:
+	return _known + _known_velocity * skill.reaction
+
+
+func _their_look() -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, _known_yaw)
 
 
 ## Where you will be by the time a shot arrives, as far as it can tell.
@@ -258,15 +513,30 @@ func _floor_below(at: Vector3) -> float:
 	return found.point.y if found.normal != Vector3.ZERO else at.y - 12.0
 
 
+# --- Shooting -------------------------------------------------------------
+
+
 func _shoot(delta: float) -> void:
 	_trigger.choose = -1
 	_trigger.fire = false
+	_trigger.second = false
+	_trigger.reload = false
 	_swap_left -= delta
 	_burst_left -= delta
 	if _burst_left <= 0.0:
 		_firing = not _firing
 		_burst_left = (skill.burst if _firing else skill.rest) * randf_range(0.6, 1.4)
-	if not skill.shoots or _unseen_for > 1.5:
+	if _blade_pays_off():
+		_is_proud = false
+		if gun() is Karambit:
+			_swing()
+		else:
+			_trigger.choose = carried[-1]
+		return
+	if gun() is Karambit:
+		_put_blade_away()
+		return
+	if not skill.shoots or (_unseen_for > 1.5 and not _is_told()):
 		return
 
 	if _swap_left <= 0.0 or guns.loaded[guns.current] == 0:
@@ -279,20 +549,21 @@ func _shoot(delta: float) -> void:
 	var off := _look_direction().angle_to(goal - eyes()) * distance
 	# Something that can fire on and on does not have to be right on target.
 	var slack := skill.slack * (2.5 if gun().fire_rate > 5.0 else 1.0)
-	_trigger.fire = off < slack and (_sees or gun() is GrenadeLauncher)
+	_trigger.fire = off < slack and (_sees or (gun() is GrenadeLauncher and distance < gun().best_to * 1.5))
 
 
 func _best_gun() -> int:
 	if _moods.is_empty() or randf() < 0.3:
 		_moods.assign(arsenal.map(func(_gun: Gun) -> float: return randf_range(0.0, 0.7)))
+		_likes_blade = randf() < skill.knifes
 	var distance := eyes().distance_to(_known)
 	var best := guns.current
 	var best_score := -INF
-	for i in arsenal.size():
+	for i in _carried_guns():
 		var each := arsenal[i]
 		var outside := maxf(maxf(each.best_from - distance, distance - each.best_to), 0.0)
 		var score := _moods[i] - outside / 6.0
-		if guns.loaded[i] < maxi(each.shots / 5, 1):
+		if not _is_loaded(i):
 			score -= 3.0
 		if each is GrenadeLauncher:
 			score += -1.0 if _sees else 1.0
@@ -300,6 +571,89 @@ func _best_gun() -> int:
 			best_score = score
 			best = i
 	return best
+
+
+# --- Three guns and a blade -----------------------------------------------
+
+
+## Any three, as long as they have something for every distance.
+func _pick_guns() -> Array[int]:
+	var all := _all_guns()
+	var three := all
+	for attempt in 30:
+		all.shuffle()
+		three = all.slice(0, Loadout.SIZE)
+		if DISTANCES.all(func(distance: float) -> bool: return _has_one_for(three, distance)):
+			break
+	return three
+
+
+func _has_one_for(some: Array[int], distance: float) -> bool:
+	return some.any(func(i: int) -> bool:
+		return arsenal[i].best_from <= distance and distance <= arsenal[i].best_to)
+
+
+func _carried_guns() -> Array[int]:
+	return carried.filter(func(i: int) -> bool: return not arsenal[i] is Karambit)
+
+
+## Enough for more than a shot or two.
+func _is_loaded(i: int) -> bool:
+	return guns.loaded[i] >= maxi(arsenal[i].shots / 5, 1)
+
+
+## At their back, with nothing left to shoot, or right next to them.
+func _blade_pays_off() -> bool:
+	if not skill.shoots or _unseen_for > 0.6 or not arsenal[carried[-1]] is Karambit:
+		return false
+	var far := _known.distance_to(position)
+	if gun() is Karambit:
+		far -= STAY_OUT
+	if far < CREEP and skill.strikes_hard and _is_behind_them():
+		return true
+	var loaded := _carried_guns().filter(_is_loaded)
+	if loaded.is_empty():
+		return far < LAST_RESORT
+	return _likes_blade and far < NEXT_TO_YOU and not _has_one_for(loaded, far)
+
+
+func _is_behind_them() -> bool:
+	return _their_look().angle_to((_known - position) * FLAT) < deg_to_rad(Karambit.BEHIND)
+
+
+## The heavy strike takes a moment to land, so they have to be there until then.
+func _swing() -> void:
+	var blade: Karambit = gun()
+	var way := _where_they_are() - position
+	if not _firing or absf(way.y) > PlayerMover.STAND_HEIGHT:
+		return
+	var from_behind := _is_behind_them()
+	var then := way + _known_velocity * blade.heavy_delay - _way_within(blade.heavy_delay)
+	if skill.strikes_hard and (from_behind or _known_velocity.length() < SLOW):
+		_trigger.second = _reaches(blade, then) and then.dot(way) > 0.0
+	if not _trigger.second and not (skill.strikes_hard and from_behind):
+		_trigger.fire = _reaches(blade, way)
+
+
+func _reaches(blade: Karambit, way: Vector3) -> bool:
+	return (way * FLAT).length() < blade.reach + PlayerMover.RADIUS * 0.5
+
+
+## How far it gets in that time. The speed of a dash does not last.
+func _way_within(seconds: float) -> Vector3:
+	var dashing := minf(state.dash_left, seconds)
+	var after := state.dash_after if dashing > 0.0 else 1.0
+	return state.velocity * (dashing + (seconds - dashing) * after)
+
+
+## Takes out a gun again, after some showing off if there is time.
+func _put_blade_away() -> void:
+	if _is_proud and not _sees:
+		_trigger.reload = guns.twirl_left <= 0.0
+		_is_proud = guns.twirl_left <= 0.0
+	elif guns.twirl_left <= 0.0 or _sees:
+		_is_proud = false
+		_trigger.choose = _best_gun()
 
 
 func _look_direction() -> Vector3:
@@ -317,6 +671,9 @@ func _on_spawned() -> void:
 	_unseen_for = INF
 	_pilot.stop()
 	_plan_left = 0.0
+	_turn_left = 0.0
+	_has_strayed = false
+	_is_proud = false
 
 
 ## Being shot tells it where to look.

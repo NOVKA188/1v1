@@ -9,6 +9,8 @@ const HELP := {
 	health = "Health you both start with",
 	health_packs = "White crosses that heal you. Their ring shows when they are back",
 	self_damage = "How much your own blasts hurt you, compared to others",
+	reveal_after = "Stay in one spot this long and they see you through walls. 0 turns it off",
+	reveal_circle = "How wide such a spot is. Leave it or run, and the time starts again",
 }
 
 enum Map { FIGURE_EIGHT, PLAYGROUND }
@@ -24,3 +26,5 @@ const FOR_EVERYBODY := ["map", "opponent", "kills_to_win"]
 @export_range(25.0, 400.0, 25.0) var health := 100.0
 @export var health_packs := true
 @export_range(0.0, 100.0, 5.0, "suffix:%") var self_damage := 25.0
+@export_range(0.0, 60.0, 1.0, "suffix:s") var reveal_after := 10.0
+@export_range(1.0, 10.0, 0.5, "suffix:m") var reveal_circle := 3.0

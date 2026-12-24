@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
+// See body_seen_through.gdshader.
+stencil_mode write, 1;
 
 // One flat colour, like a sign. Only the rims are a little darker, so an arm
 // still shows in front of the body.

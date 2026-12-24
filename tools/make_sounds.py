@@ -396,6 +396,23 @@ def scrape():
     )
 
 
+def warn():
+    """A soft knock on wood."""
+    return mix(
+        tone(0.12, 640, 520, 0.02) * envelope(0.12, 0.002, 0.022),
+        tone(0.12, 1290, 1180, 0.02) * envelope(0.12, 0.001, 0.009) * 0.3,
+    )
+
+
+def reveal():
+    """A soft ping that comes back once, like from a ship looking for a submarine."""
+    ping = mix(
+        tone(0.7, 1240, 1175, 0.03) * envelope(0.7, 0.006, 0.13),
+        tone(0.7, 1770, 1762, 0.03) * envelope(0.7, 0.004, 0.07) * 0.35,
+    )
+    return mix(ping, later(0.17, ping * 0.4))
+
+
 def wind_loop():
     low = band_noise(4.0, 110, 420) * flutter(4.0, 1.5, 0.5)
     high = band_noise(4.0, 420, 1300) * flutter(4.0, 2.5, 0.7)
@@ -412,6 +429,6 @@ if __name__ == "__main__":
     for make in [
         pad, tile, rifle, shotgun, rocket, rail, grenade, plasma, explosion, bounce,
         hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back, dash,
-        slash, slash_heavy, draw_blade, twirl, cut, scrape,
+        slash, slash_heavy, draw_blade, twirl, cut, scrape, warn, reveal,
     ]:
         save(make.__name__, make())

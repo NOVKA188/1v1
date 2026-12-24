@@ -78,6 +78,11 @@ func _bounce(found: Trace) -> void:
 		velocity = Vector3.ZERO
 
 
+## Seconds since it was fired.
+func age() -> float:
+	return _age
+
+
 ## The game of whoever fired it says when it goes off. Everywhere else it waits for
 ## that, which is a moment at most.
 func _arrive(at: Vector3, struck: Fighter = null) -> void:

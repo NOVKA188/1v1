@@ -88,6 +88,10 @@ died, and **A** the times they blew themselves up after you had hurt them in tha
 The score at the top is how often the other one died, so blowing yourself up gives them
 the point. After the last kill, the board stays until the next match starts.
 
+Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
+given away. The other side sees them through walls, with an arrow and the distance,
+until they run or leave the spot. A countdown warns you 3 seconds before.
+
 ## Play against a friend
 
 Press Esc and open the Online page. You both need the same version of the game, so

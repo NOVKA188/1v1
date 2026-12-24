@@ -6,7 +6,7 @@ extends RefCounted
 const SIZE := 47
 const TICKS := 120.0
 
-enum { LOW = 8, DOWN = 16, AWAY = 32 }
+enum { LOW = 8, DOWN = 16, AWAY = 32, REVEALED = 64 }
 
 ## Seconds on the clock of whoever sent it.
 var time := 0.0
@@ -27,6 +27,8 @@ var gun := 0
 var down := false
 ## They have the menu open.
 var away := false
+## They stayed in one spot for too long.
+var revealed := false
 
 
 static func of(fighter: Fighter, now: float) -> Snapshot:
@@ -45,6 +47,7 @@ static func of(fighter: Fighter, now: float) -> Snapshot:
 	made.health = fighter.health
 	made.gun = fighter.guns.current
 	made.down = fighter.down
+	made.revealed = fighter.is_revealed
 	return made
 
 
@@ -56,7 +59,8 @@ func to_bytes() -> PackedByteArray:
 		data.put_float(value)
 	for value: float in [velocity.x, velocity.y, velocity.z, normal.x, normal.y, normal.z]:
 		data.put_half(value)
-	data.put_u8(mode | (LOW if low else 0) | (DOWN if down else 0) | (AWAY if away else 0))
+	data.put_u8(mode | (LOW if low else 0) | (DOWN if down else 0) | (AWAY if away else 0)
+			| (REVEALED if revealed else 0))
 	data.put_u8(gun)
 	return data.data_array
 
@@ -82,6 +86,7 @@ static func from_bytes(bytes: PackedByteArray) -> Snapshot:
 	made.low = flags & LOW
 	made.down = flags & DOWN
 	made.away = flags & AWAY
+	made.revealed = flags & REVEALED
 	made.gun = data.get_u8()
 	return made if made._makes_sense() else null
 
@@ -103,6 +108,7 @@ func towards(next: Snapshot, share: float) -> Snapshot:
 	made.gun = gun
 	made.down = down
 	made.away = away
+	made.revealed = revealed
 	return made
 
 
