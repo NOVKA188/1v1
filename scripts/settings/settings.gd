@@ -239,5 +239,3 @@ func _apply_keys() -> void:
 			var event := KeyBinds.event_for(key)
 			if event:
 				InputMap.action_add_event(action, event)
-	# Without this, a mistake could lock you out of the menu.
-	InputMap.action_add_event(&"menu", KeyBinds.event_for("Escape"))

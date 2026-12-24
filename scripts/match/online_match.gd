@@ -11,8 +11,9 @@ const FORMS := {
 	Say.RULES: [TYPE_DICTIONARY],
 	# Which match this is.
 	Say.START: [TYPE_INT],
-	# The host's kills, the guest's, and whether that was the last one.
-	Say.SCORE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
+	# Kills, deaths and assists of the host, those of the guest, and whether that was
+	# the end.
+	Say.SCORE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
 	Say.MOVE: [TYPE_INT, TYPE_FLOAT],
 	# Gun, number of the shot, from where and which way.
 	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
@@ -109,7 +110,7 @@ func tell_start() -> void:
 
 
 func tell_score() -> void:
-	_tell([Say.SCORE, _match.your_kills, _match.their_kills, _match.is_over()])
+	_tell([Say.SCORE] + _match.yours.counts() + _match.theirs.counts() + [_match.is_over()])
 
 
 func _tell(message: Array) -> void:
@@ -138,7 +139,8 @@ func _on_heard(message: Array) -> void:
 			_round = message[1]
 			_match.start(Match.GET_READY)
 		Say.SCORE when not Online.is_host:
-			_match.show_score(message[2], message[1], message[3])
+			var host := Tally.new(message[1], message[2], message[3])
+			_match.show_score(Tally.new(message[4], message[5], message[6]), host, message[7])
 		Say.MOVE when message[1] in PlayerMover.Event.values():
 			friend.show_move(message[1], message[2])
 		Say.SHOT when _is_gun(message[1]):

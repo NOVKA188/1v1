@@ -62,6 +62,72 @@ func test_dying_gives_them_the_point_even_if_it_was_your_own_rocket() -> void:
 	_check(_game.their_kills == 2 and _game.your_kills == 0, "so does blowing yourself up")
 
 
+func test_kills_deaths_and_assists_are_counted_for_both() -> void:
+	_settings.rules.kills_to_win = 20
+	for turned: bool in [false, true]:
+		_game.restart()
+		var one: Fighter = _game.opponent if turned else _player
+		var other: Fighter = _player if turned else _game.opponent
+		var ones: Tally = _game.theirs if turned else _game.yours
+		var others: Tally = _game.yours if turned else _game.theirs
+		var points := func() -> int: return _game.their_kills if turned else _game.your_kills
+		_beat(other, one)
+		_check(ones.counts() == [1, 0, 0] and others.counts() == [0, 1, 0], "a kill, and a death for the other one")
+
+		await _wait(Fighter.RESPAWN_TIME + 0.1)
+		_beat(other, other)
+		_check(ones.counts() == [1, 0, 0] and others.counts() == [0, 2, 0], "blowing yourself up is only a death")
+		_check(points.call() == 2, "the point is still theirs")
+
+		await _wait(Fighter.RESPAWN_TIME + 0.1)
+		_beat(other, one, 10.0)
+		_beat(other, other)
+		_check(ones.counts() == [1, 0, 1] and others.counts() == [0, 3, 0], "an assist if they had hurt you before")
+
+		await _wait(Fighter.RESPAWN_TIME + 0.1)
+		_beat(other, other)
+		_check(ones.counts() == [1, 0, 1] and others.counts() == [0, 4, 0], "but only in that life")
+	_game.restart()
+	_check(_game.yours.counts() == [0, 0, 0] and _game.theirs.counts() == [0, 0, 0], "a new match starts at zero")
+	_settings.rules.kills_to_win = 2
+
+
+func test_the_board_shows_both_while_you_hold_its_key() -> void:
+	_settings.rules.kills_to_win = 20
+	_game.restart()
+	_beat(_game.opponent, _player)
+	await _wait(Fighter.RESPAWN_TIME + 0.1)
+	_beat(_player, _game.opponent, 10.0)
+	_beat(_player, _player)
+	await _wait(0.1)
+	var board: Control = _game.get_node("Hud").get_node("%Board")
+	_check(not board.visible, "it is out of the way")
+	Input.action_press("scores")
+	await _wait(0.1)
+	_check(board.visible, "then it is there")
+	_check(_line(board, 0) == ["You", "1", "1", "0"], "you: %s" % [_line(board, 0)])
+	_check(_line(board, 1) == ["Target", "0", "1", "1"], "them: %s" % [_line(board, 1)])
+	_check("First to 20" in _words(board) and _words(board).any(func(text: String) -> bool: return text.begins_with("A: ")),
+			"with the limit and what A means")
+	Input.action_release("scores")
+	await _wait(0.1)
+	_check(not board.visible, "and gone again")
+	_settings.rules.kills_to_win = 2
+
+
+func test_the_board_is_there_after_the_last_kill() -> void:
+	_game.restart()
+	var board: Control = _game.get_node("Hud").get_node("%Board")
+	_beat(_game.opponent, _player)
+	await _wait(Fighter.RESPAWN_TIME + 0.1)
+	_check(not board.visible, "not before that")
+	_beat(_game.opponent, _player)
+	await _wait(0.1)
+	_check(board.visible and _line(board, 0) == ["You", "2", "0", "0"], "both can look at it")
+	await _wait(_game.LAST_LOOK + 0.1)
+	_check(not board.visible, "until the next match")
+
+
 func test_t_starts_a_new_match() -> void:
 	_game.restart()
 	_beat(_game.opponent, _player)
@@ -149,9 +215,9 @@ func test_a_whole_match_against_a_hard_opponent_ends() -> void:
 	_settings.change(_settings.rules, &"opponent", Level.TARGET)
 
 
-func _beat(who: Fighter, by: Fighter) -> void:
+func _beat(who: Fighter, by: Fighter, damage := 10000.0) -> void:
 	var hit := Hit.new()
-	hit.amount = 10000.0
+	hit.amount = damage
 	hit.shooter = by
 	hit.gun = _settings.guns[0]
 	who.take(hit)
@@ -159,6 +225,18 @@ func _beat(who: Fighter, by: Fighter) -> void:
 
 func _text(label: String) -> String:
 	return _game.get_node("Hud").get_node("%" + label).text
+
+
+## The name and the three numbers of one side.
+func _line(board: Control, which: int) -> Array:
+	return board._lines[which].map(func(label: Label) -> String: return label.text)
+
+
+## Everything it says.
+func _words(board: Control) -> Array:
+	return board.find_children("*", "Label", true, false)\
+			.filter(func(label: Label) -> bool: return label.visible)\
+			.map(func(label: Label) -> String: return label.text)
 
 
 func _shows(title: String) -> bool:

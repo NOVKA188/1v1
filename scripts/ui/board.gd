@@ -1,0 +1,86 @@
+extends PanelContainer
+## Kills, deaths and assists of both sides. It shows while you hold its key, and after
+## the last kill until the next match starts.
+
+const YOUR_COLOR := Color(1.0, 0.55, 0.47)
+const THEIR_COLOR := Color(0.45, 0.88, 0.85)
+const NOTE := "A: they blew themselves up after you had hurt them"
+const ALONE := "Nobody to fight. Press Esc and choose an opponent on the page Match"
+const NUMBER_WIDTH := 84.0
+const EDGE := 14
+
+## What it says at the top, then for each side: a name and three words.
+var _head: Array[Label] = []
+var _lines: Array[Array] = []
+var _ping := _label(&"HudSmall")
+
+@onready var _game: Match = owner.game
+
+
+func _ready() -> void:
+	_head = _add_line(&"HudSmall", Color.WHITE)
+	_lines = [_add_line(&"HudCallout", YOUR_COLOR), _add_line(&"HudCallout", THEIR_COLOR)]
+	_lines[1][0].add_sibling(_ping)
+	%Note.move_to_front()
+
+
+func _process(_delta: float) -> void:
+	var is_decided := _game.is_over() and _game.your_kills + _game.their_kills > 0
+	visible = Input.is_action_pressed("scores") or is_decided
+	if visible:
+		_show()
+
+
+func _show() -> void:
+	var is_alone := _game.opponent == null
+	for line in [_head] + _lines:
+		line[1].get_parent().get_parent().visible = not is_alone
+	%Note.text = ALONE if is_alone else NOTE
+	_fill(_head, "First to %d" % Settings.rules.kills_to_win, ["K", "D", "A"])
+	_fill(_lines[0], "You", _game.yours.counts())
+	_fill(_lines[1], _game.their_name(), _game.theirs.counts())
+	_ping.visible = _game.online != null
+	if _ping.visible:
+		_ping.text = "%d ms" % roundi(Online.link.ping * 1000.0)
+
+
+func _fill(line: Array, title: String, words: Array) -> void:
+	line[0].text = title
+	for i in words.size():
+		line[i + 1].text = str(words[i])
+
+
+func _add_line(kind: StringName, color: Color) -> Array[Label]:
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(color, 0.0 if color == Color.WHITE else 0.12)
+	back.set_corner_radius_all(7)
+	back.content_margin_left = EDGE
+	back.content_margin_right = EDGE
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", back)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	box.add_child(row)
+	$Layout.add_child(box)
+
+	var names := HBoxContainer.new()
+	names.size_flags_horizontal = SIZE_EXPAND_FILL
+	names.add_theme_constant_override("separation", 12)
+	row.add_child(names)
+	var line: Array[Label] = [_label(kind)]
+	names.add_child(line[0])
+	for i in 3:
+		var word := _label(kind)
+		word.custom_minimum_size.x = NUMBER_WIDTH
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(word)
+		line.append(word)
+	for label in line:
+		label.modulate = color
+	return line
+
+
+func _label(kind: StringName) -> Label:
+	var label := Label.new()
+	label.theme_type_variation = kind
+	return label

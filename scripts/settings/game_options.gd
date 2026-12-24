@@ -14,7 +14,6 @@ const HELP := {
 	vsync = "Stops the picture from tearing, but the mouse feels slower",
 	frame_limit = "Most frames per second to draw",
 	high_quality = "Smoother edges and soft shade. Turn it off if the game runs slowly",
-	show_controls = "The list of keys on screen. {key_list} also switches this",
 }
 
 @export_group("Settings")
@@ -28,4 +27,3 @@ const HELP := {
 @export var vsync := false
 @export_range(30.0, 500.0, 10.0, "suffix:fps") var frame_limit := 240.0
 @export var high_quality := true
-@export var show_controls := true

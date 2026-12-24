@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Shows speed, what each move just gained, and the controls.
+## Shows speed and what each move just gained.
 
 const Event := PlayerMover.Event
 
@@ -32,29 +32,19 @@ var _speed_before := 0.0
 var _hops := 0
 var _hops_from := 0.0
 var _hop_label: Label
-## The key list as written in the scene, before the keys' names are put in.
-var _key_texts := {}
 
 @onready var _speed: Label = %Speed
 @onready var _bar: ProgressBar = %Bar
 @onready var _records: Label = %Records
 @onready var _callouts: VBoxContainer = %Callouts
-@onready var _controls: Control = %Controls
 @onready var _fps: Label = %Fps
 
 
 func _ready() -> void:
 	player.happened.connect(_on_happened)
 	player.spawned.connect(_on_spawned)
-	for label: Label in _controls.find_children("*", "Label"):
-		_key_texts[label] = label.text
 	Settings.changed.connect(_on_settings_changed)
 	_on_settings_changed()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("key_list"):
-		Settings.change(Settings.options, &"show_controls", not Settings.options.show_controls)
 
 
 func _physics_process(_delta: float) -> void:
@@ -132,9 +122,6 @@ func _on_spawned() -> void:
 
 
 func _on_settings_changed() -> void:
-	_controls.visible = Settings.options.show_controls
 	_bar.max_value = Settings.tuning.soft_cap
 	%RunMark.anchor_left = Settings.tuning.run_speed / Settings.tuning.soft_cap
 	%RunMark.anchor_right = %RunMark.anchor_left
-	for label: Label in _key_texts:
-		label.text = Settings.keys.fill_in(_key_texts[label])
