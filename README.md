@@ -82,7 +82,9 @@ just as far.
 The first to ten kills wins, and then the next match starts. Press Esc and open the
 Match page to choose the opponent: nobody, a target that only runs away, or an
 easy, medium or hard one. All of them play by your rules. They move with the same
-moves, only know what they can see or hear, and need a moment to react.
+moves, only know what they can see or hear, and need a moment to react. They take three
+other guns in each life. The better ones dash out of the way of your rockets and come
+from behind with the karambit.
 
 Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
 died, and **A** the times they blew themselves up after you had hurt them in that life.
@@ -271,9 +273,11 @@ After changing a gun, let the computer fight itself to see how strong it is now:
 godot --headless --fixed-fps 120 -s tools/balance.gd -- hard 10
 ```
 
-Every gun meets every other one for 10 minutes, and then somebody who carries all
-six. That takes about ten minutes, too. The table shows who got how many of the
-kills. Computers aim and move in other ways than people, so take it as a hint.
+Every gun meets every other one for 10 minutes, with nothing else to use. Then both
+sides carry three guns and the karambit, and the last column shows how much a gun helps
+whoever has it against somebody who does not. The lines below the table tell what the
+karambit is worth. All of it takes about 20 minutes. Computers aim and move in other
+ways than people, so take it as a hint.
 
 After changing a map, let the opponent find its ways through it again:
 

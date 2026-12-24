@@ -43,6 +43,13 @@ class Mistakes extends Logger:
 		return taken
 
 
+## Your own settings neither change what a test does nor get changed by it.
+static func use_other_settings(settings: Variant, file: String) -> void:
+	settings.path = file
+	for target: Resource in settings._sections().values():
+		settings.reset(target)
+
+
 func _initialize() -> void:
 	var mistakes := Mistakes.new()
 	OS.add_logger(mistakes)
@@ -56,6 +63,7 @@ func _initialize() -> void:
 	if not SUITES.all(func(script: GDScript) -> bool: return script.can_instantiate()):
 		quit(1)
 		return
+	use_other_settings(root.get_node("Settings"), "user://tests.cfg")
 	for script in SUITES:
 		var suite: Variant = script.new()
 		suite.tree = self
