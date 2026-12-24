@@ -89,6 +89,7 @@ func _meet(as_host := true, rules := {}, away := false) -> void:
 	await _wait(0.3)
 
 
+## Leaves the match, as you would in the menu.
 func _part() -> void:
 	_online.stop()
 	_link = null

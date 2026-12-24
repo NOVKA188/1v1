@@ -159,3 +159,13 @@ func _show_value() -> void:
 	for button in _keys:
 		button.paint(color)
 	_undo.disabled = untouched
+	_lock(Settings.is_borrowed(_target))
+
+
+## A friend's values are only there to look at.
+func _lock(is_locked: bool) -> void:
+	for control: Control in [_slider, _switch, _undo] + _choices:
+		if control:
+			control.mouse_filter = MOUSE_FILTER_IGNORE if is_locked else MOUSE_FILTER_STOP
+			control.focus_mode = FOCUS_NONE if is_locked else FOCUS_ALL
+	modulate.a = 0.6 if is_locked else 1.0

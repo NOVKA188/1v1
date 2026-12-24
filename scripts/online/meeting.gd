@@ -14,6 +14,8 @@ signal refused(why: Refusal, their_version: String)
 enum Refusal { OTHER_VERSION, BUSY }
 
 const CALL_EVERY := 0.2
+## A PC can get another address, but asking Windows for them takes a moment.
+const LOOK_AGAIN := 5.0
 ## Only then does a friend need their router's help, too.
 const HOPE := 3.0
 
@@ -21,6 +23,8 @@ const HOPE := 3.0
 var code: JoinCode
 ## True while the two are playing.
 var busy := false
+## For how long this side has been calling the other.
+var calling_for := 0.0
 var finder: AddressFinder
 
 var _wire: Wire
@@ -32,6 +36,7 @@ var _router: RouterPort
 var _addresses := PackedStringArray()
 var _time := 0.0
 var _call_wait := 0.0
+var _code_wait := 0.0
 ## A friend picks a number, so the host can tell a new call from an old one.
 var _call_id := 0
 ## What the host tells each of these callers to use from then on.
@@ -64,6 +69,7 @@ func call_back(theirs: JoinCode) -> bool:
 	if theirs.secret != _secret:
 		return false
 	_addresses = theirs.addresses.duplicate()
+	calling_for = 0.0
 	return true
 
 
@@ -74,8 +80,13 @@ func step(delta: float) -> void:
 	finder.step(delta)
 	if _router and _time > HOPE:
 		_router.open(_wire.port())
-	_find_code()
+	_code_wait -= delta
+	if _code_wait <= 0.0 and not busy:
+		_find_code()
+		_code_wait = LOOK_AGAIN if code else 0.0
 
+	if _addresses:
+		calling_for += delta
 	_call_wait -= delta
 	if _call_wait <= 0.0 and not busy:
 		_call_wait = CALL_EVERY

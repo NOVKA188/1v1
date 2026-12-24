@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/ui/vitals.gd" id="vitals"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
 [ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
+[ext_resource type="Script" path="res://scripts/ui/connection.gd" id="connection"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="res://audio/hit.wav" id="hit"]
 [ext_resource type="AudioStream" path="res://audio/hit_head.wav" id="hit_head"]
@@ -251,6 +252,20 @@ layout_mode = 2
 theme_type_variation = &"HudSmall"
 text = "Easy"
 horizontal_alignment = 1
+
+[node name="Connection" type="Label" parent="Screen/ScoreBoard"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 96.0
+offset_right = 300.0
+offset_bottom = 122.0
+grow_horizontal = 2
+theme_type_variation = &"HudSmall"
+horizontal_alignment = 1
+script = ExtResource("connection")
 
 [node name="Banner" type="VBoxContainer" parent="Screen/ScoreBoard"]
 unique_name_in_owner = true

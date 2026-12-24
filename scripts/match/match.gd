@@ -52,10 +52,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_start_wait = maxf(_start_wait - delta, 0.0)
 	if Online.is_guest():
 		return
-	_start_wait -= delta
-	var wants_to := Input.is_action_just_pressed("respawn") or (_is_over and _start_wait <= 0.0)
+	var wants_to := Input.is_action_just_pressed("respawn") or (_is_over and _start_wait == 0.0)
 	if wants_to and (online == null or online.both_are_here()):
 		restart()
 
@@ -81,6 +81,11 @@ func start(held := 0.0) -> void:
 
 func is_over() -> bool:
 	return _is_over
+
+
+## The next match could start if your friend closed the menu.
+func waits_for_friend() -> bool:
+	return online != null and _is_over and _start_wait == 0.0 and not online.both_are_here()
 
 
 func _bring_arena() -> void:

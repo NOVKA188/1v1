@@ -43,11 +43,11 @@ func step(delta: float) -> void:
 	_time += delta
 	_wait -= delta
 	for lookup: int in _lookups.keys():
-		if IP.get_resolve_item_status(lookup) == IP.RESOLVER_STATUS_WAITING:
+		var status := IP.get_resolve_item_status(lookup)
+		if status == IP.RESOLVER_STATUS_WAITING:
 			continue
-		var ip := IP.get_resolve_item_address(lookup)
-		if ip:
-			_servers.append("%s:%s" % [ip, _lookups[lookup]])
+		if status == IP.RESOLVER_STATUS_DONE:
+			_servers.append("%s:%s" % [IP.get_resolve_item_address(lookup), _lookups[lookup]])
 			_wait = 0.0
 		IP.erase_resolve_item(lookup)
 		_lookups.erase(lookup)

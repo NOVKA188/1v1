@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/online_page.gd" id="page"]
+
+[node name="Online" type="VBoxContainer"]
+theme_override_constants/separation = 18
+script = ExtResource("page")
+
+[node name="News" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.55, 0.47, 1)
+autowrap_mode = 3
+
+[node name="Status" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Status"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Play against a friend"
+
+[node name="Note" type="Label" parent="Status"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Dim"
+autowrap_mode = 3
+
+[node name="CodeRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Box" type="PanelContainer" parent="CodeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Box"
+
+[node name="Code" type="Label" parent="CodeRow/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Key"
+autowrap_mode = 1
+
+[node name="CopyCode" type="Button" parent="CodeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MainButton"
+text = "Copy"
+
+[node name="HostRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Words" type="VBoxContainer" parent="HostRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = -2
+
+[node name="Title" type="Label" parent="HostRow/Words"]
+layout_mode = 2
+text = "Host a game"
+
+[node name="Note" type="Label" parent="HostRow/Words"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "You get a code to send to your friend in any chat."
+
+[node name="Host" type="Button" parent="HostRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Host"
+
+[node name="JoinRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Words" type="VBoxContainer" parent="JoinRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = -2
+
+[node name="Title" type="Label" parent="JoinRow/Words"]
+layout_mode = 2
+text = "Join a friend"
+
+[node name="Note" type="Label" parent="JoinRow/Words"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Copy the code they sent you, then click."
+
+[node name="Join" type="Button" parent="JoinRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Paste code and join"
+
+[node name="AgainRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Words" type="VBoxContainer" parent="AgainRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = -2
+
+[node name="Title" type="Label" parent="AgainRow/Words"]
+layout_mode = 2
+text = "Join again"
+
+[node name="Note" type="Label" parent="AgainRow/Words"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "The last game you joined."
+
+[node name="Again" type="Button" parent="AgainRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Join again"
+
+[node name="ReplyRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Words" type="VBoxContainer" parent="ReplyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = -2
+
+[node name="Title" type="Label" parent="ReplyRow/Words"]
+layout_mode = 2
+text = "They cannot get in?"
+
+[node name="Note" type="Label" parent="ReplyRow/Words"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Their game then shows a code for you. Copy it, then click."
+
+[node name="Reply" type="Button" parent="ReplyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Paste their code"
+
+[node name="Nearby" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Nearby"]
+layout_mode = 2
+text = "Games on your network"
+
+[node name="NoGames" type="Label" parent="Nearby"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "They show up here by themselves. No code needed."
+
+[node name="Games" type="VBoxContainer" parent="Nearby"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Stop" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Stop"

@@ -13,6 +13,11 @@ enum News { NONE, NO_NETWORK, NOT_A_CODE, OTHER_GAME, OTHER_VERSION, BUSY, THEY_
 
 const GONE_QUIET := 2.0
 
+## Tests put a pretend network here.
+var servers := AddressFinder.SERVERS
+var make_wire := func() -> Wire: return Wire.new()
+var make_router_port := func() -> RouterPort: return RouterPort.new()
+
 var stage := Stage.ALONE
 var is_host := false
 ## The last thing that went wrong, and their version if that was the reason.
@@ -49,8 +54,13 @@ func _physics_process(delta: float) -> void:
 		_listen(_wire, _hear)
 
 
+## The friend should know, but here is nobody left to tell.
 func _exit_tree() -> void:
-	stop()
+	if link:
+		link.closed.disconnect(_on_closed)
+		link.leave()
+	_hang_up()
+	looks_around(false)
 	for router in _routers:
 		router.finish()
 
@@ -134,9 +144,14 @@ func is_code_only_for_here() -> bool:
 	return _meeting != null and _meeting.finder.addresses().is_empty()
 
 
+## Seconds since this game started to call the other one. 0 while it only waits.
+func calling_for() -> float:
+	return _meeting.calling_for if _meeting else 0.0
+
+
 func looks_around(on: bool) -> void:
 	if on and _lookout == null:
-		_lookout_wire = Wire.new()
+		_lookout_wire = make_wire.call()
 		if _lookout_wire.open(false):
 			_lookout = Lookout.new(_lookout_wire)
 	elif not on and _lookout:
@@ -145,20 +160,21 @@ func looks_around(on: bool) -> void:
 
 
 func games_nearby() -> Array[JoinCode]:
-	return _lookout.games() if _lookout else [] as Array[JoinCode]
+	var none: Array[JoinCode] = []
+	return _lookout.games() if _lookout else none
 
 
 # --- Getting together and apart -------------------------------------------
 
 
 func _start(as_host: bool) -> bool:
-	_wire = Wire.new()
+	_wire = make_wire.call()
 	if not _wire.open(as_host):
 		_wire = null
 		_tell(News.NO_NETWORK)
 		return false
-	_routers.append(RouterPort.new())
-	_meeting = Meeting.new(_wire, version(), _routers[-1])
+	_routers.append(make_router_port.call())
+	_meeting = Meeting.new(_wire, version(), _routers[-1], servers)
 	_meeting.met.connect(_on_met)
 	_meeting.refused.connect(_on_refused)
 	return true

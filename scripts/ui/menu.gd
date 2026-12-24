@@ -1,13 +1,15 @@
 extends CanvasLayer
-## Pauses the game. Holds the settings, the rules and the keys, and a slider for
-## every number behind the movement and the guns, so all of it can be adjusted
-## while playing.
+## Pauses the game, unless you play against a friend. Holds the settings, the rules,
+## the way to a friend and the keys, and a slider for every number behind the
+## movement and the guns, so all of it can be adjusted while playing.
 
+const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
 const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
 const SPACE := 9
 
 ## Hidden while the menu is open.
 @export var hud: CanvasLayer
+@export var player: Player
 
 ## The values that each page changes.
 var _targets := {}
@@ -22,6 +24,7 @@ var _before_reset := {}
 func _ready() -> void:
 	_add_tab("Settings", Settings.options, GameOptions.HELP)
 	_add_tab("Match", Settings.rules, MatchRules.HELP)
+	_pages.add_child(ONLINE_PAGE.instantiate())
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
 	_add_tab("Movement", Settings.tuning, MoveTuning.HELP)
 	var guns := _add_sub_tabs("Guns")
@@ -34,6 +37,8 @@ func _ready() -> void:
 	_copy.pressed.connect(_copy_values)
 	_reset.pressed.connect(_reset_values)
 	Settings.changed.connect(_show_buttons)
+	Online.changed.connect(_pause_or_not)
+	Online.joined.connect(_on_joined)
 	_show_buttons()
 	_set_open(false)
 
@@ -53,12 +58,27 @@ func _notification(what: int) -> void:
 func _set_open(open: bool) -> void:
 	visible = open
 	hud.visible = not open
-	get_tree().paused = open
+	player.hands_off = open
+	_pause_or_not()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 	if open:
 		%Resume.grab_focus()
 	else:
 		Settings.save()
+
+
+## A friend cannot wait while you read.
+func _pause_or_not() -> void:
+	get_tree().paused = visible and not Online.is_playing()
+
+
+## If you are in another window right now, the match waits until you are back.
+func _on_joined() -> void:
+	if get_window().has_focus():
+		_set_open(false)
+	else:
+		_set_open(true)
+		get_window().request_attention()
 
 
 # --- Pages ----------------------------------------------------------------
@@ -121,9 +141,10 @@ func _tab() -> Control:
 	return _pages.get_current_tab_control()
 
 
+## Null on a page without values.
 func _target() -> Resource:
 	var page := _tab()
-	return _targets[page.get_current_tab_control() if page is TabContainer else page]
+	return _targets.get(page.get_current_tab_control() if page is TabContainer else page)
 
 
 ## Movement and guns can be copied as text, to send to somebody.
@@ -164,10 +185,18 @@ func _reset_values() -> void:
 
 func _show_buttons() -> void:
 	var target := _target()
+	var is_borrowed := target != null and Settings.is_borrowed(target)
+	%Subtitle.text = "Your friend's values. Yours come back when you leave." if is_borrowed\
+			else "Everything you change here works right away."
+	_reset.visible = target != null
+	_copy.visible = false
+	if target == null:
+		return
+
 	var untouched := Settings.changes(target).is_empty()
 	if not untouched:
 		_before_reset.erase(target)
-	_reset.disabled = untouched and not _before_reset.has(target)
+	_reset.disabled = is_borrowed or (untouched and not _before_reset.has(target))
 	_reset.text = "Undo reset" if _before_reset.has(target) else "Reset %s" % (
 			target.title if target is Gun else String(_tab().name)).to_lower()
 
