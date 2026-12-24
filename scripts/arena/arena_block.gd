@@ -6,8 +6,12 @@ extends StaticBody3D
 ## The origin is the middle of the block's base, so y is the height it stands at.
 ## Ramps rise towards +x.
 
-enum Shape { BOX, RAMP, PILLAR }
+## A hull is any shape without dents, given by its corners: a roof, a bank, a hill.
+enum Shape { BOX, RAMP, PILLAR, HULL }
 enum Role { FLOOR, WALL, DECK, RAMP, COVER, CLIMB, TEAM }
+## Lines in a second colour, for arenas that look like a place: ribs down a tiled roof,
+## the beams of a plastered wall, boards, and slabs of stone.
+enum Pattern { NONE, TILES, BEAMS, BOARDS, SLABS }
 
 const SHADER := preload("res://scripts/arena/arena_block.gdshader")
 
@@ -35,6 +39,11 @@ const TRIM := Color("ffffff")
 	set(value):
 		size = value.abs().max(Vector3.ONE * 0.05)
 		_rebuild()
+## Only for a hull, seen from the origin. Its size does not matter then.
+@export var corners := PackedVector3Array():
+	set(value):
+		corners = value
+		_rebuild()
 ## Edges an edge boost works on get a bright trim. Off for edges that join
 ## something else, such as the top of a ramp that leads onto a platform.
 @export var trimmed := true:
@@ -46,12 +55,32 @@ const TRIM := Color("ffffff")
 	set(value):
 		joined = value
 		_rebuild()
+
+@export_group("Look")
 ## A colour of its own, for arenas that look like a place. Fully see-through means the
 ## colour of its job.
 @export var paint := Color.TRANSPARENT:
 	set(value):
 		paint = value
 		_rebuild()
+@export var pattern := Pattern.NONE:
+	set(value):
+		pattern = value
+		_rebuild()
+## The colour of the pattern.
+@export var accent := Color("3a302b"):
+	set(value):
+		accent = value
+		_rebuild()
+## How much it shines by itself, from 0 to 1, as a lantern does.
+@export_range(0.0, 1.0, 0.05) var glow := 0.0:
+	set(value):
+		glow = value
+		_rebuild()
+## Off for things that are only there to be looked at. Nothing meets them then, no shot
+## and no player.
+@export var solid := true
+
 ## Colour for TEAM blocks, set by the half of the arena they belong to.
 var team_color: Color = COLORS[Role.TEAM]:
 	set(value):
@@ -63,12 +92,14 @@ var _collision: CollisionShape3D
 
 
 func _ready() -> void:
-	collision_layer = PlayerMover.WORLD_LAYER
+	collision_layer = PlayerMover.WORLD_LAYER if solid else 0
 	collision_mask = 0
-	_mesh = MeshInstance3D.new()
-	_collision = CollisionShape3D.new()
-	add_child(_mesh, false, Node.INTERNAL_MODE_BACK)
-	add_child(_collision, false, Node.INTERNAL_MODE_BACK)
+	if solid:
+		_collision = CollisionShape3D.new()
+		add_child(_collision, false, Node.INTERNAL_MODE_BACK)
+	if not _is_drawn_with_others():
+		_mesh = MeshInstance3D.new()
+		add_child(_mesh, false, Node.INTERNAL_MODE_BACK)
 	_rebuild()
 
 
@@ -78,40 +109,72 @@ func color() -> Color:
 	return team_color if role == Role.TEAM else COLORS[role]
 
 
+func has_trim() -> bool:
+	return trimmed and role != Role.FLOOR and role != Role.WALL
+
+
+## In a big arena all blocks are drawn together. While you edit it, each one draws itself.
+func _is_drawn_with_others() -> bool:
+	var above := get_parent()
+	while above:
+		if above is ArenaPainter:
+			return not Engine.is_editor_hint()
+		above = above.get_parent()
+	return false
+
+
 func _rebuild() -> void:
-	if _mesh == null:
+	if not is_node_ready():
+		return
+	if _collision:
+		_collision.shape = _make_solid()
+		_collision.position = Vector3.ZERO if shape == Shape.HULL else Vector3.UP * size.y * 0.5
+	if _mesh:
+		_draw()
+
+
+func _make_solid() -> Shape3D:
+	match shape:
+		Shape.BOX:
+			var box := BoxShape3D.new()
+			box.size = size
+			return box
+		Shape.PILLAR:
+			var pillar := CylinderShape3D.new()
+			pillar.radius = minf(size.x, size.z) * 0.5
+			pillar.height = size.y
+			return pillar
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = corners if shape == Shape.HULL else _ramp_points()
+	return hull
+
+
+func _draw() -> void:
+	if shape == Shape.HULL or pattern != Pattern.NONE or glow > 0.0:
+		var look := BlockMesh.new()
+		look.add(self, Transform3D.IDENTITY)
+		_mesh.mesh = look.finish()
+		_mesh.position = Vector3.ZERO
+		_mesh.material_override = null
 		return
 	match shape:
 		Shape.BOX:
 			var mesh := BoxMesh.new()
 			mesh.size = size
-			var solid := BoxShape3D.new()
-			solid.size = size
 			_mesh.mesh = mesh
-			_collision.shape = solid
 		Shape.RAMP:
 			var mesh := PrismMesh.new()
 			mesh.size = size
 			mesh.left_to_right = 1.0
-			var solid := ConvexPolygonShape3D.new()
-			solid.points = _ramp_points()
 			_mesh.mesh = mesh
-			_collision.shape = solid
 		Shape.PILLAR:
 			var radius := minf(size.x, size.z) * 0.5
 			var mesh := CylinderMesh.new()
 			mesh.top_radius = radius
 			mesh.bottom_radius = radius
 			mesh.height = size.y
-			var solid := CylinderShape3D.new()
-			solid.radius = radius
-			solid.height = size.y
 			_mesh.mesh = mesh
-			_collision.shape = solid
-
-	var middle := Vector3.UP * size.y * 0.5
-	_mesh.position = middle
-	_collision.position = middle
+	_mesh.position = Vector3.UP * size.y * 0.5
 	_mesh.material_override = _material()
 
 
@@ -131,6 +194,6 @@ func _material() -> ShaderMaterial:
 	material.set_shader_parameter("trim", TRIM)
 	material.set_shader_parameter("half_size", size * 0.5)
 	material.set_shader_parameter("shape", shape)
-	material.set_shader_parameter("trimmed", trimmed and role != Role.FLOOR and role != Role.WALL)
+	material.set_shader_parameter("trimmed", has_trim())
 	material.set_shader_parameter("joined", joined)
 	return material
