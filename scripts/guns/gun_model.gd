@@ -49,6 +49,17 @@ func step(_delta: float) -> void:
 	pass
 
 
+## Moves its parts to where they belong between two shots and while it is being loaded.
+func work(_state: GunState, _gun: Gun) -> void:
+	pass
+
+
+## Where the left hand helps out, seen from where the model was put. Vector3.INF while
+## it is free.
+func helping_hand() -> Vector3:
+	return Vector3.INF
+
+
 ## The space it takes up, for a picture of it.
 func extent() -> AABB:
 	var all := AABB()

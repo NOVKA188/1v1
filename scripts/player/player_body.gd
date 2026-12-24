@@ -158,6 +158,7 @@ func _physics_process(delta: float) -> void:
 		_lunge(goal, s)
 	_pose.move_towards(goal, _ease(AGILITY, delta))
 	_gun.step(delta)
+	_gun.work(_fighter.guns, _fighter.gun())
 	_place_parts()
 
 
@@ -331,6 +332,8 @@ func _place_parts() -> void:
 		var hand := _pose.hand + Vector3.UP * _sink.value
 		if side == 1 and _gun:
 			hand = _gun.transform * _gun.hand()
+		elif side == 0 and _gun and _gun.helping_hand() < Vector3.INF:
+			hand = _gun.transform * _gun.helping_hand()
 		hand = _within(shoulder, hand, ARM_BONE)
 		var elbow := _joint(shoulder, hand, ARM_BONE, out * 0.35 + back * 0.9 - up * 0.5)
 		_stretch(_upper_arms[side], shoulder, elbow)
