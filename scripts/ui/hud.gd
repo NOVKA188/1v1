@@ -15,6 +15,7 @@ const NAMES := {
 	Event.KICK: "Wall kick",
 	Event.JUMP_PAD: "Jump pad",
 	Event.SPEED_TILE: "Speed tile",
+	Event.DASH: "Dash",
 }
 ## The amount of these is the new speed, not what they added. They say something
 ## even when they add nothing.
@@ -57,11 +58,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	_speed_before = player.state.flat_speed()
+	_speed_before = player.state.lasting(player.state.flat_speed())
 	_top_speed = maxf(_top_speed, _speed_before)
 	# Numbers that change every frame are a blur. Ten times a second is readable.
 	if Engine.get_physics_frames() % (Engine.physics_ticks_per_second / 10) == 0:
-		_speed.text = "%.1f" % _speed_before
+		_speed.text = "%.1f" % player.state.flat_speed()
 		_records.text = "Top %.1f     Last jump %.1f m" % [_top_speed, _last_jump]
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 

@@ -126,6 +126,7 @@ func _random_commands(seconds: float, seed_value: int) -> Array[MoveCommand]:
 		next.pitch = clampf(last.pitch + rng.randfn(0.0, 0.03), -1.5, 1.5)
 		next.jump_pressed = next.jump and not last.jump
 		next.slide_pressed = next.slide and not last.slide
+		next.dash_pressed = rng.randf() < 0.02
 		commands.append(next)
 		last = next
 	return commands

@@ -33,8 +33,15 @@ const HELP := {
 	slope_drag = "How strongly a slope slows down a slide going up",
 	drop_slide = "Share of a hard fall turned into slide speed",
 	slide_jump_boost = "Push from jumping out of a slide",
+	stamina_refill = "Time an empty stamina bar takes to fill up again. It waits while you are on a wall",
+	dash_cost = "How much of the stamina bar a dash takes",
+	dash_length = "How far a dash takes you",
+	dash_time = "How long a dash lasts",
+	dash_boost = "Speed a dash adds for good",
+	dash_up = "How far a dash straight up goes, as a share of its length",
+	air_dashes = "Dashes before you must land again",
 	wall_reach = "How close a wall must be to grab or kick it",
-	latch_time = "Total time you can hang on walls before landing again",
+	latch_time = "How long you can hang on walls with a full stamina bar",
 	latch_grip = "How hard you brake when you grab a wall",
 	latch_memory = "How long a latch keeps the speed you arrived with",
 	kick_speed = "Slowest speed you leave a wall with",
@@ -42,7 +49,7 @@ const HELP := {
 	kick_up = "Upward push of a wall kick. Looking up adds to it",
 	climb_kick = "Upward push when you kick while facing the wall",
 	wall_kicks = "Wall kicks before you must land again",
-	wall_run_time = "How long one wall run lasts. 0 turns wall running off",
+	wall_run_time = "How long you can run along walls with a full stamina bar. 0 turns it off",
 	wall_run_speed = "Slowest speed of a wall run. If you arrive faster, you stay faster",
 	edge_boost = "Push from leaving a ledge or wall corner right at its edge",
 	edge_window = "How far from the edge, in time, still counts",
@@ -88,9 +95,18 @@ const HELP := {
 @export_range(0.0, 1.0, 0.05) var drop_slide := 0.3
 @export_range(0.0, 8.0, 0.1, "suffix:m/s") var slide_jump_boost := 2.0
 
+@export_group("Dash")
+@export_range(0.5, 30.0, 0.5, "suffix:s") var stamina_refill := 6.0
+@export_range(0.0, 1.0, 0.05) var dash_cost := 0.5
+@export_range(1.0, 15.0, 0.1, "suffix:m") var dash_length := 5.0
+@export_range(0.05, 0.6, 0.01, "suffix:s") var dash_time := 0.16
+@export_range(0.0, 8.0, 0.1, "suffix:m/s") var dash_boost := 2.0
+@export_range(0.0, 1.0, 0.05) var dash_up := 0.5
+@export_range(0, 5, 1) var air_dashes := 1
+
 @export_group("Wall")
 @export_range(0.05, 1.0, 0.05, "suffix:m") var wall_reach := 0.35
-@export_range(0.0, 5.0, 0.05, "suffix:s") var latch_time := 1.2
+@export_range(0.0, 5.0, 0.05, "suffix:s") var latch_time := 1.6
 @export_range(10.0, 200.0, 5.0, "suffix:m/s²") var latch_grip := 70.0
 @export_range(0.0, 2.0, 0.05, "suffix:s") var latch_memory := 0.4
 @export_range(4.0, 20.0, 0.5, "suffix:m/s") var kick_speed := 11.0
@@ -98,7 +114,7 @@ const HELP := {
 @export_range(0.0, 15.0, 0.5, "suffix:m/s") var kick_up := 8.0
 @export_range(0.0, 15.0, 0.5, "suffix:m/s") var climb_kick := 9.0
 @export_range(0, 10, 1) var wall_kicks := 3
-@export_range(0.0, 5.0, 0.1, "suffix:s") var wall_run_time := 1.6
+@export_range(0.0, 10.0, 0.1, "suffix:s") var wall_run_time := 3.2
 @export_range(4.0, 20.0, 0.5, "suffix:m/s") var wall_run_speed := 11.0
 
 @export_group("Edge")

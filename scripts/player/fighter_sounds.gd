@@ -92,6 +92,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Pad)
 		Event.SPEED_TILE:
 			_play($Tile)
+		Event.DASH:
+			_play($Dash)
 
 
 ## Every gun has a player of its own, so swapping does not cut off the last shot.

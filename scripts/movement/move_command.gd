@@ -14,6 +14,7 @@ var jump_pressed := false
 var slide := false
 var slide_pressed := false
 var latch := false
+var dash_pressed := false
 
 
 ## Where the player wants to go on the flat, no longer than 1.

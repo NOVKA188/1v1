@@ -36,8 +36,8 @@ func test_keys_run_jump_and_slide() -> void:
 	_release(KEY_W)
 
 
-func test_shift_and_right_mouse_grab_a_wall() -> void:
-	for button: int in [KEY_SHIFT, MOUSE_BUTTON_RIGHT]:
+func test_shift_and_a_side_button_grab_a_wall() -> void:
+	for button: int in [KEY_SHIFT, MOUSE_BUTTON_XBUTTON2]:
 		_player.state.position = Vector3(0, 3, 19.8)
 		_player.state.velocity = Vector3(0, 0, 6)
 		_player.state.mode = Mode.AIR
@@ -47,6 +47,18 @@ func test_shift_and_right_mouse_grab_a_wall() -> void:
 		_check(Event.LATCH in _seen, "button %s grabs the wall" % button)
 		_release(button)
 		await _wait(1.0)
+
+
+func test_e_and_the_other_side_button_dash() -> void:
+	for button: int in [KEY_E, MOUSE_BUTTON_XBUTTON1]:
+		await _put(Vector3(0, 0.05, -20))
+		_player.yaw = -PI * 0.5
+		await _tap(button)
+		_check(_seen == [Event.DASH], "button %s dashes" % button)
+		await _wait(0.15)
+		_between(_player.state.position.x, 5.0, 6.5, "metres east")
+	_check(_player.state.stamina < 1.0, "which takes stamina")
+	await _wait(0.5)
 
 
 func test_t_starts_again() -> void:

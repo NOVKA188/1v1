@@ -53,6 +53,7 @@ const ZOOM_KICKS := {
 	Event.WALL_RUN: 4.0,
 	Event.JUMP_PAD: 9.0,
 	Event.SPEED_TILE: 12.0,
+	Event.DASH: 6.0,
 }
 ## How hard a move shakes the view, from 0 to 1.
 const SHAKES := {
@@ -61,6 +62,7 @@ const SHAKES := {
 	Event.KICK: 0.35,
 	Event.JUMP_PAD: 0.35,
 	Event.SPEED_TILE: 0.4,
+	Event.DASH: 0.3,
 }
 
 ## Landings softer than this do not shake the view. A plain jump lands at 8.4.

@@ -1,16 +1,55 @@
 extends Node
-## What others see and hear of a fighter's shots: flashes, lines and marks.
+## What others see of a fighter's shots and dashes: lines and marks.
 
 const EXPLOSION := preload("res://audio/explosion.wav")
 ## A line this wide for a gun that fires one shot at a time.
 const THICK := 0.07
 const THIN := 0.018
 
+## A dash leaves lines behind at these heights, one piece every so many ticks.
+const TRAILS := [0.35, 0.95, 1.5]
+const TRAIL_TICKS := 5
+const TRAIL_SECONDS := 0.35
+## Seconds after the start of a dash in which they may still be on the way.
+const DASHING := 0.3
+## Slower than this, in m/s, the dash is over.
+const DASH_SPEED := 18.0
+
+var _dash_left := 0.0
+var _trail_from := Vector3.ZERO
+var _ticks := 0
+
 @onready var _fighter: Fighter = get_parent()
 
 
 func _ready() -> void:
 	_fighter.shot_landed.connect(_on_shot_landed)
+	_fighter.happened.connect(_on_happened)
+	_fighter.spawned.connect(func() -> void: _dash_left = 0.0)
+
+
+## A friend's moves are heard of a moment before they show, so this goes by how far
+## the fighter really got.
+func _physics_process(delta: float) -> void:
+	if _dash_left <= 0.0:
+		return
+	_dash_left -= delta
+	_ticks += 1
+	if _ticks % TRAIL_TICKS:
+		return
+	var at := _fighter.position
+	if at.distance_to(_trail_from) > DASH_SPEED * TRAIL_TICKS * delta:
+		for height: float in TRAILS:
+			var up := Vector3.UP * height
+			Effects.streak(_fighter, _trail_from + up, at + up, _fighter.color().lightened(0.35), 0.05, TRAIL_SECONDS)
+	_trail_from = at
+
+
+func _on_happened(event: PlayerMover.Event, _amount: float) -> void:
+	if event == PlayerMover.Event.DASH:
+		_dash_left = DASHING
+		_trail_from = _fighter.position
+		_ticks = 0
 
 
 func _on_shot_landed(gun: RayGun, where: Trace) -> void:

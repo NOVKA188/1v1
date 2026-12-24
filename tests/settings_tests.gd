@@ -47,7 +47,7 @@ func test_movement_values_are_sorted_into_pages() -> void:
 	var pages := {}
 	for value in _start().exported(MoveTuning.new()):
 		pages[value.group] = true
-	_check(pages.keys() == ["Run", "Jump", "Air", "Slide", "Wall", "Edge", "Pads"], "pages are %s" % [pages.keys()])
+	_check(pages.keys() == ["Run", "Jump", "Air", "Slide", "Dash", "Wall", "Edge", "Pads"], "pages are %s" % [pages.keys()])
 
 
 func test_changes_survive_a_restart() -> void:

@@ -32,6 +32,7 @@ func tick() -> void:
 	mover.step(s, cmd, 1.0 / hz)
 	cmd.jump_pressed = false
 	cmd.slide_pressed = false
+	cmd.dash_pressed = false
 	time += 1.0 / hz
 
 
@@ -55,6 +56,10 @@ func forward(amount := 1.0) -> void:
 
 func press_jump() -> void:
 	cmd.jump_pressed = true
+
+
+func press_dash() -> void:
+	cmd.dash_pressed = true
 
 
 func hold_slide(on := true) -> void:

@@ -91,8 +91,8 @@ func test_a_wall_run_leads_from_the_tower_past_the_kicker() -> void:
 	sim.press_jump()
 	_check(sim.run_until(func() -> bool: return sim.s.mode == Mode.WALL_RUN, 1.0), "grabs on to the outer wall")
 	_face(sim, sim.s.position + Vector3.RIGHT)
-	sim.run_until(func() -> bool: return sim.s.mode != Mode.WALL_RUN)
-	_check(sim.s.position.x > 1.0, "gets past the lane (x = %.1f)" % sim.s.position.x)
+	sim.run_until(func() -> bool: return sim.s.mode != Mode.WALL_RUN or sim.s.position.x > 1.0)
+	_check(sim.s.mode == Mode.WALL_RUN, "gets past the lane (x = %.1f)" % sim.s.position.x)
 	_check(sim.s.position.y > 4.5, "still high up (%.1f)" % sim.s.position.y)
 
 

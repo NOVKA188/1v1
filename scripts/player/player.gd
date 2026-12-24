@@ -47,6 +47,7 @@ func _decide(_delta: float) -> void:
 	_command.slide = Input.is_action_pressed("slide")
 	_command.slide_pressed = Input.is_action_just_pressed("slide")
 	_command.latch = Input.is_action_pressed("latch")
+	_command.dash_pressed = Input.is_action_just_pressed("dash")
 
 	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
 	_trigger.reload = Input.is_action_just_pressed("reload")

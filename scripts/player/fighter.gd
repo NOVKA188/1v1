@@ -95,7 +95,7 @@ func _physics_process(delta: float) -> void:
 		_do_nothing()
 	_mover.step(state, _command, delta)
 	position = state.position
-	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN]:
+	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN] and state.dash_left <= 0.0:
 		steps += state.flat_speed() * delta / STEP_LENGTH
 	_handler.step(guns, _trigger, delta)
 
@@ -184,6 +184,10 @@ func eyes() -> Vector3:
 
 func head() -> Vector3:
 	return _body.head()
+
+
+func color() -> Color:
+	return _body.color
 
 
 func middle() -> Vector3:

@@ -8,12 +8,13 @@ extends RefCounted
 
 ## Something worth a sound or a callout. The amount is a speed in m/s: the speed
 ## gained, or for LAND the impact, for BUMP the speed lost, for LATCH and WALL_RUN
-## the speed carried in and for JUMP_PAD the upward speed.
+## the speed carried in and for JUMP_PAD the upward speed. What a dash itself adds
+## for a moment never counts.
 signal happened(event: Event, amount: float)
 
 enum Event {
 	JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK,
-	JUMP_PAD, SPEED_TILE,
+	JUMP_PAD, SPEED_TILE, DASH,
 }
 
 const RADIUS := 0.4
@@ -54,6 +55,13 @@ const MAX_FALL := 40.0
 ## Losing this much speed at once means you ran into something.
 const BUMP := 3.0
 
+## Looking up at least this steeply, a dash takes you off the ground.
+const DASH_LIFT_OFF := 0.35
+## Upward speed that is left after a dash.
+const DASH_MAX_RISE := 5.0
+## Grabbing a wall and starting to run on one take at least this much stamina.
+const LEAST_GRIP := 0.1
+
 const WALL_RAYS := 16
 const WALL_COYOTE := 0.1
 const LATCH_CLEARANCE := 0.4
@@ -71,9 +79,10 @@ const CLIMB_OUT := 2.5
 const WALL_RUN_MIN := 4.0
 const WALL_RUN_ACCEL := 30.0
 const WALL_RUN_GRIP := 40.0
-## A wall run starts out climbing at this speed and ends up sinking.
+## A wall run starts out climbing at this speed and is sinking after this time.
 const WALL_RUN_CLIMB := 1.5
 const WALL_RUN_SINK := 2.0
+const WALL_RUN_ARC := 1.6
 
 ## A pad also catches you while your feet are this far above it.
 const PAD_CATCH := 0.5
@@ -82,6 +91,8 @@ const PAD_CATCH := 0.5
 ## direction tears you off a wall.
 const LIFTING_SHOVE := 2.0
 const TEARING_SHOVE := 4.0
+## A blast ends a dash. Your own guns kick less hard than this.
+const STOPPING_SHOVE := 8.0
 
 ## Slower than this there is no meaningful edge timing.
 const EDGE_MIN_SPEED := 4.0
@@ -116,7 +127,17 @@ func _notification(what: int) -> void:
 
 func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_tick_timers(s, cmd, dt)
+	_try_dash(s, cmd, dt)
+	if s.dash_left > 0.0:
+		_dash(s, cmd, dt)
+	else:
+		_change_mode(s, cmd, dt)
+		_move_on(s, cmd, dt)
+	_touch_pad(s, cmd)
+	_update_hull(s, cmd)
 
+
+func _change_mode(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	match s.mode:
 		MoveState.Mode.GROUND, MoveState.Mode.SLIDE:
 			_update_slide(s, cmd)
@@ -136,6 +157,8 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 				if s.mode == MoveState.Mode.WALL_RUN and (cmd.slide or not _pushes_along(s, cmd)):
 					_let_go(s)
 
+
+func _move_on(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	match s.mode:
 		MoveState.Mode.GROUND:
 			_run(s, cmd, dt)
@@ -148,20 +171,19 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		MoveState.Mode.WALL_RUN:
 			_run_along_wall(s, dt)
 
-	_touch_pad(s, cmd)
-	_update_hull(s, cmd)
-
 
 ## Puts a player down somewhere, at rest.
 func place(s: MoveState, position: Vector3) -> void:
 	var fresh := MoveState.new()
 	fresh.position = position
-	_refresh_wall_moves(fresh)
+	_refresh_air_moves(fresh)
 	s.become(fresh)
 
 
 ## Pushes a player from outside, as a blast does.
 func shove(s: MoveState, push: Vector3) -> void:
+	if push.length() > STOPPING_SHOVE:
+		_end_dash(s)
 	s.velocity += push
 	if s.on_ground():
 		if push.y > LIFTING_SHOVE:
@@ -175,8 +197,10 @@ func shove(s: MoveState, push: Vector3) -> void:
 func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if cmd.jump_pressed:
 		s.jump_buffer = maxf(tuning.jump_buffer, dt)
-	else:
+	elif s.dash_left <= 0.0:
+		# A jump pressed during a dash waits for the end of it.
 		s.jump_buffer = maxf(s.jump_buffer - dt, 0.0)
+	s.dash_buffer = maxf(tuning.jump_buffer, dt) if cmd.dash_pressed else maxf(s.dash_buffer - dt, 0.0)
 	s.coyote = maxf(s.coyote - dt, 0.0)
 	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
 	s.latch_lock = maxf(s.latch_lock - dt, 0.0)
@@ -184,6 +208,8 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	s.air_time += dt
 	s.land_time += dt
 	s.wall_time += dt
+	if s.dash_left <= 0.0 and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+		s.stamina = minf(s.stamina + dt / tuning.stamina_refill, 1.0)
 
 	if not cmd.slide:
 		s.slide_armed = false
@@ -307,14 +333,13 @@ func _land(s: MoveState, normal: Vector3, impact: float) -> void:
 	s.wall_time = 1.0
 	s.land_time = 0.0
 	s.land_impact = impact
-	_refresh_wall_moves(s)
+	_refresh_air_moves(s)
 	happened.emit(Event.LAND, impact)
 
 
-func _refresh_wall_moves(s: MoveState) -> void:
+func _refresh_air_moves(s: MoveState) -> void:
 	s.kicks_left = tuning.wall_kicks
-	s.latch_left = tuning.latch_time
-	s.run_left = tuning.wall_run_time
+	s.dashes_left = tuning.air_dashes
 	s.run_wall = Plane()
 
 
@@ -435,6 +460,69 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	s.velocity.z = flat.z
 
 
+# --- Dash -----------------------------------------------------------------
+
+
+## A burst straight to where you look.
+func _try_dash(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	if s.dash_buffer <= 0.0 or s.dash_left > 0.0 or s.stamina < tuning.dash_cost:
+		return
+	if not s.on_ground() and s.dashes_left <= 0:
+		return
+
+	var way := cmd.look()
+	if not s.on_ground() or way.y > DASH_LIFT_OFF:
+		s.latch_lock = LATCH_LOCK
+		s.dashes_left -= 1
+		_go_airborne(s)
+	else:
+		way = _bend(Vector3.FORWARD.rotated(Vector3.UP, cmd.yaw), s.ground_normal)
+
+	var before := maxf(s.flat_speed(), tuning.run_speed)
+	var gained := tuning.dash_boost * tuning.headroom(before)
+	# Whole ticks, so that it goes just as far at any tick rate.
+	var ticks := maxi(roundi(tuning.dash_time / dt), 1)
+	var length := tuning.dash_length * lerpf(1.0, tuning.dash_up, maxf(way.y, 0.0))
+	var speed := maxf(length / (ticks * dt), before + gained)
+
+	s.velocity = way * speed
+	s.dash_after = (before + gained) / speed
+	s.dash_left = (ticks - 0.5) * dt
+	s.dash_buffer = 0.0
+	s.stamina -= tuning.dash_cost
+	happened.emit(Event.DASH, gained)
+
+
+## Straight on, without gravity or steering. Only a wall you grab stops it.
+func _dash(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	if s.mode == MoveState.Mode.AIR:
+		_feel_for_wall(s, dt)
+		_try_latch(s, cmd)
+		if s.mode == MoveState.Mode.LATCH:
+			_hang(s, dt)
+			return
+
+	_move(s, dt)
+	if s.on_ground():
+		_follow_ground(s)
+	s.dash_left -= dt
+	if s.dash_left <= 0.0:
+		s.dash_left = dt
+		_end_dash(s)
+
+
+## Takes back the speed that was only for the dash.
+func _end_dash(s: MoveState) -> void:
+	if s.dash_left > 0.0:
+		s.velocity = s.velocity * s.dash_after
+		s.velocity.y = minf(s.velocity.y, DASH_MAX_RISE)
+		s.dash_left = 0.0
+
+
+func _tire(s: MoveState, share: float) -> void:
+	s.stamina = maxf(s.stamina - share, 0.0)
+
+
 # --- Walls ----------------------------------------------------------------
 
 
@@ -447,7 +535,7 @@ func _feel_for_wall(s: MoveState, dt: float) -> void:
 		return
 	s.wall_normal = normal
 	s.wall_time = 0.0
-	s.carried_speed = maxf(s.flat_speed(), s.carried_speed - CARRY_LOSS * dt)
+	s.carried_speed = maxf(s.lasting(s.flat_speed()), s.carried_speed - CARRY_LOSS * dt)
 
 
 func _nearest_wall(feet: Vector3) -> Vector3:
@@ -464,27 +552,28 @@ func _nearest_wall(feet: Vector3) -> Vector3:
 
 
 func _try_latch(s: MoveState, cmd: MoveCommand) -> void:
-	if not cmd.latch or s.latch_left <= 0.0 or s.latch_lock > 0.0 or s.wall_time > 0.0:
+	if not cmd.latch or s.stamina < LEAST_GRIP or s.latch_lock > 0.0 or s.wall_time > 0.0:
 		return
 	if s.velocity.dot(s.wall_normal) > 1.0:
 		return
 	if _cast(s.position, Vector3.DOWN * LATCH_CLEARANCE, s.low):
 		return
+	_end_dash(s)
 	s.mode = MoveState.Mode.LATCH
 	s.latch_time = 0.0
 	s.velocity = s.velocity.slide(s.wall_normal)
 	happened.emit(Event.LATCH, s.carried_speed)
 
 
-## Holding on: skid to a stop, hang, then slip once the grip runs out.
+## Holding on: skid to a stop, hang, then slip once you are out of stamina.
 func _hang(s: MoveState, dt: float) -> void:
 	s.latch_time += dt
-	s.latch_left = maxf(s.latch_left - dt, 0.0)
+	_tire(s, dt / maxf(tuning.latch_time, dt))
 	s.wall_time = 0.0
 	if s.latch_time > tuning.latch_memory:
 		s.carried_speed = maxf(s.carried_speed - CARRY_LOSS * dt, 0.0)
 
-	if s.latch_left > 0.0:
+	if s.stamina > 0.0:
 		# Momentum still carries you up the wall a little way.
 		var grip := tuning.latch_grip * (0.5 if s.velocity.y > 0.0 else 1.0)
 		s.velocity = s.velocity.move_toward(Vector3.ZERO, grip * dt)
@@ -505,6 +594,8 @@ func _hang(s: MoveState, dt: float) -> void:
 func _try_wall_run(s: MoveState, cmd: MoveCommand) -> void:
 	if s.mode != MoveState.Mode.AIR or s.wall_time > 0.0 or s.latch_lock > 0.0 or cmd.slide:
 		return
+	if s.stamina < LEAST_GRIP or tuning.wall_run_time <= 0.0:
+		return
 	var along := _flat(s.velocity).slide(s.wall_normal)
 	if along.length() < WALL_RUN_MIN or s.velocity.dot(s.wall_normal) > 1.0:
 		return
@@ -516,18 +607,16 @@ func _try_wall_run(s: MoveState, cmd: MoveCommand) -> void:
 	var wall := Plane(s.wall_normal, s.position)
 	if s.run_wall.normal.dot(wall.normal) < 0.9 or absf(s.run_wall.d - wall.d) > 0.6:
 		s.run_wall = wall
-		s.run_left = tuning.wall_run_time
-	if s.run_left <= 0.0:
-		return
+		s.run_time = 0.0
 	s.mode = MoveState.Mode.WALL_RUN
 	s.velocity = along + Vector3.UP * s.velocity.y
 	happened.emit(Event.WALL_RUN, s.carried_speed)
 
 
 func _run_along_wall(s: MoveState, dt: float) -> void:
-	s.run_left = maxf(s.run_left - dt, 0.0)
-	var spent := 1.0 - s.run_left / maxf(tuning.wall_run_time, dt)
-	var climb := lerpf(WALL_RUN_CLIMB, -WALL_RUN_SINK, spent)
+	s.run_time += dt
+	_tire(s, dt / maxf(tuning.wall_run_time, dt))
+	var climb := lerpf(WALL_RUN_CLIMB, -WALL_RUN_SINK, minf(s.run_time / WALL_RUN_ARC, 1.0))
 	var pull := tuning.gravity if s.velocity.y > climb else WALL_RUN_GRIP
 
 	s.carried_speed = maxf(s.carried_speed, tuning.wall_run_speed)
@@ -543,7 +632,7 @@ func _run_along_wall(s: MoveState, dt: float) -> void:
 		_go_airborne(s)
 		return
 	s.wall_normal = normal
-	if s.run_left <= 0.0:
+	if s.stamina <= 0.0:
 		_let_go(s)
 	elif _cast(s.position, -normal * (tuning.wall_reach + 0.05), s.low):
 		s.position += _hit.get_travel()
@@ -640,6 +729,7 @@ func _touch_pad(s: MoveState, cmd: MoveCommand) -> void:
 		s.on_pad = false
 	elif not s.on_pad and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
 		last_pad = found.collider
+		_end_dash(s)
 		if last_pad.kind == ArenaPad.Kind.JUMP:
 			_throw_up(s, found.position.y)
 		else:
@@ -653,7 +743,7 @@ func _throw_up(s: MoveState, pad_height: float) -> void:
 	s.velocity.y = maxf(s.velocity.y, tuning.speed_to_reach(rise))
 	s.jump_buffer = 0.0
 	s.coyote = 0.0
-	_refresh_wall_moves(s)
+	_refresh_air_moves(s)
 	_go_airborne(s)
 	happened.emit(Event.JUMP_PAD, s.velocity.y)
 
@@ -799,14 +889,14 @@ func _move(s: MoveState, dt: float) -> void:
 		s.velocity = _clip(wanted, planes)
 		if s.velocity.dot(wanted) <= 0.0:
 			s.velocity = Vector3.ZERO
-		var lost := _flat(wanted).length() - s.flat_speed()
+		var lost := s.lasting(_flat(wanted).length() - s.flat_speed())
 		if lost > BUMP:
 			happened.emit(Event.BUMP, lost)
 	else:
 		s.velocity = wanted
 
 	if floor_normal != Vector3.ZERO:
-		_land(s, floor_normal, impact)
+		_land(s, floor_normal, s.lasting(impact))
 
 
 ## Lifts the player over a low obstacle. Returns the normal of the surface they

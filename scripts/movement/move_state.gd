@@ -28,6 +28,16 @@ var slide_cooldown := 0.0
 var land_time := 1.0
 var land_impact := 0.0
 
+## What dashes, hanging and wall runs use up, as a share of a full bar.
+var stamina := 1.0
+## Time left on a dash that was pressed early, and on the one going on.
+var dash_buffer := 0.0
+var dash_left := 0.0
+## How much of the speed is left when the dash ends.
+var dash_after := 1.0
+## Dashes left until the next landing.
+var dashes_left := 0
+
 ## Already used the pad under the feet. It works again after leaving it.
 var on_pad := false
 ## Time left in which the ground takes no speed away.
@@ -39,15 +49,13 @@ var wall_time := 1.0
 ## Speed the next kick can still use.
 var carried_speed := 0.0
 var latch_time := 0.0
-## Hang time left until the next landing.
-var latch_left := 0.0
 var latch_lock := 0.0
 var kicks_left := 0
 
-## The last wall that was run along, and the time left on it. Only landing or
-## another wall gives a fresh run.
+## The last wall that was run along, and for how long. A run climbs first and then
+## sinks. Only landing or another wall lets you climb again.
 var run_wall := Plane()
-var run_left := 0.0
+var run_time := 0.0
 
 static var _fields: PackedStringArray
 
@@ -59,6 +67,11 @@ func on_ground() -> bool:
 ## Speed over the ground, ignoring up and down.
 func flat_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
+
+
+## What is left of a speed without the moment's burst of a dash.
+func lasting(speed: float) -> float:
+	return speed * dash_after if dash_left > 0.0 else speed
 
 
 func copy() -> MoveState:

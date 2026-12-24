@@ -317,6 +317,16 @@ def heal_back():
     return sum(tone(1.1, pitch, pitch) * swell * loud for pitch, loud in [(440.0, 1.0), (660.0, 0.6), (1320.0, 0.2)])
 
 
+def dash():
+    """A short, hard rush of air."""
+    burst = whoosh(0.4, 700, 3600, 1300, width=0.7) * envelope(0.4, 0.012, 0.09)
+    return mix(
+        burst * 1.2,
+        np.tanh(tone(0.22, 260, 70, 0.05) * envelope(0.22, 0.002, 0.05) * 2.0) * 0.55,
+        band_noise(0.05, 900, 5200) * envelope(0.05, 0.0005, 0.01) * 0.6,
+    )
+
+
 def wind_loop():
     low = band_noise(4.0, 110, 420) * flutter(4.0, 1.5, 0.5)
     high = band_noise(4.0, 420, 1300) * flutter(4.0, 2.5, 0.7)
@@ -332,6 +342,6 @@ if __name__ == "__main__":
     # New sounds go last, so the ones above stay exactly as they were.
     for make in [
         pad, tile, rifle, shotgun, rocket, rail, grenade, plasma, explosion, bounce,
-        hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back,
+        hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back, dash,
     ]:
         save(make.__name__, make())

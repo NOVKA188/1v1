@@ -33,6 +33,8 @@ const LEAN := 0.004
 ## Where the hand holds the gun, from the middle of the shoulders.
 const GRIP := Vector3(0.27, -0.09, -0.43)
 const FLASH_TIME := 0.14
+## How long the figure stretches out for a dash.
+const DASH_TIME := 0.2
 
 ## Landings push the body down on a spring. Metres for each m/s, and the most one
 ## landing can do.
@@ -83,6 +85,7 @@ var _sink := Spring.new(160.0, 15.0)
 var _last_velocity := Vector3.ZERO
 ## The leg in front changes with every jump.
 var _front := 0
+var _dash_left := 0.0
 var _gun: GunModel
 var _flash: Tween
 
@@ -132,6 +135,9 @@ func _physics_process(delta: float) -> void:
 			_hang(goal, s)
 		MoveState.Mode.WALL_RUN:
 			_run_on_wall(goal, s)
+	_dash_left = maxf(_dash_left - delta, 0.0)
+	if _dash_left > 0.0:
+		_lunge(goal, s)
 	_pose.move_towards(goal, _ease(AGILITY, delta))
 	_place_parts()
 
@@ -265,6 +271,19 @@ func _run_on_wall(goal: Pose, s: MoveState) -> void:
 		goal.hand = goal.neck + away * 0.42 - ahead * cos(PI * _fighter.steps) * 0.2 - Vector3.UP * 0.1
 
 
+## Head first where the dash goes, with legs and arm trailing behind.
+func _lunge(goal: Pose, s: MoveState) -> void:
+	var way := _turned(s.velocity).normalized()
+
+	goal.hips = Vector3.UP * 0.92
+	goal.neck = goal.hips + (Vector3.UP * 0.8 + way * 0.75).normalized() * TORSO
+	for side in 2:
+		var trail := 0.2 if side == _front else 0.62
+		goal.feet[side] = goal.hips + _outward(side) * 0.1 - way * trail - Vector3.UP * 0.52
+		goal.knees[side] = Vector3.FORWARD + Vector3.UP * 0.3
+	goal.hand = goal.neck + _outward(0) * 0.34 - way * 0.42 - Vector3.UP * 0.12
+
+
 # --- Shapes ---------------------------------------------------------------
 
 
@@ -323,10 +342,14 @@ func _on_happened(event: Event, amount: float) -> void:
 			_sink.push(-minf(amount * SINK, SINK_LIMIT))
 		Event.JUMP, Event.HOP, Event.SLIDE_JUMP, Event.KICK, Event.JUMP_PAD:
 			_front = 1 - _front
+		Event.DASH:
+			_front = 1 - _front
+			_dash_left = DASH_TIME
 
 
 func _on_spawned() -> void:
 	visible = true
+	_dash_left = 0.0
 	_last_velocity = Vector3.ZERO
 	_lean = Vector3.ZERO
 	_hold(_fighter.gun())
