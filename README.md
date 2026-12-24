@@ -1,8 +1,7 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, six
-guns, a duel map, and an opponent that the computer plays. There is no online play
-yet.
+guns and a duel map. Play against a friend online, or against the computer.
 
 ## Play
 
@@ -65,6 +64,44 @@ Match page to choose the opponent: nobody, a target that only runs away, or an
 easy, medium or hard one. All of them play by your rules. They move with the same
 moves, only know what they can see or hear, and need a moment to react.
 
+## Play against a friend
+
+Press Esc and open the Online page. You both need the same version of the game.
+
+1. One of you clicks **Host**, then **Copy**, and sends the code to the other in any
+   chat.
+2. The other one copies the code and clicks **Paste code and join**.
+
+Often that is all. Some home routers keep the friend out. Then their game shows a
+code, too, after a few seconds. They send it back, the host copies it and clicks
+**Paste their code**, and the two games find each other.
+
+On the same network you need no code: the host's game shows up on the Online page.
+
+The host's map, rules, movement and guns count for both of you. Yours come back when
+you leave. While the host waits, they can go on playing against the computer.
+
+### If you cannot connect
+
+- Windows may ask whether 1v1 may use the network. Allow it.
+- Some routers and many mobile networks change your address for everybody you talk
+  to, so nobody can call you. It is enough if one of you has a router that opens a
+  port: turn on UPnP in it, or forward UDP port 12662 to the host's PC.
+- Or use a VPN that puts both PCs into one network, such as Tailscale or ZeroTier.
+  Start it before you click Host, and the code works there as well.
+
+### What the game sends
+
+There is no server for the game. The two PCs talk to each other directly, over UDP
+port 12662 or one of the next three. A match needs less than 0.1 Mbit/s each way.
+
+The code contains the internet address of whoever made it, so only give it to people
+you trust. To learn that address, the game asks a server of Google and one of
+Cloudflare (STUN) when you host or join. They see your address, like every website
+you open. It also asks your router to open the port, and to close it again later.
+
+Each game decides itself what its shots hit, and nothing checks for cheats.
+
 ## Maps
 
 You can change the map on the Match page.
@@ -121,12 +158,13 @@ defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file 
 
 | Folder | What is in it |
 | --- | --- |
-| `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so an online version can run the same step on a server and replay it. |
+| `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so tests can repeat it exactly. |
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, and how the guns look. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. |
-| `scripts/match` | The rules and the score. |
+| `scripts/match` | The rules, the score, and what two games tell each other during a match. |
+| `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
 | `tests` | Automatic tests. |
 | `tools` | Makes the sounds and the licence file, and finds the opponent's ways through a map. |

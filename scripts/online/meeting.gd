@@ -184,6 +184,12 @@ func _find_code() -> void:
 	for address in outside:
 		if address not in at:
 			at.append(address)
+	if _is_host:
+		# Somebody may have opened this port in the router by hand.
+		for address in outside:
+			var by_hand := "%s:%d" % [address.rsplit(":", true, 1)[0], _wire.port()]
+			if by_hand not in at:
+				at.append(by_hand)
 	# A router behind another router only opens the inner door.
 	if _router and _router.address and _router.address not in at:
 		var ip := _router.address.get_slice(":", 0)

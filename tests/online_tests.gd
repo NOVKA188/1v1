@@ -130,6 +130,17 @@ func test_a_router_that_agrees_lets_everybody_in() -> void:
 
 
 ## The one who calls asks their own router only when nothing else has worked.
+func test_a_port_opened_by_hand_works_too() -> void:
+	_net = PretendNet.new()
+	var router := _net.router("203.0.113.1", Door.CONFUSING)
+	router.inside[Wire.PORT] = "192.168.0.2:%d" % Wire.PORT
+	router.called[Wire.PORT] = ["*"]
+	var host := _host(_net.pc_behind(router, "192.168.0.2"))
+	var guest := _guest(_net.pc_behind(_net.router("203.0.113.2", Door.CONFUSING), "192.168.0.2"), host)
+	_run([host, guest], 0.5)
+	_check(host.link != null and guest.link != null, "the friend got in there")
+
+
 func test_a_friend_with_a_better_router_helps() -> void:
 	_net = PretendNet.new()
 	var host := _host(_net.pc_behind(_net.router("203.0.113.1", Door.CONFUSING), "192.168.0.2"))
