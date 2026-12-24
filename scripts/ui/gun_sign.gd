@@ -46,8 +46,8 @@ func _loading(middle: Vector2, gun: Gun, share: float) -> void:
 			var way := Vector2.UP.rotated(TAU * i / gun.shots)
 			draw_line(middle + way * (RING - 5.0), middle + way * (RING + 5.0), SHADE, 3.0, true)
 	var place := middle + Vector2(-100.0, WORDS_BELOW)
-	draw_string_outline(_font, place, "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22, 6, SHADE)
-	draw_string(_font, place, "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22, gun.color.lerp(Color.WHITE, 0.35))
+	draw_string_outline(_font, place, "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22, 8, Color(SHADE, 0.85))
+	draw_string(_font, place, "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22)
 
 
 func _wait(middle: Vector2, left: float) -> void:
