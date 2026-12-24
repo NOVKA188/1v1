@@ -23,7 +23,7 @@ const DEADLY := 10000.0
 
 func _init() -> void:
 	title = "Karambit"
-	role = "Within arm's reach. Quick slashes, and a heavy strike that always kills from behind."
+	role = "Within arm's reach. Quick slashes, and a heavy strike that kills from behind."
 	color = Color("ff6bb0")
 	model = preload("res://scenes/guns/karambit.tscn")
 	sound = preload("res://audio/slash.wav")
