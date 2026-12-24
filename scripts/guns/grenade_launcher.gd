@@ -13,7 +13,7 @@ func _init() -> void:
 	heft = 0.6
 	best_from = 5.0
 	best_to = 16.0
-	damage = 75.0
+	damage = 85.0
 	fire_rate = 1.9
 	zoom = 1.25
 	shots = 4
@@ -21,8 +21,8 @@ func _init() -> void:
 	reload_time = 0.6
 	flight_speed = 24.0
 	drop = 25.0
-	fuse = 1.5
+	fuse = 1.25
 	lift = 5.0
-	blast_damage = 65.0
+	blast_damage = 75.0
 	blast_radius = 4.5
 	blast_push = 10.0
