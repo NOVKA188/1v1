@@ -33,7 +33,7 @@ var _columns := {}
 func _initialize() -> void:
 	await process_frame
 	var files := OS.get_cmdline_user_args()
-	for file in files if files else PackedStringArray(["figure_eight", "playground"]):
+	for file in files if files else PackedStringArray(["figure_eight", "playground", "octagon"]):
 		await _write("res://scenes/arena/%s.tscn" % file)
 	# It has probes in the physics server, which is gone soon.
 	_mover = null

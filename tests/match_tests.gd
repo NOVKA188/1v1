@@ -171,7 +171,7 @@ func test_t_starts_a_new_match() -> void:
 func test_the_menu_changes_who_you_play() -> void:
 	_game.restart()
 	_beat(_game.opponent, _player)
-	for level: Level in [Level.HARD, Level.EASY]:
+	for level: Level in [Level.EXTRA_HARD, Level.EASY]:
 		_settings.change(_settings.rules, &"opponent", level)
 		await _wait(0.1)
 		_check(_game.opponent.skill.reaction == BotSkill.of(level).reaction, "the new one plays that well")
@@ -189,7 +189,7 @@ func test_the_menu_changes_who_you_play() -> void:
 func test_the_menu_changes_the_map() -> void:
 	_game.restart()
 	_beat(_game.opponent, _player)
-	for map: MatchRules.Map in [MatchRules.Map.PLAYGROUND, MatchRules.Map.FIGURE_EIGHT]:
+	for map: MatchRules.Map in [MatchRules.Map.PLAYGROUND, MatchRules.Map.OCTAGON, MatchRules.Map.FIGURE_EIGHT]:
 		_settings.change(_settings.rules, &"map", map)
 		await _wait(0.2)
 		var title: String = MatchRules.Map.find_key(map)
@@ -232,7 +232,7 @@ func test_nothing_beside_you_gets_painfully_loud() -> void:
 
 func test_a_whole_match_against_a_hard_opponent_ends() -> void:
 	seed(2)
-	_settings.change(_settings.rules, &"opponent", Level.HARD)
+	_settings.change(_settings.rules, &"opponent", Level.EXTRA_HARD)
 	var results: Array[bool] = []
 	var keep := func(you_won: bool) -> void: results.append(you_won)
 	_game.ended.connect(keep)

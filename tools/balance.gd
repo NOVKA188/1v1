@@ -4,20 +4,22 @@ extends SceneTree
 ## three guns and the karambit, as in a real match: does a gun help whoever has it
 ## against somebody who does not?
 ## Run it after changing a gun:
-##   godot --headless --fixed-fps 120 --path . -s tools/balance.gd -- hard 10
-## The level is easy, medium or hard. The number is how many minutes each pair fights:
-## the longer, the surer. It uses the numbers in scripts/guns, not the ones you saved
-## in the game. Half of the time they fight on each map.
+##   godot --headless --fixed-fps 120 --path . -s tools/balance.gd -- extra_hard 10
+## The level is easy, medium, hard or extra_hard. The number is how many minutes each
+## pair fights: the longer, the surer. It uses the numbers in scripts/guns, not the ones
+## you saved in the game. They fight on every map for the same time.
 
-const ARENAS: Array[String] = ["res://scenes/arena/figure_eight", "res://scenes/arena/playground"]
+const ARENAS: Array[String] = [
+	"res://scenes/arena/figure_eight", "res://scenes/arena/playground", "res://scenes/arena/octagon",
+]
 const SPAWNS := ["SpawnA", "SpawnB"]
 const TICKS := 120
-## Fights with three guns go on for as long as this many pairs, half of it on each map.
-const REAL_MATCHES := 10
+## Fights with three guns go on for as long as this many pairs.
+const REAL_MATCHES := 12
 ## And those of somebody with a karambit against somebody without for this many.
 const BLADE_MATCHES := 4
 
-var _level := MatchRules.Opponent.HARD
+var _level := MatchRules.Opponent.EXTRA_HARD
 var _minutes := 10.0
 var _paths: ArenaPaths
 var _arena: Node3D

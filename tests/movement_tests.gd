@@ -529,6 +529,45 @@ func test_kick_goes_where_you_look() -> void:
 		_check(heading.dot(wanted) > 0.92, "heads where you look when facing %d (%.2f)" % [facing, heading.dot(wanted)])
 
 
+func test_kick_goes_where_your_keys_point_if_you_like_that_better() -> void:
+	# The wall is on the right, and you look along it. Straight away from it is to the left.
+	for case: Array in [
+		[Vector2(-1, 0), 90.0], [Vector2(-1, 1), 45.0], [Vector2(0, 1), 0.0], [Vector2(0, -1), 180.0],
+		[Vector2.ZERO, 0.0],
+	]:
+		var sim := await _flying_at_wall()
+		sim.cmd.kick_by_keys = true
+		sim.cmd.latch = true
+		sim.run_until(func() -> bool: return sim.s.mode == Mode.LATCH, 1.0)
+		sim.run(0.2)
+		sim.look_at_angle(0.0)
+		sim.cmd.move = case[0]
+		sim.press_jump()
+		sim.tick()
+		var heading := Vector3(sim.s.velocity.x, 0, sim.s.velocity.z).normalized()
+		var wanted := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(case[1]))
+		_check(sim.count(Event.KICK) == 1, "kicked")
+		_check(heading.dot(wanted) > 0.92, "heads %d degrees to the left with the keys %s (%.2f)" % [case[1], case[0], heading.dot(wanted)])
+
+
+func test_keys_into_the_wall_climb_it() -> void:
+	var climbed := []
+	for by_keys: bool in [true, false]:
+		var sim := await _flying_at_wall()
+		sim.cmd.kick_by_keys = by_keys
+		sim.look_at_angle(0.0 if by_keys else -90.0)
+		sim.cmd.move = Vector2.RIGHT if by_keys else Vector2.ZERO
+		sim.run_until(func() -> bool: return sim.s.wall_time == 0.0, 1.0)
+		var from := sim.s.position.y
+		sim.press_jump()
+		var top := from
+		for i in 60:
+			sim.tick()
+			top = maxf(top, sim.s.position.y)
+		climbed.append(top - from)
+	_near(climbed[0], climbed[1], 0.05, "metres up, the same as when you look into it")
+
+
 func test_quick_kick_keeps_the_speed_you_arrived_with() -> void:
 	var sim := await _flying_at_wall(18.0)
 	sim.look_at_angle(90.0)

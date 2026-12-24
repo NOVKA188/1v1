@@ -301,11 +301,13 @@ static func _shape(near: Node, mesh: PrimitiveMesh, color: Color, fades := false
 	return shape
 
 
-## Beside a fighter, not on them, so it stays behind when they move on.
+## Beside a fighter, not on them, so it stays behind when they move on. It comes in with
+## its place already set: Godot draws particles that are only moved there afterwards in
+## the middle of the arena.
 static func _put(near: Node, what: Node3D, at: Vector3) -> void:
 	what.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	what.position = at
 	near.get_parent().add_child(what)
-	what.global_position = at
 
 
 static func _any_side(way: Vector3) -> Vector3:

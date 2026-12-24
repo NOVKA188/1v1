@@ -3,7 +3,7 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	map = "Figure Eight is made for duels, the Playground for trying out moves",
+	map = "Figure Eight is a duel on three levels, the Octagon a short one around a tower. The Playground is for trying out moves",
 	opponent = "A target only runs away. The others shoot back",
 	kills_to_win = "Then the next match starts",
 	health = "Health you both start with",
@@ -14,8 +14,8 @@ const HELP := {
 	reveal_circle = "How wide such a spot is. Leave it or run, and the time starts again",
 }
 
-enum Map { FIGURE_EIGHT, PLAYGROUND }
-enum Opponent { NONE, TARGET, EASY, MEDIUM, HARD }
+enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON }
+enum Opponent { NONE, TARGET, EASY, MEDIUM, HARD, EXTRA_HARD }
 
 ## Everybody can choose these in the menu. The rest is up to the admin.
 const FOR_EVERYBODY := ["map", "opponent", "kills_to_win"]

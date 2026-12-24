@@ -41,7 +41,7 @@ func burst(gun: Gun) -> void:
 	rotation.z = randf_range(0.0, PI)
 	scale = Vector3.ONE * randf_range(0.8, 1.1) * lerpf(0.8, 1.5, gun.heft)
 	visible = true
-	_left = SECONDS
+	_left = SECONDS * lerpf(0.9, 1.5, gun.heft)
 	set_process(true)
 
 

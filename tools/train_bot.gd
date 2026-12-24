@@ -18,7 +18,7 @@ extends SceneTree
 ## much of the damage it does.
 
 const Trail := preload("res://tools/trail.gd")
-const ARENAS: Array[String] = ["figure_eight", "playground"]
+const ARENAS: Array[String] = ["figure_eight", "playground", "octagon"]
 const TICK := 1.0 / 120.0
 
 ## Tries for each round, and how many of the best ones count.
@@ -26,7 +26,7 @@ const TRIES := 16
 const BEST := 5
 ## Each try goes on for this long on each map.
 const SECONDS := 60
-const LEVEL := MatchRules.Opponent.HARD
+const LEVEL := MatchRules.Opponent.EXTRA_HARD
 ## The bar in m/s, and the share of the time above it that moves it up.
 const FIRST_BAR := 10.0
 const HELD := 0.75

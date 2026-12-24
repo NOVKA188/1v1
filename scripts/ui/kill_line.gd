@@ -8,6 +8,7 @@ const GOLD := Color("ffc53d")
 const FAINT := Color(1.0, 1.0, 1.0, 0.7)
 const LETTERS := 21
 const MARK := Vector2(22.0, 24.0)
+const SCOPE := Vector2(26.0, 26.0)
 
 var age := 0.0
 
@@ -41,13 +42,11 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 		shape.size_flags_vertical = SIZE_SHRINK_CENTER
 		shape.mouse_filter = MOUSE_FILTER_IGNORE
 		row.add_child(shape)
+	if hit.is_unscoped:
+		row.add_child(_drawn(SCOPE, _draw_no_scope))
+		row.add_child(_name("No scope", GOLD))
 	if hit.is_special:
-		var mark := Control.new()
-		mark.custom_minimum_size = MARK
-		mark.size_flags_vertical = SIZE_SHRINK_CENTER
-		mark.mouse_filter = MOUSE_FILTER_IGNORE
-		mark.draw.connect(_draw_mark.bind(mark, hit.gun is Karambit))
-		row.add_child(mark)
+		row.add_child(_drawn(MARK, _draw_mark.bind(hit.gun is Karambit)))
 	row.add_child(_name(victim, victim_color))
 
 
@@ -58,6 +57,25 @@ func _name(text: String, color: Color) -> Label:
 	label.text = text
 	label.modulate = color.lerp(Color.WHITE, 0.3)
 	return label
+
+
+## A little picture. Whoever draws it gets the control to draw on first.
+func _drawn(how_big: Vector2, draws: Callable) -> Control:
+	var on := Control.new()
+	on.custom_minimum_size = how_big
+	on.size_flags_vertical = SIZE_SHRINK_CENTER
+	on.mouse_filter = MOUSE_FILTER_IGNORE
+	on.draw.connect(func() -> void: draws.call(on))
+	return on
+
+
+## A scope, crossed out.
+static func _draw_no_scope(on: Control) -> void:
+	var middle := SCOPE * 0.5
+	on.draw_arc(middle, 9.5, 0.0, TAU, 32, FAINT, 2.5, true)
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		on.draw_line(middle + way * 3.0, middle + way * 12.5, FAINT, 2.0, true)
+	on.draw_line(middle + Vector2(-11.0, 11.0), middle + Vector2(11.0, -11.0), GOLD, 3.5, true)
 
 
 ## A small figure. Its head is gold if that was hit, or there is a gold blade in its back.

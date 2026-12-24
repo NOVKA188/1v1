@@ -38,6 +38,8 @@ const HELP := {
 ## never line up.
 const GOLDEN_TURN := 2.399963
 const SPREAD_STEPS := 12
+## A scope is up once somebody has zoomed in this far, from 0 to 1.
+const SCOPED := 0.6
 
 const OUT := preload("res://audio/load_out.wav")
 const IN := preload("res://audio/load_in.wav")
@@ -52,7 +54,7 @@ var model: PackedScene
 var sound: AudioStream
 var volume_db := -8.0
 ## How much a shot shakes your hands and your view, and how far it blows somebody apart.
-## 0 is nothing and 1 a shotgun.
+## 0 is nothing, and 1.5 as much as anybody can hold.
 var heft := 0.5
 ## Zooming in with this gun covers everything around what you see.
 var has_scope := false

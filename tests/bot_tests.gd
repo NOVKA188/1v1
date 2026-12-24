@@ -3,8 +3,8 @@ extends "res://tests/fight_case.gd"
 
 const BOT := preload("res://scenes/bot.tscn")
 const Level := MatchRules.Opponent
-const PLAYING: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD]
-const ARENAS: Array[String] = ["figure_eight", "playground"]
+const PLAYING: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD, Level.EXTRA_HARD]
+const ARENAS: Array[String] = ["figure_eight", "playground", "octagon"]
 
 var _bot: Bot
 var _target: Dummy
@@ -57,7 +57,7 @@ func _travel(paths: ArenaPaths, from: Vector3, to: int) -> float:
 
 
 func test_it_sees_what_is_in_front_but_not_through_walls() -> void:
-	await _meet(12.0, Level.HARD)
+	await _meet(12.0, Level.EXTRA_HARD)
 	_bot.set_physics_process(false)
 	_bot._find_enemy()
 	for degrees: float in [0.0, 50.0, -50.0]:
@@ -85,7 +85,7 @@ func test_it_notices_you_a_moment_late() -> void:
 
 
 func test_it_hears_shots_but_only_roughly_where() -> void:
-	await _meet(20.0, Level.MEDIUM)
+	await _meet(20.0, Level.HARD)
 	_block(Vector3(10, 0, 0), Vector3(0.5, 6, 60))
 	await _settle()
 	_check(_bot._unseen_for == INF, "knows nothing yet")
@@ -97,7 +97,7 @@ func test_it_hears_shots_but_only_roughly_where() -> void:
 
 func test_it_hears_a_blade_only_from_nearby() -> void:
 	for distance: float in [20.0, 7.0]:
-		await _meet(distance, Level.MEDIUM, 3)
+		await _meet(distance, Level.HARD, 3)
 		_block(Vector3(distance * 0.5, 0, 0), Vector3(0.5, 6, 60))
 		await _settle()
 		_target.take_out(KARAMBIT)
@@ -127,7 +127,7 @@ func test_it_comes_for_somebody_who_is_given_away() -> void:
 
 func test_it_comes_from_where_they_do_not_look() -> void:
 	seed(1)
-	await _meet(12.0, Level.HARD)
+	await _meet(12.0, Level.EXTRA_HARD)
 	_bot.set_physics_process(false)
 	_bot._find_enemy()
 	var behind := 0
@@ -200,7 +200,7 @@ func test_its_aim_is_no_faster_than_a_hand() -> void:
 
 
 func test_it_takes_three_guns_that_go_well_together() -> void:
-	await _meet(12.0, Level.HARD)
+	await _meet(12.0, Level.EXTRA_HARD)
 	_bot.set_physics_process(false)
 	var sets := {}
 	for i in 80:
@@ -219,7 +219,7 @@ func test_it_takes_three_guns_that_go_well_together() -> void:
 
 
 func test_it_only_uses_what_it_carries_and_not_always_the_same() -> void:
-	await _meet(12.0, Level.HARD)
+	await _meet(12.0, Level.EXTRA_HARD)
 	_target.rules.health = 100000.0
 	_target.health = 100000.0
 	var used := {}
@@ -251,7 +251,7 @@ func test_with_nothing_loaded_it_slashes_whoever_is_close() -> void:
 
 
 func test_a_good_one_strikes_hard_from_behind() -> void:
-	for level: Level in [Level.MEDIUM, Level.HARD]:
+	for level: Level in [Level.HARD, Level.EXTRA_HARD]:
 		var quick := 0
 		for i in 10:
 			seed(level * 10 + i)
@@ -285,7 +285,7 @@ func test_an_easy_one_never_strikes_hard() -> void:
 func test_it_brings_no_knife_to_a_gunfight() -> void:
 	for i in 3:
 		seed(i)
-		await _meet(16.0, Level.HARD)
+		await _meet(16.0, Level.EXTRA_HARD)
 		_look_at_each_other()
 		_bot.rules.health = 100000.0
 		_bot.health = 100000.0
@@ -345,7 +345,7 @@ func test_with_nothing_loaded_it_loads_and_hides() -> void:
 
 
 func test_a_good_one_comes_for_you_while_you_load() -> void:
-	for level: Level in [Level.EASY, Level.HARD]:
+	for level: Level in [Level.EASY, Level.EXTRA_HARD]:
 		await _meet(12.0, level)
 		_block(Vector3(6, 0, 0), Vector3(0.5, 6, 60))
 		await _settle()
@@ -356,8 +356,8 @@ func test_a_good_one_comes_for_you_while_you_load() -> void:
 		_target.guns.loaded[RIFLE] = 0
 		await _physics_ticks(30)
 		_check(_target.guns.is_loading, "they load")
-		_check((_bot._unseen_for < Bot.MEMORY) == (level == Level.HARD), "%s %s it" % [
-				Level.find_key(level), "hears" if level == Level.HARD else "does not make use of"])
+		_check((_bot._unseen_for < Bot.MEMORY) == (level == Level.EXTRA_HARD), "%s %s it" % [
+				Level.find_key(level), "hears" if level == Level.EXTRA_HARD else "does not make use of"])
 
 
 func test_it_aims_lower_at_somebody_who_slides() -> void:
@@ -369,22 +369,22 @@ func test_it_aims_lower_at_somebody_who_slides() -> void:
 
 
 func test_a_good_one_aims_at_the_head_if_that_is_enough() -> void:
-	for level: Level in [Level.MEDIUM, Level.HARD]:
+	for level: Level in [Level.HARD, Level.EXTRA_HARD]:
 		await _meet(12.0, level)
 		_bot.guns.current = EAGLE
-		_check((_bot._aim_height() > 1.4) == (level == Level.HARD), "%s aims %.2f m up with the Desert Eagle" % [
+		_check((_bot._aim_height() > 1.4) == (level == Level.EXTRA_HARD), "%s aims %.2f m up with the Desert Eagle" % [
 				Level.find_key(level), _bot._aim_height()])
 		_bot.guns.current = RIFLE
 		_check(_bot._aim_height() < 1.4, "but not with the rifle")
 
 
 func test_alone_a_good_one_runs_with_the_karambit() -> void:
-	for level: Level in [Level.EASY, Level.HARD]:
+	for level: Level in [Level.EASY, Level.EXTRA_HARD]:
 		await _meet(20.0, level)
 		_target.down = true
 		_target.set_physics_process(false)
 		await _wait(Bot.ALONE + 1.0)
-		_check((_bot.gun() is Karambit) == (level == Level.HARD), "%s holds %s" % [
+		_check((_bot.gun() is Karambit) == (level == Level.EXTRA_HARD), "%s holds %s" % [
 				Level.find_key(level), _bot.gun().title])
 
 
@@ -402,7 +402,7 @@ func test_a_better_one_dashes_more() -> void:
 
 func test_it_does_not_have_to_look_where_it_dashes() -> void:
 	seed(4)
-	await _meet(20.0, Level.HARD, 3)
+	await _meet(20.0, Level.EXTRA_HARD, 3)
 	var off: Array[float] = []
 	_bot.happened.connect(func(event: Event, _amount: float) -> void:
 		if event == Event.DASH:
@@ -420,7 +420,7 @@ func test_it_gets_out_of_the_way_of_rockets() -> void:
 	for round in 6:
 		var dashes := round % 2
 		seed(8 + round / 2)
-		await _meet(20.0, Level.HARD, 3)
+		await _meet(20.0, Level.EXTRA_HARD, 3)
 		# So slow that nothing but a dash saves it.
 		_bot._runner.ideas = 1
 		_bot.skill.dashes = dashes
@@ -437,7 +437,7 @@ func test_it_never_dashes_off_an_edge() -> void:
 	await _settle()
 	_bot = BOT.instantiate()
 	_bot.paths = _open_floor(17, 17, HIGH)
-	_bot.skill = BotSkill.of(Level.HARD)
+	_bot.skill = BotSkill.of(Level.EXTRA_HARD)
 	_enter(_bot, Vector3(0, HIGH, 0))
 	_bot.running.dashes = 0.5
 	var dashes := _count(_bot, Event.DASH)
@@ -464,7 +464,7 @@ func test_a_dash_saves_a_jump_that_falls_short() -> void:
 		paths.prepare()
 		_bot = BOT.instantiate()
 		_bot.paths = paths
-		_bot.skill = BotSkill.of(Level.HARD)
+		_bot.skill = BotSkill.of(Level.EXTRA_HARD)
 		_bot.skill.ideas = 1
 		_bot.skill.dashes = dashes
 		_enter(_bot, Vector3(-7, 4, 0))
@@ -475,7 +475,7 @@ func test_a_dash_saves_a_jump_that_falls_short() -> void:
 
 
 func test_it_fetches_health_when_it_is_hurt() -> void:
-	await _meet(12.0, Level.HARD)
+	await _meet(12.0, Level.EXTRA_HARD)
 	_block(Vector3(6, 0, 0), Vector3(0.5, 6, 60))
 	var pack := HealthPack.new()
 	pack.position = _origin() + Vector3(-12, 0, 4)
@@ -509,7 +509,7 @@ func test_it_never_stays_in_one_spot() -> void:
 	for side in 2:
 		var bot: Bot = BOT.instantiate()
 		bot.paths = _paths_of("figure_eight")
-		bot.skill = BotSkill.of([Level.EASY, Level.HARD][side])
+		bot.skill = BotSkill.of([Level.EASY, Level.EXTRA_HARD][side])
 		bot.tuning = MoveTuning.new()
 		bot.rules = MatchRules.new()
 		bot.arsenal = _guns
@@ -597,7 +597,7 @@ func _under_fire(seconds: float) -> void:
 
 ## A good one with these guns, in the middle of a fight.
 func _face_to_face(three: Array[int]) -> void:
-	await _meet(12.0, Level.HARD)
+	await _meet(12.0, Level.EXTRA_HARD)
 	_target.set_physics_process(false)
 	_bot.carry(three)
 	_look_at_each_other()

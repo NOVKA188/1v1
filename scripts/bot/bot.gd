@@ -534,7 +534,7 @@ func _aim(delta: float) -> void:
 
 ## It looks closer at somebody further away, as you would.
 func _zoom(delta: float) -> void:
-	var closer := (_sees and _runner.aims_in <= 0.0 and gun().spread > 0.0
+	var closer := (_sees and _runner.aims_in <= 0.0 and (gun().spread > 0.0 or gun().has_scope)
 			and _known.distance_to(position) > ZOOMING_IN)
 	zoomed = move_toward(zoomed, float(closer), delta / ZOOM_TIME)
 

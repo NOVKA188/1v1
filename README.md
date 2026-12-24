@@ -1,7 +1,7 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
-guns, a karambit and a duel map. Play against a friend online, or against the computer.
+guns, a karambit and three maps. Play against a friend online, or against the computer.
 
 ## Play
 
@@ -50,6 +50,9 @@ the Keys page. Mouse buttons and the wheel work too: mouse 4 and mouse 5 are the
 the side. Each action can have two keys, and a key you give to one action is taken from
 any other.
 
+On top of the same page you choose where a wall jump takes you: where you look, or where
+the keys you run with point.
+
 If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
 the Windows keyboard settings, or dash with mouse 4.
 
@@ -65,18 +68,19 @@ itself, but none of them loads on your back, and one you put away too early is s
 empty when you come back. So take out another one, or slide: **while you slide, shots
 use up nothing**.
 
-Shots stray less while you zoom in. A ring around the dot fills up while you reload, and
-two arcs run out until a slow gun can fire again.
+Shots stray less while you zoom in, most of all those of the shotgun. A small ring around
+the dot fills up while you reload, and a white one runs out until a slow gun can fire
+again.
 
 | Gun | Good at |
 | --- | --- |
 | Rifle | Steady damage at any range. Headshots count half more |
-| Shotgun | Up close. Kicks you backwards in the air |
+| Shotgun | Up close, where one full blast kills. From the hip it spreads wide, so zoom in when they are further away. Throws them back, and you too while you are in the air |
 | Rocket launcher | The ground at their feet, and rocket jumps |
 | Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between. There is no crosshair unless you look through the scope |
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
-| Desert Eagle | Kills with one shot to the head, or three to the body. Zoom in for that, because from the hip it strays. Each shot throws your aim far up |
+| Desert Eagle | One shot to the head has enough for three of them, and two to the body kill. Zoom in for that, because from the hip it strays. Each shot throws your aim far up |
 
 You always have the **karambit** with you as well, and it never runs out. It reaches
 2.4 m. A slash takes 30 health, or twice that from behind. A heavy strike with the right
@@ -85,19 +89,20 @@ however much health they have. With it in hand you are 15 % faster on your feet,
 and slides take you to a higher speed.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
-both maps. Your own blasts only do a quarter of the damage to you, but throw you
+every map. Your own blasts only do a quarter of the damage to you, but throw you
 just as far.
 
 ## The match
 
 The first to ten kills wins, and then the next match starts. Press Esc and open the
 Match page to choose the opponent: nobody, a target that only runs away, or an
-easy, medium or hard one. All of them play by your rules. They move with the same
-moves, only know what they can see or hear, and need a moment to react. They have
-trained to stay fast without going straight on for long, so lead your shots and watch
-for the next turn. The easy one takes it slower. They take three other guns in each
-life. The better ones dash out of the way of your rockets and come from behind with the
-karambit. They load their guns while nobody is around, and come for you while you do.
+easy, medium, hard or extra hard one. Each of them beats the one before it about seven
+times out of ten. All of them play by your rules. They move with the same moves, only
+know what they can see or hear, and need a moment to react. They have trained to stay
+fast without going straight on for long, so lead your shots and watch for the next turn.
+The easy one takes it slower. They take three other guns in each life. The better ones
+dash out of the way of your rockets and come from behind with the karambit. They load
+their guns while nobody is around, and come for you while you do.
 
 Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
 died, and **A** the times they blew themselves up after you had hurt them in that life.
@@ -107,8 +112,9 @@ The score at the top is how often the other one died, so blowing yourself up giv
 the point. After the last kill, the board stays until the next match starts.
 
 Every death also shows at the top right for five seconds: who did it, a picture of the
-gun, and who died. A gold head means a hit on the head, and a blade in the back a stab
-from behind. Your own kills have a frame.
+gun, and who died. A gold head means a hit on the head, a blade in the back a stab from
+behind, and a crossed out scope a shot of the rail gun without looking through it. Your
+own kills have a frame.
 
 Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
 given away. The other side sees them through walls, with an arrow and the distance,
@@ -176,6 +182,17 @@ same map turned around, so nobody has the better side.
 - Fast ways for good movers: slide under the low red or teal gate from the alley into
   the middle, or take the pink tile on the balcony into a wall run past the screen.
 
+**Octagon** is the smallest one, for quick duels. A tower stands in the middle, and
+whoever is on its roof sees the most.
+
+- The big white cross lies at the bottom of the tower, in a tunnel. So the best place to
+  look from is not the best place to heal.
+- Many ways lead up: the ramps that wind around the tower, two jump pads, and wall kicks
+  up the shaft inside. A dash straight down from the roof through that shaft is the
+  quickest way to the cross.
+- Two bridges lead over to galleries along the walls. Their long slides take you back
+  down, and a pink tile with a kicker behind it throws you up onto the next one.
+
 **Playground** has long ramps, a canyon and towers for trying out every move. The big
 white cross stands on the crate in the middle, in everybody's sight. The small ones wait
 on the lower round stone beside the deck, one leap away from it, and behind the canyon,
@@ -197,10 +214,11 @@ where a flight over the kicker at the end of the slide lane comes down.
   and fall on fast until you land. It takes half of your stamina too, but not your dash.
   Keep holding slide, and the hard landing turns into speed.
 - **Wall latch:** hold grab next to a wall to hang on it, for up to 1.6 seconds.
-- **Wall kick:** jump off a wall in the direction you look. It always carries you up a
-  bit. Look at the wall to climb it. You get three kicks before you have to land again.
+- **Wall kick:** jump off a wall in the direction you look, or where your keys point if you
+  chose that on the Keys page. It always carries you up a bit. Go straight at the wall to
+  climb it. You get three kicks before you have to land again.
 - **Wall run:** jump at a flat wall at a slant and keep holding W. You run along
-  it for up to 3.2 seconds. Jump to kick off the way you look. The same wall
+  it for up to 3.2 seconds. Jump to kick off. The same wall
   gives no fresh run until you land or run on another wall.
 - **Stamina:** dashes, wall latches and wall runs share one bar, the ring around the
   crosshair. An empty one takes 6 seconds to fill up, and it waits while you are on a
@@ -297,12 +315,12 @@ does, starts it, runs all tests and lets two games play each other.
 After changing a gun, let the computer fight itself to see how strong it is now:
 
 ```
-godot --headless --fixed-fps 120 -s tools/balance.gd -- hard 10
+godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10
 ```
 
 Every gun meets every other one for 10 minutes, with nothing else to use. Then both
 sides carry three guns and the karambit, and the last column shows how much a gun helps
-whoever has it against somebody who does not. Half of all that is on each map. The lines
+whoever has it against somebody who does not. All maps get the same share of that. The lines
 below the table tell what the karambit is worth. It takes more than an hour. Computers
 aim and move in other ways than people, so take it as a hint.
 

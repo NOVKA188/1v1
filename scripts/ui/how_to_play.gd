@@ -12,7 +12,7 @@ const CHAPTERS := {
 		["{slide} twice in the air", "Dash straight down, for half of your stamina too. Keep holding it to slide off faster"],
 		["{all latch}", "Hold it to hang on a wall, as long as your stamina lasts"],
 		["{move_forward} along a wall", "Jump at it at a slant, and you run on it"],
-		["{jump} at a wall", "Kick off where you look, and gain some height"],
+		["{jump} at a wall", "Kick off {wall_jump}, and gain some height. The page Keys has a choice for it"],
 		["{jump} at a white edge", "Edge boost. Jump at the last moment for the biggest push"],
 		["{all knife}", "With the karambit in hand you run faster, and hops and slides take you to a higher speed"],
 		["Ring around the dot", "Your stamina. It fills up again while you are not on a wall"],
@@ -27,14 +27,14 @@ const CHAPTERS := {
 		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],
 		["{all knife}", "Karambit: {fire} slashes, {zoom} strikes hard, {reload} spins it. A hard strike in the back always kills"],
 		["Empty gun", "It loads by itself, but only in your hand. Taking out another one is quicker"],
-		["Desert Eagle", "One shot to the head kills, but it only shoots straight while you zoom in. It throws your aim up, so wait for it or pull it back down"],
+		["Desert Eagle", "One shot to the head has enough for three of them, and two to the body kill. It only shoots straight while you zoom in, and throws your aim up, so wait for it or pull it back down"],
 		["Rocket launcher", "Fire at your feet and jump: the blast throws you up"],
 		["White cross", "Heals you. Its ring fills up until it is back"],
 	],
 	"The match": [
 		["First to {goal}", "One point each time they die, even if they blew themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of both"],
-		["Top right", "Who killed whom, and with what. A gold head or a blade in the back tells how"],
+		["Top right", "Who killed whom, and with what. A gold head, a blade in the back or a crossed out scope tells how"],
 		["Standing around", "{camping}"],
 		["{all respawn}", "Start again, with a new match. Against a friend, only the host can"],
 		["{all switch_view}", "First or third person"],
@@ -104,6 +104,9 @@ func _fill_in() -> void:
 	var camping := "Is fine in this match"
 	if rules.reveal_after > 0.0:
 		camping = "Stay in one spot for %d seconds, and they see you through walls" % rules.reveal_after
+	var by_keys := Settings.options.wall_jump == GameOptions.WallJump.KEYS
+	var kicking := "where your keys for running point" if by_keys else "where you look"
 	for label: Label in _texts:
-		var text: String = _texts[label].replace("{goal}", str(rules.kills_to_win)).replace("{camping}", camping)
+		var text: String = _texts[label].replace("{goal}", str(rules.kills_to_win))\
+				.replace("{camping}", camping).replace("{wall_jump}", kicking)
 		label.text = Settings.keys.fill_in(text)

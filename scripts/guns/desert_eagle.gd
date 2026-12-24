@@ -4,7 +4,7 @@ extends RayGun
 
 func _init() -> void:
 	title = "Desert Eagle"
-	role = "Middle range. One shot to the head is enough. Zoom in for it, and hold on tight."
+	role = "Middle range. Two shots to the body, or one to the head that is enough for three."
 	color = Color("f2e3c2")
 	model = preload("res://scenes/guns/desert_eagle.tscn")
 	sound = preload("res://audio/desert_eagle.wav")
@@ -12,8 +12,8 @@ func _init() -> void:
 	heft = 1.0
 	best_from = 6.0
 	best_to = 22.0
-	damage = 34.0
-	head_bonus = 3.0
+	damage = 55.0
+	head_bonus = 6.0
 	fire_rate = 1.7
 	zoom = 1.6
 	shots = 7

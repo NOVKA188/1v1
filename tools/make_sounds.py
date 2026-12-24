@@ -219,13 +219,39 @@ def echoes(seconds, decay):
 
 
 def shotgun():
+    """A snap, and right behind it a blow with everything in it: the bark of the barrel, a
+    punch in the chest and air that is shoved out of the way. Then a wall far away answers."""
+    blow = mix(
+        np.tanh(crack(0.6, 170, 3000, 0.056) * 4.2) * 1.2,
+        crack(0.12, 900, 9000, 0.011) * 1.3,
+        punch(0.6, 340, 62, 0.1, 5.0) * 1.2,
+        np.tanh(band_noise(0.6, 45, 230) * envelope(0.6, 0.004, 0.11) * 7.0) * 0.6,
+        tone(0.8, 82, 36, 0.09) * envelope(0.8, 0.004, 0.19) * 0.7,
+    )
+    far = pressed(mix(
+        band_noise(0.5, 130, 1300) * envelope(0.5, 0.006, 0.085) * 2.4,
+        tone(0.5, 96, 52, 0.05) * envelope(0.5, 0.006, 0.1),
+    ), 1.6)
     return pressed(mix(
-        crack(0.05, 1500, 11000, 0.004) * 1.2,
-        np.tanh(crack(0.5, 190, 3200, 0.046) * 3.2) * 1.2,
-        punch(0.45, 360, 72, 0.072),
-        tone(0.6, 104, 48, 0.05) * envelope(0.6, 0.002, 0.12) * 0.45,
-        later(0.03, echoes(0.75, 0.16) * 0.6),
-    ), 2.2)
+        crack(0.05, 1800, 13000, 0.0035) * 2.6,
+        later(0.005, blow),
+        later(0.04, echoes(1.5, 0.34) * 0.7),
+        later(0.17, far * 0.32), later(0.36, far * 0.14),
+    ), 2.3)
+
+
+def shotgun_hit():
+    """A wall that takes the whole blast: a thud, and crumbs that rain down."""
+    crumbs = np.zeros(int(0.7 * RATE))
+    for start in np.sort(rng.uniform(0.0, 1.0, 34)) ** 1.6 * 0.6:
+        crumb = crack(0.03, rng.uniform(700, 1600), rng.uniform(2600, 6000), 0.004) * rng.uniform(0.15, 0.6)
+        at = int(start * RATE)
+        crumbs[at: at + len(crumb)] += crumb * np.exp(-start / 0.3)
+    return pressed(mix(
+        punch(0.3, 260, 74, 0.05) * 0.9,
+        np.tanh(crack(0.3, 260, 3600, 0.03) * 3.0),
+        later(0.03, crumbs),
+    ), 1.8)
 
 
 def rocket():
@@ -326,6 +352,17 @@ def hit():
         tone(0.09, 1700, 1500, 0.02) * envelope(0.09, 0.0005, 0.018),
         crack(0.03, 2500, 8000, 0.004) * 0.4,
     )
+
+
+def hit_hard():
+    """The same for a hit that takes half of what they have, or more. It comes a moment
+    after the shot, or that would swallow it."""
+    return later(0.035, pressed(mix(
+        punch(0.26, 420, 88, 0.05, 4.5) * 1.1,
+        np.tanh(crack(0.12, 600, 4200, 0.014) * 3.0) * 0.9,
+        later(0.012, crack(0.09, 1500, 9000, 0.008) * 0.8),
+        tone(0.14, 1480, 1180, 0.03) * envelope(0.14, 0.0005, 0.03) * 0.8,
+    ), 1.8))
 
 
 def hit_head():
@@ -568,7 +605,7 @@ def pump():
     back = mix(crack(0.07, 450, 3000, 0.013), tone(0.08, 210, 150, 0.02) * envelope(0.08, 0.001, 0.02) * 0.6)
     ahead = mix(crack(0.07, 800, 4600, 0.012), tone(0.08, 340, 230, 0.02) * envelope(0.08, 0.001, 0.02) * 0.6)
     slide_back = whoosh(0.1, 900, 1500) * envelope(0.1, 0.03, 0.04) * 0.5
-    return mix(back, later(0.03, slide_back), later(0.15, ahead * 1.15))
+    return pressed(mix(back, later(0.03, slide_back), later(0.15, ahead * 1.15)), 3.2)
 
 
 def shot_in():
@@ -634,7 +671,7 @@ if __name__ == "__main__":
         save(make.__name__, make())
     for seed, make in enumerate([
         shotgun, rail, desert_eagle, kill, kill_special, rail_hit,
-        load_out, load_in, load_snap, pump, shot_in, charge,
+        load_out, load_in, load_snap, pump, shot_in, charge, shotgun_hit, hit_hard,
         gate, launch,
     ]):
         save_changed(make, seed)

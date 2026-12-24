@@ -577,12 +577,38 @@ func test_keys_can_be_changed_in_the_menu() -> void:
 	_check(list.text == "Space", "back to Space")
 
 
+func test_you_choose_where_a_wall_jump_goes() -> void:
+	var page: Control = _game.get_node("Menu").get_node("%Pages").get_node("Keys")
+	var rows := page.find_children("*", "OptionRow", true, false)
+	_check(rows[0]._name == &"wall_jump" and rows[0]._choices.size() == 2, "the first thing on the page with the keys")
+	var elsewhere: Array = _game.get_node("Menu").find_children("*", "OptionRow", true, false).filter(
+			func(row: Variant) -> bool: return row._name == &"wall_jump")
+	_check(elsewhere.size() == 1, "and nowhere else")
+	var text := _about("Kick off")
+	_check("where you look" in text.text, "at first it goes where you look (%s)" % text.text)
+	await _physics_ticks(2)
+	_check(not _player._command.kick_by_keys, "in the game too")
+	rows[0]._choices[1].pressed.emit()
+	await _physics_ticks(2)
+	_check(_player._command.kick_by_keys, "one click, and it follows the keys")
+	_check("your keys" in text.text, "How to play says so (%s)" % text.text)
+	_settings.reset(_settings.options)
+	await _physics_ticks(2)
+	_check(not _player._command.kick_by_keys, "and back")
+
+
 ## Where How to play names the key for something, by the first words about it.
 func _explained(what: String) -> Label:
+	var label := _about(what)
+	return label.get_parent().get_child(label.get_index() - 1) if label else null
+
+
+## What How to play says about something, by the first words of it.
+func _about(what: String) -> Label:
 	var page: Control = _game.get_node("Menu").get_node("%Pages").get_node("How to play")
 	for label: Label in page.find_children("*", "Label", true, false):
 		if label.text.begins_with(what):
-			return label.get_parent().get_child(label.get_index() - 1)
+			return label
 	return null
 
 

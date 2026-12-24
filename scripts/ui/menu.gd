@@ -30,6 +30,7 @@ func _ready() -> void:
 	_targets[choice] = Settings.loadout
 	_pages.add_child(ONLINE_PAGE.instantiate())
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
+	_add_choice_above_keys()
 	_pages.add_child(HowToPlay.new())
 
 	%Version.text = "Version %s" % Online.version()
@@ -106,6 +107,13 @@ func _add_tab(title: String, target: Resource, help: Dictionary, hint := "") -> 
 	var tabs := _add_sub_tabs(title)
 	for group: String in groups:
 		_fill(_add_page(tabs, group, target, hint), groups[group], help)
+
+
+## How a wall jump works is up to your fingers too.
+func _add_choice_above_keys() -> void:
+	var list := _pages.get_node("Keys/Moving").get_child(0)
+	_fill(list, Settings.exported(Settings.options), GameOptions.KEYS_HELP)
+	list.move_child(list.get_child(-1), 0)
 
 
 func _add_sub_tabs(title: String) -> TabContainer:

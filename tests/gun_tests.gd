@@ -43,6 +43,17 @@ func test_ray_guns_hit_bodies_and_heads() -> void:
 	_check(_shoot(RAIL, _target.position + Vector3.UP * 2.1) == null, "and one above them")
 
 
+func test_a_hit_knows_whether_you_looked_through_the_scope() -> void:
+	await _face_off(10.0)
+	for case: Array in [[RAIL, 0.0, true], [RAIL, 0.4, true], [RAIL, 1.0, false], [RIFLE, 0.0, false], [EAGLE, 0.0, false]]:
+		var gun: Gun = _guns[case[0]]
+		_shooter.zoomed = case[1]
+		_target.health = 100.0
+		var hit := _shoot(case[0], _target.middle())
+		_check(hit != null and hit.is_unscoped == case[2], "%s, %d %% of the way to the eye" % [gun.title, case[1] * 100.0])
+		_shooter.zoomed = 0.0
+
+
 func test_crouching_makes_you_smaller() -> void:
 	await _face_off(10.0)
 	_target._command.slide = true
