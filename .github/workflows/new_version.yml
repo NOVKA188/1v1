@@ -47,16 +47,10 @@ jobs:
           [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/screen.jpg"), "InsertLineBreaks")
 
       - name: Ask the virus scanner of Windows
-        continue-on-error: true
-        timeout-minutes: 5
         run: |
-          Remove-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender" DisableAntiSpyware -ErrorAction Ignore
-          Get-Service WinDefend | Format-List Status, StartType
-          sc.exe config WinDefend start= demand
-          sc.exe start WinDefend
-          sleep 10
-          Get-Service WinDefend | Format-List Status, StartType
-          & "$env:ProgramFiles/Windows Defender/MpCmdRun.exe" -Scan -ScanType 3 -File "$pwd/game" -DisableRemediation
+          & "$env:ProgramFiles/Windows Defender/MpCmdRun.exe" -Scan -ScanType 3 -File "$pwd/game" -DisableRemediation | Tee-Object -Variable said
+          if ("$said" -match "found \d+ threat") { throw "It takes the game for a virus" }
+          exit 0  # It is not always running on these machines.
 
   tests:
     name: Run the tests

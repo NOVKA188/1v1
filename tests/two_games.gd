@@ -99,6 +99,8 @@ func _until(happened: Callable) -> bool:
 ## Runs at the friend and around, and shoots badly with one gun after the other.
 func _fight(tick: int) -> void:
 	var friend: Variant = _game.opponent
+	if friend == null:  # They appear with their first message.
+		return
 	if tick % 40 == 0:
 		_aside = _random.randi_range(-1, 1)
 		_aim_error = Vector3(_random.randfn(0.0, 0.35), _random.randfn(0.0, 0.3), _random.randfn(0.0, 0.35))
