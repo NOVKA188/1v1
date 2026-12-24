@@ -13,6 +13,8 @@ const ALSO := {
 	"karambit": ["knife", "melee"],
 	"zoom": ["scope"],
 	"health": ["hp"],
+	"shots": ["ammo"],
+	"reveal": ["camping"],
 }
 
 
