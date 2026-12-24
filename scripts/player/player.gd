@@ -4,13 +4,14 @@ extends Fighter
 
 ## Degrees turned per mouse count at sensitivity 1.
 const DEGREES_PER_COUNT := 0.022
-const MAX_PITCH := deg_to_rad(89.0)
 ## Closer than this, aiming from the eyes at what is under the crosshair would
 ## bend the shot too far.
 const NEAREST_AIM := 1.0
 
 ## The menu is open while the game goes on, so the keys are not meant for you.
 var hands_off := false
+
+var _slide_key := DoublePress.new()
 
 @onready var _view: PlayerView = $View
 
@@ -66,7 +67,7 @@ func muzzle() -> Vector3:
 	return super() if _view.is_behind() else _view.muzzle()
 
 
-func _decide(_delta: float) -> void:
+func _decide(delta: float) -> void:
 	if hands_off:
 		_do_nothing()
 		return
@@ -77,6 +78,7 @@ func _decide(_delta: float) -> void:
 	_command.jump_pressed = Input.is_action_just_pressed("jump")
 	_command.slide = Input.is_action_pressed("slide")
 	_command.slide_pressed = Input.is_action_just_pressed("slide")
+	_command.dive_pressed = _slide_key.step(_command.slide_pressed, not state.on_ground(), delta)
 	_command.latch = Input.is_action_pressed("latch")
 	_command.dash_pressed = Input.is_action_just_pressed("dash")
 
@@ -86,7 +88,8 @@ func _decide(_delta: float) -> void:
 	_trigger.reload = Input.is_action_pressed("reload") if gun() is Karambit\
 			else Input.is_action_just_pressed("reload")
 	_trigger.choose = _chosen_gun()
-	if _trigger.fire or gun() is Karambit:
+	zoomed = clampf(inverse_lerp(1.0, maxf(gun().zoom, 1.01), _view.closer), 0.0, 1.0)
+	if _trigger.fire or guns.wants_fire or gun() is Karambit:
 		_trigger.aim = _aim()
 
 

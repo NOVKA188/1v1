@@ -18,7 +18,7 @@ var shot_model: PackedScene
 
 func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	var side := aim.cross(Vector3.UP).normalized()
-	var way := _strayed(aim, number, SPREAD_STEPS)
+	var way := _strayed(aim, number, SPREAD_STEPS, shooter.zoomed)
 	if side != Vector3.ZERO:
 		way = way.rotated(side, deg_to_rad(lift))
 	var shot := Projectile.new(self, shooter, way * flight_speed, number)

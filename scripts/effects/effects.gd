@@ -6,12 +6,38 @@ const CHIP := 0.045
 const MARK := 0.05
 const MARK_SECONDS := 4.0
 const SCRATCH := Vector3(0.45, 0.01, 0.025)
+const SPARK := Vector3(0.022, 0.2, 0.022)
+## Balls and rings closer to the camera than this fade out, so that nothing that goes
+## off in your face takes your sight.
+const TOO_CLOSE := 0.8
+const CLOSE := 2.4
+const BEAM := preload("res://scripts/effects/rail_beam.gdshader")
+const BEAM_SECONDS := 0.75
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
 static var _dot_mesh: CylinderMesh
 static var _scratch_mesh: BoxMesh
 static var _line_mesh: BoxMesh
+static var _spark_mesh: BoxMesh
+static var _ring_mesh: TorusMesh
+static var _beam_mesh: QuadMesh
+## What all shapes are made of. The meshes keep these two in use. Otherwise Godot forgets
+## how to draw them when no shape is left, and has to stop for a moment to find out again.
+static var _plain: StandardMaterial3D
+static var _fading: StandardMaterial3D
+
+
+## Shows everything once where nobody can see it. Otherwise the game would stop for a
+## moment when it needs something for the first time, in the middle of a fight.
+static func warm_up(near: Node) -> void:
+	var at := Vector3.DOWN * 500.0
+	streak(near, at, at + Vector3.FORWARD, Color.WHITE, 0.02, 0.1)
+	beam(near, at, at + Vector3.FORWARD, Color.WHITE)
+	burn(near, at, Vector3.UP, Color.WHITE, Color.WHITE, 1.0)
+	scratch(near, at, Vector3.UP, Color.WHITE)
+	burst(near, at, Vector3.UP, Color.WHITE, 1.0)
+	blast(near, at, 3.0, Color.WHITE)
 
 
 ## A straight line that thins out and is gone.
@@ -31,46 +57,114 @@ static func streak(near: Node, from: Vector3, to: Vector3, color: Color, width: 
 	tween.tween_callback(line.queue_free)
 
 
+## The beam of the rail gun, which hangs in the air for a moment and falls apart.
+static func beam(near: Node, from: Vector3, to: Vector3, color: Color) -> void:
+	if _beam_mesh == null:
+		_beam_mesh = QuadMesh.new()
+	var material := ShaderMaterial.new()
+	material.shader = BEAM
+	material.set_shader_parameter(&"color", color)
+	material.set_shader_parameter(&"way", to - from)
+	var strip := MeshInstance3D.new()
+	strip.mesh = _beam_mesh
+	strip.material_override = material
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	strip.custom_aabb = AABB().expand(to - from).grow(1.0)
+	_put(near, strip, from)
+	var tween := strip.create_tween()
+	tween.tween_method(func(age: float) -> void:
+		material.set_shader_parameter(&"age", age), 0.0, BEAM_SECONDS, BEAM_SECONDS)
+	tween.tween_callback(strip.queue_free)
+
+
 ## Chips that fly off a surface, in its own colour.
-static func chips(near: Node, at: Vector3, away: Vector3, color: Color, count: int, speed := 5.0) -> void:
+static func chips(near: Node, at: Vector3, away: Vector3, color: Color, count: int, speed := 5.0, size := 1.0) -> void:
 	if _chip_mesh == null:
-		_chip_mesh = BoxMesh.new()
-		_chip_mesh.size = Vector3.ONE * CHIP
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.vertex_color_use_as_albedo = true
-		material.vertex_color_is_srgb = true
-		_chip_mesh.material = material
+		_chip_mesh = _box_in_own_color(Vector3.ONE * CHIP)
+	var spray := _spray(_chip_mesh, count, away, speed, 0.5)
+	spray.spread = 55.0
+	spray.scale_amount_min *= size
+	spray.scale_amount_max *= size
+	spray.color = color
+	_put(near, spray, at)
+	spray.emitting = true
+
+
+## Thin sparks, white at first, that point the way they fly.
+static func sparks(near: Node, at: Vector3, way: Vector3, color: Color, count: int, speed: float, spread: float, seconds := 0.4) -> void:
+	if _spark_mesh == null:
+		_spark_mesh = _box_in_own_color(SPARK)
+	var spray := _spray(_spark_mesh, count, way, speed, seconds)
+	spray.particle_flag_align_y = true
+	spray.spread = spread
+	spray.lifetime_randomness = 0.5
+	var cooling := Gradient.new()
+	cooling.set_color(0, Color.WHITE)
+	cooling.set_color(1, color)
+	cooling.set_offset(1, 0.6)
+	spray.color_ramp = cooling
+	_put(near, spray, at)
+	spray.emitting = true
+
+
+static func _spray(mesh: Mesh, count: int, way: Vector3, speed: float, seconds: float) -> CPUParticles3D:
 	var spray := CPUParticles3D.new()
-	spray.mesh = _chip_mesh
-	spray.amount = count
+	spray.mesh = mesh
+	spray.amount = maxi(count, 1)
 	spray.one_shot = true
 	spray.explosiveness = 1.0
-	spray.lifetime = 0.5
-	spray.direction = away
-	spray.spread = 55.0
+	spray.lifetime = seconds
+	spray.direction = way
 	spray.initial_velocity_min = speed * 0.4
 	spray.initial_velocity_max = speed
 	spray.gravity = Vector3.DOWN * 14.0
 	spray.scale_amount_min = 0.5
 	spray.scale_amount_max = 1.3
 	spray.scale_amount_curve = _shrinking()
-	spray.color = color
-	_put(near, spray, at)
 	spray.finished.connect(spray.queue_free)
-	spray.emitting = true
+	return spray
+
+
+static func _box_in_own_color(size: Vector3) -> BoxMesh:
+	var box := BoxMesh.new()
+	box.size = size
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	# None of them right in front of your eyes.
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	material.distance_fade_min_distance = 0.4
+	material.distance_fade_max_distance = 1.2
+	box.material = material
+	return box
 
 
 ## A dot on the wall where a shot went in.
-static func mark(near: Node, at: Vector3, normal: Vector3, color: Color) -> void:
+static func mark(near: Node, at: Vector3, normal: Vector3, color: Color, size := 1.0) -> void:
+	_leave(_dot(near, color), at, normal, 0.0, size)
+
+
+## A bigger one, from something so hot that its middle still glows for a while.
+static func burn(near: Node, at: Vector3, normal: Vector3, glow: Color, color: Color, size: float) -> void:
+	mark(near, at, normal, color, size)
+	var dot := _dot(near, Color.WHITE)
+	_leave(dot, at + normal * 0.004, normal, 0.0, size * 0.55)
+	var tween := dot.create_tween()
+	tween.tween_property(dot.material_override, "albedo_color", glow.lerp(Color.WHITE, 0.35), 0.35)
+	tween.tween_property(dot.material_override, "albedo_color", glow.darkened(0.35), 0.9)
+	tween.tween_property(dot.material_override, "albedo_color", color, 1.2)
+
+
+static func _dot(near: Node, color: Color) -> MeshInstance3D:
 	if _dot_mesh == null:
 		_dot_mesh = CylinderMesh.new()
 		_dot_mesh.top_radius = MARK
 		_dot_mesh.bottom_radius = MARK
 		_dot_mesh.height = 0.01
-		_dot_mesh.radial_segments = 16
+		_dot_mesh.radial_segments = 24
 		_dot_mesh.rings = 0
-	_leave(_shape(near, _dot_mesh, color), at, normal, 0.0)
+	return _shape(near, _dot_mesh, color)
 
 
 ## A thin line on the wall where a blade went along.
@@ -82,9 +176,8 @@ static func scratch(near: Node, at: Vector3, normal: Vector3, color: Color) -> v
 
 
 ## Puts something flat on a wall for a while.
-static func _leave(shape: MeshInstance3D, at: Vector3, normal: Vector3, turn: float) -> void:
-	var side := normal.cross(_any_side(normal)).normalized().rotated(normal, turn)
-	shape.global_transform = Transform3D(Basis(side, normal, side.cross(normal)), at)
+static func _leave(shape: MeshInstance3D, at: Vector3, normal: Vector3, turn: float, size := 1.0) -> void:
+	shape.global_transform = Transform3D(_lying(normal, turn).scaled_local(Vector3(size, 1.0, size)), at)
 	var tween := shape.create_tween()
 	tween.tween_interval(MARK_SECONDS)
 	tween.tween_property(shape, "scale", Vector3.ONE * 0.01, 0.3)
@@ -93,29 +186,67 @@ static func _leave(shape: MeshInstance3D, at: Vector3, normal: Vector3, turn: fl
 
 ## A ball that swells up to the blast's full reach and fades.
 static func blast(near: Node, at: Vector3, radius: float, color: Color) -> void:
+	var seconds := 0.16 + radius * 0.05
+	ball(near, at, color, radius * 0.2, radius * 0.9, 0.55, seconds)
+	ball(near, at, Color.WHITE, radius * 0.4, radius * 0.1, 1.0, seconds * 0.6)
+	if radius > 2.0:
+		chips(near, at, Vector3.UP, color, 18, 11.0)
+		glow(near, at, color, 4.0, radius * 2.5, seconds)
+
+
+## A ball that goes from one size to another while it fades.
+static func ball(near: Node, at: Vector3, color: Color, from: float, to: float, solid: float, seconds: float) -> void:
 	if _round_mesh == null:
 		_round_mesh = SphereMesh.new()
 		_round_mesh.radius = 1.0
 		_round_mesh.height = 2.0
 		_round_mesh.radial_segments = 32
 		_round_mesh.rings = 16
-	var seconds := 0.16 + radius * 0.05
-	var shell := _shape(near, _round_mesh, color)
-	shell.global_position = at
-	_swell(shell, radius * 0.2, radius * 0.9, 0.55, seconds)
-	var core := _shape(near, _round_mesh, Color.WHITE)
-	core.global_position = at
-	_swell(core, radius * 0.4, radius * 0.1, 1.0, seconds * 0.6)
-	if radius > 2.0:
-		chips(near, at, Vector3.UP, color, 18, 11.0)
-		var light := OmniLight3D.new()
-		light.light_color = color
-		light.light_energy = 4.0
-		light.omni_range = radius * 2.5
-		_put(near, light, at)
-		var fade := light.create_tween()
-		fade.tween_property(light, "light_energy", 0.0, seconds)
-		fade.tween_callback(light.queue_free)
+	var round_shape := _shape(near, _round_mesh, color, true)
+	round_shape.global_position = at
+	_swell(round_shape, from, to, solid, seconds)
+
+
+## A flat ring that runs outwards, as on water. It lies on whatever that points out of.
+static func ring(near: Node, at: Vector3, normal: Vector3, color: Color, radius: float, seconds: float) -> void:
+	if _ring_mesh == null:
+		_ring_mesh = TorusMesh.new()
+		_ring_mesh.inner_radius = 0.86
+		_ring_mesh.outer_radius = 1.0
+		_ring_mesh.rings = 40
+		_ring_mesh.ring_segments = 6
+	var band := _shape(near, _ring_mesh, color, true)
+	band.global_transform = Transform3D(_lying(normal, 0.0), at)
+	_swell(band, radius * 0.15, radius, 0.9, seconds)
+
+
+## Light on everything around, for a moment.
+static func glow(near: Node, at: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	_put(near, light, at)
+	var fade := light.create_tween()
+	fade.tween_property(light, "light_energy", 0.0, seconds)
+	fade.tween_callback(light.queue_free)
+
+
+## Somebody is blown to pieces. Their parts are the job of Remains. This is all the rest:
+## a flash, a ring across the way of the shot, and sparks and crumbs that go on with it.
+## The force is about 0.4 for a light gun and 1.5 for the heaviest.
+static func burst(near: Node, at: Vector3, way: Vector3, color: Color, force: float) -> void:
+	ball(near, at, Color.WHITE, 0.35, 0.35 + force * 0.45, 1.0, 0.09)
+	ball(near, at, color, 0.4, 0.7 + force * 1.1, 0.5, 0.2 + force * 0.08)
+	ring(near, at, way, color.lerp(Color.WHITE, 0.5), 1.0 + force * 1.6, 0.28)
+	glow(near, at, color, 2.0 + force * 3.0, 4.0 + force * 5.0, 0.25)
+	leftovers(near, at, way, color, force)
+
+
+## Only the sparks and crumbs of it.
+static func leftovers(near: Node, at: Vector3, way: Vector3, color: Color, force: float) -> void:
+	sparks(near, at, way, color, roundi(12 + force * 16), 9.0 + force * 9.0, 42.0)
+	chips(near, at, way + Vector3.UP * 0.3, color, roundi(14 + force * 14), 6.0 + force * 8.0, 2.4)
 
 
 ## A sound that stays where it was made. It has its full volume up to a few metres
@@ -132,19 +263,35 @@ static func sound(near: Node, at: Vector3, stream: AudioStream, volume_db := 0.0
 	player.play()
 
 
-static func _swell(ball: MeshInstance3D, from: float, to: float, solid: float, seconds: float) -> void:
-	var material: StandardMaterial3D = ball.material_override
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var tween := ball.create_tween()
-	tween.tween_method(func(share: float) -> void:
-		ball.scale = Vector3.ONE * lerpf(from, to, ease(share, 0.3))
-		material.albedo_color.a = solid * (1.0 - share), 0.0, 1.0, seconds)
-	tween.tween_callback(ball.queue_free)
+static func _swell(shape: MeshInstance3D, from: float, to: float, solid: float, seconds: float) -> void:
+	var material: StandardMaterial3D = shape.material_override
+	var tween := shape.create_tween()
+	var grow := func(share: float) -> void:
+		shape.scale = Vector3.ONE * lerpf(from, to, ease(share, 0.3))
+		material.albedo_color.a = solid * (1.0 - share)
+	grow.call(0.0)
+	tween.tween_method(grow, 0.0, 1.0, seconds)
+	tween.tween_callback(shape.queue_free)
 
 
-static func _shape(near: Node, mesh: Mesh, color: Color) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+## Turned so that its own up points out of a surface.
+static func _lying(normal: Vector3, turn: float) -> Basis:
+	var up := normal.normalized() if normal != Vector3.ZERO else Vector3.UP
+	var side := up.cross(_any_side(up)).normalized().rotated(up, turn)
+	return Basis(side, up, side.cross(up))
+
+
+static func _shape(near: Node, mesh: PrimitiveMesh, color: Color, fades := false) -> MeshInstance3D:
+	if _plain == null:
+		_plain = StandardMaterial3D.new()
+		_plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_fading = _plain.duplicate()
+		_fading.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_fading.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		_fading.distance_fade_min_distance = TOO_CLOSE
+		_fading.distance_fade_max_distance = CLOSE
+	mesh.material = _fading if fades else _plain
+	var material: StandardMaterial3D = mesh.material.duplicate()
 	material.albedo_color = color
 	var shape := MeshInstance3D.new()
 	shape.mesh = mesh

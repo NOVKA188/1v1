@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/arena/arena_half.gd" id="half"]
 [ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
 [ext_resource type="Script" path="res://scripts/arena/arena_pad.gd" id="pad"]
+[ext_resource type="Script" path="res://scripts/arena/health_pack.gd" id="pack"]
 
 [node name="PlaygroundHalf" type="Node3D"]
 script = ExtResource("half")
@@ -169,3 +170,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, -1)
 script = ExtResource("pad")
 kind = 1
 size = Vector2(4, 2.6)
+
+[node name="StoneHealth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 3.6, 7.4)
+script = ExtResource("pack")
+amount = 25
+back_after = 15
+width = 0.8
+
+[node name="AlleyHealth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 19)
+script = ExtResource("pack")
+amount = 25
+back_after = 15
+width = 0.8

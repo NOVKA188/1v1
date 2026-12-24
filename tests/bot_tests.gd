@@ -112,11 +112,9 @@ func test_it_hears_a_blade_only_from_nearby() -> void:
 func test_it_comes_for_somebody_who_is_given_away() -> void:
 	for level in PLAYING:
 		seed(level)
-		await _meet(16.0, level)
+		await _meet(16.0, level, 41, Rect2(7, -7, 2, 14))
 		_block(Vector3(8, 0, 0), Vector3(0.5, 6, 12))
 		await _settle()
-		_bot.paths = _open_floor(41, 21, 0.0, Rect2(7, -7, 2, 14))
-		_bot._pilot = Pilot.new(_bot.get_world_3d().direct_space_state, _bot.paths)
 		# They keep looking at the wall that it is behind.
 		_target.yaw = deg_to_rad(90.0)
 		_target.is_revealed = true
@@ -177,7 +175,8 @@ func test_its_aim_is_no_faster_than_a_hand() -> void:
 		var before := _bot.yaw
 		for i in 480:
 			await tree.physics_frame
-			if not _bot.down:
+			# What its own shots do to its aim is not its hand.
+			if not _bot.down and _bot._throw.length() + _bot._thrown.length() < 0.001:
 				most = maxf(most, absf(angle_difference(before, _bot.yaw)))
 			before = _bot.yaw
 		_check(rad_to_deg(most) / TICK <= _bot.skill.turning + 0.1,
@@ -288,6 +287,87 @@ func test_it_brings_no_knife_to_a_gunfight() -> void:
 # --- Dashing --------------------------------------------------------------
 
 
+# --- Loading --------------------------------------------------------------
+
+
+func test_alone_a_good_one_loads_every_gun_it_carries() -> void:
+	for level in PLAYING:
+		await _meet(20.0, level)
+		_target.down = true
+		_target.set_physics_process(false)
+		for which in _bot.carried.slice(0, -1):
+			_bot.guns.loaded[which] = 1
+		await _wait(14.0)
+		var full := _bot.carried.slice(0, -1).filter(func(which: int) -> bool:
+			return _bot.guns.loaded[which] >= _bot.arsenal[which].shots * Bot.ENOUGH)
+		_check((full.size() == Loadout.SIZE) == (level != Level.EASY),
+				"%s has loaded %d of them" % [Level.find_key(level), full.size()])
+
+
+func test_in_a_fight_it_takes_out_another_gun_instead() -> void:
+	await _face_to_face([RIFLE, SHOTGUN, ROCKETS])
+	_bot.guns.current = RIFLE
+	_bot.guns.loaded[RIFLE] = 0
+	await _wait(0.8)
+	_check(_bot.guns.current != RIFLE, "it holds %s" % _bot.gun().title)
+	_check(_bot.guns.loaded[RIFLE] == 0, "and the other one stays empty")
+
+
+func test_with_nothing_loaded_it_loads_and_hides() -> void:
+	await _face_to_face([RIFLE, RAIL, PLASMA])
+	_unload(_bot)
+	_bot.guns.current = RIFLE
+	await _wait(0.5)
+	_check(_bot.guns.is_loading, "it loads")
+	_check(_bot._would_rather_hide(), "and would rather not be seen")
+	await _wait(2.5)
+	_check(_bot._carried_guns().any(_bot._is_loaded), "it does not stop halfway")
+
+
+func test_a_good_one_comes_for_you_while_you_load() -> void:
+	for level: Level in [Level.EASY, Level.HARD]:
+		await _meet(12.0, level)
+		_block(Vector3(6, 0, 0), Vector3(0.5, 6, 60))
+		await _settle()
+		await _wait(0.3)
+		_bot._sightings.clear()
+		_bot._unseen_for = INF
+		_target.take_out(RIFLE)
+		_target.guns.loaded[RIFLE] = 0
+		await _physics_ticks(30)
+		_check(_target.guns.is_loading, "they load")
+		_check((_bot._unseen_for < Bot.MEMORY) == (level == Level.HARD), "%s %s it" % [
+				Level.find_key(level), "hears" if level == Level.HARD else "does not make use of"])
+
+
+func test_it_aims_lower_at_somebody_who_slides() -> void:
+	await _face_to_face([RIFLE, SHOTGUN, ROCKETS])
+	_bot.guns.current = RIFLE
+	var standing := _bot._aim_height()
+	_bot._known_low = true
+	_check(_bot._aim_height() < standing - 0.3, "%.2f m instead of %.2f m up" % [_bot._aim_height(), standing])
+
+
+func test_a_good_one_aims_at_the_head_if_that_is_enough() -> void:
+	for level: Level in [Level.MEDIUM, Level.HARD]:
+		await _meet(12.0, level)
+		_bot.guns.current = EAGLE
+		_check((_bot._aim_height() > 1.4) == (level == Level.HARD), "%s aims %.2f m up with the Desert Eagle" % [
+				Level.find_key(level), _bot._aim_height()])
+		_bot.guns.current = RIFLE
+		_check(_bot._aim_height() < 1.4, "but not with the rifle")
+
+
+func test_alone_a_good_one_runs_with_the_karambit() -> void:
+	for level: Level in [Level.EASY, Level.HARD]:
+		await _meet(20.0, level)
+		_target.down = true
+		_target.set_physics_process(false)
+		await _wait(Bot.ALONE + 1.0)
+		_check((_bot.gun() is Karambit) == (level == Level.HARD), "%s holds %s" % [
+				Level.find_key(level), _bot.gun().title])
+
+
 func test_a_better_one_dashes_more() -> void:
 	var times: Array[int] = []
 	for level in PLAYING:
@@ -300,7 +380,7 @@ func test_a_better_one_dashes_more() -> void:
 	_check(times[0] <= times[1] and times[1] < times[2] and times[2] >= 3, "the others more: %s in 15 s" % [times])
 
 
-func test_it_looks_where_it_dashes() -> void:
+func test_it_does_not_have_to_look_where_it_dashes() -> void:
 	seed(4)
 	await _meet(20.0, Level.HARD, 3)
 	var off: Array[float] = []
@@ -309,8 +389,10 @@ func test_it_looks_where_it_dashes() -> void:
 			var way := _bot.state.velocity * Vector3(1, 0, 1)
 			off.append(rad_to_deg(Vector3.FORWARD.rotated(Vector3.UP, _bot.yaw).angle_to(way))))
 	await _under_fire(12.0)
-	_check(off.size() >= 3 and off.all(func(degrees: float) -> bool: return degrees < 1.0),
+	_check(off.size() >= 3 and off.any(func(degrees: float) -> bool: return degrees > 60.0),
 			"degrees between its look and its dashes: %s" % [off])
+	_check(off.all(func(degrees: float) -> bool: return absf(degrees - snappedf(degrees, 45.0)) < 1.0),
+			"it only has the keys for that")
 
 
 func test_it_gets_out_of_the_way_of_rockets() -> void:
@@ -320,7 +402,6 @@ func test_it_gets_out_of_the_way_of_rockets() -> void:
 		seed(8 + round / 2)
 		await _meet(20.0, Level.HARD, 3)
 		_bot.skill.dashes = dashes
-		_bot.skill.jumpy = 0.0
 		await _under_fire(12.0)
 		hurt[dashes] += 100000.0 - _bot.health
 	_check(hurt[1] < hurt[0] * 0.6, "rockets took %.0f health without dashes, %.0f with them" % hurt)
@@ -336,6 +417,7 @@ func test_it_never_dashes_off_an_edge() -> void:
 	_bot.paths = _open_floor(17, 17, HIGH)
 	_bot.skill = BotSkill.of(Level.HARD)
 	_enter(_bot, Vector3(0, HIGH, 0))
+	_bot.running.dashes = 0.5
 	var dashes := _count(_bot, Event.DASH)
 	var lowest := INF
 	for tick in 25 * 120:
@@ -361,9 +443,10 @@ func test_a_dash_saves_a_jump_that_falls_short() -> void:
 		_bot = BOT.instantiate()
 		_bot.paths = paths
 		_bot.skill = BotSkill.of(Level.HARD)
+		_bot.skill.ideas = 1
 		_bot.skill.dashes = dashes
 		_enter(_bot, Vector3(-7, 4, 0))
-		_bot._pilot.go_to(_bot.position, 4)
+		_bot._runner.go_to(4)
 		_bot._plan_left = 5.0
 		await _wait(2.5)
 		_check((_bot.position.y > 3.5) == (dashes > 0.0), "with %d dashes it ends up at %v" % [dashes, _bot.position - _origin()])
@@ -448,12 +531,12 @@ func _paths_of(title: String) -> ArenaPaths:
 
 
 ## The opponent on an open floor, and somebody that many metres along +x.
-## In less room, it stays closer.
-func _meet(distance: float, level: Level, room := 41) -> void:
+## In less room, it stays closer. There may be a hole in the ways it knows.
+func _meet(distance: float, level: Level, room := 41, hole := Rect2()) -> void:
 	await _empty_floor()
 	_target = _fighter(Vector3(distance, 0, 0))
 	_bot = BOT.instantiate()
-	_bot.paths = _open_floor(room, mini(room, 21))
+	_bot.paths = _open_floor(room, mini(room, 21), 0.0, hole)
 	_bot.skill = BotSkill.of(level)
 	_enter(_bot, Vector3.ZERO)
 
@@ -490,12 +573,21 @@ func _under_fire(seconds: float) -> void:
 		await tree.physics_frame
 
 
+## A good one with these guns, in the middle of a fight.
+func _face_to_face(three: Array[int]) -> void:
+	await _meet(12.0, Level.HARD)
+	_target.set_physics_process(false)
+	_bot.carry(three)
+	_look_at_each_other()
+	await _wait(_bot.skill.reaction + 0.1)
+	_check(_bot._sees, "it sees you")
+
+
 ## So that only the karambit is left.
 func _unload(fighter: Fighter) -> void:
 	for which in fighter.guns.loaded.size():
 		if which != KARAMBIT:
 			fighter.guns.loaded[which] = 0
-			fighter.guns.load_wait[which] = 1.0
 
 
 func _look_at_each_other() -> void:

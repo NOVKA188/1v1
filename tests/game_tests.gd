@@ -39,8 +39,8 @@ func test_keys_run_jump_and_slide() -> void:
 	_release(KEY_W)
 
 
-func test_shift_and_a_side_button_grab_a_wall() -> void:
-	for button: int in [KEY_SHIFT, MOUSE_BUTTON_XBUTTON2]:
+func test_e_and_a_side_button_grab_a_wall() -> void:
+	for button: int in [KEY_E, MOUSE_BUTTON_XBUTTON2]:
 		_player.state.position = Vector3(0, 3, 19.8)
 		_player.state.velocity = Vector3(0, 0, 6)
 		_player.state.mode = Mode.AIR
@@ -52,15 +52,55 @@ func test_shift_and_a_side_button_grab_a_wall() -> void:
 		await _wait(1.0)
 
 
-func test_e_and_the_other_side_button_dash() -> void:
-	for button: int in [KEY_E, MOUSE_BUTTON_XBUTTON1]:
-		await _put(Vector3(0, 0.05, -20))
-		_player.yaw = -PI * 0.5
+func test_shift_and_the_other_side_button_dash_where_the_keys_point() -> void:
+	for button: int in [KEY_SHIFT, MOUSE_BUTTON_XBUTTON1]:
+		await _put(Vector3(-2, 0.05, -14))
+		_player.yaw = 0.0
+		_press(KEY_D)
 		await _tap(button)
+		_release(KEY_D)
 		_check(_seen == [Event.DASH], "button %s dashes" % button)
 		await _wait(0.15)
-		_between(_player.state.position.x, 5.0, 6.5, "metres east")
+		_between(_player.state.position.x + 2.0, 5.0, 6.5, "metres to the right")
+		_near(_player.state.position.z, -14.0, 0.1, "and not ahead")
 	_check(_player.state.stamina < 1.0, "which takes stamina")
+	await _wait(0.5)
+
+
+func test_the_slide_key_twice_in_the_air_dashes_straight_down() -> void:
+	for button: int in [KEY_CTRL, KEY_C]:
+		await _put(Vector3(0, 0.05, -20))
+		await _tap(button)
+		await _tap(button)
+		_check(not Event.DIVE in _seen, "not on the ground")
+		await _tap(KEY_SPACE)
+		await _wait(0.1)
+		await _tap(button)
+		await _wait(0.1)
+		_check(not Event.DIVE in _seen, "once is not enough")
+		await _tap(button)
+		_check(Event.DIVE in _seen, "button %s twice" % button)
+		await _wait(0.1)
+		_check(_player.state.on_ground(), "and you are down")
+	await _wait(0.5)
+
+
+func test_you_run_faster_with_the_karambit() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	var run := func(seconds: float) -> float:
+		_press(KEY_W)
+		for i in roundi(seconds * 20.0):
+			_player.state.position = Vector3(-15, 0.05, -14)
+			await _wait(0.05)
+		_release(KEY_W)
+		return _player.state.flat_speed()
+	await _tap(KEY_1)
+	_near(await run.call(1.5), 9.0, 0.1, "m/s with a gun")
+	await _tap(KEY_4)
+	_near(_player.state.pace, 1.0, 0.001, "not faster while it is still coming out")
+	_near(await run.call(1.5), 10.35, 0.1, "m/s with the karambit")
+	await _tap(KEY_1)
+	_near(await run.call(1.5), 9.0, 0.2, "m/s with the gun again")
 	await _wait(0.5)
 
 
@@ -115,17 +155,36 @@ func test_you_carry_the_three_guns_you_choose() -> void:
 	await _wait(0.5)
 
 
-func test_holding_r_does_not_keep_a_gun_full() -> void:
+func test_holding_r_does_not_load_after_every_shot() -> void:
 	await _take_out(0)
+	_player._handler.refill(_player.guns)
 	await _wait(0.5)
 	_press(KEY_R)
+	await _wait(0.1)
 	_press(MOUSE_BUTTON_LEFT)
 	await _wait(1.5)
 	_release(MOUSE_BUTTON_LEFT)
 	_release(KEY_R)
 	var rifle: Gun = _settings.guns[0]
 	_between(_player.guns.loaded[0], rifle.shots - 16, rifle.shots - 13, "shots left after 1.5 s of fire")
-	await _wait(2.0)
+	await _wait(0.5)
+	await _tap(KEY_R)
+	_check(_player.guns.is_loading and _shown("GunName").text == "Loading", "a new press does")
+	await _wait(rifle.reload_time * 0.5)
+	_near(_shown("ShotsBar").value / _shown("ShotsBar").max_value, 0.5, 0.1, "of the bar is full halfway through")
+	await _wait(rifle.reload_time * 0.5 + 0.1)
+	_check(_player.guns.loaded[0] == rifle.shots and _shown("GunName").text == rifle.title, "and then it is full again")
+
+
+func test_the_number_of_shots_glows_while_they_are_free() -> void:
+	await _take_out(0)
+	_player._handler.refill(_player.guns)
+	await _wait(0.3)
+	_check(_shown("GunName").text == _settings.guns[0].title, "standing, the gun's name is there")
+	_player.state.slide_time = 1.0
+	_player.state.mode = Mode.SLIDE
+	_check(_player.fires_for_free(), "shots are free in a slide")
+	_player.state.mode = Mode.GROUND
 
 
 func test_right_mouse_strikes_hard_with_the_karambit() -> void:
@@ -166,7 +225,8 @@ func test_shots_go_where_the_crosshair_points() -> void:
 		await _put(Vector3(-15, 0.05, -14))
 		_player.yaw = 0.6
 		_player.pitch = -0.1
-		# Until another shot is loaded.
+		_player._handler.refill(_player.guns)
+		# Until another shot is ready.
 		await _wait(1.9)
 		var camera := tree.root.get_camera_3d()
 		var from := camera.global_position
@@ -237,6 +297,14 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 			await _wait(0.4)
 	_settings.options.third_person = false
 	await _wait(0.8)
+
+
+func test_the_rail_gun_has_no_crosshair_without_its_scope() -> void:
+	var crosshair: Control = _game.get_node("Hud/Screen/Crosshair")
+	await _put(Vector3(-15, 0.05, -14))
+	for i in KARAMBIT + 1:
+		await _take_out(i)
+		_check(crosshair.has_dot() == (i != 3), "gun %d: a dot to aim with is %s" % [i + 1, crosshair.has_dot()])
 
 
 func test_you_cannot_zoom_while_your_hands_are_busy() -> void:
@@ -313,7 +381,7 @@ func test_recoil_is_as_strong_at_any_picture_rate() -> void:
 	await _wait(0.5)
 	var smooth := _shoot(240.0)
 	_between(smooth.turn, 0.5, 2.0, "degrees the view jumps")
-	_between(smooth.gun, 0.02, 0.1, "metres the gun jumps")
+	_between(smooth.gun, 0.02, 0.15, "metres the gun jumps")
 	for rate: float in [30.0, 60.0, 144.0]:
 		await _wait(1.0)
 		var knocked := _shoot(rate)
@@ -571,6 +639,11 @@ func _turned_by_mouse() -> float:
 ## Where the eyes are when nothing shakes them.
 func _head() -> Vector3:
 	return _player.get_node("View").global_position
+
+
+## A label or a bar on the screen.
+func _shown(what: String) -> Control:
+	return _game.get_node("Hud").get_node("%" + what)
 
 
 ## Puts a gun on key 1 and presses it.

@@ -29,18 +29,18 @@ folder and run it with Vulkan instead of Direct3D 12:
 | --- | --- |
 | W A S D | Run |
 | Space | Jump. Hold it to keep hopping |
-| Ctrl or C | Slide |
-| Shift or mouse 5 | Hold to grab a wall |
-| E or mouse 4 | Dash where you look |
+| Ctrl or C | Slide. Twice in the air: dash straight down |
+| Shift or mouse 4 | Dash where your keys for running point |
+| E or mouse 5 | Hold to grab a wall |
 | Left mouse | Fire, or slash with the karambit. Hold it to go on |
 | Right mouse | Hold to zoom in. With the karambit: a heavy strike |
 | 1 to 3, mouse wheel | Take out one of your three guns |
 | 4 or F | Take out the karambit |
 | Q | Back to what you had out last |
-| R | Reload at once, or spin the karambit |
+| R | Reload the gun in your hand, or spin the karambit |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
-| Tab | Hold it to see the kills, deaths and assists of both |
+| Tab | Hold it to see the kills, deaths, assists and accuracy of both |
 | Esc | The menu: settings, match, guns, online play, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
@@ -51,30 +51,41 @@ the side. Each action can have two keys, and a key you give to one action is tak
 any other.
 
 If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
-the Windows keyboard settings, or grab walls with mouse 5.
+the Windows keyboard settings, or dash with mouse 4.
 
 ## Guns
 
 You carry three of these at a time. Press Esc and open the Guns page to choose them.
-They load themselves while you do not fire them, also the ones on your back, so it pays
-to swap. Against a friend, new guns come with your next life.
+Against a friend, new guns come with your next life.
+
+Press R to load the gun in your hand. It takes two to three seconds in which it cannot
+fire, and whatever was left in the old magazine is gone. The shotgun and both launchers
+take one shot after the other instead, and firing stops that. An empty gun loads by
+itself, but none of them loads on your back, and one you put away too early is still
+empty when you come back. So take out another one, or slide: **while you slide, shots
+use up nothing**.
+
+Shots stray less while you zoom in. A ring around the dot fills up while you reload, and
+two arcs run out until a slow gun can fire again.
 
 | Gun | Good at |
 | --- | --- |
 | Rifle | Steady damage at any range. Headshots count half more |
 | Shotgun | Up close. Kicks you backwards in the air |
 | Rocket launcher | The ground at their feet, and rocket jumps |
-| Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between |
+| Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between. There is no crosshair unless you look through the scope |
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
+| Desert Eagle | Kills with one shot to the head, but each shot throws your aim far up |
 
 You always have the **karambit** with you as well, and it never runs out. It reaches
-2.4 m. A slash takes 30 health, and a heavy strike takes 65 but needs a moment to land.
-Both hurt twice as much from behind, so a heavy strike in the back is nearly always
-deadly.
+2.4 m. A slash takes 30 health, or twice that from behind. A heavy strike with the right
+mouse button takes 65 but needs a moment to land, and in the back it always kills,
+however much health they have. With it in hand you are 15 % faster on your feet, and hops and slides take you
+to a higher speed.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
-the duel map. Your own blasts only do a quarter of the damage to you, but throw you
+both maps. Your own blasts only do a quarter of the damage to you, but throw you
 just as far.
 
 ## The match
@@ -82,14 +93,22 @@ just as far.
 The first to ten kills wins, and then the next match starts. Press Esc and open the
 Match page to choose the opponent: nobody, a target that only runs away, or an
 easy, medium or hard one. All of them play by your rules. They move with the same
-moves, only know what they can see or hear, and need a moment to react. They take three
-other guns in each life. The better ones dash out of the way of your rockets and come
-from behind with the karambit.
+moves, only know what they can see or hear, and need a moment to react. They have
+trained to stay fast without going straight on for long, so lead your shots and watch
+for the next turn. The easy one takes it slower. They take three other guns in each
+life. The better ones dash out of the way of your rockets and come from behind with the
+karambit. They load their guns while nobody is around, and come for you while you do.
 
 Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
 died, and **A** the times they blew themselves up after you had hurt them in that life.
+**Accuracy** is how many of your shots hit, which also stands under the score: a shotgun's
+pellets are one shot, and the karambit does not count.
 The score at the top is how often the other one died, so blowing yourself up gives them
 the point. After the last kill, the board stays until the next match starts.
+
+Every death also shows at the top right for five seconds: who did it, a picture of the
+gun, and who died. A gold head means a hit on the head, and a blade in the back a stab
+from behind. Your own kills have a frame.
 
 Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
 given away. The other side sees them through walls, with an arrow and the distance,
@@ -157,7 +176,10 @@ same map turned around, so nobody has the better side.
 - Fast ways for good movers: slide under the low red or teal gate from the alley into
   the middle, or take the pink tile on the balcony into a wall run past the screen.
 
-**Playground** has long ramps, a canyon and towers for trying out every move.
+**Playground** has long ramps, a canyon and towers for trying out every move. The big
+white cross stands on the crate in the middle, in everybody's sight. The small ones wait
+on the lower round stone beside the deck, one leap away from it, and behind the canyon,
+where a flight over the kicker at the end of the slide lane comes down.
 
 ## Moves
 
@@ -167,9 +189,13 @@ same map turned around, so nobody has the better side.
   or D, or only A or D, and turn the mouse the same way.
 - **Slide:** press slide while running for a push. Slopes speed you up.
 - **Slide jump:** jump during a slide to keep the speed and add a little more.
-- **Dash:** goes 5 m where you look, half as far straight up, and leaves you a little
-  faster. It takes half of your stamina, and in the air it works once until you land.
-  Follow it up with a jump, a slide or a wall, or save a jump that is too short with it.
+- **Dash:** goes 5 m where your keys for running point, or straight ahead if you hold
+  none, and leaves you a little faster. It takes half of your stamina, and in the air it
+  works once until you land. Follow it up with a jump, a slide or a wall, or save a jump
+  that is too short with it.
+- **Dash down:** press slide twice in the air, or on a wall, and you shoot straight down
+  and fall on fast until you land. It takes half of your stamina too, but not your dash.
+  Keep holding slide, and the hard landing turns into speed.
 - **Wall latch:** hold grab next to a wall to hang on it, for up to 1.6 seconds.
 - **Wall kick:** jump off a wall in the direction you look. It always carries you up a
   bit. Look at the wall to climb it. You get three kicks before you have to land again.
@@ -232,13 +258,14 @@ openssl rsa -in admin.key -pubout
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, and how the guns look. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
-| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. |
+| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
+| `scripts/effects` | What flashes, sparks and falls apart, and the marks shots leave on walls. |
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |
 | `release` | What players load: the whole game, the small part that changes with each version, and the update file that gets it. |
-| `tools` | Makes the sounds, the shapes of the karambit and the licence file, compares the guns, and finds the opponent's ways through a map. |
+| `tools` | Makes the sounds, the shapes of the karambit and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
 
 ## Test and build
 
@@ -278,6 +305,21 @@ sides carry three guns and the karambit, and the last column shows how much a gu
 whoever has it against somebody who does not. The lines below the table tell what the
 karambit is worth. All of it takes about 20 minutes. Computers aim and move in other
 ways than people, so take it as a hint.
+
+After changing how players move, let the opponent train again:
+
+```
+godot --headless --fixed-fps 120 -s tools/train_bot.gd -- running 30
+godot --headless --fixed-fps 120 -s tools/train_bot.gd -- fighting 30
+```
+
+The numbers in `scripts/bot/runner.gd` say what it likes: speed, room ahead, being hard
+to hit and so on. The training tries out other numbers and keeps what the best ones have
+in common. What counts is how long it stays above a certain speed, how often shots at
+where it seems to be going would miss, and how soon it gets to where it wants to be. The
+second line trains it while somebody shoots at it. There the damage counts instead of
+the way. The bar for the speed goes up as soon as it can hold it. In the end the tool
+prints the numbers to put into that file.
 
 After changing a map, let the opponent find its ways through it again:
 

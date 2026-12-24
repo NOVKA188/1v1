@@ -1,0 +1,256 @@
+extends "res://tests/fight_case.gd"
+## What a kill does: the body bursts, the feed tells of it, and you feel it.
+
+const Pieces := preload("res://scripts/effects/remains.gd")
+
+# These are left untyped. Their scripts use the Settings autoload, which does not exist
+# yet while this file is being compiled.
+var _settings: Variant
+var _game: Variant
+var _player: Variant
+
+
+func prepare() -> void:
+	_settings = tree.root.get_node("Settings")
+
+
+# --- The body -------------------------------------------------------------
+
+
+func test_pieces_fly_the_way_the_shot_went() -> void:
+	await _empty_floor()
+	var light := _average(_burst(RIFLE))
+	var heavy := _average(_burst(RAIL))
+	_check(light.z < -3.5, "away from the shot, even after a light one")
+	_check(heavy.z < light.z - 3.0, "a heavy gun throws them further")
+	_between(absf(light.x), 0.0, 2.5, "and not to one side")
+
+
+func test_long_parts_break_in_two() -> void:
+	await _empty_floor()
+	var parts := _fighter(Vector3(5, 0, 0)).get_node("Body").find_children("*", "MeshInstance3D")
+	var long := parts.filter(func(part: MeshInstance3D) -> bool: return part.mesh is CapsuleMesh and part.mesh.height > Pieces.LONG)
+	var pieces := _burst(RIFLE)
+	_check(long.size() >= 4, "arms, legs and what is between them")
+	_check(pieces.size() == parts.size() + long.size(), "%d pieces" % pieces.size())
+	await _wait(0.5)
+	_check(pieces.all(func(piece: Node3D) -> bool: return piece.global_position.y > -0.1), "which stay above the floor")
+	await _wait(6.0)
+	_check(pieces.all(func(piece: Variant) -> bool: return not is_instance_valid(piece)), "and are gone after a while")
+
+
+func test_a_head_shot_knocks_the_head_off() -> void:
+	await _empty_floor()
+	for gun: int in [RAIL, KARAMBIT]:
+		var pieces := _burst(gun, true)
+		var heads := pieces.filter(_is_head)
+		var rest := pieces.filter(func(piece: Node3D) -> bool: return not _is_head(piece))
+		_check(heads.size() == 1, "one head")
+		var up: float = heads[0].linear_velocity.y - _average(rest).y
+		if gun == RAIL:
+			_check(up > 3.0, "which flies up on its own")
+		else:
+			_check(up < 3.0, "but not after a stab in the back")
+
+
+func test_shots_and_kills_leave_nothing_behind() -> void:
+	await _empty_floor()
+	var shooter := _fighter(Vector3.ZERO)
+	var target := _fighter(Vector3(0, 0, -5))
+	await _wait(0.1)
+	var with_both := _things()
+	for gun: int in [RAIL, SHOTGUN, EAGLE, RIFLE]:
+		shooter.fired.emit(_guns[gun])
+		shooter.shot_landed.emit(_guns[gun], _lands(Vector3(0, 1, -5), Vector3.ZERO, target))
+		shooter.shot_landed.emit(_guns[gun], _lands(Vector3(3, 1, -8), Vector3.BACK))
+	target.die(_hit(shooter, RAIL, true))
+	await _wait(0.05)
+	_between(_things() - with_both, 20, 90, "things to see right after it")
+	await _wait(12.0)
+	_check(_things() <= with_both, "all gone later: %d, before %d" % [_things(), with_both])
+
+
+# --- The feed ---------------------------------------------------------------
+
+
+func test_the_feed_tells_who_killed_whom() -> void:
+	await _play()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_game.opponent.die(_hit(_player, RAIL))
+	await _wait(0.1)
+	_check(_says(feed.lines[-1]) == ["You", "Target"], "you got them")
+	_check(_pictures_in(feed.lines[-1]) == 1 and not _has_mark(feed.lines[-1]), "with a gun, just like that")
+	var yours: StyleBoxFlat = feed.lines[-1].get_theme_stylebox("panel")
+	_player.die(_hit(_game.opponent, ROCKETS))
+	await _wait(0.1)
+	_check(_says(feed.lines[-1]) == ["Target", "You"], "they got you")
+	var theirs: StyleBoxFlat = feed.lines[-1].get_theme_stylebox("panel")
+	_check(yours.border_width_top > 0 and theirs.border_width_top == 0, "yours has a frame")
+	for gun: int in [EAGLE, KARAMBIT]:
+		_game.opponent.die(_hit(_player, gun, true))
+		await _wait(0.1)
+		_check(_has_mark(feed.lines[-1]), "a hit on the head or in the back has a mark")
+	_player.die(_hit(_player, ROCKETS))
+	await _wait(0.1)
+	_check(_says(feed.lines[-1]) == ["You"], "and your own rocket only your name")
+
+
+func test_lines_come_and_go() -> void:
+	await _play()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	for i in 3:
+		_game.opponent.die(_hit(_player, i))
+		await _wait(0.3)
+	_check(feed.lines.size() == 3, "one for each")
+	_check(feed.lines[0].position.y < feed.lines[1].position.y, "new ones at the bottom")
+	_near(feed.lines[2].position.x + feed.lines[2].size.x, feed.size.x, 1.0, "at the right edge")
+	for i in 6:
+		_game.opponent.die(_hit(_player, i))
+	await _wait(0.5)
+	_check(feed.lines.size() == 5, "never more than five")
+	await _wait(4.0)
+	_check(feed.lines.size() == 5, "for five seconds")
+	await _wait(1.0)
+	_check(feed.lines.is_empty() and feed.find_children("*", "KillLine", true, false).is_empty(), "then they are gone")
+
+
+func test_every_gun_has_a_picture() -> void:
+	await _play()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_check(feed._pictures.size() == _settings.guns.size(), "one for each")
+	for gun: Gun in _settings.guns:
+		var shown: Vector2 = feed._pictures[gun].shown
+		var which: StringName = gun.get_script().get_global_name()
+		_between(shown.x, 28.0, 74.0, "%s: how wide" % which)
+		_between(shown.y, 8.0, 30.0, "%s: how high" % which)
+
+
+func test_the_feed_covers_nothing() -> void:
+	await _play()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	for i in 5:
+		_player.die(_hit(_game.opponent, RAIL, true))
+	var window: Vector2i = tree.root.size
+	for size: Vector2i in [Vector2i(1600, 900), Vector2i(800, 600), Vector2i(2560, 1080)]:
+		tree.root.size = size
+		await _wait(0.4)
+		var screen: Control = _game.get_node("Hud/Screen")
+		var guns: Control = screen.get_node("Guns")
+		for path: String in ["ScoreBoard/Score", "ScoreBoard/Connection", "Fps", "Guns", "Vitals/Left", "Vitals/Right", "Meter"]:
+			var place: Rect2 = screen.get_node(path).get_global_rect()
+			var covered: Array = feed.lines.filter(func(line: Control) -> bool: return line.get_global_rect().intersects(place))
+			_check(covered.is_empty(), "%s stays free at %s" % [path, size])
+			_check(path == "Guns" or not guns.get_global_rect().intersects(place), "also from the list of guns")
+	tree.root.size = window
+
+
+# --- What you feel ------------------------------------------------------------
+
+
+func test_a_kill_is_felt() -> void:
+	await _play()
+	var marks: Control = _game.get_node("Hud/Screen/HitMarks")
+	_game.opponent.die(_hit(_player, RIFLE))
+	await _wait(0.03)
+	_check(marks.get_node("Kill").playing and not marks.get_node("KillSpecial").playing, "you hear it")
+	_check(marks._kill_left > 0.0 and marks._their_color == _game.opponent.color(), "and see it, in their colour")
+	_game.opponent.die(_hit(_player, EAGLE, true))
+	await _wait(0.03)
+	_check(marks.get_node("KillSpecial").playing, "a head shot sounds sharper")
+	_check(marks._kill_is_special, "and is gold")
+	await _wait(1.0)
+	_check(marks._kill_left == 0.0, "for a moment")
+
+
+func test_the_view_kicks_only_as_much_as_you_like() -> void:
+	await _play()
+	var camera: Camera3D = _player.get_node("View/Camera")
+	var motion: float = _settings.options.camera_motion
+	var moved := []
+	for amount: float in [0.0, 100.0]:
+		_settings.options.camera_motion = amount
+		await _wait(1.0)
+		var before := camera.fov
+		_game.opponent.die(_hit(_player, RIFLE))
+		var most := 0.0
+		for i in 12:
+			await tree.process_frame
+			most = maxf(most, absf(camera.fov - before) + rad_to_deg(absf(camera.global_rotation.z)))
+		moved.append(most)
+	_settings.options.camera_motion = motion
+	_near(moved[0], 0.0, 0.01, "degrees without camera motion")
+	_check(moved[1] > 1.0, "degrees with it: %.2f" % moved[1])
+
+
+# --- Helpers ------------------------------------------------------------------
+
+
+func _play() -> void:
+	if _game:
+		_game.free()
+	_settings.rules.opponent = MatchRules.Opponent.TARGET
+	_settings.rules.map = MatchRules.Map.PLAYGROUND
+	_settings.rules.kills_to_win = 30
+	_game = load("res://scenes/main.tscn").instantiate()
+	stage.add_child(_game)
+	_player = _game.get_node("Player")
+	await _wait(0.2)
+
+
+func _hit(by: Fighter, gun: int, special := false) -> Hit:
+	var hit := Hit.new()
+	hit.shooter = by
+	hit.gun = _settings.guns[gun] if by.arsenal == _settings.guns else _guns[gun]
+	hit.is_special = special
+	hit.from = by.eyes()
+	hit.amount = 50.0
+	return hit
+
+
+func _lands(at: Vector3, normal: Vector3, target: Fighter = null) -> Trace:
+	var where := Trace.new()
+	where.point = _origin() + at
+	where.normal = normal
+	where.target = target
+	return where
+
+
+## Kills somebody five metres north of the shooter and returns their pieces.
+func _burst(gun: int, special := false) -> Array:
+	var before := stage.get_children()
+	var shooter := _fighter(Vector3.ZERO)
+	var target := _fighter(Vector3(0, 0, -5))
+	target.state.velocity = Vector3.ZERO
+	target.die(_hit(shooter, gun, special))
+	var pieces := stage.get_children().filter(func(thing: Node) -> bool: return thing is Pieces and not thing in before)
+	shooter.queue_free()
+	target.queue_free()
+	return pieces
+
+
+func _is_head(piece: Node3D) -> bool:
+	return piece.find_children("*", "MeshInstance3D", true, false)[0].mesh is SphereMesh
+
+
+func _average(pieces: Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for piece: RigidBody3D in pieces:
+		sum += piece.linear_velocity
+	return sum / pieces.size()
+
+
+## How many things there are to see and to light up.
+func _things() -> int:
+	return stage.find_children("*", "VisualInstance3D", true, false).size()
+
+
+func _says(line: Node) -> Array:
+	return line.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+
+
+func _pictures_in(line: Node) -> int:
+	return line.find_children("*", "TextureRect", true, false).size()
+
+
+func _has_mark(line: Node) -> bool:
+	return line.get_child(0).get_children().any(func(part: Node) -> bool: return part.get_class() == "Control")

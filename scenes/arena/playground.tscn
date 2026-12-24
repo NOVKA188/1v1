@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/arena/health_pack.gd" id="pack"]
 [ext_resource type="PackedScene" path="res://scenes/arena/light.tscn" id="light"]
 [ext_resource type="PackedScene" path="res://scenes/arena/playground_half.tscn" id="half"]
 
@@ -106,6 +107,13 @@ size = Vector3(1, 1.2, 3.4)
 [node name="HalfB" parent="." instance=ExtResource("half")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 team_color = Color(0.184314, 0.654902, 0.627451, 1)
+
+[node name="BigHealth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, 0)
+script = ExtResource("pack")
+most = 150
+back_after = 30
+width = 1.0
 
 [node name="SpawnA" type="Marker3D" parent="." groups=["spawns"]]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -27, 5, -17.5)

@@ -9,6 +9,7 @@ const THERE := "203.0.113.2:12662"
 const RIFLE := 0
 const ROCKET := 2
 const GRENADE := 4
+const EAGLE := 6
 const KARAMBIT := 7
 
 var _online: Variant
@@ -128,6 +129,11 @@ func _put(at: Vector3) -> void:
 	_look.position = at
 	_look.life += 1
 	await _wait(0.15)
+
+
+## The names in one line of the kill feed.
+func _feed_says(line: Node) -> Array:
+	return line.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 
 
 func _press(action: String, seconds: float) -> void:
@@ -333,9 +339,13 @@ func test_what_a_friend_does_shows_here() -> void:
 	friend.fired.connect(func(gun: Gun) -> void: shots.append(gun))
 	var health: float = _player.health
 	_link.tell([_say.MOVE, Event.SLIDE, 2.0])
-	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false])
+	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
 	await _wait(0.1)
 	_check(events.size() == 1 and events[0] == Event.SLIDE, "a slide")
+	_link.tell([_say.MOVE, Event.DIVE, 20.0])
+	_link.tell([_say.MOVE, Event.LAND, 24.0])
+	await _wait(0.1)
+	_check(events.size() == 3 and events[1] == Event.DIVE and events[2] == Event.LAND, "a dash down and its landing")
 	_check(shots.size() == 1 and shots[0] is Rifle, "a shot")
 	_check(_player.health == health, "which only hurts if their game says so")
 	_look.gun = ROCKET
@@ -346,13 +356,40 @@ func test_what_a_friend_does_shows_here() -> void:
 	await _part()
 
 
+func test_you_see_a_friend_load() -> void:
+	await _meet()
+	await _put(Vector3(0, 0, 0))
+	_look.gun = EAGLE
+	await _wait(0.1)
+	var friend: Friend = _game.opponent
+	_link.tell([_say.SHOT, EAGLE, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
+	await _wait(0.1)
+	_check(friend.guns.cooldown(friend.gun()) > 0.3, "their gun has to rest after a shot")
+	_link.tell([_say.LOAD, EAGLE, 0, true])
+	await _wait(0.5)
+	_check(friend.guns.is_loading and friend.guns.loaded[EAGLE] == 0, "they load")
+	_near(friend.guns.loading(friend.gun()) * friend.gun().reload_time, 0.5, 0.15, "s into it")
+	_link.tell([_say.LOAD, EAGLE, 7, false])
+	await _wait(0.1)
+	_check(not friend.guns.is_loading and friend.guns.loaded[EAGLE] == 7, "until it is full")
+
+	await _press("gun_1", 0.1)
+	await _wait(0.4)
+	_heard.clear()
+	_player.guns.loaded[_player.guns.current] = 0
+	await _wait(0.1)
+	var told := _told(_say.LOAD)
+	_check(told.size() == 1 and told[0][3], "and they see you load")
+	await _part()
+
+
 func test_their_rockets_go_off_where_their_game_says() -> void:
 	await _meet()
 	_stand(Vector3(0, 0, 8))
 	await _put(Vector3.ZERO)
 	var health: float = _player.health
 	for gun: int in [ROCKET, GRENADE]:
-		_link.tell([_say.SHOT, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK, false])
+		_link.tell([_say.SHOT, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
 		await _wait(0.1)
 		var shots := tree.get_nodes_in_group(Projectile.GROUP)
 		_check(shots.size() == 1, "it flies here, too")
@@ -378,9 +415,9 @@ func test_the_karambit_moves_the_same_in_both_games() -> void:
 	_look.gun = KARAMBIT
 	await _wait(0.2)
 	_link.tell([_say.KNIFE, false])
-	_link.tell([_say.SHOT, KARAMBIT, 1, Vector3(0, 1.6, 0), Vector3.BACK, false])
+	_link.tell([_say.SHOT, KARAMBIT, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
 	_link.tell([_say.KNIFE, true])
-	_link.tell([_say.SHOT, KARAMBIT, 2, Vector3(0, 1.6, 0), Vector3.BACK, true])
+	_link.tell([_say.SHOT, KARAMBIT, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0])
 	await _wait(0.1)
 	_check(friend.gun() is Karambit, "they hold it")
 	_check(seen == ["twirl", "slash", "wind up", "strike"], "you see how they use it (%s)" % ", ".join(seen))
@@ -427,15 +464,18 @@ func test_you_decide_what_you_hit_and_they_decide_when_they_die() -> void:
 	_check(hits[0].slice(1, 5) == [_look.life, RIFLE, rifle.damage * rifle.head_bonus, true], "right in the head")
 	_check(not _game.opponent.down and _game.your_kills == 0, "they live until they say otherwise")
 
-	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO, true])
 	await _wait(0.1)
 	_check(_game.opponent.down and killed.size() == 1, "now it was a kill")
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_check(feed.lines.size() == 1 and _feed_says(feed.lines[0]) == ["You", "Friend"], "which the feed shows")
+	_check(killed[0].is_special, "as a head shot")
 	_check(_game.your_kills == 1, "which counts")
 	_check(_told(_say.SCORE) == [[_say.SCORE, 1, 0, 0, 0, 1, 0, false]], "and they get to know the score")
 	_look.life += 1
 	await _wait(0.1)
 	_check(not _game.opponent.down, "then they are back")
-	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(_game.your_kills == 2 and killed.size() == 1, "blowing themselves up counts, too, but was not your kill")
 	await _part()
@@ -448,7 +488,7 @@ func test_the_host_counts_for_both() -> void:
 	await _press("fire", 0.05)
 	await _wait(0.1)
 	_check(_told(_say.HIT).size() == 1, "you hurt them")
-	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(_told(_say.SCORE)[-1] == [_say.SCORE, 0, 0, 1, 0, 1, 0, false], "then they blow themselves up: your assist")
 
@@ -464,7 +504,7 @@ func test_the_host_counts_for_both() -> void:
 	await _part()
 
 
-func test_a_stab_from_behind_hurts_them_twice_as_much() -> void:
+func test_a_heavy_stab_from_behind_always_kills_them() -> void:
 	await _meet()
 	var knife: Karambit = _settings.guns[KARAMBIT]
 	for behind: bool in [true, false]:
@@ -476,7 +516,7 @@ func test_a_stab_from_behind_hurts_them_twice_as_much() -> void:
 		await _press("zoom", 0.05)
 		await _wait(0.4)
 		var hits := _told(_say.HIT)
-		var amount := knife.heavy_damage * (knife.behind_bonus if behind else 1.0)
+		var amount := Karambit.DEADLY if behind else knife.heavy_damage
 		_check(hits.size() == 1 and hits[0].slice(1, 5) == [_look.life, KARAMBIT, amount, behind],
 				"%s: %s" % ["from behind" if behind else "from the front", hits])
 	await _part()
@@ -515,16 +555,38 @@ func test_their_hits_hurt_but_not_after_you_died() -> void:
 	_check(_player.down and _game.their_kills == 1, "a deadly one gives them the point")
 	var deaths := _told(_say.DEATH)
 	_check(deaths.size() == 1 and deaths[0].slice(1, 5) == [1, life, false, ROCKET], "and they get to know")
+	_check(deaths[0][7] == false, "also that it was nothing special")
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_check(_feed_says(feed.lines[-1]) == ["Friend", "You"], "the feed shows who got you")
 	await _part()
 
 
 func test_what_happened_in_the_last_match_does_not_count() -> void:
 	await _meet()
 	await _press("respawn", 0.03)
-	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.2)
 	_check(_told(_say.START).size() == 2, "a new match")
 	_check(_game.your_kills == 0 and not _game.opponent.down, "starts at zero")
+	await _part()
+
+
+func test_each_game_tells_how_well_its_own_player_aims() -> void:
+	await _meet()
+	_stand(Vector3(0, 0.05, 0))
+	_player._trigger.aim = Vector3.UP
+	_player._on_fired(_settings.guns[RIFLE], 1)
+	await _wait(0.3)
+	_check(_told(_say.ACCURACY)[-1] == [_say.ACCURACY, 1, 1, 0], "one shot, no hit: %s" % [_told(_say.ACCURACY)])
+	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.UP, false])
+	_link.tell([_say.ACCURACY, 1, 8, 6])
+	_link.tell([_say.ACCURACY, 0, 99, 99])
+	await _wait(0.1)
+	_check(_game.theirs.accuracy() == "75 %" and _game.yours.accuracy() == "0 %", "they know best themselves (%s)" % _game.theirs.accuracy())
+	await _press("respawn", 0.03)
+	_check(_game.theirs.accuracy() == "-", "and it starts over with a new match")
+	await _wait(0.3)
+	_check(_told(_say.ACCURACY)[-1] == [_say.ACCURACY, 2, 0, 0], "there too")
 	await _part()
 
 
@@ -533,7 +595,7 @@ func test_a_guest_sees_the_hosts_score() -> void:
 	_check(not _game.is_over(), "the match is on")
 	await _press("respawn", 0.03)
 	_check(_told(_say.START).is_empty(), "only a host can start another")
-	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(_game.your_kills == 0, "a guest does not count")
 	_link.tell([_say.SCORE, 1, 1, 0, 1, 2, 1, false])
@@ -591,7 +653,7 @@ func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:
 	_look.revealed = true
 	await _wait(0.3)
 	_check(friend.is_revealed and mark.visible, "and once it says so, you see them")
-	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(not mark.visible, "but not after they died")
 	_look.revealed = false

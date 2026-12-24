@@ -766,19 +766,39 @@ func test_grabbing_during_a_wall_run_latches() -> void:
 # --- Dashes and stamina ---------------------------------------------------
 
 
-func test_a_dash_goes_where_you_look() -> void:
-	for look: Vector2 in [Vector2(0, 0), Vector2(120, 30), Vector2(-60, 80), Vector2(200, -40), Vector2(20, -80)]:
-		var sim := await _high_up()
+func test_a_dash_goes_where_the_keys_point() -> void:
+	var sim := await _high_up()
+	for try: Array in [
+			# keys, facing, looking up, and which way that is
+			[Vector2(0, 1), -90.0, 0.0, Vector3.RIGHT], [Vector2(0, -1), -90.0, 60.0, Vector3.LEFT],
+			[Vector2(1, 0), 0.0, -80.0, Vector3.RIGHT], [Vector2(-1, 0), 0.0, 20.0, Vector3.LEFT],
+			[Vector2(1, 1), 0.0, 85.0, Vector3(1, 0, -1)], [Vector2(-1, -1), 0.0, -30.0, Vector3(-1, 0, 1)],
+			[Vector2.ZERO, 0.0, 0.0, Vector3.FORWARD], [Vector2.ZERO, 180.0, 70.0, Vector3.BACK]]:
+		sim.at(_origin() + Vector3.UP * 60.0)
 		sim.s.velocity = Vector3(8, -6, 0)
-		sim.look_at_angle(look.x, look.y)
+		sim.look_at_angle(try[1], try[2])
+		sim.cmd.move = try[0]
 		var from := sim.s.position
 		sim.press_dash()
 		sim.run(sim.mover.tuning.dash_time)
 		var way := sim.s.position - from
 		_check(sim.count(Event.DASH) == 1, "dashes")
-		_check(way.normalized().dot(sim.cmd.look()) > 0.999, "towards %v, not %v" % [sim.cmd.look(), way])
-		var share := 1.0 - (1.0 - sim.mover.tuning.dash_up) * maxf(sim.cmd.look().y, 0.0)
-		_near(way.length(), sim.mover.tuning.dash_length * share, 0.05, "metres looking %.0f degrees up" % look.y)
+		_check(way.normalized().dot(try[3].normalized()) > 0.999, "keys %v, facing %.0f: %v" % [try[0], try[1], way])
+		_near(way.length(), sim.mover.tuning.dash_length, 0.05, "metres")
+		_near(way.y, 0.0, 0.01, "metres up, looking %.0f degrees up" % try[2])
+
+
+func test_nothing_changes_a_dash_on_its_way() -> void:
+	var sim := await _high_up()
+	sim.cmd.move = Vector2.RIGHT
+	var from := sim.s.position
+	sim.press_dash()
+	sim.tick()
+	sim.cmd.move = Vector2.UP
+	sim.look_at_angle(70.0, 50.0)
+	sim.run(sim.mover.tuning.dash_time)
+	_near(sim.s.position.z - from.z, sim.mover.tuning.dash_length, 0.1, "metres to the right of where you looked")
+	_near(sim.s.position.x, from.x, 0.05, "and nowhere else")
 
 
 func test_a_dash_is_as_long_at_any_tick_rate() -> void:
@@ -826,9 +846,13 @@ func test_a_dash_pressed_just_before_landing_still_comes() -> void:
 	sim.press_dash()
 	sim.run(0.2)
 	sim.run_until(func() -> bool: return sim.s.velocity.y < 0.0 and sim.s.position.y - _origin().y < 0.3)
+	sim.cmd.move = Vector2.RIGHT
 	sim.press_dash()
+	sim.tick()
+	sim.cmd.move = Vector2.LEFT
 	sim.run(0.1)
 	_check(sim.count(Event.DASH) == 2, "on landing")
+	_check(sim.s.velocity.z > 20.0, "the way of the keys at the press (%v)" % sim.s.velocity)
 
 
 func test_dashing_keeps_your_speed_and_adds_a_little() -> void:
@@ -843,27 +867,18 @@ func test_dashing_keeps_your_speed_and_adds_a_little() -> void:
 		_check(sim.s.velocity.x > sim.speed() * 0.99, "all of it the new way")
 
 
-func test_a_dash_stops_a_fall_and_never_ends_in_a_long_flight_up() -> void:
+func test_a_dash_stops_a_fall_and_a_climb() -> void:
 	var sim := await _high_up()
-	sim.s.velocity = Vector3(0, -30, 0)
-	sim.press_dash()
-	sim.run(sim.mover.tuning.dash_time + 0.02)
-	_between(sim.s.velocity.y, -1.0, 0.0, "falling speed")
-
-	sim = await _high_up()
-	sim.s.velocity = Vector3(18, 0, 0)
-	sim.look_at_angle(-90.0, 50.0)
-	var from := sim.s.position.y
-	sim.press_dash()
-	var top := from
-	for i in 120:
-		sim.tick()
-		top = maxf(top, sim.s.position.y)
-	_between(top - from, 2.0, 3.6, "metres up at most")
+	for before: float in [-30.0, 8.0]:
+		sim.at(_origin() + Vector3.UP * 60.0)
+		sim.s.velocity = Vector3(0, before, 0)
+		sim.press_dash()
+		sim.run(sim.mover.tuning.dash_time + 0.02)
+		_between(sim.s.velocity.y, -1.0, 0.0, "falling speed after %.0f" % before)
 
 
 func test_a_dash_on_the_ground_stays_on_it() -> void:
-	for pitch: float in [0.0, -70.0, 12.0]:
+	for pitch: float in [0.0, -70.0, 45.0, 85.0]:
 		var sim := await _on_floor()
 		_block(Vector3(3, 0, 0), Vector3(3, 0.3, 10))
 		await _settle()
@@ -873,14 +888,38 @@ func test_a_dash_on_the_ground_stays_on_it() -> void:
 		_check(sim.grounded(), "on the ground looking %.0f degrees up" % pitch)
 		_near(sim.s.position.x, sim.mover.tuning.dash_length, 0.1, "metres, over a step")
 	var sim := await _on_floor()
-	sim.look_at_angle(-90.0, 45.0)
+	_block(Vector3(6, 0, 0), Vector3(10, 4, 6), ArenaBlock.Shape.RAMP)
+	await _settle()
+	sim.at(_origin() + Vector3(0.0, 0.01, 0))
 	sim.press_dash()
 	sim.run(sim.mover.tuning.dash_time)
-	_check(not sim.grounded() and sim.s.position.y - _origin().y > 1.5, "unless you look up")
-	sim.s.stamina = 1.0
+	_check(sim.grounded() and sim.s.position.y - _origin().y > 1.0, "up a ramp, to a height of %.1f m" % (sim.s.position.y - _origin().y))
+
+
+func test_a_dash_off_a_wall_goes_along_it_or_away_from_it() -> void:
+	for try: Array in [
+			# keys while facing the wall at a slant, and which way that takes you
+			[Vector2(0, -1), Vector3(-1, 0, -0.5)], [Vector2(0, 1), Vector3(0, 0, 1)], [Vector2(1, 0), Vector3(-0.5, 0, 1)]]:
+		var sim := await _flying_at_wall()
+		sim.cmd.latch = true
+		sim.run_until(func() -> bool: return sim.s.mode == Mode.LATCH, 1.0)
+		sim.run(0.1)
+		sim.cmd.latch = false
+		sim.look_at_angle(rad_to_deg(atan2(-1.0, -0.5)))
+		sim.cmd.move = try[0]
+		var from := sim.s.position
+		sim.press_dash()
+		sim.run(sim.mover.tuning.dash_time)
+		var way := sim.s.position - from
+		_check(sim.count(Event.DASH) == 1 and way.normalized().dot(try[1].normalized()) > 0.99, "keys %v: %v" % [try[0], way])
+		_near(way.length(), sim.mover.tuning.dash_length, 0.1, "metres")
+
+	var sim := await _flying_at_wall()
+	sim.cmd.latch = true
+	sim.run_until(func() -> bool: return sim.s.mode == Mode.LATCH, 1.0)
 	sim.press_dash()
-	sim.run(0.05)
-	_check(sim.count(Event.DASH) == 1, "and then it was your dash for this flight")
+	sim.run(0.2)
+	_check(sim.count(Event.DASH) == 0 and sim.s.mode == Mode.LATCH, "straight into it there is none, and it costs nothing")
 
 
 func test_a_jump_during_a_dash_comes_right_after() -> void:
@@ -907,18 +946,12 @@ func test_dashing_at_a_wall_can_grab_it() -> void:
 	_between(sim.speed(), 11.0, 14.5, "speed, without the dash's own")
 
 
-func test_a_dash_into_a_wall_or_the_floor_is_no_harder_than_a_run() -> void:
+func test_a_dash_into_a_wall_is_no_harder_than_a_run() -> void:
 	var sim := await _flying_at_wall(9.0)
 	sim.press_dash()
 	sim.run(0.4)
 	_check(sim.count(Event.BUMP) == 1, "one bump")
 	_between(sim.amount(Event.BUMP), 8.0, 13.0, "speed lost")
-	sim = await _on_floor()
-	sim.at(_origin() + Vector3.UP * 3.0, -90.0)
-	sim.look_at_angle(-90.0, -80.0)
-	sim.press_dash()
-	sim.run(0.3)
-	_between(sim.amount(Event.LAND), 8.0, 13.0, "speed of the landing")
 
 
 func test_pads_still_work_during_a_dash() -> void:

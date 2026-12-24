@@ -93,9 +93,11 @@ func test_words_find_values() -> void:
 	for case: Array in [
 			["", _all(), "Words find"],
 			["rail damage", 1, "Rail gun damage is 60. It can be 1 to 150."],
-			["Sniper scope", 1, "Rail gun zoom is"],
-			["run speed", 3, "Run speed is 9.0 m/s."],
+			["Sniper scope", 2, "2 values"],
+			["run speed", 4, "Run speed is 9.0 m/s."],
 			["health", 2, "Health is 100."],
+			["dive speed", 1, "Dive speed is 20 m/s."],
+			["blade speed", 1, "Blade speed is 1.15 ×."],
 			["movement", _settings.exported(_settings.tuning).size(), "values"],
 			["changed", 0, "Nothing is changed."],
 			["res", 0, "Words find"],

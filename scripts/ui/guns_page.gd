@@ -1,7 +1,7 @@
 extends ScrollContainer
 ## The page of the menu where you choose the three guns you carry.
 
-const COLUMNS := 3
+const COLUMNS := 4
 const GAP := 10
 
 var _hint := Label.new()
@@ -23,10 +23,7 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", GAP)
 	list.add_child(grid)
 	for gun in Settings.guns:
-		if gun is Karambit:
-			list.add_child(GunCard.new(gun, false))
-		else:
-			grid.add_child(GunCard.new(gun))
+		grid.add_child(GunCard.new(gun, not gun is Karambit))
 	Online.changed.connect(_show_hint)
 	_show_hint()
 

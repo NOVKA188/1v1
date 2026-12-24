@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/guns/gun_model.gd" id="model"]
+[ext_resource type="Script" path="res://scripts/guns/rail_gun_model.gd" id="model"]
 [ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
 
 [sub_resource type="ShaderMaterial" id="dark"]
@@ -10,6 +10,10 @@ shader_parameter/color = Color(0.223529, 0.254902, 0.309804, 1)
 [sub_resource type="ShaderMaterial" id="mid"]
 shader = ExtResource("shader")
 shader_parameter/color = Color(0.356863, 0.396078, 0.466667, 1)
+
+[sub_resource type="ShaderMaterial" id="black"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.0627451, 0.0745098, 0.105882, 1)
 
 [sub_resource type="ShaderMaterial" id="color"]
 shader = ExtResource("shader")
@@ -31,19 +35,28 @@ size = Vector3(0.04, 0.1, 0.02)
 size = Vector3(0.03, 0.018, 0.62)
 
 [sub_resource type="BoxMesh" id="mesh_6"]
-size = Vector3(0.014, 0.026, 0.58)
+size = Vector3(0.012, 0.022, 0.58)
 
 [sub_resource type="BoxMesh" id="mesh_7"]
+size = Vector3(0.016, 0.028, 0.58)
+
+[sub_resource type="BoxMesh" id="mesh_8"]
 size = Vector3(0.05, 0.092, 0.03)
 
-[sub_resource type="CylinderMesh" id="mesh_8"]
+[sub_resource type="BoxMesh" id="mesh_9"]
+size = Vector3(0.044, 0.09, 0.075)
+
+[sub_resource type="BoxMesh" id="mesh_10"]
+size = Vector3(0.004, 0.026, 0.026)
+
+[sub_resource type="CylinderMesh" id="mesh_11"]
 top_radius = 0.022
 bottom_radius = 0.022
 height = 0.16
 radial_segments = 24
 rings = 0
 
-[sub_resource type="CylinderMesh" id="mesh_9"]
+[sub_resource type="CylinderMesh" id="mesh_12"]
 top_radius = 0.018
 bottom_radius = 0.018
 height = 0.004
@@ -53,65 +66,92 @@ rings = 0
 [node name="RailGun" type="Node3D"]
 script = ExtResource("model")
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Held" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, -0.05)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_1")
 
-[node name="Grip" type="MeshInstance3D" parent="."]
+[node name="Grip" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 0.970296, 0.241922, 0, -0.241922, 0.970296, 0, -0.045, 0.02)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_2")
 
-[node name="Stock" type="MeshInstance3D" parent="."]
+[node name="Stock" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0.17)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_3")
 
-[node name="Pad" type="MeshInstance3D" parent="."]
+[node name="Pad" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0.275)
 material_override = SubResource("mid")
 mesh = SubResource("mesh_4")
 
-[node name="RailTop" type="MeshInstance3D" parent="."]
+[node name="RailTop" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.088, -0.48)
 material_override = SubResource("mid")
 mesh = SubResource("mesh_5")
 
-[node name="RailBottom" type="MeshInstance3D" parent="."]
+[node name="RailBottom" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.032, -0.48)
 material_override = SubResource("mid")
 mesh = SubResource("mesh_5")
 
-[node name="Core" type="MeshInstance3D" parent="."]
+[node name="CoreDark" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.47)
-material_override = SubResource("color")
+material_override = SubResource("black")
 mesh = SubResource("mesh_6")
 
-[node name="RingBack" type="MeshInstance3D" parent="."]
+[node name="Core" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.47)
+material_override = SubResource("color")
+mesh = SubResource("mesh_7")
+
+[node name="RingBack" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.32)
-material_override = SubResource("dark")
-mesh = SubResource("mesh_7")
-
-[node name="RingMiddle" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.52)
-material_override = SubResource("dark")
-mesh = SubResource("mesh_7")
-
-[node name="RingFront" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.72)
-material_override = SubResource("dark")
-mesh = SubResource("mesh_7")
-
-[node name="Scope" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.135, -0.06)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_8")
 
-[node name="Glass" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.135, 0.022)
+[node name="RingMiddle" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.52)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_8")
+
+[node name="RingFront" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.72)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_8")
+
+[node name="Cell" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.035, -0.125)
 material_override = SubResource("color")
 mesh = SubResource("mesh_9")
 
-[node name="Muzzle" type="Marker3D" parent="."]
+[node name="Light1" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.031, 0.055, -0.02)
+material_override = SubResource("color")
+mesh = SubResource("mesh_10")
+
+[node name="Light2" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.031, 0.055, -0.065)
+material_override = SubResource("color")
+mesh = SubResource("mesh_10")
+
+[node name="Light3" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.031, 0.055, -0.11)
+material_override = SubResource("color")
+mesh = SubResource("mesh_10")
+
+[node name="Scope" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.135, -0.06)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_11")
+
+[node name="Glass" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.135, 0.022)
+material_override = SubResource("color")
+mesh = SubResource("mesh_12")
+
+[node name="Muzzle" type="Marker3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.8)

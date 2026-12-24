@@ -17,8 +17,7 @@ func _init() -> void:
 	fire_rate = 10.0
 	zoom = 1.6
 	shots = 30
-	reload_pause = 0.5
-	reload_time = 0.04
+	reload_time = 2.2
 	spread = 0.5
 	push = 0.5
 	full_range = 20.0

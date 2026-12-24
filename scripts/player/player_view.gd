@@ -23,6 +23,8 @@ const DIP_WHEN_HARD := 0.016
 const DIP_LIMIT := 0.28
 ## A jump pad starts so fast that the head is left behind for a moment.
 const DIP_ON_PAD := 0.14
+## Metres a dash down leaves the head behind.
+const DIP_ON_DIVE := 0.16
 
 ## Metres the head moves with each step, and degrees it rolls.
 const BOB := 0.035
@@ -54,6 +56,7 @@ const ZOOM_KICKS := {
 	Event.JUMP_PAD: 9.0,
 	Event.SPEED_TILE: 12.0,
 	Event.DASH: 6.0,
+	Event.DIVE: 9.0,
 }
 ## How hard a move shakes the view, from 0 to 1.
 const SHAKES := {
@@ -63,11 +66,14 @@ const SHAKES := {
 	Event.JUMP_PAD: 0.35,
 	Event.SPEED_TILE: 0.4,
 	Event.DASH: 0.3,
+	Event.DIVE: 0.3,
 }
 
 ## Landings softer than this do not shake the view. A plain jump lands at 8.4.
 const HARD_LANDING := 9.5
 const HARDEST_LANDING := 18.0
+## Whoever dashes down wants to land hard, so it costs them only this much of their aim.
+const MEANT := 0.5
 const SHAKE_FADE := 1.7
 const SHAKE_RATE := 19.0
 ## The strongest shake, in degrees and metres.
@@ -80,6 +86,9 @@ const SQUEEZE := 9.0
 ## The same for the heaviest gun.
 const GUN_NOD := 1.1
 const GUN_SQUEEZE := 3.0
+## How many degrees a kill narrows the view, and how hard it shakes it.
+const KILL_SQUEEZE := 6.0
+const KILL_SHAKE := 0.3
 ## A hit that takes this much health shakes the view as hard as it gets.
 const WORST_HIT := 80.0
 
@@ -144,6 +153,7 @@ func _ready() -> void:
 	_player.happened.connect(_on_happened)
 	_player.spawned.connect(_on_spawned)
 	_player.fired.connect(_on_fired)
+	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
 	Settings.changed.connect(_on_settings_changed)
 
@@ -293,7 +303,10 @@ func _on_happened(event: Event, amount: float) -> void:
 		Event.LAND:
 			var dip := amount * DIP_PER_IMPACT + maxf(amount - HARD_LANDING, 0.0) * DIP_WHEN_HARD
 			_dip.push(-minf(dip, DIP_LIMIT))
-			_hit(clampf(inverse_lerp(HARD_LANDING, HARDEST_LANDING, amount), 0.0, 1.0))
+			var strength := clampf(inverse_lerp(HARD_LANDING, HARDEST_LANDING, amount), 0.0, 1.0)
+			_hit(strength * MEANT if _player.state.diving else strength)
+		Event.DIVE:
+			_dip.push(DIP_ON_DIVE)
 		Event.JUMP_PAD:
 			_dip.push(-DIP_ON_PAD)
 		Event.BUMP:
@@ -307,6 +320,11 @@ func _on_fired(gun: Gun) -> void:
 	_nod.push(gun.heft * GUN_NOD)
 	if gun.heft > 0.5:
 		_knock(gun.heft * 0.2)
+
+
+func _on_killed(_target: Fighter, _hit: Hit) -> void:
+	_zoom_kick -= KILL_SQUEEZE
+	_knock(KILL_SHAKE)
 
 
 func _on_was_hit(hit: Hit) -> void:

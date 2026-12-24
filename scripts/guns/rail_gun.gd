@@ -8,9 +8,10 @@ func _init() -> void:
 	color = Color("c57bff")
 	model = preload("res://scenes/guns/rail_gun.tscn")
 	sound = preload("res://audio/rail.wav")
-	volume_db = -6.0
-	heft = 1.0
+	volume_db = -5.0
+	heft = 1.6
 	has_scope = true
+	resting_sounds = {0.05: preload("res://audio/charge.wav")}
 	best_from = 18.0
 	best_to = 80.0
 	damage = 60.0
@@ -18,7 +19,7 @@ func _init() -> void:
 	fire_rate = 0.6
 	zoom = 4.0
 	shots = 3
-	reload_pause = 0.6
-	reload_time = 1.2
+	reload_time = 3.0
+	recoil = 2.0
 	push = 6.0
 	kickback = 3.0

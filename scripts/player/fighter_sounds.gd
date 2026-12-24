@@ -13,11 +13,17 @@ const WIND_FULL := 22.0
 const LOUD := 3.0
 ## Right beside you, others sound this many dB louder than your own moves do.
 const CLOSEST := 4.0
+## Hands at work on a gun, in dB.
+const HANDLING := -16.0
 
 ## Your own sounds are as loud as they come and from no particular side.
 @export var own := false
 
 var _shots := {}
+## The sounds of loading and the like, and how far that was a moment ago.
+var _handling := {}
+var _rested := 1.0
+var _loading := -1.0
 
 @onready var _fighter: Fighter = get_parent()
 @onready var _steps_heard := 0
@@ -55,6 +61,7 @@ func _process(delta: float) -> void:
 	$Wind.pitch_scale = lerpf(0.9, 1.3, wind)
 	_fade($Wind, wind * _loudest_wind, delta * 3.0 * _loudest_wind)
 
+	_listen_to_gun()
 	if int(_fighter.steps) != _steps_heard:
 		_steps_heard = int(_fighter.steps)
 		if not s.low:
@@ -79,6 +86,9 @@ func _on_happened(event: Event, amount: float) -> void:
 				var weight := clampf(amount / HARD_LANDING, 0.2, 1.0)
 				$Land.volume_linear = _land_volume * weight
 				_play($Land, lerpf(1.25, 0.9, weight))
+			if amount >= Fighter.HEAVY_LANDING:
+				var weight := inverse_lerp(Fighter.HEAVY_LANDING, Fighter.HARDEST_LANDING, amount)
+				_play($Slam, lerpf(1.1, 0.9, minf(weight, 1.0)))
 		Event.BUMP:
 			$Land.volume_linear = _land_volume * clampf(amount / HARD_LANDING, 0.2, 1.0)
 			_play($Land, 1.35)
@@ -96,6 +106,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Tile)
 		Event.DASH:
 			_play($Dash)
+		Event.DIVE:
+			_play($Dive)
 
 
 func _on_fired(gun: Gun) -> void:
@@ -105,9 +117,40 @@ func _on_fired(gun: Gun) -> void:
 
 
 func _on_swapped(gun: Gun) -> void:
+	for sound: AudioStreamPlayer3D in _handling.values():
+		sound.stop()
 	$Twirl.stop()
 	$DrawBlade.stop()
 	_play($DrawBlade if gun is Karambit else $Swap)
+
+
+## Loading and what a gun does between two shots, each sound in its moment.
+func _listen_to_gun() -> void:
+	var gun := _fighter.gun()
+	var rested := 1.0 - _fighter.guns.cooldown(gun)
+	var loading := _fighter.guns.loading(gun)
+	if not _fighter.down:
+		_play_passed(gun.resting_sounds, _rested, rested)
+		_play_passed(gun.loading_sounds, _loading, loading)
+	_rested = rested
+	_loading = loading
+
+
+func _play_passed(sounds: Dictionary, before: float, now: float) -> void:
+	for moment: float in sounds:
+		if before < moment and now >= moment:
+			_play(_hands(sounds[moment]))
+
+
+func _hands(stream: AudioStream) -> AudioStreamPlayer3D:
+	if not _handling.has(stream):
+		var sound := AudioStreamPlayer3D.new()
+		sound.stream = stream
+		sound.volume_db = HANDLING
+		add_child(sound)
+		_place(sound)
+		_handling[stream] = sound
+	return _handling[stream]
 
 
 ## Every gun has a player of its own, so swapping does not cut off the last shot.

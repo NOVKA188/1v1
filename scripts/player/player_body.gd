@@ -26,10 +26,14 @@ const ANKLE := 0.09
 
 ## How quickly one pose turns into the next, per second.
 const AGILITY := 24.0
+## A dash that goes down more steeply than this ends feet first.
+const STEEP := -0.75
 ## No part of the body gets anywhere faster than this, in m/s, and no knee or elbow turns
 ## to another side faster than this, in radians per second.
 const FASTEST := 14.0
 const FASTEST_BEND := 30.0
+## The same for the shoulders.
+const FASTEST_TURN := 14.0
 ## Where the free hand is out to the side for balance.
 const BALANCE := Vector3(-0.72, -0.1, -0.05)
 ## The stride is full at this speed, and each foot then reaches out this far.
@@ -64,14 +68,18 @@ const ELBOW_AHEAD := Vector3(0.556, -0.813, 0.172)
 const WIDE := 0.31
 const DEEP := 0.25
 const BEHIND_THE_BACK := 0.7
+## As far over the middle as the right hand gets without going through the chest.
+const FURTHEST_ACROSS := -0.12
 ## The free hand crosses the middle only to help. Behind the shoulder it hangs low, and
 ## it never comes closer to it than this.
 const NEAR_THE_MIDDLE := -0.08
 const LOW_BEHIND := -0.28
 const FURTHEST_BACK := 0.32
+const HIGHEST := 0.42
 const NEAR_THE_SHOULDER := 0.27
-## Seconds until the free hand has reached whatever it helps with, or is back.
-const HELP_TIME := 0.12
+## Seconds that the free hand takes at least to whatever it helps with, and back. A gun
+## can be put away in the middle of it.
+const HELP_TIME := 0.1
 ## How quickly a new gun comes to where it belongs, per second.
 const TAKE_OUT := 16.0
 
@@ -147,6 +155,8 @@ var _last_velocity := Vector3.ZERO
 ## The leg in front changes with every jump.
 var _front := 0
 var _dash_left := 0.0
+## The last dash went straight down.
+var _stomps := false
 ## To which side the elbows and the knees bend. Nothing is known before the first time.
 var _bends: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var _gun: GunModel
@@ -155,8 +165,9 @@ var _late := Vector3.ZERO
 ## Where the free hand helps at the gun, seen from it, and how far it has got there.
 var _helps_at := Vector3.ZERO
 var _help := 0.0
-## The middle of the line between the shoulders, turned with them.
+## The middle of the line between the shoulders, turned with them, and how far that is.
 var _chest := Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, 0.0))
+var _chest_turn := 0.0
 var _flash: Tween
 
 @onready var _fighter: Fighter = get_parent()
@@ -221,15 +232,17 @@ func _physics_process(delta: float) -> void:
 			_run_on_wall(goal, s)
 	_dash_left = maxf(_dash_left - delta, 0.0)
 	if _dash_left > 0.0:
-		_lunge(goal, s)
+		if _stomps or s.velocity.normalized().y < STEEP:
+			_stomp(goal)
+		else:
+			_lunge(goal, s)
 	_pose.move_towards(goal, _ease(AGILITY, delta), FASTEST * delta)
 	_gun.step(delta)
 	_gun.work(_fighter.guns, _fighter.gun())
 	_late = _late.lerp(Vector3.ZERO, _ease(TAKE_OUT, delta))
-	var is_helping := _gun.helping_hand() < Vector3.INF
-	if is_helping:
+	if _gun.helping_hand() < Vector3.INF:
 		_helps_at = _gun.helping_hand()
-	_help = move_toward(_help, 1.0 if is_helping else 0.0, delta / HELP_TIME)
+	_help = move_toward(_help, _gun.help(), delta / HELP_TIME)
 	_place_parts(delta)
 
 
@@ -360,22 +373,27 @@ func _run_on_wall(goal: Pose, s: MoveState) -> void:
 		goal.hand = BALANCE + Vector3.BACK * cos(PI * _fighter.steps) * 0.2
 
 
-## Head first where the dash goes, with legs and arm trailing behind. Straight down it
-## is feet first.
+## Head first where the dash goes, with legs and arm trailing behind.
 func _lunge(goal: Pose, s: MoveState) -> void:
 	var way := _turned(s.velocity).normalized()
-	var fall := smoothstep(0.55, 0.9, -way.y)
 
 	goal.hips = Vector3.UP * 0.92
-	goal.neck = goal.hips + (Vector3.UP * 0.8 + way * 0.75 * (1.0 - fall)).normalized() * TORSO
+	goal.neck = goal.hips + (Vector3.UP * 0.8 + way * 0.75).normalized() * TORSO
 	for side in 2:
 		var trail := 0.2 if side == _front else 0.62
-		var foot := _outward(side) * 0.1 - way * trail - Vector3.UP * 0.52
-		var stomp := _outward(side) * 0.12 + Vector3(0.0, -0.8, -0.05) if side == _front else _outward(side) * 0.12 + Vector3(0.0, -0.5, -0.28)
-		goal.feet[side] = goal.hips + foot.lerp(stomp, fall)
+		goal.feet[side] = goal.hips + _outward(side) * 0.1 - way * trail - Vector3.UP * 0.52
 		goal.knees[side] = Vector3.FORWARD + Vector3.UP * 0.3
-	goal.hand = Vector3(-0.42, -0.28, 0.0) - _seen_from_chest(way) * 0.36 * (1.0 - fall)
-	goal.hand = goal.hand.lerp(Vector3(-0.68, 0.22, -0.1), fall)
+	goal.hand = Vector3(-0.42, -0.28, 0.0) - _seen_from_chest(way) * 0.36
+
+
+## Straight down, one leg stretched out for the floor and the arm torn up.
+func _stomp(goal: Pose) -> void:
+	goal.hips = Vector3.UP * 1.0
+	goal.neck = goal.hips + Vector3.UP * TORSO
+	for side in 2:
+		goal.feet[side] = _outward(side) * 0.09 + (Vector3.UP * 0.02 if side == _front else Vector3(0.0, 0.46, 0.12))
+		goal.knees[side] = Vector3.FORWARD
+	goal.hand = Vector3(-0.62, 0.32, -0.1)
 
 
 # --- Shapes ---------------------------------------------------------------
@@ -384,7 +402,7 @@ func _lunge(goal: Pose, s: MoveState) -> void:
 func _place_parts(delta := 0.0) -> void:
 	var hips := _pose.hips + Vector3.UP * _sink.value
 	var neck := _pose.neck + Vector3.UP * _sink.value * 1.2 + _lean
-	_turn_chest(hips, neck)
+	_turn_chest(hips, neck, delta)
 	$Torso.transform = _chest
 	$Head.position = neck + _chest.basis.y.lerp(Vector3.UP, 0.5).normalized() * HEAD_ABOVE
 	for side in 2:
@@ -396,22 +414,29 @@ func _place_parts(delta := 0.0) -> void:
 
 	var free := _beside(_pose.hand)
 	if _gun:
-		var aim := Basis(Vector3.RIGHT, _fighter.pitch)
-		_gun.transform = Transform3D(aim, neck + Basis(Vector3.RIGHT, _fighter.pitch * HAND_SHARE) * GRIP + _late)
-		var wanted := _gun.transform * _gun.hand()
+		_gun.basis = Basis(Vector3.RIGHT, _fighter.pitch)
+		var wanted := _wanted_hand(neck) + _late
+		_gun.position = wanted - _gun.basis * _gun.hand()
+		var hand := _seen_from_chest(wanted - neck)
+		hand.x = maxf(hand.x, FURTHEST_ACROSS)
 		# The gun goes along with the hand.
-		_gun.position += _bend_arm(1, _clear(_seen_from_chest(wanted - neck)), delta) - wanted
+		_gun.position += _bend_arm(1, _clear(hand), delta) - wanted
 		var helping := _seen_from_chest(_gun.transform * _helps_at - neck)
-		free = Pose.swing(free, helping, smoothstep(0.0, 1.0, _help))
+		free = Pose.swing(free, helping, _help)
 	_bend_arm(0, _clear(free), delta)
 
 
+## Where the right hand belongs with this gun.
+func _wanted_hand(neck: Vector3) -> Vector3:
+	return neck + Basis(Vector3.RIGHT, _fighter.pitch * HAND_SHARE) * GRIP + Basis(Vector3.RIGHT, _fighter.pitch) * _gun.hand()
+
+
 ## The shoulders follow the hand that holds the gun, and the hips a little.
-func _turn_chest(hips: Vector3, neck: Vector3) -> void:
+func _turn_chest(hips: Vector3, neck: Vector3, delta: float) -> void:
 	var up := (neck - hips).normalized()
 	var turn := sin(_twist) * HIP_SHARE - (_gun.hand().x * SHOULDER_TURN if _gun else 0.0)
-	turn = clampf(turn, MOST_TURN_RIGHT, MOST_TURN_LEFT)
-	var back := Vector3.RIGHT.rotated(Vector3.UP, turn).cross(up).normalized()
+	_chest_turn = move_toward(_chest_turn, clampf(turn, MOST_TURN_RIGHT, MOST_TURN_LEFT), FASTEST_TURN * delta)
+	var back := Vector3.RIGHT.rotated(Vector3.UP, _chest_turn).cross(up).normalized()
 	_chest = Transform3D(Basis(up.cross(back), up, back), neck)
 
 
@@ -446,7 +471,7 @@ static func _clear(hand: Vector3) -> Vector3:
 
 ## Keeps the free hand where an arm can comfortably be, seen from the chest.
 static func _beside(hand: Vector3) -> Vector3:
-	hand.y = minf(hand.y, lerpf(ARM_BONE, LOW_BEHIND, clampf(inverse_lerp(-0.25, 0.15, hand.z), 0.0, 1.0)))
+	hand.y = minf(hand.y, lerpf(HIGHEST, LOW_BEHIND, clampf(inverse_lerp(-0.15, 0.2, hand.z), 0.0, 1.0)))
 	hand.x = minf(hand.x, lerpf(NEAR_THE_MIDDLE, -WIDE, clampf(inverse_lerp(-0.4, -0.1, hand.z), 0.0, 1.0)))
 	var shoulder := Vector3.LEFT * SHOULDER_WIDTH
 	var arm := hand - shoulder
@@ -464,20 +489,18 @@ func _show_parts() -> void:
 
 
 func _hold(gun: Gun) -> void:
-	var was := _gun.transform * _gun.hand() if _gun else Vector3.ZERO
 	var is_first := _gun == null
+	var hand := Vector3.ZERO
 	if _gun:
+		hand = _gun.transform * _gun.hand()
 		_gun.free()
 	_gun = gun.model.instantiate()
 	add_child(_gun)
 	_gun.belong_to(_fighter)
-	_help = 0.0
-	_late = Vector3.ZERO
+	# It comes from where the hand was with the last one.
+	_late = Vector3.ZERO if is_first else hand - _wanted_hand(_chest.origin)
 	_show_parts()
 	_place_parts()
-	if not is_first:
-		_late = was - _gun.transform * _gun.hand()
-		_place_parts()
 
 
 func _on_happened(event: Event, amount: float) -> void:
@@ -486,7 +509,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_sink.push(-minf(amount * SINK, SINK_LIMIT))
 		Event.JUMP, Event.HOP, Event.SLIDE_JUMP, Event.KICK, Event.JUMP_PAD:
 			_front = 1 - _front
-		Event.DASH:
+		Event.DASH, Event.DIVE:
+			_stomps = event == Event.DIVE
 			_front = 1 - _front
 			_dash_left = DASH_TIME
 
@@ -498,6 +522,7 @@ func _on_spawned() -> void:
 	_lean = Vector3.ZERO
 	_hold(_fighter.gun())
 	_late = Vector3.ZERO
+	_help = 0.0
 	_place_parts(INF)
 
 

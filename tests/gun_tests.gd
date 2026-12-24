@@ -15,56 +15,6 @@ func test_guns_fire_at_their_own_rate() -> void:
 		_near(fired, wanted, 1, "%s: shots in two seconds" % gun.title)
 
 
-func test_an_empty_gun_clicks_and_then_loads_itself() -> void:
-	for gun in _guns.slice(0, KARAMBIT):
-		var handler := GunHandler.new([gun] as Array[Gun])
-		var state := GunState.new()
-		var trigger := GunCommand.new()
-		var clicks := [0]
-		handler.clicked.connect(func() -> void: clicks[0] += 1)
-		handler.refill(state)
-		state.loaded[0] = 0
-		state.load_wait[0] = gun.reload_pause
-		trigger.fire = true
-		handler.step(state, trigger, TICK)
-		_check(clicks[0] == 1 and state.fired == 0, "%s only clicks" % gun.title)
-
-		trigger.fire = false
-		_run(handler, state, trigger, gun.reload_pause + gun.reload_time * gun.shots + 0.1)
-		_check(state.loaded[0] == gun.shots, "%s is full again (%d)" % [gun.title, state.loaded[0]])
-
-
-func test_reloading_by_hand_skips_the_pause_but_not_the_loading() -> void:
-	for gun in _guns:
-		if gun is Karambit:
-			continue
-		var handler := GunHandler.new([gun] as Array[Gun])
-		var state := GunState.new()
-		var trigger := GunCommand.new()
-		handler.refill(state)
-		trigger.reload = true
-		trigger.fire = true
-		handler.step(state, trigger, TICK)
-		_near(state.load_wait[0], gun.reload_pause + gun.reload_time, 0.02, "%s: seconds to the next shot while firing" % gun.title)
-		trigger.fire = false
-		handler.step(state, trigger, TICK)
-		_near(state.load_wait[0], gun.reload_time, 0.02, "%s: seconds once you let go" % gun.title)
-
-
-func test_guns_you_are_not_holding_load_too() -> void:
-	var handler := GunHandler.new(_guns)
-	var state := GunState.new()
-	var trigger := GunCommand.new()
-	handler.refill(state)
-	trigger.fire = true
-	handler.step(state, trigger, TICK)
-	_check(state.loaded[RIFLE] == _guns[RIFLE].shots - 1, "one shot fired")
-	trigger.fire = false
-	trigger.choose = RAIL
-	_run(handler, state, trigger, 1.0)
-	_check(state.current == RAIL and state.loaded[RIFLE] == _guns[RIFLE].shots, "the rifle is full again")
-
-
 func test_swapping_guns_takes_a_moment() -> void:
 	var handler := GunHandler.new(_guns)
 	var state := GunState.new()
@@ -222,7 +172,7 @@ func test_the_karambit_reaches_whoever_is_close_enough() -> void:
 	_check(_cut(_target.middle()) == null, "not through a wall")
 
 
-func test_the_karambit_hurts_twice_as_much_from_behind() -> void:
+func test_the_karambit_hurts_more_from_behind_and_a_heavy_strike_kills() -> void:
 	var blade: Karambit = _guns[KARAMBIT]
 	for case: Array in [[90.0, false], [0.0, false], [-90.0, true], [-60.0, true]]:
 		await _face_off(1.5)
@@ -231,8 +181,11 @@ func test_the_karambit_hurts_twice_as_much_from_behind() -> void:
 		_target.yaw = deg_to_rad(case[0])
 		var times := blade.behind_bonus if case[1] else 1.0
 		_near(_cut(_target.middle()).amount, blade.damage * times, 0.01, "a slash while they look %d degrees around" % case[0])
-		_near(_cut(_target.middle(), true).amount, blade.heavy_damage * times, 0.01, "a heavy strike")
-		_check(_hits[-1].is_special == case[1], "and it says so")
+		_check(_hits[-1].is_special == case[1] and not _target.down, "and it says so")
+		_target.health = 5000.0
+		var strike := _cut(_target.middle(), true)
+		_check(_target.down == case[1] and strike.is_special == case[1], "a heavy strike kills from behind, whatever health they have")
+		_check(is_finite(strike.amount) and (case[1] or strike.amount == blade.heavy_damage), "a heavy strike takes %.0f" % strike.amount)
 
 
 func test_a_heavy_strike_lands_after_a_moment() -> void:
@@ -337,7 +290,8 @@ func test_dying_breaks_you_apart_and_you_come_back() -> void:
 	_check(_target.down, "two rail shots are enough")
 	_check(not _target.get_node("Body").visible, "the figure is gone")
 	var pieces := stage.find_children("*", "Remains", true, false)
-	_check(pieces.size() == 11, "its %d parts fall down" % pieces.size())
+	var parts := _target.get_node("Body").find_children("*", "MeshInstance3D").size()
+	_check(pieces.size() >= parts, "its %d parts fly apart in %d pieces" % [parts, pieces.size()])
 	_check(_shoot(RAIL, _target.middle()) == null, "and cannot be hit")
 	await _wait(Fighter.RESPAWN_TIME + 0.1)
 	_check(not _target.down and _target.health == _target.rules.health, "back with full health")
