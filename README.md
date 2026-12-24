@@ -69,7 +69,8 @@ to swap. Against a friend, new guns come with your next life.
 
 You always have the **karambit** with you as well, and it never runs out. It reaches
 2.4 m. A slash takes 30 health, and a heavy strike takes 65 but needs a moment to land.
-Both hurt twice as much from behind, so one heavy strike in the back kills.
+Both hurt twice as much from behind, so a heavy strike in the back is nearly always
+deadly.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
 the duel map. Your own blasts only do a quarter of the damage to you, but throw you
