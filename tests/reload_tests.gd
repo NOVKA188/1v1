@@ -193,10 +193,10 @@ func test_whoever_pulls_the_aim_back_down_is_not_pulled_twice() -> void:
 	_near(rad_to_deg(fighter.pitch), 88.0, 0.3, "degrees again after that")
 
 
-func test_a_desert_eagle_kills_with_one_shot_to_the_head() -> void:
+func test_a_desert_eagle_has_enough_for_three_heads() -> void:
 	var gun: DesertEagle = _guns[EAGLE]
-	_check(gun.damage * gun.head_bonus >= MatchRules.new().health, "%.0f health" % (gun.damage * gun.head_bonus))
-	_check(gun.damage * 2.0 < MatchRules.new().health, "but the body takes three")
+	_check(gun.damage * gun.head_bonus > MatchRules.new().health * 3.0, "%.0f health" % (gun.damage * gun.head_bonus))
+	_check(gun.damage < MatchRules.new().health and gun.damage * 2.0 >= MatchRules.new().health, "and the body takes two")
 
 
 ## Hands that hold a few guns, without anybody around them.

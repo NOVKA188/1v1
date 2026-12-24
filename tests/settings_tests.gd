@@ -23,7 +23,8 @@ func prepare() -> void:
 
 func test_every_value_is_explained_and_starts_on_its_slider() -> void:
 	for target: Resource in [GameOptions.new(), MatchRules.new(), MoveTuning.new()]:
-		var help: Dictionary = target.get_script().get_script_constant_map().HELP
+		var texts: Dictionary = target.get_script().get_script_constant_map()
+		var help: Dictionary = texts.HELP.merged(texts.get("KEYS_HELP", {}))
 		_check(help.size() == _check_values(target, help), "one explanation per value")
 
 

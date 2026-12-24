@@ -20,7 +20,7 @@ var _ping := _label(&"HudSmall")
 
 func _ready() -> void:
 	_head = _add_line(&"HudSmall", Color.WHITE)
-	_lines = [_add_line(&"HudCallout", YOUR_COLOR), _add_line(&"HudCallout", THEIR_COLOR)]
+	_lines = [_add_line(&"HudLine", YOUR_COLOR), _add_line(&"HudLine", THEIR_COLOR)]
 	_lines[1][0].add_sibling(_ping)
 	%Note.move_to_front()
 

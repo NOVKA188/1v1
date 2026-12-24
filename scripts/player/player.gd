@@ -81,6 +81,7 @@ func _decide(delta: float) -> void:
 	_command.dive_pressed = _slide_key.step(_command.slide_pressed, not state.on_ground(), delta)
 	_command.latch = Input.is_action_pressed("latch")
 	_command.dash_pressed = Input.is_action_just_pressed("dash")
+	_command.kick_by_keys = Settings.options.wall_jump == GameOptions.WallJump.KEYS
 
 	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
 	_trigger.second = Input.is_action_pressed("zoom")

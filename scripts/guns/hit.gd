@@ -6,6 +6,8 @@ var amount := 0.0
 var push := Vector3.ZERO
 ## On the head, or from behind with a blade.
 var is_special := false
+## With a gun that has a scope, but without looking through it.
+var is_unscoped := false
 var shooter: Fighter
 var gun: Gun
 ## Where it came from.

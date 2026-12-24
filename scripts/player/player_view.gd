@@ -83,9 +83,10 @@ const SHAKE_SHIFT := 0.09
 ## Degrees the hardest hit nods the view, and narrows it.
 const NOD := 3.4
 const SQUEEZE := 9.0
-## The same for the heaviest gun.
+## The same for a gun, and how hard it shakes the view. All of it is for a heft of 1.
 const GUN_NOD := 1.1
 const GUN_SQUEEZE := 3.0
+const GUN_SHAKE := 0.28
 ## How many degrees a kill narrows the view, and how hard it shakes it.
 const KILL_SQUEEZE := 6.0
 const KILL_SHAKE := 0.3
@@ -169,7 +170,7 @@ func is_behind() -> bool:
 
 func is_scoped() -> bool:
 	var gun := _player.gun()
-	return gun.has_scope and closer > lerpf(1.0, gun.zoom, 0.6)
+	return gun.has_scope and closer > lerpf(1.0, gun.zoom, Gun.SCOPED)
 
 
 ## Where the end of the barrel in your hands appears to be.
@@ -319,7 +320,7 @@ func _on_fired(gun: Gun) -> void:
 	_zoom_kick -= gun.heft * GUN_SQUEEZE
 	_nod.push(gun.heft * GUN_NOD)
 	if gun.heft > 0.5:
-		_knock(gun.heft * 0.2)
+		_knock(gun.heft * GUN_SHAKE)
 
 
 func _on_killed(_target: Fighter, _hit: Hit) -> void:

@@ -12,6 +12,7 @@ signal somebody_died(who: Fighter, hit: Hit)
 const MAPS := {
 	MatchRules.Map.FIGURE_EIGHT: "res://scenes/arena/figure_eight",
 	MatchRules.Map.PLAYGROUND: "res://scenes/arena/playground",
+	MatchRules.Map.OCTAGON: "res://scenes/arena/octagon",
 }
 const BOT := preload("res://scenes/bot.tscn")
 const FRIEND := preload("res://scenes/friend.tscn")

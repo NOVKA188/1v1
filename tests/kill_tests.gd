@@ -73,6 +73,28 @@ func test_shots_and_kills_leave_nothing_behind() -> void:
 	_check(_things() <= with_both, "all gone later: %d, before %d" % [_things(), with_both])
 
 
+func test_chips_and_sparks_come_in_where_they_belong() -> void:
+	# Godot draws them in the middle of the arena if they only get there afterwards.
+	await _empty_floor()
+	var shooter := _fighter(Vector3.ZERO)
+	var target := _fighter(Vector3(0, 0, -5))
+	await _wait(0.1)
+	var places := []
+	var note := func(thing: Node) -> void:
+		if thing is CPUParticles3D:
+			places.append(thing.position)
+	stage.child_entered_tree.connect(note)
+	for gun: int in [RIFLE, SHOTGUN, RAIL, EAGLE]:
+		places.clear()
+		shooter.shot_landed.emit(_guns[gun], _lands(Vector3(0, 1, -5), Vector3.ZERO, target))
+		shooter.fired.emit(_guns[gun])
+		_check(places.size() >= 1, "%s: %d sprays" % [_guns[gun].title, places.size()])
+		for place: Vector3 in places:
+			_check(place.distance_to(_origin()) < 7.0 and place.y > 0.5, "%s: from %s" % [_guns[gun].title, place - _origin()])
+	stage.child_entered_tree.disconnect(note)
+	_check(_origin().length() > 50.0, "which is far from the middle of everything")
+
+
 # --- The feed ---------------------------------------------------------------
 
 
@@ -96,6 +118,18 @@ func test_the_feed_tells_who_killed_whom() -> void:
 	_player.die(_hit(_player, ROCKETS))
 	await _wait(0.1)
 	_check(_says(feed.lines[-1]) == ["You"], "and your own rocket only your name")
+
+
+func test_the_feed_tells_of_a_kill_without_the_scope() -> void:
+	await _play()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	for special: bool in [false, true]:
+		var hit := _hit(_player, RAIL, special)
+		hit.is_unscoped = true
+		_game.opponent.die(hit)
+		await _wait(0.1)
+		_check(_says(feed.lines[-1]) == ["You", "No scope", "Target"], "in words (%s)" % [_says(feed.lines[-1])])
+		_check(_marks_in(feed.lines[-1]) == (2 if special else 1), "with a crossed out scope, and a head if it hit that too")
 
 
 func test_lines_come_and_go() -> void:
@@ -256,4 +290,8 @@ func _pictures_in(line: Node) -> int:
 
 
 func _has_mark(line: Node) -> bool:
-	return line.get_child(0).get_children().any(func(part: Node) -> bool: return part.get_class() == "Control")
+	return _marks_in(line) > 0
+
+
+func _marks_in(line: Node) -> int:
+	return line.get_child(0).get_children().filter(func(part: Node) -> bool: return part.get_class() == "Control").size()

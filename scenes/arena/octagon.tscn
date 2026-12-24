@@ -1,0 +1,128 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/arena/health_pack.gd" id="pack"]
+[ext_resource type="PackedScene" path="res://scenes/arena/light.tscn" id="light"]
+[ext_resource type="PackedScene" path="res://scenes/arena/octagon_half.tscn" id="half"]
+
+[sub_resource type="BoxShape3D" id="bounds_side"]
+size = Vector3(22, 40, 4)
+
+[sub_resource type="BoxShape3D" id="bounds_top"]
+size = Vector3(52, 2, 52)
+
+[node name="Octagon" type="Node3D"]
+
+[node name="Light" parent="." instance=ExtResource("light")]
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+script = ExtResource("block")
+role = 0
+size = Vector3(46, 1, 46)
+
+[node name="WallSouth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22.5)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="WallSouthWest" type="StaticBody3D" parent="."]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -15.909903, 0, 15.909903)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="WallWest" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -22.5, 0, 0)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="WallNorthWest" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707107, -15.909903, 0, -15.909903)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="WallNorth" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -22.5)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="WallNorthEast" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707107, 15.909903, 0, -15.909903)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="WallEast" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 22.5, 0, 0)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="WallSouthEast" type="StaticBody3D" parent="."]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 15.909903, 0, 15.909903)
+script = ExtResource("block")
+role = 1
+size = Vector3(19.2, 10, 1)
+
+[node name="HalfA" parent="." instance=ExtResource("half")]
+
+[node name="HalfB" parent="." instance=ExtResource("half")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+team_color = Color(0.184314, 0.654902, 0.627451, 1)
+
+[node name="BigHealth" type="Node3D" parent="."]
+script = ExtResource("pack")
+most = 150
+back_after = 30
+width = 1.7
+
+[node name="SpawnA" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -20, 0, 4.5)
+
+[node name="SpawnB" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 20, 0, -4.5)
+
+[node name="Bounds" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="South" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 24)
+shape = SubResource("bounds_side")
+
+[node name="SouthWest" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -16.970563, 30, 16.970563)
+shape = SubResource("bounds_side")
+
+[node name="West" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -24, 30, 0)
+shape = SubResource("bounds_side")
+
+[node name="NorthWest" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(-0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, -0.707107, -16.970563, 30, -16.970563)
+shape = SubResource("bounds_side")
+
+[node name="North" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 30, -24)
+shape = SubResource("bounds_side")
+
+[node name="NorthEast" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(-0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, -0.707107, 16.970563, 30, -16.970563)
+shape = SubResource("bounds_side")
+
+[node name="East" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24, 30, 0)
+shape = SubResource("bounds_side")
+
+[node name="SouthEast" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 16.970563, 30, 16.970563)
+shape = SubResource("bounds_side")
+
+[node name="Top" type="CollisionShape3D" parent="Bounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 0)
+shape = SubResource("bounds_top")

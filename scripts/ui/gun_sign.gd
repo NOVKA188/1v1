@@ -1,19 +1,18 @@
 extends Control
-## Tells what the gun in your hands is busy with, around the crosshair. While it
-## is being loaded, a ring fills up. Between two shots of a slow gun, two arcs run out.
+## Tells what the gun in your hands is busy with, by a thin ring close around the dot.
+## While it is being loaded, the ring fills up in its colour. Between two shots of a slow
+## gun, a white one runs out.
 
-const RING := 50.0
-const SHADE := Color(0.08, 0.095, 0.14, 0.6)
-const FAINT := Color(1.0, 1.0, 1.0, 0.25)
+const RING := 11.0
+const WIDTH := 2.0
+const SHADE := Color(0.08, 0.095, 0.14, 0.5)
+const WAITING := Color(1.0, 1.0, 1.0, 0.85)
 const FREE := Color("f0b445")
 ## Guns that fire more often than this per second need no sign between two shots.
 const SLOW := 2.5
-## Half as wide as the arc on each side right after a shot.
-const ARC := 0.75
-const WORDS_BELOW := 78.0
+const ENDLESS_BELOW := 58.0
 
 @onready var _player: Player = owner.player
-@onready var _font := get_theme_font("font", "HudText")
 
 
 func _process(_delta: float) -> void:
@@ -27,35 +26,18 @@ func _draw() -> void:
 	var guns := _player.guns
 	var middle: Vector2 = %Crosshair.center()
 	if guns.is_loading:
-		_loading(middle, gun, guns.filled(gun))
+		_ring(middle, guns.filled(gun), gun.color)
 		return
 	if _player.fires_for_free() and guns.loaded[guns.current] > 0:
-		_endless(middle + Vector2(0.0, WORDS_BELOW - 7.0))
+		_endless(middle + Vector2(0.0, ENDLESS_BELOW))
 	# A scope has an arc for this in its rim.
-	if gun.fire_rate <= SLOW and not _player.is_scoped():
-		_wait(middle, guns.cooldown(gun))
+	if gun.fire_rate <= SLOW and guns.cooldown(gun) > 0.0 and not _player.is_scoped():
+		_ring(middle, guns.cooldown(gun), WAITING)
 
 
-func _loading(middle: Vector2, gun: Gun, share: float) -> void:
-	draw_arc(middle, RING, 0.0, TAU, 64, SHADE, 10.0, true)
-	draw_arc(middle, RING, 0.0, TAU, 64, FAINT, 5.0, true)
-	if share > 0.0:
-		draw_arc(middle, RING, -PI * 0.5, -PI * 0.5 + TAU * share, 64, gun.color, 5.0, true)
-	if gun.loads_singly:
-		for i in gun.shots:
-			var way := Vector2.UP.rotated(TAU * i / gun.shots)
-			draw_line(middle + way * (RING - 5.0), middle + way * (RING + 5.0), SHADE, 3.0, true)
-	var place := middle + Vector2(-100.0, WORDS_BELOW)
-	draw_string_outline(_font, place, "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22, 8, Color(SHADE, 0.85))
-	draw_string(_font, place, "RELOADING", HORIZONTAL_ALIGNMENT_CENTER, 200.0, 22)
-
-
-func _wait(middle: Vector2, left: float) -> void:
-	if left <= 0.0:
-		return
-	for side: float in [0.0, PI]:
-		draw_arc(middle, RING, side - ARC * left, side + ARC * left, 24, SHADE, 6.0, true)
-		draw_arc(middle, RING, side - ARC * left, side + ARC * left, 24, Color(1.0, 1.0, 1.0, 0.8), 2.5, true)
+func _ring(middle: Vector2, share: float, color: Color) -> void:
+	draw_arc(middle, RING, 0.0, TAU, 32, SHADE, WIDTH + 2.0, true)
+	draw_arc(middle, RING, -PI * 0.5, -PI * 0.5 + TAU * share, 32, color, WIDTH, true)
 
 
 ## An eight on its side: shots use up nothing.

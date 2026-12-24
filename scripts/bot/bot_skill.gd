@@ -51,6 +51,11 @@ static func of(level: MatchRules.Opponent) -> BotSkill:
 				burst = 0.7, rest = 0.9, restless = 2.2, dashes = 0.05, knifes = 0.2})
 		MatchRules.Opponent.MEDIUM:
 			return _make({
+				reaction = 0.36, shake = 3.6, turning = 330.0, foresight = 0.65, slack = 0.85,
+				burst = 1.0, rest = 0.65, restless = 1.8, ideas = 2, dashes = 0.18,
+				knifes = 0.35, fills_up = true})
+		MatchRules.Opponent.HARD:
+			return _make({
 				reaction = 0.28, shake = 2.4, turning = 420.0, foresight = 0.8, slack = 0.7,
 				burst = 1.4, rest = 0.4, restless = 1.4, ideas = 5, dashes = 0.35,
 				knifes = 0.5, strikes_hard = true, fills_up = true})

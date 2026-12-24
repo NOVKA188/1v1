@@ -16,6 +16,13 @@ const HELP := {
 	high_quality = "Smoother edges and soft shade. Turn it off if the game runs slowly",
 }
 
+## This one stands on the page with the keys.
+const KEYS_HELP := {
+	wall_jump = "Where it takes you: where you look, or where the keys you run with point",
+}
+
+enum WallJump { LOOK, KEYS }
+
 @export_group("Settings")
 @export_range(0.05, 8.0, 0.05) var mouse_sensitivity := 1.5
 @export_range(0.1, 3.0, 0.05) var zoom_sensitivity := 1.0
@@ -27,3 +34,4 @@ const HELP := {
 @export var vsync := false
 @export_range(30.0, 500.0, 10.0, "suffix:fps") var frame_limit := 240.0
 @export var high_quality := true
+@export var wall_jump := WallJump.LOOK

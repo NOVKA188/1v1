@@ -8,6 +8,8 @@ const KILL_COLOR := Color("ff5a45")
 const HURT_COLOR := Color("ff5a45")
 
 const MARK_SECONDS := 0.25
+## A hit that takes this much health sounds harder, and its mark is bigger.
+const HARD := 45.0
 const KILL_SECONDS := 0.6
 ## The mark of a kill jumps out this far, and settles there.
 const KILL_OUT := 26.0
@@ -25,6 +27,7 @@ const WORST_HIT := 60.0
 
 var _mark_left := 0.0
 var _mark_color := Color.WHITE
+var _mark_is_hard := false
 var _kill_left := 0.0
 var _kill_is_special := false
 ## The colour of whoever died.
@@ -65,7 +68,10 @@ func _draw() -> void:
 		_draw_kill(middle, 1.0 - _kill_left / KILL_SECONDS)
 	elif _mark_left > 0.0:
 		var share := _mark_left / MARK_SECONDS
-		_cross(middle, lerpf(12.0, 7.0, share), 8.0, 2.5, Color(_mark_color, share))
+		if _mark_is_hard:
+			_cross(middle, lerpf(17.0, 8.0, share), 13.0, 3.5, Color(_mark_color, share))
+		else:
+			_cross(middle, lerpf(12.0, 7.0, share), 8.0, 2.5, Color(_mark_color, share))
 
 	for wound in _wounds:
 		var way: Vector3 = (wound.from - _player.eyes()).rotated(Vector3.UP, -_player.yaw)
@@ -109,9 +115,12 @@ func _on_landed_hit(target: Fighter, hit: Hit) -> void:
 	# A stab in the back takes everything they have.
 	_damage += minf(hit.amount, target.rules.health) if hit.amount >= Karambit.DEADLY else hit.amount
 	_mark(SPECIAL_COLOR if hit.is_special else Color.WHITE)
+	_mark_is_hard = hit.amount >= HARD
 	# The sound of a kill comes instead.
 	if target.health > 0.0:
 		_play($HitHead if hit.is_special else $Hit)
+		if _mark_is_hard:
+			_play($HitHard)
 
 
 ## With a friend on another PC, it takes a moment until their game says so.

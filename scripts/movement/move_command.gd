@@ -19,6 +19,8 @@ var dash_pressed := false
 var dive_pressed := false
 ## They have nothing but the karambit in their hands, which makes them faster.
 var light := false
+## Off a wall they jump where their keys point, and not where they look.
+var kick_by_keys := false
 
 
 ## Where the player wants to go on the flat, no longer than 1.
@@ -30,6 +32,11 @@ func wish() -> Vector3:
 ## Where a dash goes: the way of the keys, or straight ahead if none is held.
 func dash_way() -> Vector3:
 	return wish().normalized() if move != Vector2.ZERO else Vector3.FORWARD.rotated(Vector3.UP, yaw)
+
+
+## Where a kick off a wall goes, on the flat.
+func kick_way() -> Vector3:
+	return dash_way() if kick_by_keys else Vector3.FORWARD.rotated(Vector3.UP, yaw)
 
 
 func look() -> Vector3:

@@ -6,7 +6,7 @@ extends RefCounted
 ## never on the scene tree or the clock. Tests can therefore run it at full
 ## speed, and an online version can replay past ticks with it.
 
-## Something worth a sound or a callout. The amount is a speed in m/s: the speed
+## Something worth a sound. The amount is a speed in m/s: the speed
 ## gained, or for LAND the impact, for BUMP the speed lost, for LATCH and WALL_RUN
 ## the speed carried in, for JUMP_PAD the upward and for DIVE the downward speed. What a
 ## dash itself adds for a moment never counts.
@@ -729,7 +729,7 @@ func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
 
 	var normal := s.wall_normal
 	var look := cmd.look()
-	var ahead := Vector3.FORWARD.rotated(Vector3.UP, cmd.yaw)
+	var ahead := cmd.kick_way()
 
 	var speed := maxf(s.carried_speed, tuning.kick_speed)
 	speed += tuning.kick_boost * tuning.headroom(speed)
@@ -737,7 +737,7 @@ func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
 	var edge_gain := tuning.edge_boost * edge * tuning.headroom(speed)
 	speed += edge_gain
 
-	# Leave the way you look, but always at least a little away from the wall.
+	# Leave the way you want to go, but always at least a little away from the wall.
 	# At a corner there is no wall left to push off, so keep going forward.
 	var least_out := lerpf(KICK_MIN_OUT, 0.05, edge)
 	var dir := ahead
@@ -753,7 +753,7 @@ func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
 	var kick := dir * speed * sqrt(1.0 - up * up)
 	kick.y = tuning.kick_up + up * speed * 0.6
 
-	# Facing the wall, climb it instead of flying off backwards.
+	# Straight into the wall, climb it instead of flying off backwards.
 	var climbing := smoothstep(0.7, 0.95, -ahead.dot(normal))
 	kick = kick.lerp(normal * CLIMB_OUT + Vector3.UP * tuning.climb_kick, climbing)
 	kick.y = minf(maxf(kick.y, s.velocity.y + KICK_LIFT), maxf(KICK_MAX_RISE, s.velocity.y))
