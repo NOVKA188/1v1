@@ -463,16 +463,28 @@ func _safe() -> Trick:
 
 ## The same trick, from the next decision on.
 func _continued() -> Trick:
+	var trick := _copy(_trick)
+	trick.dash_at = _trick.dash_at - taste.every if _trick.dash_at > taste.every else INF
+	trick.until = _trick.until - taste.every
+	if trick.until <= 0.0:
+		trick.until = taste.ahead
+		trick.turn = trick.turn_after
+		trick.keys = trick.keys_after
+	return trick
+
+
+func _copy(other: Trick) -> Trick:
 	var trick := Trick.new()
-	var is_later := _trick.until <= taste.every
-	trick.turn = _trick.turn_after if is_later else _trick.turn
-	trick.keys = _trick.keys_after if is_later else _trick.keys
-	trick.until = taste.ahead if is_later else _trick.until - taste.every
-	trick.turn_after = _trick.turn_after
-	trick.keys_after = _trick.keys_after
-	trick.hops = _trick.hops
-	trick.slides = _trick.slides
-	trick.kick_turn = _trick.kick_turn
+	trick.turn = other.turn
+	trick.until = other.until
+	trick.turn_after = other.turn_after
+	trick.hops = other.hops
+	trick.slides = other.slides
+	trick.dash_at = other.dash_at
+	trick.dash_turn = other.dash_turn
+	trick.kick_turn = other.kick_turn
+	trick.keys = other.keys
+	trick.keys_after = other.keys_after
 	return trick
 
 
