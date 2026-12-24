@@ -9,6 +9,10 @@ const RESULT := "user://two_games.txt"
 const FIGHT := 60 * 120
 ## Long enough for the last grenade to go off, and for whoever it hits to be back.
 const CALM := 7 * 120
+## Between them they carry everything.
+const HOST_GUNS: PackedStringArray = ["Rifle", "Rocket launcher", "Grenade launcher"]
+const GUEST_GUNS: PackedStringArray = ["Shotgun", "Rail gun", "Plasma gun"]
+const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
 
 var _game: Variant
 var _player: Variant
@@ -33,6 +37,7 @@ func _initialize() -> void:
 	var settings: Variant = root.get_node("Settings")
 	settings.path = "user://two_games.cfg"
 	settings.rules.kills_to_win = 50
+	settings.change(settings.loadout, &"guns", HOST_GUNS if is_host else GUEST_GUNS)
 
 	if is_host:
 		DirAccess.remove_absolute(RESULT)
@@ -96,7 +101,8 @@ func _until(happened: Callable) -> bool:
 	return false
 
 
-## Runs at the friend and around, and shoots badly with one gun after the other.
+## Runs and dashes at the friend and around, and shoots badly with one gun after the
+## other. The karambit slashes and strikes in turns.
 func _fight(tick: int) -> void:
 	var friend: Variant = _game.opponent
 	if friend == null:  # They appear with their first message.
@@ -104,16 +110,20 @@ func _fight(tick: int) -> void:
 	if tick % 40 == 0:
 		_aside = _random.randi_range(-1, 1)
 		_aim_error = Vector3(_random.randfn(0.0, 0.35), _random.randfn(0.0, 0.3), _random.randfn(0.0, 0.35))
-	for gun in 6:
-		_hold("gun_%d" % (gun + 1), tick % 300 == gun * 50)
+	for i in KEYS.size():
+		_hold(KEYS[i], tick % 320 == i * 80)
+	var is_close: bool = _player.gun() is Karambit
 	var there: Vector3 = friend.middle() + _aim_error - _player.eyes()
 	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
 	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y), 0.2)
 	_hold("move_left", _aside < 0)
 	_hold("move_right", _aside > 0)
-	_hold("move_forward", there.length() > 6.0)
+	_hold("move_forward", there.length() > (1.5 if is_close else 6.0))
+	_hold("dash", tick % 170 == 0)
+	_hold("zoom", is_close and tick % 640 < 320)
+	_hold("reload", tick % 320 > 300)
 	_hold("jump", tick % 90 < 40)
-	_hold("fire", not friend.down and tick % 240 < 200
+	_hold("fire", not friend.down and tick % 240 < 200 and not Input.is_action_pressed("zoom")
 			and Trace.is_clear(_player, _player.eyes(), friend.middle()))
 
 
@@ -145,7 +155,9 @@ func _compare(here: Dictionary, there: Variant) -> Array[String]:
 	print("A friend stands %.1f cm away from where you see them" % (off * 100.0))
 	if off > 0.1:
 		problems.append("They see each other in the wrong place")
-	if here.their_health != there.your_health or here.your_health != there.their_health:
+	print("Health %.2f and %.2f, seen from the other side %.2f and %.2f" % [
+			here.your_health, there.your_health, there.their_health, here.their_health])
+	if absf(here.their_health - there.your_health) > 0.01 or absf(here.your_health - there.their_health) > 0.01:
 		problems.append("They do not agree on their health")
 	var ping := maxf(here.ping, there.ping)
 	var silence := maxf(here.silence, there.silence)

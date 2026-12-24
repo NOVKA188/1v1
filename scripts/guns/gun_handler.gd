@@ -56,7 +56,7 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 		swapped.emit(guns[s.current])
 
 	var knife := guns[s.current] as Karambit
-	if cmd.reload and knife == null:
+	if cmd.reload and knife == null and not cmd.fire:
 		s.load_wait[s.current] = minf(s.load_wait[s.current], guns[s.current].reload_time)
 
 	# Half a tick early is closer to the right moment than half a tick late.

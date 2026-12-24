@@ -143,6 +143,23 @@ func test_keys_you_chose_win_over_new_ones() -> void:
 	settings.free()
 
 
+## Up to version 0.5 it grabbed walls, unless you changed that.
+func test_the_right_mouse_button_zooms_after_an_update() -> void:
+	for case: Array in [
+			['latch=PackedStringArray("G", "right mouse")', ["G"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")', ["Shift", "mouse 5"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")\nslide=PackedStringArray("Shift")', ["mouse 5"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")\nzoom=PackedStringArray()', ["right mouse"], []],
+			['jump=PackedStringArray("right mouse")', ["Shift", "mouse 5"], []]]:
+		var file := FileAccess.open(FILE, FileAccess.WRITE)
+		file.store_string("[keys]\n%s\n" % case[0])
+		file.close()
+		var settings := _start()
+		_check(Array(settings.keys.latch) == case[1] and Array(settings.keys.zoom) == case[2],
+				"%s: grab with %s, zoom with %s" % [case[0].c_escape(), settings.keys.latch, settings.keys.zoom])
+		settings.free()
+
+
 func test_a_damaged_file_changes_nothing() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	file.store_string("[movement]\nrun_speed=\"fast\"\ngone=3.0\nedge_boost=7.5\n[keys]\njump=3\n")

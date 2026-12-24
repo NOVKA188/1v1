@@ -218,11 +218,21 @@ func _apply() -> void:
 ## A new version may bring an action whose key you already use for something else.
 ## Your choice wins.
 func _free_chosen_keys() -> void:
+	_free_right_mouse()
 	var chosen := changes(keys)
 	for action: String in chosen:
 		for other in exported(keys):
 			if not chosen.has(other.name):
 				keys.set(other.name, _without(keys.get(other.name), chosen[action]))
+
+
+## Up to version 0.5 it grabbed walls. So it is in the file of whoever changed the other
+## key for that, but not because they want it there instead of the zoom.
+func _free_right_mouse() -> void:
+	if "right mouse" in keys.latch and not changes(keys).has("zoom"):
+		keys.latch = _without(keys.latch, ["right mouse"])
+		if keys.latch.is_empty():
+			keys.latch = default_of(keys, &"latch")
 
 
 func _without(names: PackedStringArray, taken: PackedStringArray) -> PackedStringArray:
