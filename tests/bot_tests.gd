@@ -95,6 +95,55 @@ func test_it_hears_shots_but_only_roughly_where() -> void:
 	_between(_bot._known.distance_to(_target.position), 0.01, 3.0, "metres off")
 
 
+func test_it_hears_a_blade_only_from_nearby() -> void:
+	for distance: float in [20.0, 7.0]:
+		await _meet(distance, Level.MEDIUM, 3)
+		_block(Vector3(distance * 0.5, 0, 0), Vector3(0.5, 6, 60))
+		await _settle()
+		_target.take_out(KARAMBIT)
+		await _wait(0.3)
+		_bot._unseen_for = INF
+		_target.hold_fire()
+		await _physics_ticks(3)
+		_check(_target.guns.fired == 1, "one slash")
+		_check((_bot._unseen_for < Bot.MEMORY) == (distance < 10.0), "%d m away, behind a wall" % distance)
+
+
+func test_it_comes_for_somebody_who_is_given_away() -> void:
+	for level in PLAYING:
+		seed(level)
+		await _meet(16.0, level)
+		_block(Vector3(8, 0, 0), Vector3(0.5, 6, 12))
+		await _settle()
+		_bot.paths = _open_floor(41, 21, 0.0, Rect2(7, -7, 2, 14))
+		_bot._pilot = Pilot.new(_bot.get_world_3d().direct_space_state, _bot.paths)
+		# They keep looking at the wall that it is behind.
+		_target.yaw = deg_to_rad(90.0)
+		_target.is_revealed = true
+		var time := 0.0
+		while not _bot._sees and time < 10.0:
+			await tree.physics_frame
+			time += TICK
+		_check(time < 6.0, "%s sees them after %.1f s" % [Level.keys()[level], time])
+
+
+func test_it_comes_from_where_they_do_not_look() -> void:
+	seed(1)
+	await _meet(12.0, Level.HARD)
+	_bot.set_physics_process(false)
+	_bot._find_enemy()
+	var behind := 0
+	for i in 40:
+		_target.yaw = randf_range(-PI, PI)
+		_bot._known_yaw = _target.yaw
+		var spot := _bot.paths.spots[_bot._way_to_get_at(_target.position, _bot.paths.nearest(_bot.position))]
+		var out := (spot - _target.position) * Vector3(1, 0, 1)
+		if Vector3.FORWARD.rotated(Vector3.UP, _target.yaw).dot(out.normalized()) < 0.2:
+			behind += 1
+		_check(out.length() < 20.0, "%.0f m away from them" % out.length())
+	_check(behind >= 30, "%d of 40 times not from the front" % behind)
+
+
 # --- Fighting -------------------------------------------------------------
 
 
@@ -135,14 +184,212 @@ func test_its_aim_is_no_faster_than_a_hand() -> void:
 				"%s turns %.0f degrees per second" % [Level.keys()[level], rad_to_deg(most) / TICK])
 
 
-func test_it_does_not_always_use_the_same_gun() -> void:
+func test_it_takes_three_guns_that_go_well_together() -> void:
+	await _meet(12.0, Level.HARD)
+	_bot.set_physics_process(false)
+	var sets := {}
+	for i in 80:
+		_bot.appear_at(_bot.spawn)
+		var three := _bot.carried.slice(0, -1)
+		three.sort()
+		sets[three] = true
+		_check(three.size() == Loadout.SIZE and _bot.carried[-1] == KARAMBIT, "three guns and the karambit: %s" % [_bot.carried])
+		_check(_bot.guns.current in _bot.carried, "it holds one of them")
+	_check(sets.size() > 8, "%d different sets in 80 lives" % sets.size())
+	for three: Array in sets:
+		for distance: float in [5.0, 12.0, 24.0]:
+			_check(three.any(func(which: int) -> bool:
+				return _guns[which].best_from <= distance and distance <= _guns[which].best_to),
+				"%s have nothing for %d m" % [three.map(func(which: int) -> String: return _guns[which].title), distance])
+
+
+func test_it_only_uses_what_it_carries_and_not_always_the_same() -> void:
 	await _meet(12.0, Level.HARD)
 	_target.rules.health = 100000.0
 	_target.health = 100000.0
 	var used := {}
-	_bot.fired.connect(func(gun: Gun) -> void: used[gun.title] = true)
-	await _wait(40.0)
-	_check(used.size() >= 3, "guns used: %s" % [used.keys()])
+	_bot.fired.connect(func(gun: Gun) -> void:
+		used[gun.title] = true
+		_check(_guns.find(gun) in _bot.carried, "%s is not with it" % gun.title))
+	for i in 8:
+		await _wait(3.0)
+		_bot.appear_at(_bot.spawn)
+	_check(used.size() >= 4, "guns used: %s" % [used.keys()])
+
+
+# --- The karambit ---------------------------------------------------------
+
+
+func test_with_nothing_loaded_it_slashes_whoever_is_close() -> void:
+	for level in PLAYING:
+		seed(level)
+		await _meet(3.0, level, 3)
+		_look_at_each_other()
+		var hits := _hits_on(_target)
+		var time := 0.0
+		while not _target.down and time < 8.0:
+			_unload(_bot)
+			await tree.physics_frame
+			time += TICK
+		_check(_target.down, "%s took %.1f s" % [Level.keys()[level], time])
+		_check(hits.all(func(hit: Hit) -> bool: return hit.gun is Karambit), "with the karambit alone")
+
+
+func test_a_good_one_strikes_hard_from_behind() -> void:
+	for level: Level in [Level.MEDIUM, Level.HARD]:
+		var quick := 0
+		for i in 5:
+			seed(level * 10 + i)
+			await _meet(4.0, level)
+			_look_at_each_other()
+			var hits := _hits_on(_target)
+			var time := 0.0
+			while hits.is_empty() and time < 3.0:
+				_look_away(_target)
+				await tree.physics_frame
+				time += TICK
+			if hits and hits[0].gun is Karambit and hits[0].is_special and _target.down:
+				quick += 1
+		_check(quick >= 4, "%s killed %d of 5 with one strike" % [Level.keys()[level], quick])
+
+
+func test_an_easy_one_never_strikes_hard() -> void:
+	seed(2)
+	await _meet(3.0, Level.EASY, 3)
+	_look_at_each_other()
+	_target.rules.health = 100000.0
+	_target.health = 100000.0
+	var hard := [0]
+	_bot.wound_up.connect(func() -> void: hard[0] += 1)
+	for tick in 6 * 120:
+		_unload(_bot)
+		await tree.physics_frame
+	_check(hard[0] == 0 and _target.health < 100000.0, "it only slashes")
+
+
+func test_it_brings_no_knife_to_a_gunfight() -> void:
+	for i in 3:
+		seed(i)
+		await _meet(16.0, Level.HARD)
+		_look_at_each_other()
+		_bot.rules.health = 100000.0
+		_bot.health = 100000.0
+		var farthest := 0.0
+		for tick in 5 * 120:
+			_target.look_at_point(_bot.middle())
+			_target.hold_fire()
+			_target.health = 100.0
+			await tree.physics_frame
+			if _bot.gun() is Karambit:
+				farthest = maxf(farthest, _bot.position.distance_to(_target.position))
+		_check(farthest < 9.0, "the karambit was out %.1f m away" % farthest)
+
+
+# --- Dashing --------------------------------------------------------------
+
+
+func test_a_better_one_dashes_more() -> void:
+	var times: Array[int] = []
+	for level in PLAYING:
+		seed(level)
+		await _meet(12.0, level)
+		_target.rules.health = 100000.0
+		_target.health = 100000.0
+		var dashes := _count(_bot, Event.DASH)
+		_target.take_out(ROCKETS)
+		for tick in 15 * 120:
+			_target.look_at_point(_bot.middle())
+			_target.hold_fire()
+			if not _bot.down:
+				_bot.health = 100.0
+			await tree.physics_frame
+		times.append(dashes[0])
+	_check(times[0] <= 1, "an easy one hardly ever (%d)" % times[0])
+	_check(times[1] > times[0] and times[2] > times[1] and times[2] >= 3, "the others more: %s in 15 s" % [times])
+
+
+func test_it_looks_where_it_dashes() -> void:
+	seed(4)
+	await _meet(12.0, Level.HARD)
+	_target.rules.health = 100000.0
+	_target.health = 100000.0
+	var off: Array[float] = []
+	_bot.happened.connect(func(event: Event, _amount: float) -> void:
+		if event == Event.DASH:
+			var way := _bot.state.velocity * Vector3(1, 0, 1)
+			off.append(rad_to_deg(Vector3.FORWARD.rotated(Vector3.UP, _bot.yaw).angle_to(way))))
+	_target.take_out(ROCKETS)
+	for tick in 15 * 120:
+		_target.look_at_point(_bot.middle())
+		_target.hold_fire()
+		await tree.physics_frame
+	_check(off.size() >= 3 and off.all(func(degrees: float) -> bool: return degrees < 1.0),
+			"degrees between its look and its dashes: %s" % [off])
+
+
+func test_it_gets_out_of_the_way_of_rockets() -> void:
+	var hurt: Array[float] = [0.0, 0.0]
+	for round in 4:
+		var dashes := round % 2
+		seed(8 + round / 2)
+		await _meet(20.0, Level.HARD, 3)
+		_bot.skill.dashes = dashes
+		_bot.skill.jumpy = 0.0
+		for fighter: Fighter in [_bot, _target]:
+			fighter.rules.health = 100000.0
+			fighter.health = 100000.0
+		_target.take_out(ROCKETS)
+		for tick in 12 * 120:
+			var time := _bot.position.distance_to(_target.position) / 40.0
+			_target.look_at_point(_bot.position + _bot.state.velocity * Vector3(1, 0, 1) * time)
+			_target.hold_fire()
+			_bot.state.stamina = 1.0
+			await tree.physics_frame
+		hurt[dashes] += 100000.0 - _bot.health
+	_check(hurt[1] < hurt[0] * 0.6, "rockets took %.0f health without dashes, %.0f with them" % hurt)
+
+
+func test_it_never_dashes_off_an_edge() -> void:
+	seed(5)
+	await _empty_floor()
+	const HIGH := 20.0
+	_block(Vector3(0, HIGH - 1.0, 0), Vector3(17, 1, 17))
+	await _settle()
+	_bot = BOT.instantiate()
+	_bot.paths = _open_floor(17, 17, HIGH)
+	_bot.skill = BotSkill.of(Level.HARD)
+	_enter(_bot, Vector3(0, HIGH, 0))
+	var dashes := _count(_bot, Event.DASH)
+	var lowest := INF
+	for tick in 25 * 120:
+		await tree.physics_frame
+		lowest = minf(lowest, _bot.position.y)
+	_check(dashes[0] > 2, "it dashes up there (%d times)" % dashes[0])
+	_check(lowest > HIGH - 0.5, "and stays there (%.1f m)" % lowest)
+
+
+func test_a_dash_saves_a_jump_that_falls_short() -> void:
+	# Too far even with a perfect edge boost, which gets it over 9 m.
+	for dashes: float in [0.0, 1.0]:
+		seed(6)
+		await _empty_floor()
+		_block(Vector3(-4, 3, 0), Vector3(8, 1, 4))
+		_block(Vector3(14, 3, 0), Vector3(6, 1, 4))
+		await _settle()
+		var paths := ArenaPaths.new()
+		for x: float in [-7.0, -4.0, -0.5, 11.8, 15.0]:
+			paths.spots.append(_origin() + Vector3(x, 4, 0))
+		paths.links = [0, 1, ArenaPaths.Way.WALK, 1, 2, ArenaPaths.Way.WALK, 2, 3, ArenaPaths.Way.JUMP, 3, 4, ArenaPaths.Way.WALK]
+		paths.prepare()
+		_bot = BOT.instantiate()
+		_bot.paths = paths
+		_bot.skill = BotSkill.of(Level.HARD)
+		_bot.skill.dashes = dashes
+		_enter(_bot, Vector3(-7, 4, 0))
+		_bot._pilot.go_to(_bot.position, 4)
+		_bot._plan_left = 5.0
+		await _wait(2.5)
+		_check((_bot.position.y > 3.5) == (dashes > 0.0), "with %d dashes it ends up at %v" % [dashes, _bot.position - _origin()])
 
 
 func test_it_fetches_health_when_it_is_hurt() -> void:
@@ -171,6 +418,40 @@ func test_it_fetches_health_when_it_is_hurt() -> void:
 	_check(_bot._pack_worth_a_detour(here) == null, "an easy one does not know that")
 
 
+func test_it_never_stays_in_one_spot() -> void:
+	# Nobody may stay slow within a circle of 3 m for 10 s, or the others see them.
+	seed(8)
+	await _empty_floor()
+	var arena := await _open("figure_eight")
+	var bots: Array[Bot] = []
+	for side in 2:
+		var bot: Bot = BOT.instantiate()
+		bot.paths = _paths_of("figure_eight")
+		bot.skill = BotSkill.of([Level.EASY, Level.HARD][side])
+		bot.tuning = MoveTuning.new()
+		bot.rules = MatchRules.new()
+		bot.arsenal = _guns
+		bot.spawn = arena.get_node(["SpawnA", "SpawnB"][side])
+		stage.add_child(bot)
+		bots.append(bot)
+	var since: Array[float] = [0.0, 0.0]
+	var from: Array[Vector3] = [Vector3.INF, Vector3.INF]
+	var longest := 0.0
+	for tick in 45 * 120:
+		await tree.physics_frame
+		for side in 2:
+			var bot := bots[side]
+			if bot.down or bot.state.flat_speed() > bot.tuning.run_speed * 0.98 or bot.position.distance_to(from[side]) > 1.5:
+				from[side] = bot.position
+				since[side] = 0.0
+			since[side] += TICK
+			longest = maxf(longest, since[side])
+	_check(longest < 6.0, "it stayed for %.1f s" % longest)
+	for bot in bots:
+		bot.free()
+	arena.free()
+
+
 # --- Helpers --------------------------------------------------------------
 
 
@@ -190,28 +471,63 @@ func _paths_of(title: String) -> ArenaPaths:
 
 
 ## The opponent on an open floor, and somebody that many metres along +x.
-func _meet(distance: float, level: Level) -> void:
+## In less room, it stays closer.
+func _meet(distance: float, level: Level, room := 41) -> void:
 	await _empty_floor()
 	_target = _fighter(Vector3(distance, 0, 0))
 	_bot = BOT.instantiate()
-	_bot.paths = _open_floor()
+	_bot.paths = _open_floor(room, mini(room, 21))
 	_bot.skill = BotSkill.of(level)
 	_enter(_bot, Vector3.ZERO)
 
 
-## Every metre of the floor, with a way to each neighbour.
-func _open_floor() -> ArenaPaths:
+## Every metre of the floor, with a way to each neighbour. There may be a hole in it.
+func _open_floor(length := 41, width := 21, height := 0.0, hole := Rect2()) -> ArenaPaths:
 	var paths := ArenaPaths.new()
-	const LENGTH := 41
-	const WIDTH := 21
-	for x in LENGTH:
-		for z in WIDTH:
-			paths.spots.append(_origin() + Vector3(x - LENGTH / 2, 0, z - WIDTH / 2))
-	for x in LENGTH:
-		for z in WIDTH:
+	for x in length:
+		for z in width:
+			paths.spots.append(_origin() + Vector3(x - length / 2, height, z - width / 2))
+	for x in length:
+		for z in width:
 			for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]:
 				var to := Vector2i(x, z) + step
-				if to.x < LENGTH and to.y >= 0 and to.y < WIDTH:
-					paths.links.append_array([x * WIDTH + z, to.x * WIDTH + to.y, ArenaPaths.Way.WALK])
+				var is_free := not hole.has_point(Vector2(x - length / 2, z - width / 2))\
+						and not hole.has_point(Vector2(to.x - length / 2, to.y - width / 2))
+				if to.x < length and to.y >= 0 and to.y < width and is_free:
+					paths.links.append_array([x * width + z, to.x * width + to.y, ArenaPaths.Way.WALK])
 	paths.prepare()
 	return paths
+
+
+## So that only the karambit is left.
+func _unload(fighter: Fighter) -> void:
+	for which in fighter.guns.loaded.size():
+		if which != KARAMBIT:
+			fighter.guns.loaded[which] = 0
+			fighter.guns.load_wait[which] = 1.0
+
+
+func _look_at_each_other() -> void:
+	_bot.yaw = deg_to_rad(-90.0)
+	_target.yaw = deg_to_rad(90.0)
+
+
+func _look_away(from: Fighter) -> void:
+	var way := from.position - _bot.position
+	from.yaw = atan2(-way.x, -way.z)
+
+
+## Fills up with every hit they take.
+func _hits_on(fighter: Fighter) -> Array[Hit]:
+	var hits: Array[Hit] = []
+	fighter.was_hit.connect(func(hit: Hit) -> void: hits.append(hit))
+	return hits
+
+
+## Counts up in the first place of the list.
+func _count(fighter: Fighter, wanted: Event) -> Array[int]:
+	var times: Array[int] = [0]
+	fighter.happened.connect(func(event: Event, _amount: float) -> void:
+		if event == wanted:
+			times[0] += 1)
+	return times

@@ -23,7 +23,20 @@ const HOP_ROOM := 9.0
 const PATIENCE := 1.5
 const FLIGHT_PATIENCE := 3.0
 
+## It has to come down again at most this far below where it dashes on foot, and this
+## far below in the air.
+const DEEPEST_DASH := 1.0
+const DEEPEST_AIR_DASH := 3.0
+## A dash still carries it this many metres on.
+const RUN_OUT := 1.5
+## A jump that misses its goal by more than this needs help, and a dash gets no
+## further than that.
+const SHORT := 0.5
+const RESCUE := 6.0
+
 var may_hop := true
+## How far it can go straight on, on foot. Zero while there is a jump ahead.
+var heading := Vector3.ZERO
 
 var _paths: ArenaPaths
 var _space: PhysicsDirectSpaceState3D
@@ -56,6 +69,12 @@ func stop() -> void:
 	_route.clear()
 
 
+## The same goal, after something moved it off the way.
+func find_again(at: Vector3) -> void:
+	if not has_arrived():
+		go_to(at, _route[-1])
+
+
 func has_arrived() -> bool:
 	return _route.size() < 2
 
@@ -69,6 +88,7 @@ func is_stuck() -> bool:
 
 ## Fills in one tick of the way. Leaves the command alone once it has arrived.
 func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	heading = Vector3.ZERO
 	_waited += dt
 	while not has_arrived() and _is_at_next(s):
 		_route.remove_at(0)
@@ -82,9 +102,9 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		return
 	var ahead := _farthest_straight(s.position) if way == Way.WALK else 1
 	steer(s, cmd, _paths.spots[_route[ahead]], way)
-	if way == Way.WALK and may_hop:
-		var room := s.position.distance_to(_paths.spots[_route[ahead]])
-		cmd.jump = room > HOP_ROOM and s.flat_speed() > 7.0
+	if way == Way.WALK:
+		heading = _paths.spots[_route[ahead]] - s.position
+		cmd.jump = may_hop and heading.length() > HOP_ROOM and s.flat_speed() > 7.0
 
 
 ## The number of the farthest spot it can walk to in a straight line.
@@ -146,6 +166,53 @@ func steer(s: MoveState, cmd: MoveCommand, goal: Vector3, way: Way) -> void:
 
 func arrived(s: MoveState, goal: Vector3) -> bool:
 	return s.on_ground() and _passed(s, goal)
+
+
+# --- Dashes ---------------------------------------------------------------
+
+
+## Whether a dash that way meets no wall, and floor on all of it.
+func has_room(s: MoveState, way: Vector3, metres: float) -> bool:
+	var chest := s.position + Vector3.UP * PlayerMover.CHEST_HEIGHT
+	if _blocked(chest, chest + way * (metres + PlayerMover.RADIUS)):
+		return false
+	var deepest := PlayerMover.CHEST_HEIGHT + (DEEPEST_DASH if s.on_ground() else DEEPEST_AIR_DASH)
+	var farthest := metres if _blocked(chest, chest + way * (metres + RUN_OUT)) else metres + RUN_OUT
+	for far: float in [metres * 0.5, metres, farthest]:
+		var over := chest + way * far
+		if not _blocked(over, over + Vector3.DOWN * deepest):
+			return false
+	return true
+
+
+## Whether it can walk straight from one place to another nearby.
+func is_open(from: Vector3, to: Vector3) -> bool:
+	for height: float in [0.5, PlayerMover.CHEST_HEIGHT]:
+		if _blocked(from + Vector3.UP * height, to + Vector3.UP * height):
+			return false
+	for share: float in [0.5, 1.0]:
+		var over := from.lerp(to, share) + Vector3.UP * 0.5
+		if not _blocked(over, over + Vector3.DOWN):
+			return false
+	return true
+
+
+## In the middle of a jump that falls short: the way a dash has to go. Zero if it gets
+## there anyway, or if nothing can help.
+func way_to_save(s: MoveState, gravity: float) -> Vector3:
+	if has_arrived() or s.on_ground() or s.velocity.y > 0.0 or _paths.way(_route[0], _route[1]) == Way.WALK:
+		return Vector3.ZERO
+	var to := _paths.spots[_route[1]] - s.position
+	var far := Vector2(to.x, to.z).length()
+	if far > RESCUE:
+		return Vector3.ZERO
+	# When its feet pass the height of the goal.
+	var root := s.velocity.y * s.velocity.y - 2.0 * gravity * to.y
+	var time := maxf((s.velocity.y + sqrt(maxf(root, 0.0))) / gravity, 0.0)
+	var closing := s.velocity.dot(Vector3(to.x, 0.0, to.z).normalized())
+	if closing * time > far - SHORT:
+		return Vector3.ZERO
+	return (to + Vector3.UP * SHORT).normalized()
 
 
 ## At the edge of a drop, or in front of something to jump onto.

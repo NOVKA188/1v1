@@ -20,6 +20,12 @@ var restless := 0.0
 ## Jumps per second during a fight.
 var jumpy := 0.0
 var hops := false
+## How many of its chances to dash it takes, from 0 to 1.
+var dashes := 0.0
+## How often it goes for the karambit once it stands next to you. A good one also
+## comes from behind, and strikes hard when you will not get away in time.
+var knifes := 0.0
+var strikes_hard := false
 ## Counts the seconds until a health pack is back, to be there on time.
 var keeps_time := false
 var shoots := true
@@ -28,18 +34,22 @@ var shoots := true
 static func of(level: MatchRules.Opponent) -> BotSkill:
 	match level:
 		MatchRules.Opponent.TARGET:
-			return _make({reaction = 0.4, shake = 4.0, turning = 300.0, restless = 1.6, jumpy = 0.3, shoots = false})
+			return _make({
+				reaction = 0.4, shake = 4.0, turning = 300.0, restless = 1.6, jumpy = 0.3, dashes = 0.25,
+				shoots = false})
 		MatchRules.Opponent.EASY:
 			return _make({
 				reaction = 0.45, shake = 5.0, turning = 260.0, foresight = 0.5, slack = 1.0,
-				burst = 0.7, rest = 0.9, restless = 2.2, jumpy = 0.15})
+				burst = 0.7, rest = 0.9, restless = 2.2, jumpy = 0.15, dashes = 0.05, knifes = 0.2})
 		MatchRules.Opponent.MEDIUM:
 			return _make({
 				reaction = 0.28, shake = 2.4, turning = 420.0, foresight = 0.8, slack = 0.7,
-				burst = 1.4, rest = 0.4, restless = 1.4, jumpy = 0.4, hops = true})
+				burst = 1.4, rest = 0.4, restless = 1.4, jumpy = 0.4, hops = true, dashes = 0.35,
+				knifes = 0.5, strikes_hard = true})
 	return _make({
 		reaction = 0.17, shake = 1.1, turning = 720.0, foresight = 1.0, slack = 0.45,
-		burst = 3.0, rest = 0.1, restless = 0.9, jumpy = 0.7, hops = true, keeps_time = true})
+		burst = 3.0, rest = 0.1, restless = 0.9, jumpy = 0.7, hops = true, dashes = 0.9,
+		knifes = 0.8, strikes_hard = true, keeps_time = true})
 
 
 static func _make(values: Dictionary) -> BotSkill:
