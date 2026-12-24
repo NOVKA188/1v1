@@ -6,13 +6,9 @@ const HALF_WIDTH := 21.0
 ## The corners are cut off where |x| + |z| reaches this.
 const CORNER := 46.0
 
-var _paths: ArenaPaths
-
 
 func prepare() -> void:
-	await _open("res://scenes/arena/playground.tscn")
-	_paths = load("res://scenes/arena/playground_paths.res")
-	_paths.prepare()
+	await _open("playground")
 
 
 # --- Layout ---------------------------------------------------------------
@@ -36,12 +32,7 @@ func test_nobody_can_sit_on_top_of_the_outer_walls() -> void:
 
 
 func test_both_reach_the_big_health_at_the_same_time() -> void:
-	var middle := _paths.nearest(_pack("BigHealth"))
-	var ways: Array[float] = []
-	for spawn: Marker3D in [_arena.get_node("SpawnA"), _arena.get_node("SpawnB")]:
-		ways.append(_paths.length(_paths.nearest(spawn.global_position), middle))
-	_near(ways[0], ways[1], 1.5, "metres from the two starts")
-	_check(ways[0] < 50.0, "not far (%.0f m)" % ways[0])
+	_check_the_big_health_is_fair(50.0)
 
 
 func test_the_opponent_can_get_to_every_health_pack() -> void:

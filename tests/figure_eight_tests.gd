@@ -6,15 +6,10 @@ const HALF_LENGTH := 32.0
 const HALF_WIDTH := 18.0
 ## The corners are cut off where |x| + |z| reaches this.
 const CORNER := 44.39
-const EYES := Vector3.UP * 1.62
-
-var _paths: ArenaPaths
 
 
 func prepare() -> void:
-	await _open("res://scenes/arena/figure_eight.tscn")
-	_paths = load("res://scenes/arena/figure_eight_paths.res")
-	_paths.prepare()
+	await _open("figure_eight")
 
 
 # --- Layout ---------------------------------------------------------------
@@ -35,68 +30,15 @@ func test_nobody_can_sit_on_top_of_the_outer_walls() -> void:
 
 
 func test_every_place_has_a_second_way_in_and_out() -> void:
-	var next := {}
-	var before := {}
-	for i in range(0, _paths.links.size(), 3):
-		var from := _paths.links[i]
-		var to := _paths.links[i + 1]
-		next.get_or_add(from, []).append(to)
-		before.get_or_add(to, []).append(from)
-		if _paths.links[i + 2] == ArenaPaths.Way.WALK:
-			next.get_or_add(to, []).append(from)
-			before.get_or_add(from, []).append(to)
-	# Puts a plug into the map, big enough to fill a door, and looks what it cuts off.
-	for i in range(0, _paths.spots.size(), 12):
-		var at := _paths.spots[i]
-		var plugged := {}
-		for other in _paths.spots.size():
-			var gap := _paths.spots[other] - at
-			if absf(gap.y) < 1.5 and Vector2(gap.x, gap.z).length() < 2.1:
-				plugged[other] = true
-		var start := _paths.nearest(-at if at.length() > 10.0 else Vector3(-30, 0, -2))
-		for links: Dictionary in [next, before]:
-			var cut_off := _paths.spots.size() - _reach(start, links, plugged)
-			_check(cut_off < 12, "somebody at %v shuts off %d places" % [at, cut_off])
-
-
-func _reach(start: int, links: Dictionary, plugged: Dictionary) -> int:
-	var found := plugged.duplicate()
-	found[start] = true
-	var open := [start]
-	while open:
-		for to: int in links.get(open.pop_back(), []):
-			if not found.has(to):
-				found[to] = true
-				open.append(to)
-	return found.size()
+	_check_every_place_has_a_second_way()
 
 
 func test_nobody_sees_across_the_whole_map() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	var seen := 0
-	var far := 0
-	var farthest := 0.0
-	const TRIES := 20000
-	for i in TRIES:
-		var a := _paths.spots[rng.randi_range(0, _paths.spots.size() - 1)] + EYES
-		var b := _paths.spots[rng.randi_range(0, _paths.spots.size() - 1)] + EYES
-		if not _blocked(a, b):
-			seen += 1
-			far += int(a.distance_to(b) > 40.0)
-			farthest = maxf(farthest, a.distance_to(b))
-	_between(seen * 100.0 / TRIES, 15.0, 32.0, "percent of all pairs of places in sight")
-	_check(far < seen * 0.02, "%d of %d lines are longer than 40 m" % [far, seen])
-	_check(farthest < 60.0, "the longest is %.0f m" % farthest)
+	_check_the_views(15.0, 32.0, 40.0, 60.0)
 
 
 func test_both_reach_the_big_health_at_the_same_time() -> void:
-	var middle := _paths.nearest(Vector3.ZERO)
-	var ways: Array[float] = []
-	for spawn: Marker3D in [_arena.get_node("SpawnA"), _arena.get_node("SpawnB")]:
-		ways.append(_paths.length(_paths.nearest(spawn.global_position), middle))
-	_near(ways[0], ways[1], 1.5, "metres from the two starts")
-	_check(ways[0] < 40.0, "not far (%.0f m)" % ways[0])
+	_check_the_big_health_is_fair(40.0)
 
 
 # --- Routes ---------------------------------------------------------------

@@ -105,8 +105,8 @@ func test_it_copes_with_other_movement_values() -> void:
 
 
 func test_while_it_aims_it_only_has_the_keys() -> void:
-	await _open("res://scenes/arena/figure_eight.tscn")
-	var runner := _runner("figure_eight", Level.HARD, MoveTuning.new())
+	await _open("figure_eight")
+	var runner := _runner(Level.HARD, MoveTuning.new())
 	var mover := PlayerMover.new(tree.root.get_world_3d().space, MoveTuning.new())
 	var state := MoveState.new()
 	var command := MoveCommand.new()
@@ -170,10 +170,8 @@ func test_it_stays_off_high_edges() -> void:
 # --- Helpers --------------------------------------------------------------
 
 
-func _runner(title: String, level: Level, tuning: MoveTuning) -> Runner:
-	var paths: ArenaPaths = load("res://scenes/arena/%s_paths.res" % title)
-	paths.prepare()
-	var runner := Runner.new(tree.root.get_world_3d().space, tuning, paths)
+func _runner(level: Level, tuning: MoveTuning) -> Runner:
+	var runner := Runner.new(tree.root.get_world_3d().space, tuning, _paths)
 	runner.ideas = BotSkill.of(level).ideas
 	runner.mouse = BotSkill.of(level).turning
 	return runner
@@ -187,9 +185,9 @@ func _one_of(title: String, level: Level) -> Run:
 
 ## From one goal to the next. With one idea it always goes the safe way.
 func _run(title: String, seconds: float, level: Level, ideas := 0, tuning := MoveTuning.new()) -> Run:
-	await _open("res://scenes/arena/%s.tscn" % title)
+	await _open(title)
 	seed(7)
-	var runner := _runner(title, level, tuning)
+	var runner := _runner(level, tuning)
 	if ideas > 0:
 		runner.ideas = ideas
 	var spots := runner._paths.spots

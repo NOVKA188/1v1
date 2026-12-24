@@ -2,25 +2,33 @@ extends "res://tests/test_case.gd"
 ## What the tests of the arenas share: simulated players who run, jump and steer
 ## through the real scene.
 
+const EYES := Vector3.UP * 1.62
+
 var _arena: Node3D
+## Where the opponent can go in it.
+var _paths: ArenaPaths
 
 
 ## Loaded by path: the scripts of an arena use the Settings autoload, which does
 ## not exist yet while the tests are being compiled.
-func _open(scene: String) -> void:
-	_arena = load(scene).instantiate()
+func _open(title: String) -> void:
+	_arena = load("res://scenes/arena/%s.tscn" % title).instantiate()
 	stage.add_child(_arena)
 	await _settle()
+	_paths = load("res://scenes/arena/%s_paths.res" % title)
+	_paths.prepare()
 
 
 # --- Checks ---------------------------------------------------------------
 
 
-## Whoever gets above the outer walls slides off again, also in the corners.
-func _check_nobody_can_sit_on_the_walls(half_length: float, half_width: float) -> void:
+## Whoever gets above the outer walls slides off again, also in the corners. They are
+## cut off where |x| + |z| reaches the last number.
+func _check_nobody_can_sit_on_the_walls(half_length: float, half_width: float, corner := INF) -> void:
 	for degrees in range(0, 360, 5):
 		var out := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees))
 		var reach := minf(half_length / maxf(absf(out.x), 0.001), half_width / maxf(absf(out.z), 0.001))
+		reach = minf(reach, corner / (absf(out.x) + absf(out.z)))
 		var sim := _player(out * (reach - 6.0) + Vector3.UP * 12.0, out * 100.0)
 		sim.s.velocity = out * 14.0
 		sim.forward()
@@ -48,15 +56,84 @@ func _check_the_starts() -> void:
 		sim.run(0.5)
 		_check(sim.grounded(), "%s has ground under it" % spawn.name)
 		_near(sim.s.position.distance_to(spawn.global_position), 0.0, 0.02, "drift at %s" % spawn.name)
-	for spawn: Marker3D in [_arena.get_node("SpawnA"), _arena.get_node("SpawnB")]:
-		eyes.append(spawn.global_position + Vector3.UP * 1.62)
+	for spawn in _starts():
+		eyes.append(spawn.global_position + EYES)
 	_check(_blocked(eyes[0], eyes[1]), "something stands between the two starts")
+
+
+## Puts a plug into the map, big enough to fill a door, and looks what it cuts off.
+func _check_every_place_has_a_second_way() -> void:
+	var next := {}
+	var before := {}
+	for i in range(0, _paths.links.size(), 3):
+		var from := _paths.links[i]
+		var to := _paths.links[i + 1]
+		next.get_or_add(from, []).append(to)
+		before.get_or_add(to, []).append(from)
+		if _paths.links[i + 2] == ArenaPaths.Way.WALK:
+			next.get_or_add(to, []).append(from)
+			before.get_or_add(from, []).append(to)
+	for i in range(0, _paths.spots.size(), 12):
+		var at := _paths.spots[i]
+		var plugged := {}
+		for other in _paths.spots.size():
+			var gap := _paths.spots[other] - at
+			if absf(gap.y) < 1.5 and Vector2(gap.x, gap.z).length() < 2.1:
+				plugged[other] = true
+		var start := _paths.nearest(-at if at.length() > 10.0 else _starts()[0].global_position)
+		for links: Dictionary in [next, before]:
+			var cut_off := _paths.spots.size() - _reach(start, links, plugged)
+			_check(cut_off < 12, "somebody at %v shuts off %d places" % [at, cut_off])
+
+
+func _reach(start: int, links: Dictionary, plugged: Dictionary) -> int:
+	var found := plugged.duplicate()
+	found[start] = true
+	var open := [start]
+	while open:
+		for to: int in links.get(open.pop_back(), []):
+			if not found.has(to):
+				found[to] = true
+				open.append(to)
+	return found.size()
+
+
+## How much of all pairs of places can see each other, in percent. Hardly any of them may
+## be further apart than far, and none further than farthest.
+func _check_the_views(least: float, most: float, far: float, farthest: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var seen := 0
+	var from_afar := 0
+	var longest := 0.0
+	const TRIES := 20000
+	for i in TRIES:
+		var a := _paths.spots[rng.randi_range(0, _paths.spots.size() - 1)] + EYES
+		var b := _paths.spots[rng.randi_range(0, _paths.spots.size() - 1)] + EYES
+		if not _blocked(a, b):
+			seen += 1
+			from_afar += int(a.distance_to(b) > far)
+			longest = maxf(longest, a.distance_to(b))
+	_between(seen * 100.0 / TRIES, least, most, "percent of all pairs of places in sight")
+	_check(from_afar < seen * 0.02, "%d of %d lines are longer than %.0f m" % [from_afar, seen, far])
+	_check(longest < farthest, "the longest is %.0f m" % longest)
+
+
+func _check_the_big_health_is_fair(farthest: float) -> void:
+	var middle := _paths.nearest((_arena.get_node("BigHealth") as Node3D).global_position)
+	var ways: Array[float] = []
+	for spawn in _starts():
+		ways.append(_paths.length(_paths.nearest(spawn.global_position), middle))
+	_near(ways[0], ways[1], 1.5, "metres from the two starts")
+	_check(ways[0] < farthest, "not far (%.0f m)" % ways[0])
 
 
 func _play_randomly(seed_value: int, seconds: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var start := Vector3(rng.randf_range(-22, 22), 9.0, rng.randf_range(-15, 15))
+	var start := Vector3.INF
+	while not _is_inside(start):
+		start = Vector3(rng.randf_range(-22, 22), 9.0, rng.randf_range(-15, 15))
 	var sim := _player(start, Vector3.ZERO)
 	var label := "seed %d" % seed_value
 
@@ -88,6 +165,10 @@ func _is_inside(_at: Vector3) -> bool:
 
 
 # --- Helpers --------------------------------------------------------------
+
+
+func _starts() -> Array[Marker3D]:
+	return [_arena.get_node("SpawnA"), _arena.get_node("SpawnB")]
 
 
 func _player(at: Vector3, towards: Vector3) -> Sim:
