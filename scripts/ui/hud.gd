@@ -16,6 +16,7 @@ const NAMES := {
 	Event.JUMP_PAD: "Jump pad",
 	Event.SPEED_TILE: "Speed tile",
 	Event.DASH: "Dash",
+	Event.DIVE: "Dash down",
 }
 ## The amount of these is the new speed, not what they added. They say something
 ## even when they add nothing.
@@ -80,7 +81,7 @@ func _on_happened(event: Event, amount: float) -> void:
 
 	if event in NEW_SPEED:
 		_call_out(NAMES[event], amount - _speed_before)
-	elif event == Event.JUMP_PAD:
+	elif event in [Event.JUMP_PAD, Event.DIVE]:
 		_call_out(NAMES[event], 0.0)
 	elif NAMES.has(event) and amount >= 0.5:
 		_call_out(NAMES[event], amount, event == Event.PERFECT_EDGE)

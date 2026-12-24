@@ -9,6 +9,10 @@ signal changed
 ## the friend has to hear about it.
 signal wished(section: String, values: Dictionary)
 
+## Up to version 0.6.0 these did what now has another key. Whoever gave that one away
+## keeps the old one.
+const KEYS_BEFORE := {dash = "E", latch = "Shift"}
+
 var path := "user://settings.cfg"
 ## Tests put one of their own here.
 var admin: Admin
@@ -302,8 +306,8 @@ func _apply() -> void:
 		window.move_to_center()
 
 
-## A new version may bring an action whose key you already use for something else.
-## Your choice wins.
+## A new version may bring an action whose key you already use for something else, or
+## give one of your keys to another action. Your choice wins.
 func _free_chosen_keys() -> void:
 	_free_right_mouse()
 	var chosen := changes(keys)
@@ -311,6 +315,14 @@ func _free_chosen_keys() -> void:
 		for other in exported(keys):
 			if not chosen.has(other.name):
 				keys.set(other.name, _without(keys.get(other.name), chosen[action]))
+	for action: String in KEYS_BEFORE:
+		var key: String = KEYS_BEFORE[action]
+		if not chosen.has(action) and default_of(keys, action)[0] not in keys.get(action) and _is_free(key):
+			keys.set(action, PackedStringArray([key]) + keys.get(action))
+
+
+func _is_free(key: String) -> bool:
+	return exported(keys).all(func(action: Dictionary) -> bool: return key not in keys.get(action.name))
 
 
 ## Up to version 0.5 it grabbed walls. So it is in the file of whoever changed the other

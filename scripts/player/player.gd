@@ -12,6 +12,8 @@ const NEAREST_AIM := 1.0
 ## The menu is open while the game goes on, so the keys are not meant for you.
 var hands_off := false
 
+var _slide_key := DoublePress.new()
+
 @onready var _view: PlayerView = $View
 
 
@@ -66,7 +68,7 @@ func muzzle() -> Vector3:
 	return super() if _view.is_behind() else _view.muzzle()
 
 
-func _decide(_delta: float) -> void:
+func _decide(delta: float) -> void:
 	if hands_off:
 		_do_nothing()
 		return
@@ -77,6 +79,7 @@ func _decide(_delta: float) -> void:
 	_command.jump_pressed = Input.is_action_just_pressed("jump")
 	_command.slide = Input.is_action_pressed("slide")
 	_command.slide_pressed = Input.is_action_just_pressed("slide")
+	_command.dive_pressed = _slide_key.step(_command.slide_pressed, not state.on_ground(), delta)
 	_command.latch = Input.is_action_pressed("latch")
 	_command.dash_pressed = Input.is_action_just_pressed("dash")
 

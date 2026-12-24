@@ -179,16 +179,44 @@ func test_keys_you_chose_win_over_new_ones() -> void:
 func test_the_right_mouse_button_zooms_after_an_update() -> void:
 	for case: Array in [
 			['latch=PackedStringArray("G", "right mouse")', ["G"], ["right mouse"]],
-			['latch=PackedStringArray("right mouse")', ["Shift", "mouse 5"], ["right mouse"]],
-			['latch=PackedStringArray("right mouse")\nslide=PackedStringArray("Shift")', ["mouse 5"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")', ["E", "mouse 5"], ["right mouse"]],
+			['latch=PackedStringArray("right mouse")\nslide=PackedStringArray("Shift")', ["E", "mouse 5"], ["right mouse"]],
 			['latch=PackedStringArray("right mouse")\nzoom=PackedStringArray()', ["right mouse"], []],
-			['jump=PackedStringArray("right mouse")', ["Shift", "mouse 5"], []]]:
+			['jump=PackedStringArray("right mouse")', ["E", "mouse 5"], []]]:
 		var file := FileAccess.open(FILE, FileAccess.WRITE)
 		file.store_string("[keys]\n%s\n" % case[0])
 		file.close()
 		var settings := _start()
 		_check(Array(settings.keys.latch) == case[1] and Array(settings.keys.zoom) == case[2],
 				"%s: grab with %s, zoom with %s" % [case[0].c_escape(), settings.keys.latch, settings.keys.zoom])
+		settings.free()
+
+
+## In version 0.6.0, E dashed and Shift grabbed walls. The file only holds what somebody
+## changed, with the keys that lost theirs by it.
+func test_dashing_and_grabbing_walls_swap_keys_but_never_yours() -> void:
+	for case: Array in [
+			# what the file says, then the keys for a dash and for grabbing walls
+			['', ["Shift", "mouse 4"], ["E", "mouse 5"]],
+			['latch=PackedStringArray("G")', ["Shift", "mouse 4"], ["G"]],
+			['dash=PackedStringArray("G")', ["G"], ["E", "mouse 5"]],
+			['dash=PackedStringArray("Shift", "mouse 4")\nlatch=PackedStringArray("E", "mouse 5")', ["Shift", "mouse 4"], ["E", "mouse 5"]],
+			['latch=PackedStringArray("E")\ndash=PackedStringArray("mouse 4")', ["mouse 4"], ["E"]],
+			# Somebody else has the new key, so the old one goes on.
+			['slide=PackedStringArray("Shift")\nlatch=PackedStringArray("mouse 5")', ["E", "mouse 4"], ["mouse 5"]],
+			['last_gun=PackedStringArray("E")\ndash=PackedStringArray("mouse 4")', ["mouse 4"], ["Shift", "mouse 5"]],
+			['jump=PackedStringArray("Space", "mouse 4")\ndash=PackedStringArray("E")', ["E"], ["Shift", "mouse 5"]]]:
+		var file := FileAccess.open(FILE, FileAccess.WRITE)
+		file.store_string("[keys]\n%s\n" % case[0])
+		file.close()
+		var settings := _start()
+		_check(Array(settings.keys.dash) == case[1] and Array(settings.keys.latch) == case[2],
+				"%s: dash with %s, grab with %s" % [case[0].c_escape(), settings.keys.dash, settings.keys.latch])
+		var jobs := {}
+		for action in settings.exported(settings.keys):
+			for key: String in settings.keys.get(action.name):
+				_check(not jobs.has(key), "%s has one job (%s)" % [key, action.name])
+				jobs[key] = true
 		settings.free()
 
 
