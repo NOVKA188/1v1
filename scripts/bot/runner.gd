@@ -6,7 +6,7 @@ extends RefCounted
 ## It tries out a few tricks in its head before it does one, with the same rules that
 ## move everybody. So it finds its way with other movement values, too. It uses the
 ## keys and the mouse like you do: it goes where it looks, and it cannot turn faster
-## than its mouse.
+## than its mouse. While it aims at somebody, only the keys are left to it.
 
 ## Thinking takes bigger steps than moving, so it can think further.
 const THINK := 1.0 / 60.0
@@ -20,15 +20,14 @@ const KICK_AIM := 0.35
 const KICK_WAIT := 0.07
 ## It writes down where it was this often, for somebody who wants to hit it.
 const TRAIL := 0.05
-## Somebody who sees this many seconds late needs to be off by this much to miss: with
-## a bullet, and with a rocket.
-const LATE := [0.2, 0.6]
-const MISS := [0.5, 1.8]
+const TRAIL_LENGTH := 24
+## Passing this close to its goal is enough.
+const ARRIVED := 1.0
 ## Seconds without getting closer until it goes the safe way, and for how long.
 const PATIENCE := 3.0
 const CAUTIOUS := 2.0
-## Passing this close to its goal is enough.
-const ARRIVED := 1.0
+## Degrees to either side in which it still sees them.
+const VIEW := 50.0
 
 
 ## What to do with the keys and the mouse for the next moment.
@@ -45,18 +44,24 @@ class Trick:
 	## Kicks off a wall it meets, this many degrees away from the way along the wall.
 	## Below zero it does not kick.
 	var kick_turn := -1.0
+	## The keys to go with while it aims, first until that time and then after it.
+	var keys := Vector2.ZERO
+	var keys_after := Vector2.ZERO
 	## Goes from spot to spot instead, slowly and surely.
 	var is_safe := false
 
 
 ## How much it cares about what, and which tricks come to its mind.
 class Taste:
-	var progress := 1.0
+	var progress := 1.5
 	var speed := 0.6
 	var end_speed := 0.4
 	var room := 0.3
-	var dodge := 1.0
+	var dodge := 10.0
 	var arrive := 10.0
+	## For a clear line to them, or for none, and against looking elsewhere.
+	var sight := 0.0
+	var view := 0.0
 	## Seconds it thinks ahead, how long it then goes straight on, and seconds between
 	## two decisions.
 	var ahead := 0.55
@@ -72,16 +77,45 @@ class Taste:
 	var slides := 0.7
 	var dashes := 0.1
 	var kicks := 0.8
-	## Tricks it compares each time.
-	var ideas := 8
+	## While it aims: how often it goes where the way leads, and how often it turns back.
+	var follows := 0.4
+	var reverses := 0.4
 
 
-var taste := Taste.new()
+static func running() -> Taste:
+	return Taste.new()
+
+
+static func fighting() -> Taste:
+	var taste := Taste.new()
+	taste.progress = 0.8
+	taste.dodge = 20.0
+	taste.sight = 3.0
+	taste.view = 5.0
+	taste.hops = 0.6
+	taste.slides = 0.5
+	return taste
+
+
+var taste := running()
+## Tricks it compares each time. With only one, it goes the safe way.
+var ideas := 8
 ## Degrees a second the mouse can turn at most.
 var mouse := 720.0
-## Where it looks.
+## Where it looks. While it aims, somebody else turns this.
 var look := 0.0
 var goal := -1
+
+## Whoever it fights, as far as it knows, and seconds until it has to look at them.
+var them := Vector3.ZERO
+var their_velocity := Vector3.ZERO
+var aims_in := INF
+## It would rather not be seen.
+var hides := false
+## Somebody who shoots at it sees this many seconds late, and misses if they are off by
+## this much.
+var late: Array[float] = [0.2, 0.6]
+var miss: Array[float] = [0.5, 1.8]
 
 var _mover: PlayerMover
 var _tuning: MoveTuning
@@ -115,9 +149,16 @@ var _command := MoveCommand.new()
 var _look := 0.0
 var _thought := 0.0
 var _speeds := 0.0
+var _unseen := 0.0
 var _seen := PackedVector3Array()
 var _seen_speed := PackedVector3Array()
 var _is_ready := false
+var _heading_for := -1
+## Seconds from the start of a thought: until the next decision, and until it has to aim.
+var _begins := 0.0
+var _aims_at := INF
+var _them := Vector3.ZERO
+var _their_velocity := Vector3.ZERO
 
 
 func _init(space: RID, tuning: MoveTuning, paths: ArenaPaths) -> void:
@@ -134,29 +175,45 @@ func has_arrived(s: MoveState) -> bool:
 	return goal < 0 or _is_there(s.position, _paths.spots[goal])
 
 
-func go_to(at: Vector3, spot: int) -> void:
+## It heads there from its next decision on.
+func go_to(spot: int) -> void:
 	goal = spot
-	_pilot.go_to(at, spot)
-	_closest = INF
-	_waited = 0.0
+
+
+## Forgets everything, for a new life.
+func start_over(facing: float) -> void:
+	look = facing
+	goal = -1
+	aims_in = INF
+	_trick = Trick.new()
+	_time = 0.0
+	_heading_for = -1
 	_careful = 0.0
+	_been.clear()
+	_went.clear()
 	_is_ready = false
 
 
-## Fills in one tick.
+## Fills in one tick. Without a goal it does nothing.
 func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_remember(s, dt)
+	if goal < 0:
+		return
 	if not _is_ready:
 		_think_from(s)
 	# The thinking is spread out over the time until the decision.
-	_think(ceili(taste.ideas * taste.ahead / THINK * dt / taste.every))
+	_think(ceili(ideas * taste.ahead / THINK * dt / taste.every))
 	if _time >= taste.every - dt * 0.5:
 		_think(100000)
 		_trick = _best
 		_time = 0.0
 		_is_ready = false
 		_lose_patience(s)
-	look = _drive(_trick, _pilot, _time, s, look, cmd, dt)
+	var most := deg_to_rad(mouse) * dt
+	if aims_in <= 0.0:
+		_press(_trick, _pilot, _time, s, look, cmd, dt)
+	else:
+		look = _drive(_trick, _pilot, _time, s, look, most, cmd, dt)
 	_time += dt
 
 
@@ -167,7 +224,7 @@ func _remember(s: MoveState, dt: float) -> void:
 	_trail_left += TRAIL
 	_been.append(s.position)
 	_went.append(s.velocity * s.lasting(1.0))
-	if _been.size() > 14:
+	if _been.size() > TRAIL_LENGTH:
 		_been.remove_at(0)
 		_went.remove_at(0)
 
@@ -194,20 +251,47 @@ func _think_from(s: MoveState) -> void:
 	_start.become(s)
 	_start_look = look
 	_ghost.become(_pilot)
+	_aims_at = aims_in
+	_them = them
+	_their_velocity = their_velocity
 	var time := _time
+	_begins = 0.0
 	while time < taste.every - THINK * 0.5:
-		_start_look = _drive(_trick, _ghost, time, _start, _start_look, _command, THINK)
-		_mover.step(_start, _command, THINK)
+		_start_look = _go_on(_trick, time, _start, _start_look)
 		time += THINK
-	if not _trick.is_safe or not _ghost.has_leap_ahead() or _ghost.is_stuck():
+		_begins += THINK
+	if goal != _heading_for:
+		_heading_for = goal
+		_closest = INF
+		_waited = 0.0
+		_pilot.go_to(_start.position, goal)
+	elif not _trick.is_safe or not _ghost.has_leap_ahead() or _ghost.is_stuck():
 		_pilot.go_to(_start.position, goal)
 	_way = _pilot.straight_ahead(_start.position)
 	_start_far = _far(_start.position)
 	_best = null
 	_best_score = -INF
-	_ideas_left = taste.ideas
+	_ideas_left = ideas
 	_idea = null
 	_is_ready = true
+
+
+## Imagines one step. Returns where it looks then.
+func _go_on(trick: Trick, time: float, s: MoveState, from_look: float) -> float:
+	var most := deg_to_rad(mouse) * THINK
+	var to_look: float
+	if _begins + maxf(_thought, 0.0) >= _aims_at:
+		to_look = from_look + clampf(angle_difference(from_look, _towards_them(s.position)), -most, most)
+		_press(trick, _ghost, time, s, to_look, _command, THINK)
+	else:
+		to_look = _drive(trick, _ghost, time, s, from_look, most, _command, THINK)
+	_mover.step(s, _command, THINK)
+	return to_look
+
+
+func _towards_them(at: Vector3) -> float:
+	var to := _them + _their_velocity * (_begins + _thought) - at
+	return atan2(-to.x, -to.z)
 
 
 func _think(steps: int) -> void:
@@ -216,13 +300,14 @@ func _think(steps: int) -> void:
 			if _ideas_left == 0:
 				return
 			_begin(_next_trick())
-		_look = _drive(_idea, _ghost, _thought, _state, _look, _command, THINK)
-		_mover.step(_state, _command, THINK)
+		_look = _go_on(_idea, _thought, _state, _look)
 		_thought += THINK
 		_speeds += _state.lasting(_state.flat_speed()) * THINK
-		if _thought >= TRAIL * _seen.size() + TRAIL - THINK * 0.5:
+		if _thought >= TRAIL * (_seen.size() + 1) - THINK * 0.5:
 			_seen.append(_state.position)
 			_seen_speed.append(_state.velocity * _state.lasting(1.0))
+			if _aims_at < INF and absf(angle_difference(_look, _towards_them(_state.position))) > deg_to_rad(VIEW):
+				_unseen += TRAIL
 		if _thought >= taste.ahead:
 			_judge()
 
@@ -235,6 +320,7 @@ func _begin(trick: Trick) -> void:
 	_ghost.become(_pilot)
 	_thought = 0.0
 	_speeds = 0.0
+	_unseen = 0.0
 	_seen.clear()
 	_seen_speed.clear()
 
@@ -252,7 +338,11 @@ func _judge() -> void:
 	score += taste.speed * _speeds / _thought + taste.end_speed * speed
 	score -= taste.room * (1.0 - room) * speed
 	if taste.dodge > 0.0:
-		score += taste.dodge * 10.0 * _hard_to_hit()
+		score += taste.dodge * _hard_to_hit()
+	if _aims_at < INF:
+		score -= taste.view * _unseen / taste.ahead
+		if taste.sight > 0.0:
+			score += taste.sight * float(_is_open_to_them(_state.position) != hides)
 	if score > _best_score:
 		_best_score = score
 		_best = _idea
@@ -275,6 +365,12 @@ func _arrives() -> float:
 
 func _is_there(at: Vector3, spot: Vector3) -> bool:
 	return _flat_length(at - spot) < ARRIVED and absf(at.y - spot.y) < 1.2
+
+
+func _is_open_to_them(at: Vector3) -> bool:
+	_ray.from = at + Vector3.UP * Fighter.EYES
+	_ray.to = _them + _their_velocity * (_begins + _thought) + Vector3.UP * Fighter.EYES
+	return _space.intersect_ray(_ray).is_empty()
 
 
 ## How much of the way from here on is free, from 0 to 1.
@@ -305,9 +401,9 @@ func _far(at: Vector3) -> float:
 func _hard_to_hit() -> float:
 	var missed := 0.0
 	var before := _been.size()
-	for kind in LATE.size():
-		var late: float = LATE[kind]
-		var steps := roundi(late / TRAIL)
+	for kind in late.size():
+		var steps := roundi(late[kind] / TRAIL)
+		var time := steps * TRAIL
 		var off := 0.0
 		for i in _seen.size():
 			var then := i - steps
@@ -324,11 +420,11 @@ func _hard_to_hit() -> float:
 				turning = _turning(_went[before + then - 1], speed)
 			else:
 				continue
-			var straight := _seen[i] - at - speed * late
-			var curved := _seen[i] - at - speed.rotated(Vector3.UP, turning * late * 0.5) * late
-			off += minf(minf(_flat_length(straight), _flat_length(curved)) / MISS[kind], 1.0)
+			var straight := _seen[i] - at - speed * time
+			var curved := _seen[i] - at - speed.rotated(Vector3.UP, turning * time * 0.5) * time
+			off += minf(minf(_flat_length(straight), _flat_length(curved)) / miss[kind], 1.0)
 		missed += off / maxi(_seen.size(), 1)
-	return missed / LATE.size()
+	return missed / late.size()
 
 
 ## Radians a second between two steps of the trail.
@@ -344,12 +440,12 @@ func _flat_length(v: Vector3) -> float:
 
 
 func _next_trick() -> Trick:
-	if _ideas_left == taste.ideas:
+	if _ideas_left == ideas:
 		return _safe()
 	if _careful > 0.0:
 		_ideas_left = 1
 		return _safe()
-	if _ideas_left == taste.ideas - 1:
+	if _ideas_left == ideas - 1 and not _trick.is_safe:
 		return _continued()
 	return _any_trick()
 
@@ -362,13 +458,13 @@ func _safe() -> Trick:
 
 ## The same trick, from the next decision on.
 func _continued() -> Trick:
-	if _trick.is_safe:
-		return _any_trick()
 	var trick := Trick.new()
 	var is_later := _trick.until <= taste.every
 	trick.turn = _trick.turn_after if is_later else _trick.turn
+	trick.keys = _trick.keys_after if is_later else _trick.keys
 	trick.until = taste.ahead if is_later else _trick.until - taste.every
 	trick.turn_after = _trick.turn_after
+	trick.keys_after = _trick.keys_after
 	trick.hops = _trick.hops
 	trick.slides = _trick.slides
 	trick.kick_turn = _trick.kick_turn
@@ -377,6 +473,19 @@ func _continued() -> Trick:
 
 func _any_trick() -> Trick:
 	var trick := Trick.new()
+	trick.until = randf_range(0.05, taste.ahead)
+	if _aims_at < INF:
+		_choose_keys(trick)
+	if _aims_at > 0.0:
+		_choose_turns(trick)
+	trick.hops = randf() < taste.hops
+	trick.slides = randf() < taste.slides
+	if randf() < taste.kicks:
+		trick.kick_turn = randf_range(20.0, 150.0)
+	return trick
+
+
+func _choose_turns(trick: Trick) -> void:
 	# In the end it goes about where the way leads.
 	var towards := 0.0
 	if _way.length() > 0.5 and _start.flat_speed() > 1.0:
@@ -392,34 +501,81 @@ func _any_trick() -> Trick:
 	elif randf() < taste.straight:
 		trick.until = taste.ahead
 	else:
-		trick.until = randf_range(0.15, taste.ahead)
+		trick.until = maxf(trick.until, 0.15)
 		trick.turn = clampf(towards / trick.until, -FASTEST_TURN, FASTEST_TURN)
 		trick.turn_after = randf_range(-1.0, 1.0) * taste.swing
-	trick.hops = randf() < taste.hops
-	trick.slides = randf() < taste.slides
 	if randf() < taste.dashes:
 		trick.dash_at = randf_range(0.0, taste.ahead * 0.5)
 		trick.dash_turn = clampf(towards + randf_range(-60.0, 60.0), -180.0, 180.0)
-	if randf() < taste.kicks:
-		trick.kick_turn = randf_range(20.0, 150.0)
-	return trick
+
+
+func _choose_keys(trick: Trick) -> void:
+	var facing := _towards_them(_start.position)
+	var first := randf_range(-PI, PI)
+	if randf() < taste.follows and _way.length() > 0.5:
+		first = atan2(-_way.x, -_way.z) + deg_to_rad(randfn(0.0, taste.stray))
+	var then := randf_range(-PI, PI)
+	if randf() < taste.reverses:
+		then = first + PI + deg_to_rad(randfn(0.0, taste.stray))
+	trick.keys = _keys_for(first, facing)
+	trick.keys_after = _keys_for(then, facing)
 
 
 # --- Keys and mouse -------------------------------------------------------
 
 
-## Fills in the keys for one tick of a trick. Returns where it looks then.
-func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: float, cmd: MoveCommand, dt: float) -> float:
-	var most := deg_to_rad(mouse) * dt
+## The keys that take it about that way while it looks this way.
+func _keys_for(way: float, facing: float) -> Vector2:
+	var turned := roundi(angle_difference(facing, way) / (PI * 0.25)) * PI * 0.25
+	return Vector2(roundf(-sin(turned)), roundf(cos(turned)))
+
+
+## Fills in the keys for one tick of a trick while it has to look that way.
+func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float, cmd: MoveCommand, dt: float) -> void:
+	cmd.pitch = 0.0
+	cmd.dash_pressed = false
+	if trick.is_safe:
+		_go_safely(pilot, s, cmd, dt)
+		var wish := cmd.wish()
+		cmd.move = _keys_for(atan2(-wish.x, -wish.z), facing) if wish.length() > 0.5 else Vector2.ZERO
+		cmd.yaw = facing
+		return
+	cmd.yaw = facing
+	cmd.move = trick.keys if time < trick.until else trick.keys_after
+	cmd.jump_pressed = trick.kick_turn >= 0.0 and _can_kick(s)
+	_hold(trick, s, cmd)
+
+
+func _go_safely(pilot: Pilot, s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	cmd.move = Vector2.ZERO
+	cmd.jump = false
+	cmd.jump_pressed = false
+	cmd.slide = false
+	pilot.follow(s, cmd, dt)
+
+
+func _hold(trick: Trick, s: MoveState, cmd: MoveCommand) -> void:
+	cmd.jump = trick.hops
+	# A press right when it lands also counts at a ledge.
+	cmd.jump_pressed = cmd.jump_pressed or (trick.hops and s.on_ground())
+	cmd.slide_pressed = trick.slides and not cmd.slide
+	cmd.slide = trick.slides
+	cmd.latch = false
+
+
+func _can_kick(s: MoveState) -> bool:
+	return s.mode == MoveState.Mode.AIR and s.wall_time <= KICK_WAIT and s.kicks_left > 0
+
+
+## Fills in the keys and the mouse for one tick of a trick. Returns where it looks then.
+func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: float, most: float,
+		cmd: MoveCommand, dt: float) -> float:
 	cmd.pitch = 0.0
 	cmd.jump_pressed = false
 	cmd.dash_pressed = false
 	if trick.is_safe:
 		cmd.yaw = from_look
-		cmd.move = Vector2.ZERO
-		cmd.jump = false
-		cmd.slide = false
-		pilot.follow(s, cmd, dt)
+		_go_safely(pilot, s, cmd, dt)
 		cmd.yaw = from_look + clampf(angle_difference(from_look, cmd.yaw), -most, most)
 		return cmd.yaw
 
@@ -428,7 +584,7 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 	var turn := trick.turn if time < trick.until else trick.turn_after
 	var wanted := heading
 	cmd.move = Vector2(0.0, 1.0)
-	if trick.kick_turn >= 0.0 and s.mode == MoveState.Mode.AIR and s.wall_time <= KICK_WAIT and s.kicks_left > 0:
+	if trick.kick_turn >= 0.0 and _can_kick(s):
 		# Along the wall the way it goes, and then away from it.
 		var normal := s.wall_normal
 		var along := normal.cross(Vector3.UP)
@@ -451,12 +607,6 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 		cmd.move = Vector2(-side, 0.0)
 	else:
 		wanted = heading + deg_to_rad(turn) * 0.1
-
 	cmd.yaw = from_look + clampf(angle_difference(from_look, wanted), -most, most)
-	cmd.jump = trick.hops
-	# A press right when it lands also counts at a ledge.
-	cmd.jump_pressed = cmd.jump_pressed or (trick.hops and s.on_ground())
-	cmd.slide_pressed = trick.slides and not cmd.slide
-	cmd.slide = trick.slides
-	cmd.latch = false
+	_hold(trick, s, cmd)
 	return cmd.yaw
