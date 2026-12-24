@@ -336,6 +336,10 @@ func test_what_a_friend_does_shows_here() -> void:
 	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false])
 	await _wait(0.1)
 	_check(events.size() == 1 and events[0] == Event.SLIDE, "a slide")
+	_link.tell([_say.MOVE, Event.DIVE, 20.0])
+	_link.tell([_say.MOVE, Event.LAND, 24.0])
+	await _wait(0.1)
+	_check(events.size() == 3 and events[1] == Event.DIVE and events[2] == Event.LAND, "a dash down and its landing")
 	_check(shots.size() == 1 and shots[0] is Rifle, "a shot")
 	_check(_player.health == health, "which only hurts if their game says so")
 	_look.gun = ROCKET
