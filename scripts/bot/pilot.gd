@@ -69,6 +69,26 @@ func stop() -> void:
 	_route.clear()
 
 
+## Goes on where another one is.
+func become(other: Pilot) -> void:
+	_route.assign(other._route)
+	_waited = other._waited
+	may_hop = other.may_hop
+
+
+## Where the way leads from here, as far as it goes straight on. Zero in front of a
+## jump, a drop or a pad, and at the end.
+func straight_ahead(at: Vector3) -> Vector3:
+	if has_arrived() or _paths.way(_route[0], _route[1]) != Way.WALK:
+		return Vector3.ZERO
+	return _paths.spots[_route[_farthest_straight(at)]] - at
+
+
+## The next spot is one to jump, drop or fly to.
+func has_leap_ahead() -> bool:
+	return not has_arrived() and _paths.way(_route[0], _route[1]) != Way.WALK
+
+
 ## The same goal, after something moved it off the way.
 func find_again(at: Vector3) -> void:
 	if not has_arrived():
@@ -204,7 +224,8 @@ func way_to_save(s: MoveState, gravity: float) -> Vector3:
 		return Vector3.ZERO
 	var to := _paths.spots[_route[1]] - s.position
 	var far := Vector2(to.x, to.z).length()
-	if far > RESCUE:
+	# A dash keeps its height, so it gets up to nothing higher than a ledge that catches it.
+	if far > RESCUE or to.y > PlayerMover.LIP_HEIGHT * 0.5:
 		return Vector3.ZERO
 	# When its feet pass the height of the goal.
 	var root := s.velocity.y * s.velocity.y - 2.0 * gravity * to.y
@@ -212,7 +233,7 @@ func way_to_save(s: MoveState, gravity: float) -> Vector3:
 	var closing := s.velocity.dot(Vector3(to.x, 0.0, to.z).normalized())
 	if closing * time > far - SHORT:
 		return Vector3.ZERO
-	return (to + Vector3.UP * SHORT).normalized()
+	return Vector3(to.x, 0.0, to.z) / far
 
 
 ## At the edge of a drop, or in front of something to jump onto.

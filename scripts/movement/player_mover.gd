@@ -109,6 +109,9 @@ var _shapes: Array[RID] = []
 var _cast_params := PhysicsTestMotionParameters3D.new()
 var _hit := PhysicsTestMotionResult3D.new()
 var _ray_params := PhysicsRayQueryParameters3D.new()
+## As far as a wall can be grabbed, all around the chest.
+var _reach := SphereShape3D.new()
+var _reach_params := PhysicsShapeQueryParameters3D.new()
 
 
 func _init(space: RID, move_tuning: MoveTuning) -> void:
@@ -117,6 +120,8 @@ func _init(space: RID, move_tuning: MoveTuning) -> void:
 	_stand_probe = _make_probe(space, STAND_HEIGHT)
 	_low_probe = _make_probe(space, LOW_HEIGHT)
 	_cast_params.max_collisions = 4
+	_reach_params.shape = _reach
+	_reach_params.collision_mask = WORLD_LAYER
 
 
 func _notification(what: int) -> void:
@@ -587,6 +592,8 @@ func _feel_for_wall(s: MoveState, dt: float) -> void:
 func _nearest_wall(feet: Vector3) -> Vector3:
 	var chest := feet + Vector3.UP * CHEST_HEIGHT
 	var reach := RADIUS + tuning.wall_reach
+	if not _is_near_something(chest, reach):
+		return Vector3.ZERO
 	var best := Vector3.ZERO
 	for i in WALL_RAYS:
 		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / WALL_RAYS)
@@ -595,6 +602,14 @@ func _nearest_wall(feet: Vector3) -> Vector3:
 			reach = chest.distance_to(found.position)
 			best = found.normal
 	return _flat(best).normalized()
+
+
+## Mostly there is nothing, and this finds out much sooner than all those rays.
+func _is_near_something(chest: Vector3, reach: float) -> bool:
+	if _reach.radius != reach:
+		_reach.radius = reach
+	_reach_params.transform.origin = chest
+	return not _space.intersect_shape(_reach_params, 1).is_empty()
 
 
 func _try_latch(s: MoveState, cmd: MoveCommand) -> void:
