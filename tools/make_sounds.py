@@ -299,6 +299,24 @@ def click():
     return crack(0.04, 1800, 6000, 0.005)
 
 
+def heal():
+    """Two soft notes going up."""
+    note = lambda pitch: tone(0.45, pitch * 0.98, pitch, 0.02) * envelope(0.45, 0.006, 0.11)
+    return mix(
+        note(587.3) + note(1174.7) * 0.25,
+        later(0.09, note(880.0) + note(1760.0) * 0.25),
+        whoosh(0.3, 900, 3200) * envelope(0.3, 0.08, 0.07) * 0.5,
+    )
+
+
+def heal_back():
+    """A bell that swells first, so it does not startle anybody."""
+    t = times(1.1)
+    swell = np.minimum(t / 0.16, 1.0) * np.exp(-np.maximum(t - 0.16, 0.0) / 0.22)
+    swell[-441:] *= np.linspace(1.0, 0.0, 441)
+    return sum(tone(1.1, pitch, pitch) * swell * loud for pitch, loud in [(440.0, 1.0), (660.0, 0.6), (1320.0, 0.2)])
+
+
 def wind_loop():
     low = band_noise(4.0, 110, 420) * flutter(4.0, 1.5, 0.5)
     high = band_noise(4.0, 420, 1300) * flutter(4.0, 2.5, 0.7)
@@ -314,6 +332,6 @@ if __name__ == "__main__":
     # New sounds go last, so the ones above stay exactly as they were.
     for make in [
         pad, tile, rifle, shotgun, rocket, rail, grenade, plasma, explosion, bounce,
-        hit, hit_head, kill, hurt, fall_apart, swap, click,
+        hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back,
     ]:
         save(make.__name__, make())

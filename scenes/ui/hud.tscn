@@ -478,6 +478,15 @@ text = "Pink tile"
 layout_mode = 2
 text = "Speeds you up the way you go"
 
+[node name="KeyHealth" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "White cross"
+
+[node name="WhatHealth" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Heals you. Its ring fills up until it is back"
+
 [node name="KeyFire" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"

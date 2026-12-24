@@ -7,6 +7,8 @@ const Way := ArenaPaths.Way
 
 ## Close enough to a spot to go on to the next one.
 const ARRIVED := 0.6
+## Before a jump or a drop it gets rid of any speed to the side above this.
+const LINED_UP := 1.5
 ## In the air it starts to brake this close to where it wants to land.
 const BRAKING := 0.9
 ## Metres in front of the feet where it looks for a drop, and for a wall.
@@ -19,6 +21,7 @@ const FARTHEST_CUT := 12
 const HOP_ROOM := 9.0
 ## After this long without getting to the next spot, something is in the way.
 const PATIENCE := 1.5
+const FLIGHT_PATIENCE := 3.0
 
 var may_hop := true
 
@@ -39,9 +42,14 @@ func _init(space: PhysicsDirectSpaceState3D, paths: ArenaPaths = null) -> void:
 
 ## Returns false if there is no way.
 func go_to(at: Vector3, spot: int) -> bool:
-	_route.assign(_paths.find(_paths.nearest(at), spot))
-	_waited = 0.0
+	take(_paths.find(_paths.nearest(at), spot))
 	return not _route.is_empty()
+
+
+## Follows these spots, one after the other.
+func take(route: Array) -> void:
+	_route.assign(route)
+	_waited = 0.0
 
 
 func stop() -> void:
@@ -53,13 +61,16 @@ func has_arrived() -> bool:
 
 
 func is_stuck() -> bool:
-	return _waited > PATIENCE
+	if has_arrived():
+		return false
+	var walking := _paths.way(_route[0], _route[1]) == Way.WALK
+	return _waited > (PATIENCE if walking else FLIGHT_PATIENCE)
 
 
 ## Fills in one tick of the way. Leaves the command alone once it has arrived.
 func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_waited += dt
-	while not has_arrived() and _passed(s, _paths.spots[_route[1]]):
+	while not has_arrived() and _is_at_next(s):
 		_route.remove_at(0)
 		_waited = 0.0
 	if has_arrived():
@@ -92,6 +103,12 @@ func _farthest_straight(at: Vector3) -> int:
 	return best
 
 
+## Hops may pass over a spot. A jump or a flight has to land on it first.
+func _is_at_next(s: MoveState) -> bool:
+	return ((s.on_ground() or _paths.way(_route[0], _route[1]) == Way.WALK)
+			and _passed(s, _paths.spots[_route[1]]))
+
+
 func _passed(s: MoveState, spot: Vector3) -> bool:
 	var to := spot - s.position
 	return Vector2(to.x, to.z).length() < ARRIVED and absf(to.y) < (0.8 if s.on_ground() else 1.6)
@@ -116,6 +133,11 @@ func steer(s: MoveState, cmd: MoveCommand, goal: Vector3, way: Way) -> void:
 	cmd.latch = false
 
 	if s.on_ground():
+		var right := dir.cross(Vector3.UP)
+		var aside := s.velocity.dot(right)
+		if way != Way.WALK and absf(aside) > LINED_UP:
+			cmd.move = Vector2(-signf(aside), 0.0)
+			return
 		cmd.jump_pressed = way == Way.JUMP and _has_to_jump(s, dir)
 	elif way != Way.WALK and far < BRAKING:
 		var closing := s.velocity.dot(dir)

@@ -17,6 +17,7 @@ signal was_hit(hit: Hit)
 ## Somebody else took a hit from this fighter.
 signal landed_hit(target: Fighter, hit: Hit)
 signal died(hit: Hit)
+signal healed(amount: float)
 
 const GROUP := &"fighters"
 const SPAWNS := &"spawns"
@@ -122,6 +123,15 @@ func take(hit: Hit) -> void:
 		down_left = RESPAWN_TIME
 		died.emit(hit)
 		_mover.place(state, state.position)
+
+
+## Returns false if it would not help.
+func heal(amount: float) -> bool:
+	if down or amount <= 0.0:
+		return false
+	health += amount
+	healed.emit(amount)
+	return true
 
 
 func stay_down(seconds: float) -> void:

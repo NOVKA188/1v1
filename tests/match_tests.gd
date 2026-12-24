@@ -90,6 +90,34 @@ func test_the_menu_changes_who_you_play() -> void:
 	await _wait(0.1)
 
 
+func test_the_menu_changes_the_map() -> void:
+	_game.restart()
+	_beat(_game.opponent, _player)
+	for map: MatchRules.Map in [MatchRules.Map.PLAYGROUND, MatchRules.Map.FIGURE_EIGHT]:
+		_settings.change(_settings.rules, &"map", map)
+		await _wait(0.2)
+		var title: String = MatchRules.Map.find_key(map)
+		_check(_game.arena.scene_file_path == _game.MAPS[map] + ".tscn", "%s is there" % title)
+		_check(_game.your_kills == 0, "it is a new match")
+		var start: Vector3 = _game.arena.get_node("SpawnA").global_position
+		_near(_player.position.distance_to(start), 0.0, 0.1, "you stand at its start, metres off")
+		_check(_player.state.on_ground(), "with ground under your feet")
+		_check(_game.opponent.paths.made_for == ArenaPaths.fingerprint(_game.arena), "they know their way there")
+	_check(tree.get_nodes_in_group(&"spawns").size() == 8, "nothing of the other map is left")
+
+
+func test_health_packs_can_be_switched_off() -> void:
+	_game.restart()
+	var packs := tree.get_nodes_in_group(HealthPack.GROUP)
+	_check(packs.size() == 5, "the duel map has them")
+	for wanted: bool in [false, true]:
+		_settings.change(_settings.rules, &"health_packs", wanted)
+		_check(packs.all(func(pack: HealthPack) -> bool: return pack.visible == wanted), "there: %s" % wanted)
+	packs[0].wait_left = 9.0
+	_game.restart()
+	_check(packs[0].wait_left == 0.0, "a new match brings all of them back")
+
+
 func test_a_whole_match_against_a_hard_opponent_ends() -> void:
 	seed(2)
 	_settings.change(_settings.rules, &"opponent", Level.HARD)

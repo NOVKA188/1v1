@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
-[ext_resource type="Script" path="res://scripts/arena/arena_sky.gd" id="sky"]
-[ext_resource type="PackedScene" path="res://scenes/arena/arena_half.tscn" id="half"]
+[ext_resource type="PackedScene" path="res://scenes/arena/light.tscn" id="light"]
+[ext_resource type="PackedScene" path="res://scenes/arena/playground_half.tscn" id="half"]
 
 [sub_resource type="BoxShape3D" id="bounds_west"]
 size = Vector3(4, 40, 60)
@@ -22,34 +22,9 @@ size = Vector3(80, 2, 60)
 [sub_resource type="BoxShape3D" id="bounds_corner"]
 size = Vector3(12, 40, 4)
 
-[sub_resource type="Environment" id="environment"]
-background_mode = 1
-background_color = Color(0.87451, 0.894118, 0.92549, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.8, 0.86, 1, 1)
-ambient_light_energy = 0.55
-ssao_enabled = true
-ssao_radius = 1.6
-ssao_intensity = 1.6
+[node name="Playground" type="Node3D"]
 
-[node name="Arena" type="Node3D"]
-
-[node name="Sky" type="WorldEnvironment" parent="."]
-environment = SubResource("environment")
-script = ExtResource("sky")
-
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-62, -118, 0)
-light_color = Color(1, 0.97, 0.91, 1)
-light_energy = 0.95
-shadow_enabled = true
-directional_shadow_max_distance = 90.0
-
-[node name="Fill" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-25, 40, 0)
-light_color = Color(0.8, 0.88, 1, 1)
-light_energy = 0.18
-light_specular = 0.0
+[node name="Light" parent="." instance=ExtResource("light")]
 
 [node name="Floor" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)

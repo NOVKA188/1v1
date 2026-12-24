@@ -4,7 +4,7 @@ extends "res://tests/fight_case.gd"
 const BOT := preload("res://scenes/bot.tscn")
 const Level := MatchRules.Opponent
 const PLAYING: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD]
-const ARENAS: Array[String] = ["arena"]
+const ARENAS: Array[String] = ["figure_eight", "playground"]
 
 var _bot: Bot
 var _target: Dummy
@@ -143,6 +143,32 @@ func test_it_does_not_always_use_the_same_gun() -> void:
 	_bot.fired.connect(func(gun: Gun) -> void: used[gun.title] = true)
 	await _wait(40.0)
 	_check(used.size() >= 3, "guns used: %s" % [used.keys()])
+
+
+func test_it_fetches_health_when_it_is_hurt() -> void:
+	await _meet(12.0, Level.HARD)
+	_block(Vector3(6, 0, 0), Vector3(0.5, 6, 60))
+	var pack := HealthPack.new()
+	pack.position = _origin() + Vector3(-12, 0, 4)
+	stage.add_child(pack)
+	await _settle()
+	_check(_bot._pack_worth_a_detour(0) == null, "not while it is fine")
+	_bot.health = 30.0
+	_bot._plan_left = 0.0
+	var time := 0.0
+	while pack.wait_left == 0.0 and time < 5.0:
+		await tree.physics_frame
+		time += TICK
+	_check(_bot.health > 30.0, "it is there in %.1f s" % time)
+
+	_bot.health = 30.0
+	var here := _bot.paths.nearest(_bot.position)
+	pack.wait_left = 15.0
+	_check(_bot._pack_worth_a_detour(here) == null, "it does not wait for one that is gone")
+	pack.wait_left = 1.0
+	_check(_bot._pack_worth_a_detour(here) == pack, "unless it will be back in a moment")
+	_bot.skill = BotSkill.of(Level.EASY)
+	_check(_bot._pack_worth_a_detour(here) == null, "an easy one does not know that")
 
 
 # --- Helpers --------------------------------------------------------------

@@ -13,6 +13,7 @@ var _seen: Array[Event] = []
 func prepare() -> void:
 	_settings = tree.root.get_node("Settings")
 	_settings.rules.opponent = MatchRules.Opponent.NONE
+	_settings.rules.map = MatchRules.Map.PLAYGROUND
 	_game = load("res://scenes/main.tscn").instantiate()
 	stage.add_child(_game)
 	_player = _game.get_node("Player")

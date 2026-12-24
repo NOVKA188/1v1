@@ -15,8 +15,9 @@ var _guns: Array[Gun] = [
 
 ## A new patch of floor, with nobody left on the others.
 func _empty_floor() -> void:
-	for fighter in tree.get_nodes_in_group(Fighter.GROUP):
-		fighter.free()
+	for group: StringName in [Fighter.GROUP, HealthPack.GROUP]:
+		for thing in tree.get_nodes_in_group(group):
+			thing.free()
 	_next_plot += 1
 	_block(Vector3(0, -1, 0), Vector3(200, 1, 60))
 	await _settle()

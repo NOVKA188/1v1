@@ -12,6 +12,7 @@ const GRID := 1.0
 const TOP := 30.0
 const LONGEST_JUMP := 8.0
 const LONGEST_FLIGHT := 13.0
+const LONGEST_RUN_UP := 3.5
 const HIGHEST_JUMP := 1.3
 const DEEPEST_DROP := 12.0
 ## A link has to save this much compared to going around.
@@ -23,6 +24,8 @@ var _mover: PlayerMover
 var _pilot: Pilot
 var _space: PhysicsDirectSpaceState3D
 var _hull := PhysicsShapeQueryParameters3D.new()
+## The pad whose links are being looked for.
+var _pad := Vector3.ZERO
 ## The spots above each place on the grid.
 var _columns := {}
 
@@ -30,7 +33,7 @@ var _columns := {}
 func _initialize() -> void:
 	await process_frame
 	var files := OS.get_cmdline_user_args()
-	for file in files if files else PackedStringArray(["arena"]):
+	for file in files if files else PackedStringArray(["figure_eight", "playground"]):
 		await _write("res://scenes/arena/%s.tscn" % file)
 	# It has probes in the physics server, which is gone soon.
 	_mover = null
@@ -59,6 +62,7 @@ func _write(file: String) -> void:
 	_link_neighbours()
 	_link_pads(arena)
 	_link_jumps()
+	_drop_shaky_links()
 	_keep_what_connects(arena.get_node("SpawnA").global_position)
 	_paths.made_for = ArenaPaths.fingerprint(arena)
 	var target := file.replace(".tscn", "_paths.res")
@@ -132,8 +136,13 @@ func _link_pads(arena: Node3D) -> void:
 	for pad: ArenaPad in arena.find_children("*", "ArenaPad", true, false):
 		if pad.kind != ArenaPad.Kind.JUMP:
 			continue
-		var from := _paths.nearest(pad.global_position)
-		_link_shortcuts(from, _within(from, LONGEST_FLIGHT, 1.5, MoveTuning.new().pad_height - 0.3), Way.PAD)
+		# Run-ups from all around the pad. They only lead to goals straight ahead.
+		_pad = pad.global_position
+		var highest := MoveTuning.new().pad_height - 0.3
+		for from in _paths.spots.size():
+			var run_up := _paths.spots[from].distance_to(_pad)
+			if run_up > pad.size.x * 0.5 + ArenaPad.MARGIN and run_up < LONGEST_RUN_UP:
+				_link_shortcuts(from, _within(from, LONGEST_FLIGHT, 1.5, highest), Way.PAD)
 
 
 func _link_jumps() -> void:
@@ -182,6 +191,10 @@ func _link_shortcuts(from: int, targets: Array[int], way: Way) -> void:
 func _could_fly(from: int, to: int, way: Way) -> bool:
 	var start := _paths.spots[from]
 	var goal := _paths.spots[to]
+	if way == Way.PAD:
+		var crossing := Geometry3D.get_closest_point_to_segment(_pad, start, Vector3(goal.x, start.y, goal.z))
+		if crossing.distance_to(_pad) > 0.8:
+			return false
 	var up := 8.4 if way == Way.JUMP else 17.0
 	var time := (up + sqrt(maxf(up * up - 50.0 * (goal.y - start.y), 0.0))) / 25.0
 	if Vector2(goal.x - start.x, goal.z - start.z).length() > 9.0 * time - 0.8:
@@ -189,10 +202,11 @@ func _could_fly(from: int, to: int, way: Way) -> bool:
 	# Over the top and then down, or straight there.
 	var high := maxf(start.y, goal.y) + (1.2 if way == Way.JUMP else 0.6)
 	var above := Vector3(goal.x, high, goal.z)
-	return _ray(Vector3(start.x, high, start.z), above).is_empty() and _ray(above, goal + Vector3.UP * 0.3).is_empty()
+	return (_ray(Vector3(start.x, high, start.z), above).is_empty()
+			and _ray(above, goal + Vector3.UP * 0.3).is_empty())
 
 
-## From a standstill, so it also works for somebody who comes from the side.
+## From a standstill.
 func _try_out(from: int, to: int, way: Way, limit: float) -> bool:
 	var goal := _paths.spots[to]
 	var s := MoveState.new()
@@ -214,6 +228,37 @@ func _try_out(from: int, to: int, way: Way, limit: float) -> bool:
 
 
 # --- Cleaning up ----------------------------------------------------------
+
+
+## Drops the links that only work from a standstill. Whoever takes them comes
+## running from any side.
+func _drop_shaky_links() -> void:
+	var kept := PackedInt32Array()
+	for i in range(0, _paths.links.size(), 3):
+		if _paths.links[i + 2] == Way.WALK or _works_running(_paths.links[i], _paths.links[i + 1]):
+			kept.append_array(_paths.links.slice(i, i + 3))
+	_paths.links = kept
+
+
+func _works_running(from: int, to: int) -> bool:
+	var pilot := Pilot.new(_space, _paths)
+	var speed := MoveTuning.new().run_speed
+	for before in _paths._map.get_point_connections(from):
+		if _paths.way(before, from) != Way.WALK or _paths.way(from, before) != Way.WALK:
+			continue
+		var s := MoveState.new()
+		var cmd := MoveCommand.new()
+		_mover.place(s, _paths.spots[before] + Vector3.UP * 0.01)
+		s.velocity = _paths.spots[before].direction_to(_paths.spots[from]) * speed
+		pilot.take([before, from, to])
+		for i in roundi(2.5 / TICK):
+			pilot.follow(s, cmd, TICK)
+			_mover.step(s, cmd, TICK)
+			if pilot.has_arrived():
+				break
+		if not pilot.has_arrived():
+			return false
+	return true
 
 
 ## Drops every spot that cannot be reached from the start, or that has no way back.

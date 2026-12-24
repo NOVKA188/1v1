@@ -7,6 +7,8 @@ uniform vec3 trim : source_color = vec3(1.0);
 uniform vec3 half_size = vec3(1.0);
 uniform int shape = 0; // 0 box, 1 ramp, 2 pillar
 uniform bool trimmed = false;
+// Sides without a trim: 1 is -x, 2 is +x, 4 is -z, 8 is +z and 16 the top.
+uniform int joined = 0;
 uniform float trim_width = 0.09;
 
 varying vec3 local;
@@ -23,16 +25,26 @@ float strip(float distance, float width) {
 	return 1.0 - smoothstep(width - pixel, width + pixel, distance);
 }
 
+// Distance from this point to the nearer of two opposite sides of a box, or to
+// neither if they are joined to something.
+float side_distance(float place, float half_width, int low_side, int high_side) {
+	float low = (joined & low_side) != 0 ? 1000.0 : half_width + place;
+	float high = (joined & high_side) != 0 ? 1000.0 : half_width - place;
+	return min(low, high);
+}
+
 // Distance from this point to the nearest edge worth marking.
 float edge_distance() {
-	vec3 inside = half_size - abs(local);
 	float below_top = half_size.y - local.y;
 	if (shape == 0) {
+		float along_x = side_distance(local.x, half_size.x, 1, 2);
+		float along_z = side_distance(local.z, half_size.z, 4, 8);
 		if (local_normal.y > 0.9) {
-			return min(inside.x, inside.z);
+			return min(along_x, along_z);
 		}
 		if (abs(local_normal.y) < 0.1) {
-			return min(abs(local_normal.x) > 0.5 ? inside.z : inside.x, below_top);
+			float top = (joined & 16) != 0 ? 1000.0 : below_top;
+			return min(abs(local_normal.x) > 0.5 ? along_z : along_x, top);
 		}
 	} else if (shape == 1) {
 		if (local_normal.y > 0.1) {

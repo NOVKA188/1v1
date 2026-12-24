@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
 [ext_resource type="Script" path="res://scripts/arena/arena_pad.gd" id="pad"]
 
-[node name="ArenaHalf" type="Node3D"]
+[node name="PlaygroundHalf" type="Node3D"]
 script = ExtResource("half")
 
 [node name="YardScreen" type="StaticBody3D" parent="."]

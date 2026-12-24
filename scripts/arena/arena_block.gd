@@ -41,6 +41,11 @@ const TRIM := Color("ffffff")
 	set(value):
 		trimmed = value
 		_rebuild()
+## Sides of a box that another block goes on from. Their edges get no trim.
+@export_flags("-x", "+x", "-z", "+z", "Top") var joined := 0:
+	set(value):
+		joined = value
+		_rebuild()
 ## Colour for TEAM blocks, set by the half of the arena they belong to.
 var team_color: Color = COLORS[Role.TEAM]:
 	set(value):
@@ -119,4 +124,5 @@ func _material() -> ShaderMaterial:
 	material.set_shader_parameter("half_size", size * 0.5)
 	material.set_shader_parameter("shape", shape)
 	material.set_shader_parameter("trimmed", trimmed and role != Role.FLOOR and role != Role.WALL)
+	material.set_shader_parameter("joined", joined)
 	return material

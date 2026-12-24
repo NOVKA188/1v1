@@ -1,0 +1,280 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/arena_half.gd" id="half"]
+[ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/arena/arena_pad.gd" id="pad"]
+[ext_resource type="Script" path="res://scripts/arena/health_pack.gd" id="pack"]
+
+[node name="FigureEightHalf" type="Node3D"]
+script = ExtResource("half")
+
+[node name="NorthRoof" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, -10)
+script = ExtResource("block")
+role = 2
+size = Vector3(16, 0.5, 4)
+
+[node name="NorthWallA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -10)
+script = ExtResource("block")
+role = 5
+size = Vector3(2, 4.5, 4)
+joined = 18
+
+[node name="NorthWallB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0, -10)
+script = ExtResource("block")
+role = 5
+size = Vector3(11.4, 4.5, 4)
+joined = 17
+
+[node name="SlideGate" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 1.2, -10)
+script = ExtResource("block")
+role = 6
+size = Vector3(2.6, 3.3, 4)
+trimmed = false
+
+[node name="RoofScreen" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -9.4)
+script = ExtResource("block")
+size = Vector3(1, 1.8, 2.8)
+
+[node name="AlleyRamp" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -15)
+script = ExtResource("block")
+shape = 1
+role = 3
+size = Vector3(8, 3, 6)
+trimmed = false
+
+[node name="AlleyTop" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -15)
+script = ExtResource("block")
+role = 2
+size = Vector3(3, 3, 6)
+joined = 3
+
+[node name="RoofStep" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 3, -12.6)
+script = ExtResource("block")
+size = Vector3(2, 1, 1.2)
+joined = 2
+
+[node name="DoorPostA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, -7.25)
+script = ExtResource("block")
+role = 6
+size = Vector3(1, 5, 1.5)
+joined = 4
+
+[node name="DoorSill" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, -4.5)
+script = ExtResource("block")
+role = 6
+size = Vector3(1, 2.5, 4)
+trimmed = false
+
+[node name="DoorPostB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, -1)
+script = ExtResource("block")
+role = 6
+size = Vector3(1, 5, 3)
+joined = 8
+
+[node name="GateBeam" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 3, 4.25)
+script = ExtResource("block")
+role = 6
+size = Vector3(1, 2, 7.5)
+joined = 12
+
+[node name="BridgeEnd" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.25, 2.5, -4.5)
+script = ExtResource("block")
+role = 2
+size = Vector3(5.5, 0.5, 4)
+joined = 3
+
+[node name="BridgeMiddle" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -3.75)
+script = ExtResource("block")
+role = 2
+size = Vector3(5, 0.5, 5.5)
+joined = 1
+
+[node name="BridgeStrip" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 2.5, 0)
+script = ExtResource("block")
+role = 2
+size = Vector3(1.5, 0.5, 2)
+joined = 12
+
+[node name="VaultWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0, -0.5)
+script = ExtResource("block")
+role = 6
+size = Vector3(0.8, 2.5, 6)
+joined = 16
+
+[node name="Arm" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 2.5, -4.5)
+script = ExtResource("block")
+role = 2
+size = Vector3(10, 0.5, 4)
+joined = 3
+
+[node name="ArmLegA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -3)
+script = ExtResource("block")
+shape = 2
+size = Vector3(0.7, 2.5, 0.7)
+trimmed = false
+
+[node name="ArmLegB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -6)
+script = ExtResource("block")
+shape = 2
+size = Vector3(0.7, 2.5, 0.7)
+trimmed = false
+
+[node name="Table" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 2.5, -2.25)
+script = ExtResource("block")
+role = 2
+size = Vector3(7, 0.5, 8.5)
+
+[node name="TableBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 0, -2.25)
+script = ExtResource("block")
+role = 6
+size = Vector3(7, 2.5, 8.5)
+joined = 16
+
+[node name="TableRamp" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -23, 0, -10)
+script = ExtResource("block")
+shape = 1
+role = 3
+size = Vector3(7, 3, 4)
+trimmed = false
+
+[node name="Beacon" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.8, 3, -1.2)
+script = ExtResource("block")
+shape = 2
+role = 6
+size = Vector3(2, 6, 2)
+
+[node name="Stone" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 7)
+script = ExtResource("block")
+shape = 2
+role = 2
+size = Vector3(3, 3, 3)
+
+[node name="Balcony" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 2.5, 15)
+script = ExtResource("block")
+role = 2
+size = Vector3(20, 0.5, 6)
+joined = 3
+
+[node name="BalconyCorner" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 15)
+script = ExtResource("block")
+role = 2
+size = Vector3(4, 3, 6)
+joined = 6
+
+[node name="BalconyRamp" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -30, 0, 8)
+script = ExtResource("block")
+shape = 1
+role = 3
+size = Vector3(8, 3, 4)
+trimmed = false
+
+[node name="GalleryCore" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.25, 0, 14)
+script = ExtResource("block")
+role = 6
+size = Vector3(2.5, 2.5, 2.8)
+joined = 16
+
+[node name="BalconyScreen" type="StaticBody3D" parent="."]
+transform = Transform3D(0.906308, 0, 0.422618, 0, 1, 0, -0.422618, 0, 0.906308, -12.8, 3, 15)
+script = ExtResource("block")
+size = Vector3(0.8, 2, 3.2)
+
+[node name="MouthPillar" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, -13.4)
+script = ExtResource("block")
+shape = 2
+role = 5
+size = Vector3(1.8, 4, 1.8)
+
+[node name="YardCover" type="StaticBody3D" parent="."]
+transform = Transform3D(0.819152, 0, 0.573576, 0, 1, 0, -0.573576, 0, 0.819152, -13.5, 0, 3.7)
+script = ExtResource("block")
+size = Vector3(3.2, 1.2, 1)
+
+[node name="LaneCover" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 0, -8.5)
+script = ExtResource("block")
+size = Vector3(1, 1.2, 3)
+
+[node name="CornerLow" type="StaticBody3D" parent="."]
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -29.55, 0, -15.55)
+script = ExtResource("block")
+role = 1
+size = Vector3(8.5, 10, 1)
+
+[node name="CornerHigh" type="StaticBody3D" parent="."]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -29.55, 3, 15.55)
+script = ExtResource("block")
+role = 1
+size = Vector3(8.5, 7, 1)
+
+[node name="RoofPad" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 0, -9.8)
+script = ExtResource("pad")
+
+[node name="SouthPad" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 0, 10)
+script = ExtResource("pad")
+
+[node name="AlleyTile" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, -16)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)
+
+[node name="BalconyTile" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 3, 16.4)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)
+
+[node name="GalleryHealth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 16)
+script = ExtResource("pack")
+amount = 25
+back_after = 15
+width = 0.8
+
+[node name="CornerHealth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -15.8)
+script = ExtResource("pack")
+amount = 25
+back_after = 15
+width = 0.8
+
+[node name="SpawnBalcony" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -26, 3, 15)
+
+[node name="SpawnCorner" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -30, 0, -12.5)
+
+[node name="SpawnGallery" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0, 16.5)

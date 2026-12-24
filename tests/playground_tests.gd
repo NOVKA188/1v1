@@ -1,54 +1,26 @@
-extends "res://tests/test_case.gd"
-## Sends simulated players through the real arena to prove its routes work.
+extends "res://tests/arena_case.gd"
+## Sends simulated players through the playground to prove its routes work.
 
 const HALF_LENGTH := 30.0
 const HALF_WIDTH := 21.0
 ## The corners are cut off where |x| + |z| reaches this.
 const CORNER := 46.0
 
-var _arena: Node3D
-
 
 func prepare() -> void:
-	# Loaded here, not at the top: its scripts use the Settings autoload, which
-	# does not exist yet while this file is being compiled.
-	_arena = load("res://scenes/arena/arena.tscn").instantiate()
-	stage.add_child(_arena)
-	await _settle()
+	await _open("res://scenes/arena/playground.tscn")
 
 
 # --- Layout ---------------------------------------------------------------
 
 
 func test_both_sides_are_equal() -> void:
-	var blocks := _arena.find_children("*", "ArenaBlock", true, false)
-	_check(blocks.size() > 30, "found the blocks")
-	for block: ArenaBlock in blocks:
-		var opposite := Vector3(-block.global_position.x, block.global_position.y, -block.global_position.z)
-		var matched := blocks.any(func(other: ArenaBlock) -> bool:
-			return (other.global_position.distance_to(opposite) < 0.01
-					and other.size.is_equal_approx(block.size) and other.shape == block.shape))
-		_check(matched, "%s has a twin on the other side" % block.name)
-
-	var pads := _arena.find_children("*", "ArenaPad", true, false)
-	_check(pads.size() == 8, "found the pads")
-	for pad: ArenaPad in pads:
-		var opposite := Vector3(-pad.global_position.x, pad.global_position.y, -pad.global_position.z)
-		var matched := pads.any(func(other: ArenaPad) -> bool:
-			return (other.global_position.distance_to(opposite) < 0.01
-					and other.size == pad.size and other.kind == pad.kind))
-		_check(matched, "%s has a twin on the other side" % pad.name)
+	_check_both_sides_are_equal("ArenaBlock", [&"size", &"shape"], 30)
+	_check_both_sides_are_equal("ArenaPad", [&"size", &"kind"], 8)
 
 
 func test_spawns_are_solid_and_hidden_from_each_other() -> void:
-	var eyes: Array[Vector3] = []
-	for spawn: Marker3D in [_arena.get_node("SpawnA"), _arena.get_node("SpawnB")]:
-		var sim := _player(spawn.global_position, Vector3.ZERO)
-		sim.run(0.5)
-		_check(sim.grounded(), "%s has ground under it" % spawn.name)
-		_near(sim.s.position.distance_to(spawn.global_position), 0.0, 0.02, "drift at %s" % spawn.name)
-		eyes.append(sim.s.position + Vector3.UP * 1.62)
-	_check(_blocked(eyes[0], eyes[1]), "something stands between the spawns")
+	_check_the_starts()
 
 
 # --- Routes ---------------------------------------------------------------
@@ -229,35 +201,6 @@ func test_random_play_never_breaks_out_or_gets_stuck() -> void:
 		_play_randomly(seed_value, 30.0)
 
 
-func _play_randomly(seed_value: int, seconds: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var start := Vector3(rng.randf_range(-22, 22), 9.0, rng.randf_range(-15, 15))
-	var sim := _player(start, Vector3.ZERO)
-	var label := "seed %d" % seed_value
-
-	for command in _random_commands(seconds, seed_value):
-		sim.cmd = command
-		sim.mover.step(sim.s, sim.cmd, 1.0 / Sim.HZ)
-		var at := sim.s.position
-		if not _is_inside(at) or sim.s.velocity.length() > 60.0:
-			_check(false, "%s: out of bounds at %v, velocity %v" % [label, at, sim.s.velocity])
-			return
-	_check(true, label)
-
-	# Wherever that ended, the player must be able to walk or jump away.
-	var end := sim.s.position
-	var farthest := 0.0
-	for direction in 8:
-		sim.at(end, direction * 45.0)
-		sim.forward()
-		sim.cmd.jump = true
-		for i in 120:
-			sim.tick()
-			farthest = maxf(farthest, sim.s.position.distance_to(end))
-	_check(farthest > 2.0, "%s: stuck at %v" % [label, end])
-
-
 func _is_inside(at: Vector3) -> bool:
 	const SLACK := 0.05
 	var limit := PlayerMover.RADIUS - SLACK
@@ -265,53 +208,3 @@ func _is_inside(at: Vector3) -> bool:
 			and absf(at.x) < HALF_LENGTH - limit and absf(at.z) < HALF_WIDTH - limit
 			# Under the towers the corners are open.
 			and (absf(at.x) + absf(at.z) < CORNER - limit or at.y < 5.0))
-
-
-# --- Helpers --------------------------------------------------------------
-
-
-func _player(at: Vector3, towards: Vector3) -> Sim:
-	var sim := Sim.new(tree.root.get_world_3d().space, MoveTuning.new())
-	sim.at(at + Vector3.UP * 0.01)
-	_face(sim, towards)
-	sim.run(0.05)
-	sim.events.clear()
-	sim.time = 0.0
-	return sim
-
-
-func _face(sim: Sim, target: Vector3) -> void:
-	var to := target - sim.s.position
-	sim.cmd.yaw = atan2(-to.x, -to.z)
-
-
-## In the air: pushes towards the target and stops pushing once over it.
-func _steer_to(sim: Sim, target: Vector3) -> void:
-	_face(sim, target)
-	var to := target - sim.s.position
-	sim.forward(1.0 if Vector2(to.x, to.z).length() > 0.8 else -1.0)
-
-
-## Runs at the target and makes one plain jump from the last bit of ground, with
-## no edge boost to help.
-func _jump_to(sim: Sim, target: Vector3) -> void:
-	sim.forward()
-	var in_air := false
-	for i in 480:
-		_face(sim, target)
-		var feet := sim.s.position + sim.cmd.wish() * 0.3 + Vector3.UP * 0.4
-		var drop := not _blocked(feet, feet + Vector3.DOWN * 0.9)
-		var wall := _blocked(feet, feet + sim.cmd.wish() * 1.2)
-		sim.cmd.jump = not in_air and (drop or wall)
-		sim.tick()
-		in_air = in_air or not sim.grounded()
-		if in_air and sim.grounded():
-			break
-	sim.cmd.jump = false
-	sim.forward(0.0)
-	sim.run(0.5)
-
-
-func _blocked(from: Vector3, to: Vector3) -> bool:
-	var ray := PhysicsRayQueryParameters3D.create(from, to, PlayerMover.WORLD_LAYER)
-	return not tree.root.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()

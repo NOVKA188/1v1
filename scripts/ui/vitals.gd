@@ -3,18 +3,29 @@ extends Control
 
 const LOW_COLOR := Color("ff6a50")
 const LOW_SHARE := 0.35
+## While you have more than you started with, and for a moment after healing.
+const HEALED_COLOR := Color("86f0b4")
+const GLOW_SECONDS := 0.7
+
+var _glow := 0.0
 
 @onready var _player: Player = owner.player
 
 
-func _process(_delta: float) -> void:
+func _ready() -> void:
+	_player.healed.connect(func(_amount: float) -> void: _glow = 1.0)
+
+
+func _process(delta: float) -> void:
 	var most := _player.rules.health
 	var left := maxf(_player.health, 0.0)
 	# The last sliver of health is still health.
 	%Health.text = str(ceili(left))
 	%HealthBar.max_value = most
 	%HealthBar.value = left
-	var color := LOW_COLOR if left < most * LOW_SHARE else Color.WHITE
+	var color := LOW_COLOR if left < most * LOW_SHARE else HEALED_COLOR if left > most else Color.WHITE
+	_glow = move_toward(_glow, 0.0, delta / GLOW_SECONDS)
+	color = color.lerp(HEALED_COLOR, _glow)
 	%Health.modulate = color
 	%HealthBar.modulate = color
 

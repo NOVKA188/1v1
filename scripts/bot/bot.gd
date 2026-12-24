@@ -23,6 +23,10 @@ const SHAKE_RATE := 1.1
 const SIDESTEP := 9
 const IDEAS := 7
 const LOW_HEALTH := 0.35
+## It takes a detour of up to this many metres for a health pack that gives back
+## all of its health.
+const PACK_DETOUR := 60.0
+const PACK_WAIT := 2.0
 
 var paths: ArenaPaths
 var skill: BotSkill
@@ -150,7 +154,11 @@ func _go(delta: float) -> void:
 
 func _make_plan() -> void:
 	var here := paths.nearest(position)
-	if _unseen_for < 1.5:
+	var pack := _pack_worth_a_detour(here)
+	if pack:
+		_plan_left = 2.0
+		_pilot.go_to(position, paths.nearest(pack.global_position))
+	elif _unseen_for < 1.5:
 		_plan_left = randf_range(0.6, 1.4) * skill.restless
 		_pilot.go_to(position, _best_place(here))
 	elif _unseen_for < MEMORY and _known.distance_to(position) > 3.0:
@@ -159,6 +167,26 @@ func _make_plan() -> void:
 	else:
 		_plan_left = 8.0
 		_pilot.go_to(position, randi_range(0, paths.spots.size() - 1))
+
+
+## The more it is hurt, the further it goes. While it sees you it only goes when it
+## has to.
+func _pack_worth_a_detour(here: int) -> HealthPack:
+	var best: HealthPack = null
+	var best_worth := 0.0
+	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
+		var gain := pack.gain_for(self) / rules.health
+		if not pack.visible or gain <= 0.0 or (_sees and health > rules.health * 0.6):
+			continue
+		var far := paths.length(here, paths.nearest(pack.global_position))
+		var early := pack.wait_left - far / tuning.run_speed
+		if early > (PACK_WAIT if skill.keeps_time else -pack.wait_left - 0.01) and pack.wait_left > 0.0:
+			continue
+		var worth := gain * PACK_DETOUR - far
+		if worth > best_worth:
+			best_worth = worth
+			best = pack
+	return best
 
 
 ## Looks at a few places nearby: is there a line of fire, is it the right distance

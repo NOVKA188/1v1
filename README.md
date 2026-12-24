@@ -1,7 +1,8 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, six
-guns and an opponent that the computer plays. There is no online play yet.
+guns, a duel map, and an opponent that the computer plays. There is no online play
+yet.
 
 ## Play
 
@@ -53,8 +54,9 @@ on your back, so it pays to swap.
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
 
-You have 100 health and get it back when you respawn. Your own blasts only do a
-quarter of the damage to you, but throw you just as far.
+You have 100 health and get it back when you respawn, or from the white crosses on
+the duel map. Your own blasts only do a quarter of the damage to you, but throw you
+just as far.
 
 ## The match
 
@@ -62,6 +64,25 @@ The first to ten kills wins, and then the next match starts. Press Esc and open 
 Match page to choose the opponent: nobody, a target that only runs away, or an
 easy, medium or hard one. All of them play by your rules. They move with the same
 moves, only know what they can see or hear, and need a moment to react.
+
+## Maps
+
+You can change the map on the Match page.
+
+**Figure Eight** is made for duels. Red and teal mark the two halves, which are the
+same map turned around, so nobody has the better side.
+
+- Two yards meet in a small, contested middle. The way around both makes an eight,
+  and every place has at least two ways in and out.
+- There are three levels: the floor, the balconies with the bridge between them, and
+  the roofs. Every route leads past the middle or above it.
+- The big white cross under the bridge gives 50 health, up to 150, and is back after
+  30 seconds. You can also drop onto it through the hole in the bridge. The small
+  crosses in the corners give 25, up to 100, and are back after 15.
+- Fast ways for good movers: slide under the low red or teal gate from the alley into
+  the middle, or take the pink tile on the balcony into a wall run past the screen.
+
+**Playground** has long ramps, a canyon and towers for trying out every move.
 
 ## Moves
 
@@ -101,14 +122,14 @@ defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file 
 | Folder | What is in it |
 | --- | --- |
 | `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so an online version can run the same step on a server and replay it. |
-| `scripts/arena`, `scenes/arena` | The arena. `arena_half.tscn` is used twice, the second time turned around, so both sides are always equal. |
+| `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, and how the guns look. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. |
 | `scripts/match` | The rules and the score. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
 | `tests` | Automatic tests. |
-| `tools` | Makes the sounds and the licence file, and finds the opponent's ways through an arena. |
+| `tools` | Makes the sounds and the licence file, and finds the opponent's ways through a map. |
 
 ## Test and build
 
@@ -122,7 +143,7 @@ godot --headless -s tools/write_licenses.gd -- build/Licenses.txt
 
 Add `-- slide` to the first line to run only the tests with "slide" in their name.
 
-After changing an arena, let the opponent find its ways through it again:
+After changing a map, let the opponent find its ways through it again:
 
 ```
 godot --headless -s tools/write_paths.gd

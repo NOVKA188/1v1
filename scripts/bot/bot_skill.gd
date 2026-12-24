@@ -20,6 +20,8 @@ var restless := 0.0
 ## Jumps per second during a fight.
 var jumpy := 0.0
 var hops := false
+## Counts the seconds until a health pack is back, to be there on time.
+var keeps_time := false
 var shoots := true
 
 
@@ -37,7 +39,7 @@ static func of(level: MatchRules.Opponent) -> BotSkill:
 				burst = 1.4, rest = 0.4, restless = 1.4, jumpy = 0.4, hops = true})
 	return _make({
 		reaction = 0.17, shake = 1.1, turning = 720.0, foresight = 1.0, slack = 0.45,
-		burst = 3.0, rest = 0.1, restless = 0.9, jumpy = 0.7, hops = true})
+		burst = 3.0, rest = 0.1, restless = 0.9, jumpy = 0.7, hops = true, keeps_time = true})
 
 
 static func _make(values: Dictionary) -> BotSkill:

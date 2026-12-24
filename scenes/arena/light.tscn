@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/arena_sky.gd" id="sky"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.87451, 0.894118, 0.92549, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.86, 1, 1)
+ambient_light_energy = 0.55
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 1.6
+
+[node name="Light" type="Node3D"]
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+script = ExtResource("sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-62, -118, 0)
+light_color = Color(1, 0.97, 0.91, 1)
+light_energy = 0.95
+shadow_enabled = true
+directional_shadow_max_distance = 90.0
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-25, 40, 0)
+light_color = Color(0.8, 0.88, 1, 1)
+light_energy = 0.18
+light_specular = 0.0

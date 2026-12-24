@@ -7,7 +7,10 @@ extends Node3D
 signal scored
 signal ended(you_won: bool)
 
-const ARENA := "res://scenes/arena/arena"
+const MAPS := {
+	MatchRules.Map.FIGURE_EIGHT: "res://scenes/arena/figure_eight",
+	MatchRules.Map.PLAYGROUND: "res://scenes/arena/playground",
+}
 const BOT := preload("res://scenes/bot.tscn")
 ## Seconds between the last kill and the next match.
 const LAST_LOOK := 4.0
@@ -19,6 +22,8 @@ var arena: Node3D
 
 ## Counts down to the next match once this one is over.
 var _restart_left := 0.0
+## What is in place right now. The menu may already say something else.
+var _map := MatchRules.Map.FIGURE_EIGHT
 var _opponent_kind := MatchRules.Opponent.NONE
 
 @onready var _player: Player = $Player
@@ -26,16 +31,14 @@ var _opponent_kind := MatchRules.Opponent.NONE
 
 ## Runs before the player gets ready, who needs an arena to stand in.
 func _enter_tree() -> void:
-	arena = load(ARENA + ".tscn").instantiate()
-	add_child(arena)
-	move_child(arena, 0)
-	$Player.spawn = arena.get_node("SpawnA")
+	_bring_arena()
 
 
 func _ready() -> void:
 	_player.died.connect(_on_died.bind(_player))
 	Settings.changed.connect(_on_settings_changed)
 	_bring_opponent()
+	_use_health_packs()
 	scored.emit()
 
 
@@ -56,11 +59,23 @@ func restart() -> void:
 	_player.appear_at(_player.spawn)
 	if opponent:
 		opponent.appear_at(opponent.spawn)
+	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
+		pack.renew()
 	scored.emit()
 
 
 func is_over() -> bool:
 	return _restart_left > 0.0
+
+
+func _bring_arena() -> void:
+	_map = Settings.rules.map
+	if arena:
+		arena.free()
+	arena = load(MAPS[_map] + ".tscn").instantiate()
+	add_child(arena)
+	move_child(arena, 0)
+	$Player.spawn = arena.get_node("SpawnA")
 
 
 func _bring_opponent() -> void:
@@ -75,17 +90,27 @@ func _bring_opponent() -> void:
 	opponent.rules = Settings.rules
 	opponent.arsenal = Settings.guns
 	opponent.skill = BotSkill.of(_opponent_kind)
-	opponent.paths = load(ARENA + "_paths.res")
+	opponent.paths = load(MAPS[_map] + "_paths.res")
 	opponent.paths.prepare()
 	opponent.spawn = arena.get_node("SpawnB")
 	add_child(opponent)
 	opponent.died.connect(_on_died.bind(opponent))
 
 
+func _use_health_packs() -> void:
+	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
+		pack.visible = Settings.rules.health_packs
+
+
 func _on_settings_changed() -> void:
-	if Settings.rules.opponent != _opponent_kind:
+	var new_map := Settings.rules.map != _map
+	if new_map:
+		get_tree().call_group(Projectile.GROUP, &"free")
+		_bring_arena()
+	if new_map or Settings.rules.opponent != _opponent_kind:
 		_bring_opponent()
 		restart()
+	_use_health_packs()
 	scored.emit()
 
 
