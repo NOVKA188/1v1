@@ -22,9 +22,11 @@ var ping := 0.0
 ## Seconds since the last packet from over there.
 var silence := 0.0
 var is_open := true
+## A real clock, in seconds. On a slow PC many ticks happen at once, and with their
+## time the ping could even be negative. Tests put a pretend one here.
+var clock := func() -> float: return Time.get_ticks_usec() / 1000000.0
 
 var _wire: Wire
-var _time := 0.0
 var _their_time := 0
 var _got_their_time_at := 0.0
 
@@ -43,7 +45,6 @@ func _init(wire: Wire, to: String, shared_session: int) -> void:
 
 
 func step(delta: float) -> void:
-	_time += delta
 	silence += delta
 	if silence > LOST_AFTER:
 		_end(false)
@@ -63,9 +64,10 @@ func send(picture := PackedByteArray()) -> void:
 		return
 	var packet := Packets.begin(Packets.Kind.PLAY)
 	packet.put_u32(session)
-	packet.put_u32(_milliseconds(_time))
+	var now: float = clock.call()
+	packet.put_u32(_milliseconds(now))
 	# Their own time, had they sent it just now.
-	packet.put_u32(_their_time + _milliseconds(_time - _got_their_time_at) if _their_time else 0)
+	packet.put_u32(_their_time + _milliseconds(now - _got_their_time_at) if _their_time else 0)
 	packet.put_u32(_in_total)
 	packet.put_u32(_out_before)
 	var portion := _out.slice(0, PORTION)
@@ -103,10 +105,10 @@ func _read(packet: Wire.Packet) -> void:
 	silence = 0.0
 	data.get_u32()
 	_their_time = data.get_u32()
-	_got_their_time_at = _time
+	_got_their_time_at = clock.call()
 	var echo := data.get_u32()
 	if echo:
-		var took := (_milliseconds(_time) - echo) / 1000.0
+		var took := maxi(_milliseconds(_got_their_time_at) - echo, 0) / 1000.0
 		ping = lerpf(ping, took, 0.1) if ping else took
 
 	var they_have := data.get_u32() - _out_before

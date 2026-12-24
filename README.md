@@ -28,7 +28,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | R | Reload at once |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
-| Esc or Tab | Settings, keys and movement sliders |
+| Esc or Tab | The menu: settings, match, online play, keys, movement and guns |
 | H | Show or hide the list of keys |
 | F11 or Alt+Enter | Fullscreen on or off |
 
@@ -89,7 +89,7 @@ you leave. While the host waits, they can go on playing against the computer.
 
 - Windows may ask whether 1v1 may use the network. Allow it. After a no it does not
   ask again: open Windows Security, go to Firewall & network protection, then to
-  "Allow an app through firewall", and tick 1v1.
+  "Allow an app through firewall", click "Change settings" and tick 1v1.
 - Some routers and many mobile networks change your address for everybody you talk
   to, so nobody can call you. It is enough if one of you has a router that opens a
   port: turn on UPnP in it, or forward UDP port 12662 to the host's PC.

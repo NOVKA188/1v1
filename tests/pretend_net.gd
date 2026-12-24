@@ -135,6 +135,10 @@ func router(ip: String, door: Door) -> Router:
 	return new
 
 
+func now() -> float:
+	return _time
+
+
 func step(delta: float) -> void:
 	_time += delta
 	var due := _flying.filter(func(each: Dictionary) -> bool: return each.at <= _time)

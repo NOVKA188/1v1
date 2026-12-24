@@ -24,6 +24,7 @@ class End:
 		meeting = Meeting.new(wire, version, router, [PretendNet.SERVER, PretendNet.SERVER_TWO])
 		meeting.met.connect(func(address: String, session: int) -> void:
 			link = Link.new(wire, address, session)
+			link.clock = wire.net.now
 			link.heard.connect(func(message: Array) -> void: heard.append(message))
 			link.seen.connect(func(picture: PackedByteArray) -> void: pictures.append(picture))
 			link.closed.connect(func(they_left: bool) -> void: ending = "left" if they_left else "lost"))
@@ -242,6 +243,20 @@ func test_the_ping_is_the_way_there_and_back() -> void:
 		# On top of the way itself, packets wait for the next tick to be read.
 		for side in sides:
 			_between(side.link.ping, delay * 2.0 - 0.001, delay * 2.0 + 0.03, "ping")
+
+
+## A slow PC draws a picture and then catches up with many ticks at once. The other
+## one does the same half a picture later.
+func test_the_ping_is_right_on_a_slow_pc_too() -> void:
+	for delay: float in [0.0, 0.03, 0.15]:
+		var sides := _connect(delay, 0.0, 0.0)
+		for i in 480:
+			_net.step(TICK)
+			if i % 4 == 0:
+				for tick in 8:
+					sides[i / 4 % 2].step(tick % 2 == 0)
+		for side in sides:
+			_between(side.link.ping, delay * 2.0 - 0.001, delay * 2.0 + 0.15, "ping")
 
 
 func test_leaving_and_losing_touch_are_told_apart() -> void:
