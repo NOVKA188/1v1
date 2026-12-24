@@ -68,13 +68,14 @@ func _initialize() -> void:
 	if not SUITES.all(func(script: GDScript) -> bool: return script.can_instantiate()):
 		quit(1)
 		return
-	use_other_settings(root.get_node("Settings"), "user://tests.cfg")
 	for script in SUITES:
 		var suite: Variant = script.new()
 		suite.tree = self
 		var names := _tests_in(suite, only)
 		if names.is_empty():
 			continue
+		# None of them finds what the one before has changed.
+		use_other_settings(root.get_node("Settings"), "user://tests.cfg")
 		root.add_child(suite.stage)
 		await suite.prepare()
 		for test_name in names:
