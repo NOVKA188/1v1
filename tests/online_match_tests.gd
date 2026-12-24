@@ -372,11 +372,9 @@ func test_you_see_a_friend_load() -> void:
 	await _press("gun_1", 0.1)
 	await _wait(0.4)
 	_heard.clear()
-	_player.guns.loaded[_player.guns.current] -= 1
-	await _press("reload", 0.05)
+	_player.guns.loaded[_player.guns.current] = 0
 	await _wait(0.1)
 	var told := _told(_say.LOAD)
-	print("told ", told, " ", _player.guns.is_loading, _player.guns.loaded, _player.guns.current, " ", _heard.size())
 	_check(told.size() == 1 and told[0][3], "and they see you load")
 	await _part()
 

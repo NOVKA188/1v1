@@ -243,11 +243,15 @@ func test_a_cooldown_and_loading_look_different() -> void:
 	for show: Showing in _showings():
 		show.settle()
 		show.fire()
-		show.hands.wait(0.45 / show.gun.fire_rate)
-		show.look()
-		_check(not show.moved().is_empty() or show.gun is PlasmaGun, "%s: a part moves between two shots" % show.gun.title)
-		_check(show.tipped() < 0.01, "while the gun stays up")
-		show.hands.wait(0.6 / show.gun.fire_rate)
+		var parts := {}
+		for i in 10:
+			show.hands.wait(0.1 / show.gun.fire_rate)
+			show.look()
+			for part in show.moved():
+				parts[part] = true
+			_check(show.tipped() < 0.01, "%s stays up between two shots" % show.gun.title)
+		_check(not parts.is_empty() or show.gun is PlasmaGun, "while parts of it move: %s" % ", ".join(parts.keys()))
+		show.hands.wait(0.05)
 		show.hands.state.loaded[0] = show.gun.shots
 		show.settle()
 		_check(show.moved().is_empty(), "and is back for the next one: %s" % show.moved())
