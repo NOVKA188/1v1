@@ -112,11 +112,9 @@ func test_it_hears_a_blade_only_from_nearby() -> void:
 func test_it_comes_for_somebody_who_is_given_away() -> void:
 	for level in PLAYING:
 		seed(level)
-		await _meet(16.0, level)
+		await _meet(16.0, level, 41, Rect2(7, -7, 2, 14))
 		_block(Vector3(8, 0, 0), Vector3(0.5, 6, 12))
 		await _settle()
-		_bot.paths = _open_floor(41, 21, 0.0, Rect2(7, -7, 2, 14))
-		_bot._pilot = Pilot.new(_bot.get_world_3d().direct_space_state, _bot.paths)
 		# They keep looking at the wall that it is behind.
 		_target.yaw = deg_to_rad(90.0)
 		_target.is_revealed = true
@@ -320,7 +318,6 @@ func test_it_gets_out_of_the_way_of_rockets() -> void:
 		seed(8 + round / 2)
 		await _meet(20.0, Level.HARD, 3)
 		_bot.skill.dashes = dashes
-		_bot.skill.jumpy = 0.0
 		await _under_fire(12.0)
 		hurt[dashes] += 100000.0 - _bot.health
 	_check(hurt[1] < hurt[0] * 0.6, "rockets took %.0f health without dashes, %.0f with them" % hurt)
@@ -361,9 +358,10 @@ func test_a_dash_saves_a_jump_that_falls_short() -> void:
 		_bot = BOT.instantiate()
 		_bot.paths = paths
 		_bot.skill = BotSkill.of(Level.HARD)
+		_bot.skill.ideas = 1
 		_bot.skill.dashes = dashes
 		_enter(_bot, Vector3(-7, 4, 0))
-		_bot._pilot.go_to(_bot.position, 4)
+		_bot._runner.go_to(4)
 		_bot._plan_left = 5.0
 		await _wait(2.5)
 		_check((_bot.position.y > 3.5) == (dashes > 0.0), "with %d dashes it ends up at %v" % [dashes, _bot.position - _origin()])
@@ -448,12 +446,12 @@ func _paths_of(title: String) -> ArenaPaths:
 
 
 ## The opponent on an open floor, and somebody that many metres along +x.
-## In less room, it stays closer.
-func _meet(distance: float, level: Level, room := 41) -> void:
+## In less room, it stays closer. There may be a hole in the ways it knows.
+func _meet(distance: float, level: Level, room := 41, hole := Rect2()) -> void:
 	await _empty_floor()
 	_target = _fighter(Vector3(distance, 0, 0))
 	_bot = BOT.instantiate()
-	_bot.paths = _open_floor(room, mini(room, 21))
+	_bot.paths = _open_floor(room, mini(room, 21), 0.0, hole)
 	_bot.skill = BotSkill.of(level)
 	_enter(_bot, Vector3.ZERO)
 

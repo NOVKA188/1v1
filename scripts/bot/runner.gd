@@ -28,6 +28,9 @@ const PATIENCE := 3.0
 const CAUTIOUS := 2.0
 ## Degrees to either side in which it still sees them.
 const VIEW := 50.0
+## Metres it drops at most, and how bad it is to have nothing below.
+const DROP := 12.0
+const ABYSS := 1000.0
 
 
 ## What to do with the keys and the mouse for the next moment.
@@ -41,6 +44,8 @@ class Trick:
 	## Seconds until it dashes, and degrees to the left of where it is going.
 	var dash_at := INF
 	var dash_turn := 0.0
+	## Goes this way at once, whatever speed that costs: where it would look for that.
+	var bearing := INF
 	## Kicks off a wall it meets, this many degrees away from the way along the wall.
 	## Below zero it does not kick.
 	var kick_turn := -1.0
@@ -77,6 +82,7 @@ class Taste:
 	var slides := 0.7
 	var dashes := 0.1
 	var kicks := 0.8
+	var darts := 0.1
 	## While it aims: how often it goes where the way leads, and how often it turns back.
 	var follows := 0.4
 	var reverses := 0.4
@@ -124,8 +130,9 @@ var _space: PhysicsDirectSpaceState3D
 var _ray := PhysicsRayQueryParameters3D.new()
 var _pilot: Pilot
 
-var _trick := Trick.new()
+var _trick := _safe()
 var _time := 0.0
+var _decides_at := 0.0
 var _closest := INF
 var _waited := 0.0
 var _careful := 0.0
@@ -138,11 +145,17 @@ var _trail_left := 0.0
 var _start := MoveState.new()
 var _start_look := 0.0
 var _start_far := 0.0
+## Whether it holds the key for sliding by then.
+var _start_slides := false
 var _way := Vector3.ZERO
 var _best: Trick
 var _best_score := -INF
-var _ideas_left := 0
+## Tricks to compare this time, and those it has begun with.
+var _enough := 0
+var _begun := 0
 var _idea: Trick
+## Those of the time after the next decision, and of the trick it imagines.
+var _planned: Pilot
 var _ghost: Pilot
 var _state := MoveState.new()
 var _command := MoveCommand.new()
@@ -150,6 +163,8 @@ var _look := 0.0
 var _thought := 0.0
 var _speeds := 0.0
 var _unseen := 0.0
+## There was nothing below for a moment.
+var _falls := false
 var _seen := PackedVector3Array()
 var _seen_speed := PackedVector3Array()
 var _is_ready := false
@@ -168,6 +183,7 @@ func _init(space: RID, tuning: MoveTuning, paths: ArenaPaths) -> void:
 	_space = PhysicsServer3D.space_get_direct_state(space)
 	_ray.collision_mask = PlayerMover.WORLD_LAYER
 	_pilot = Pilot.new(_space, paths)
+	_planned = Pilot.new(_space, paths)
 	_ghost = Pilot.new(_space, paths)
 
 
@@ -180,9 +196,13 @@ func way_to_save(s: MoveState) -> Vector3:
 	return _pilot.way_to_save(s, _tuning.gravity) if _trick.is_safe else Vector3.ZERO
 
 
-## It heads there from its next decision on.
+## It heads there from its next decision on. Until then it goes on as it does.
 func go_to(spot: int) -> void:
+	if spot == goal:
+		return
 	goal = spot
+	_is_ready = false
+	_decides_at = maxf(_decides_at, _time + taste.every * 0.5)
 
 
 ## Forgets everything, for a new life.
@@ -190,8 +210,9 @@ func start_over(facing: float) -> void:
 	look = facing
 	goal = -1
 	aims_in = INF
-	_trick = Trick.new()
+	_trick = _safe()
 	_time = 0.0
+	_decides_at = 0.0
 	_heading_for = -1
 	_careful = 0.0
 	_been.clear()
@@ -205,13 +226,15 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if goal < 0:
 		return
 	if not _is_ready:
-		_think_from(s)
+		_think_from(s, cmd.slide, dt)
 	# The thinking is spread out over the time until the decision.
 	_think(ceili(ideas * taste.ahead / THINK * dt / taste.every))
-	if _time >= taste.every - dt * 0.5:
+	if _time >= _decides_at - dt * 0.5:
 		_think(100000)
 		_trick = _best
+		_pilot.become(_planned)
 		_time = 0.0
+		_decides_at = taste.every
 		_is_ready = false
 		_lose_patience(s)
 	var most := deg_to_rad(mouse) * dt
@@ -252,45 +275,48 @@ func _lose_patience(s: MoveState) -> void:
 
 
 ## Goes through what it is doing now until the next decision, and starts from there.
-func _think_from(s: MoveState) -> void:
+func _think_from(s: MoveState, slides: bool, dt: float) -> void:
 	_start.become(s)
 	_start_look = look
+	_command.slide = slides
 	_ghost.become(_pilot)
 	_aims_at = aims_in
 	_them = them
 	_their_velocity = their_velocity
-	var time := _time
 	_begins = 0.0
-	while time < taste.every - THINK * 0.5:
-		_start_look = _go_on(_trick, time, _start, _start_look)
-		time += THINK
-		_begins += THINK
+	while _time + _begins < _decides_at - dt * 0.5:
+		_start_look = _go_on(_trick, _time + _begins, _start, _start_look, dt)
+		_begins += dt
+	_planned.become(_ghost)
+	var is_leaping := _trick.is_safe and _ghost.has_leap_ahead() and not _ghost.is_stuck()
 	if goal != _heading_for:
 		_heading_for = goal
 		_closest = INF
 		_waited = 0.0
-		_pilot.go_to(_start.position, goal)
-	elif not _trick.is_safe or not _ghost.has_leap_ahead() or _ghost.is_stuck():
-		_pilot.go_to(_start.position, goal)
-	_way = _pilot.straight_ahead(_start.position)
+		is_leaping = false
+	if not is_leaping:
+		_planned.go_to(_start.position, goal)
+	_way = _planned.straight_ahead(_start.position)
 	_start_far = _far(_start.position)
+	_start_slides = _command.slide
 	_best = null
 	_best_score = -INF
-	_ideas_left = ideas
+	_enough = 1 if _careful > 0.0 else maxi(roundi(ideas * (_decides_at - _time) / taste.every), mini(ideas, 2))
+	_begun = 0
 	_idea = null
 	_is_ready = true
 
 
 ## Imagines one step. Returns where it looks then.
-func _go_on(trick: Trick, time: float, s: MoveState, from_look: float) -> float:
-	var most := deg_to_rad(mouse) * THINK
+func _go_on(trick: Trick, time: float, s: MoveState, from_look: float, dt: float) -> float:
+	var most := deg_to_rad(mouse) * dt
 	var to_look: float
 	if _begins + maxf(_thought, 0.0) >= _aims_at:
 		to_look = from_look + clampf(angle_difference(from_look, _towards_them(s.position)), -most, most)
-		_press(trick, _ghost, time, s, to_look, _command, THINK)
+		_press(trick, _ghost, time, s, to_look, _command, dt)
 	else:
-		to_look = _drive(trick, _ghost, time, s, from_look, most, _command, THINK)
-	_mover.step(s, _command, THINK)
+		to_look = _drive(trick, _ghost, time, s, from_look, most, _command, dt)
+	_mover.step(s, _command, dt)
 	return to_look
 
 
@@ -302,15 +328,19 @@ func _towards_them(at: Vector3) -> float:
 func _think(steps: int) -> void:
 	for i in steps:
 		if _idea == null:
-			if _ideas_left == 0:
+			var trick := _next_trick()
+			if trick == null:
 				return
-			_begin(_next_trick())
-		_look = _go_on(_idea, _thought, _state, _look)
+			_begin(trick)
+		_look = _go_on(_idea, _thought, _state, _look, THINK)
 		_thought += THINK
 		_speeds += _state.lasting(_state.flat_speed()) * THINK
 		if _thought >= TRAIL * (_seen.size() + 1) - THINK * 0.5:
 			_seen.append(_state.position)
 			_seen_speed.append(_state.velocity * _state.lasting(1.0))
+			# Only the safe way knows which jumps get it to the other side.
+			if not _idea.is_safe or not _ghost.has_leap_ahead():
+				_falls = _falls or _floor_under(_state.position) == Vector3.INF
 			if _aims_at < INF and absf(angle_difference(_look, _towards_them(_state.position))) > deg_to_rad(VIEW):
 				_unseen += TRAIL
 		if _thought >= taste.ahead:
@@ -319,13 +349,15 @@ func _think(steps: int) -> void:
 
 func _begin(trick: Trick) -> void:
 	_idea = trick
-	_ideas_left -= 1
+	_begun += 1
 	_state.become(_start)
 	_look = _start_look
-	_ghost.become(_pilot)
+	_command.slide = _start_slides
+	_ghost.become(_planned)
 	_thought = 0.0
 	_speeds = 0.0
 	_unseen = 0.0
+	_falls = false
 	_seen.clear()
 	_seen_speed.clear()
 
@@ -335,13 +367,23 @@ func _judge() -> void:
 	# Then it goes straight on, up to the next wall, or down to the floor.
 	var on := Vector3(_state.velocity.x, 0.0, _state.velocity.z).limit_length(speed) * taste.coast
 	var room := _room(_state.position, on)
-	var progress := (_start_far - _far(_floor_under(_state.position + on * room))) / (taste.ahead + taste.coast)
+	var end := _floor_under(_state.position + on * room)
+	while end == Vector3.INF and room > 0.1:
+		room *= 0.5
+		end = _floor_under(_state.position + on * room)
+	var progress := 0.0
+	if end < Vector3.INF:
+		progress = (_start_far - _far(end)) / (taste.ahead + taste.coast)
 	var arrives := _arrives()
 	if arrives < INF:
 		progress = maxf(progress, _start_far / (arrives + taste.coast)) + taste.arrive
 	var score := taste.progress * progress
 	score += taste.speed * _speeds / _thought + taste.end_speed * speed
 	score -= taste.room * (1.0 - room) * speed
+	if end == Vector3.INF:
+		score -= ABYSS
+	elif _falls:
+		score -= ABYSS * 0.5
 	if taste.dodge > 0.0:
 		score += taste.dodge * _hard_to_hit()
 	if _aims_at < INF:
@@ -391,9 +433,9 @@ func _room(at: Vector3, way: Vector3) -> float:
 
 func _floor_under(at: Vector3) -> Vector3:
 	_ray.from = at + Vector3.UP * 0.5
-	_ray.to = at + Vector3.DOWN * 12.0
+	_ray.to = at + Vector3.DOWN * DROP
 	var hit := _space.intersect_ray(_ray)
-	return hit.position if hit else at
+	return hit.position if hit else Vector3.INF
 
 
 func _far(at: Vector3) -> float:
@@ -444,13 +486,15 @@ func _flat_length(v: Vector3) -> float:
 # --- Ideas ----------------------------------------------------------------
 
 
+## Null once it has thought enough.
 func _next_trick() -> Trick:
-	if _ideas_left == ideas:
+	if _begun == 0:
 		return _safe()
-	if _careful > 0.0:
-		_ideas_left = 1
-		return _safe()
-	if _ideas_left == ideas - 1 and not _trick.is_safe:
+	if _begun == _enough and _best_score < -ABYSS * 0.25:
+		return _turn_back()
+	if _begun >= _enough:
+		return null
+	if _begun == 1 and not _trick.is_safe:
 		return _continued()
 	return _any_trick()
 
@@ -458,6 +502,14 @@ func _next_trick() -> Trick:
 func _safe() -> Trick:
 	var trick := Trick.new()
 	trick.is_safe = true
+	return trick
+
+
+## For when everything else makes it fall.
+func _turn_back() -> Trick:
+	var trick := Trick.new()
+	trick.bearing = atan2(_start.velocity.x, _start.velocity.z)
+	trick.hops = false
 	return trick
 
 
@@ -482,6 +534,7 @@ func _copy(other: Trick) -> Trick:
 	trick.slides = other.slides
 	trick.dash_at = other.dash_at
 	trick.dash_turn = other.dash_turn
+	trick.bearing = other.bearing
 	trick.kick_turn = other.kick_turn
 	trick.keys = other.keys
 	trick.keys_after = other.keys_after
@@ -521,7 +574,10 @@ func _choose_turns(trick: Trick) -> void:
 		trick.until = maxf(trick.until, 0.15)
 		trick.turn = clampf(towards / trick.until, -FASTEST_TURN, FASTEST_TURN)
 		trick.turn_after = randf_range(-1.0, 1.0) * taste.swing
-	if randf() < taste.dashes:
+	if randf() < taste.darts:
+		var there := atan2(-_way.x, -_way.z) if _way.length() > 0.5 else randf_range(-PI, PI)
+		trick.bearing = there + deg_to_rad(randfn(0.0, taste.stray))
+	elif randf() < taste.dashes:
 		trick.dash_at = randf_range(0.0, taste.ahead * 0.5)
 		trick.dash_turn = clampf(towards + randf_range(-60.0, 60.0), -180.0, 180.0)
 
@@ -558,13 +614,15 @@ static func _keys_at(angle: float) -> Vector2:
 func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float, cmd: MoveCommand, dt: float) -> void:
 	cmd.pitch = 0.0
 	cmd.dash_pressed = false
+	cmd.yaw = facing
 	if trick.is_safe:
 		_go_safely(pilot, s, cmd, dt)
 		cmd.move = keys_for(cmd.wish(), facing)
 		cmd.yaw = facing
 		return
-	cmd.yaw = facing
 	cmd.move = trick.keys if time < trick.until else trick.keys_after
+	if trick.bearing < INF:
+		cmd.move = _keys_at(angle_difference(facing, trick.bearing))
 	cmd.jump_pressed = trick.kick_turn >= 0.0 and _can_kick(s)
 	_hold(trick, s, cmd)
 
@@ -575,6 +633,9 @@ func _go_safely(pilot: Pilot, s: MoveState, cmd: MoveCommand, dt: float) -> void
 	cmd.jump_pressed = false
 	cmd.slide = false
 	pilot.follow(s, cmd, dt)
+	if pilot.has_arrived() and s.flat_speed() > STRAFING:
+		# It does not know yet what comes next, so it slows down.
+		cmd.move = keys_for(-s.velocity, cmd.yaw)
 
 
 func _hold(trick: Trick, s: MoveState, cmd: MoveCommand) -> void:
@@ -599,7 +660,14 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 	if trick.is_safe:
 		cmd.yaw = from_look
 		_go_safely(pilot, s, cmd, dt)
-		cmd.yaw = from_look + clampf(angle_difference(from_look, cmd.yaw), -most, most)
+		_turn_to(cmd, from_look, most)
+		return cmd.yaw
+
+	if trick.bearing < INF:
+		cmd.yaw = trick.bearing
+		cmd.move = Vector2(0.0, 1.0)
+		_turn_to(cmd, from_look, most)
+		_hold(trick, s, cmd)
 		return cmd.yaw
 
 	var speed := s.flat_speed()
@@ -633,3 +701,13 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 	cmd.yaw = from_look + clampf(angle_difference(from_look, wanted), -most, most)
 	_hold(trick, s, cmd)
 	return cmd.yaw
+
+
+## Turns the look as far as the mouse gets it. Until it looks where it wants to, other
+## keys take it the same way.
+func _turn_to(cmd: MoveCommand, from_look: float, most: float) -> void:
+	var way := cmd.wish()
+	var wanted := cmd.yaw
+	cmd.yaw = from_look + clampf(angle_difference(from_look, wanted), -most, most)
+	if absf(angle_difference(cmd.yaw, wanted)) > 0.01:
+		cmd.move = keys_for(way, cmd.yaw)

@@ -70,6 +70,9 @@ const FLAT := Vector3(1.0, 0.0, 1.0)
 
 var paths: ArenaPaths
 var skill: BotSkill
+## How it likes to move while it goes somewhere, and while somebody is around.
+var running := Runner.running()
+var fighting := Runner.fighting()
 
 var _runner: Runner
 var _pilot: Pilot
@@ -110,8 +113,6 @@ var _dash_wait := 0.0
 var _rail_ready := INF
 
 var _plan_left := 0.0
-var _running := Runner.running()
-var _fighting := Runner.fighting()
 
 
 func _ready() -> void:
@@ -236,7 +237,7 @@ func _go(delta: float) -> void:
 ## What the legs have to know about the fight.
 func _tell_runner() -> void:
 	var fights := _unseen_for < AIMS_ON
-	_runner.taste = _fighting if fights else _running
+	_runner.taste = fighting if fights else running
 	_runner.them = _where_they_are()
 	_runner.their_velocity = _known_velocity * FLAT if fights else Vector3.ZERO
 	_runner.hides = _would_rather_hide()

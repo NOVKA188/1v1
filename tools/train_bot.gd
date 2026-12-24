@@ -4,16 +4,18 @@ extends SceneTree
 ##     godot --headless --fixed-fps 120 -s tools/train_bot.gd -- running 30
 ##
 ## It starts out from the numbers in Runner, tries out many that are a little different,
-## keeps what the best ones have in common, and goes on from there, 30 times over. This
-## is what makes one better than another:
+## keeps what the best ones have in common, and goes on from there, 30 times over. In the
+## end it prints the numbers to put into Runner. This is what makes one better than
+## another:
 ##
 ## - how much of the time it stays above a certain speed. Once they can hold it, the bar
 ##   goes up,
 ## - how often somebody would miss who shoots at where it seems to be going,
 ## - how quickly it gets to where it wants to be.
 ##
-## "fighting" instead of "running" lets two of them fight each other, and trains how they
-## move while they do. In the end it prints the numbers to put into Runner.
+## "fighting" instead of "running" trains how it moves while somebody shoots at it. There
+## it fights one that moves as Runner says now. Instead of the last point it is about how
+## much of the damage it does.
 
 const ARENAS: Array[String] = ["figure_eight", "playground"]
 const TICK := 1.0 / 120.0
@@ -21,7 +23,9 @@ const TICK := 1.0 / 120.0
 ## Tries for each round, and how many of the best ones count.
 const TRIES := 16
 const BEST := 5
+## Each try goes on for this long on each map.
 const SECONDS := 60
+const LEVEL := MatchRules.Opponent.HARD
 ## The bar in m/s, and the share of the time above it that moves it up.
 const FIRST_BAR := 10.0
 const HELD := 0.75
@@ -34,6 +38,13 @@ const RANGES := {
 		dodge = [0.0, 30.0], arrive = [0.0, 30.0], ahead = [0.35, 0.9], coast = [0.05, 0.8],
 		stray = [10.0, 90.0], swing = [100.0, 400.0], weaves = [0.0, 1.0], straight = [0.0, 0.6],
 		hops = [0.5, 1.0], slides = [0.2, 1.0], dashes = [0.0, 0.4], kicks = [0.3, 1.0],
+	},
+	fighting = {
+		progress = [0.0, 3.0], speed = [0.0, 2.0], end_speed = [0.0, 2.0], room = [0.0, 1.5],
+		dodge = [0.0, 60.0], arrive = [0.0, 20.0], sight = [0.0, 10.0], view = [0.0, 15.0],
+		ahead = [0.35, 0.9], coast = [0.05, 0.8], stray = [10.0, 90.0], swing = [100.0, 400.0],
+		weaves = [0.0, 1.0], hops = [0.0, 1.0], slides = [0.0, 1.0], kicks = [0.0, 1.0],
+		follows = [0.0, 1.0], reverses = [0.0, 1.0],
 	},
 }
 
@@ -50,7 +61,7 @@ func _initialize() -> void:
 	if args[0] == "try":
 		await _try_out(args[1])
 	else:
-		await _train(args[0], int(args[1]))
+		_train(args[0], int(args[1]))
 	quit()
 
 
@@ -75,7 +86,7 @@ func _train(kind: String, rounds: int) -> void:
 				var at: float = middle[number] + (randfn(0.0, width[number]) if i > 0 else 0.0)
 				one.numbers[number] = lerpf(ranges[number][0], ranges[number][1], clampf(at, 0.0, 1.0))
 			tries.append(one)
-		await _run_all(kind, tries, bar, randi())
+		_run_all(kind, tries, bar, randi())
 		print("%2d  bar %.0f m/s  now: %s" % [round + 1, bar, _describe(tries[0])])
 		tries.sort_custom(func(a: Try, b: Try) -> bool: return a.worth > b.worth)
 		var above := 0.0
@@ -121,13 +132,13 @@ func _run_all(kind: String, tries: Array[Try], bar: float, luck: int) -> void:
 		running[OS.create_process(OS.get_executable_path(), arguments)] = [file, part]
 	for process: int in running:
 		while OS.is_process_running(process):
-			await create_timer(0.1).timeout
+			OS.delay_msec(50)
 		var file: String = running[process][0]
 		var results: Array = JSON.parse_string(FileAccess.get_file_as_string(file + ".done"))
 		for k in results.size():
 			var one := tries[running[process][1][k]]
 			one.results = results[k]
-			one.worth = one.results.above + one.results.missed + one.results.quick
+			one.worth = one.results.values().reduce(func(sum: float, value: float) -> float: return sum + value)
 		DirAccess.remove_absolute(file)
 		DirAccess.remove_absolute(file + ".done")
 
@@ -137,9 +148,7 @@ func _run_all(kind: String, tries: Array[Try], bar: float, luck: int) -> void:
 
 func _try_out(file: String) -> void:
 	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
-	var results := []
-	for numbers: Dictionary in job.tries:
-		results.append({above = 0.0, missed = 0.0, quick = 0.0})
+	var results: Array = job.tries.map(func(_numbers: Dictionary) -> Dictionary: return {})
 	for title in ARENAS:
 		var arena: Node3D = load("res://scenes/arena/%s.tscn" % title).instantiate()
 		root.add_child(arena)
@@ -152,9 +161,13 @@ func _try_out(file: String) -> void:
 			var taste := _taste_for(job.kind)
 			for number: String in job.tries[i]:
 				taste.set(number, job.tries[i][number])
-			var found := _run_alone(paths, taste, job.bar)
+			var found: Dictionary
+			if job.kind == "running":
+				found = _run_alone(paths, taste, job.bar)
+			else:
+				found = await _fight(arena, paths, taste, job.bar)
 			for what: String in found:
-				results[i][what] += found[what] / ARENAS.size()
+				results[i][what] = results[i].get(what, 0.0) + found[what] / ARENAS.size()
 		arena.free()
 	FileAccess.open(file + ".done", FileAccess.WRITE).store_string(JSON.stringify(results))
 
@@ -165,6 +178,8 @@ func _run_alone(paths: ArenaPaths, taste: Runner.Taste, bar: float) -> Dictionar
 	var mover := PlayerMover.new(space, MoveTuning.new())
 	var runner := Runner.new(space, MoveTuning.new(), paths)
 	runner.taste = taste
+	runner.ideas = BotSkill.of(LEVEL).ideas
+	runner.mouse = BotSkill.of(LEVEL).turning
 	var s := MoveState.new()
 	var cmd := MoveCommand.new()
 	mover.place(s, paths.spots[randi_range(0, paths.spots.size() - 1)])
@@ -189,6 +204,50 @@ func _run_alone(paths: ArenaPaths, taste: Runner.Taste, bar: float) -> Dictionar
 	return {above = float(above) / ticks, missed = trail.missed(), quick = way / SECONDS / 12.0}
 
 
+## Lets one of them fight somebody who has not learned anything new.
+func _fight(arena: Node3D, paths: ArenaPaths, taste: Runner.Taste, bar: float) -> Dictionary:
+	var damage: Array[float] = [0.0, 0.0]
+	var bots: Array[Node] = []
+	for side in 2:
+		var bot: Variant = load("res://scenes/bot.tscn").instantiate()
+		bot.tuning = MoveTuning.new()
+		bot.rules = MatchRules.new()
+		for gun: Gun in root.get_node("Settings").guns:
+			bot.arsenal.append(gun.get_script().new())
+		bot.skill = BotSkill.of(LEVEL)
+		bot.paths = paths
+		bot.spawn = arena.get_node(["SpawnA", "SpawnB"][side])
+		bot.was_hit.connect(func(hit: Hit) -> void:
+			if hit.shooter != bot:
+				damage[side] += hit.amount)
+		if side == 0:
+			bot.fighting = taste
+		root.add_child(bot)
+		bots.append(bot)
+	var one: Variant = bots[0]
+	var other: Variant = bots[1]
+	var trail := Trail.new()
+	var life := 0
+	var above := 0
+	var fights := 0
+	for tick in roundi(SECONDS / TICK):
+		await physics_frame
+		if one.life != life:
+			life = one.life
+			trail.start_over()
+		if one.down:
+			continue
+		var is_fight: bool = not other.down and Trace.is_clear(one, one.eyes(), other.eyes())
+		trail.add(one.state, is_fight)
+		fights += int(is_fight)
+		above += int(is_fight and one.state.lasting(one.state.flat_speed()) >= bar)
+	for bot in bots:
+		bot.free()
+	call_group(Projectile.GROUP, &"free")
+	return {above = float(above) / maxi(fights, 1), missed = trail.missed(),
+			won = damage[1] / maxf(damage[0] + damage[1], 1.0)}
+
+
 ## Where somebody has been, and how often shots would have missed them there. Whoever
 ## shoots is late by a moment and aims at where they seemed to be going, straight on or
 ## in a curve, whichever is better.
@@ -203,12 +262,16 @@ class Trail:
 	var _shots := 0
 	var _missed := 0.0
 
-	func add(s: MoveState) -> void:
+	func start_over() -> void:
+		_at.clear()
+		_speed.clear()
+
+	func add(s: MoveState, is_shot_at := true) -> void:
 		_at.append(s.position)
 		_speed.append(s.velocity)
 		# Looking every fourth tick is enough.
 		var newest := _at.size() - 1
-		if newest < LATE[-1] + TURN_TICKS or newest % 4 > 0:
+		if not is_shot_at or newest < LATE[-1] + TURN_TICKS or newest % 4 > 0:
 			return
 		for kind in LATE.size():
 			var then := newest - LATE[kind]
