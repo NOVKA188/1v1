@@ -72,6 +72,10 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Latch, 1.35)
 		Event.KICK:
 			_play($Kick)
+		Event.JUMP_PAD:
+			_play($Pad)
+		Event.SPEED_TILE:
+			_play($Tile)
 
 
 ## The same sound twice in a row gets tiring, so each one varies a little.

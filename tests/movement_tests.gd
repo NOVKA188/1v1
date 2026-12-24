@@ -709,6 +709,108 @@ func test_grabbing_during_a_wall_run_latches() -> void:
 	_check(sim.s.mode == Mode.LATCH and sim.speed() < 0.5, "stops and hangs on")
 
 
+# --- Pads -----------------------------------------------------------------
+
+
+func test_a_jump_pad_throws_you_up_and_keeps_your_speed() -> void:
+	for approach in ["walk", "hop", "land with jump held", "slide", "fall on it"]:
+		var sim := await _on_floor()
+		_pad(Vector3(8, 0, 0), ArenaPad.Kind.JUMP)
+		await _settle()
+		sim.forward()
+		if approach == "fall on it":
+			sim.at(_origin() + Vector3(8, 9, 0))
+		elif approach == "land with jump held":
+			sim.at(_origin() + Vector3(8, 1, 0))
+			sim.cmd.jump = true
+		elif approach == "hop":
+			# Passes 0.4 m above the near edge, on the way down.
+			sim.at(_origin() + Vector3(5.6, 1.0, 0))
+			sim.forward()
+			sim.s.velocity = Vector3(12, -2, 0)
+		if approach == "slide":
+			sim.run(0.4)
+			sim.hold_slide()
+		var before := [0.0]
+		_check(sim.run_until(func() -> bool:
+			if sim.count(Event.JUMP_PAD) == 0:
+				before[0] = sim.speed()
+			return sim.count(Event.JUMP_PAD) > 0, 3.0), "%s: it works" % approach)
+		_near(sim.speed(), before[0], 0.3, "%s: speed along the floor" % approach)
+
+		var top := 0.0
+		while sim.s.velocity.y > 0.0:
+			sim.tick()
+			top = maxf(top, sim.s.position.y)
+		_near(top, sim.mover.tuning.pad_height, 0.12, "%s: metres up" % approach)
+		_check(sim.count(Event.JUMP_PAD) == 1, "%s: works once" % approach)
+
+
+func test_a_jump_pad_gives_back_kicks_and_grabs() -> void:
+	var sim := await _on_floor()
+	_pad(Vector3(0, 0, 0), ArenaPad.Kind.JUMP)
+	await _settle()
+	sim.at(_origin() + Vector3(0, 3, 0))
+	sim.s.kicks_left = 0
+	sim.s.latch_left = 0.0
+	sim.s.run_left = 0.0
+	sim.run_until(func() -> bool: return sim.count(Event.JUMP_PAD) > 0)
+	_check(sim.s.kicks_left == sim.mover.tuning.wall_kicks, "wall kicks")
+	_check(sim.s.latch_left > 0.0 and sim.s.run_left > 0.0, "grabs and wall runs")
+	_check(sim.run_until(func() -> bool: return sim.count(Event.JUMP_PAD) > 1), "throws you again when you come back")
+
+
+func test_a_speed_tile_pushes_the_way_you_go() -> void:
+	for facing: float in [-90.0, 90.0, 0.0, -45.0]:
+		var sim := await _on_floor()
+		var ahead := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(facing))
+		_pad(ahead * -18.0, ArenaPad.Kind.SPEED, Vector2(4, 3))
+		await _settle()
+		sim.at(_origin() + ahead * -25.0 + Vector3.UP * 0.01, facing)
+		sim.forward()
+		_check(sim.run_until(func() -> bool: return sim.count(Event.SPEED_TILE) > 0, 2.0), "it works")
+		_near(sim.speed(), 9.0 + sim.mover.tuning.tile_boost, 0.1, "speed on the tile")
+		_check(sim.s.velocity.normalized().dot(ahead) > 0.999, "straight ahead")
+		sim.run(sim.mover.tuning.tile_glide * 0.9)
+		_near(sim.speed(), 9.0 + sim.mover.tuning.tile_boost, 0.1, "speed while it still glides")
+		sim.run(1.5)
+		_near(sim.speed(), 9.0, 0.5, "speed long after it")
+		_check(sim.count(Event.SPEED_TILE) == 1, "works once")
+
+
+func test_a_speed_tile_carries_a_slide_and_never_passes_the_soft_cap() -> void:
+	var sim := await _on_floor()
+	_pad(Vector3(8, 0, 0), ArenaPad.Kind.SPEED, Vector2(4, 3))
+	await _settle()
+	sim.forward()
+	sim.run(0.4)
+	sim.hold_slide()
+	sim.run_until(func() -> bool: return sim.count(Event.SPEED_TILE) > 0)
+	var fast := sim.speed()
+	sim.run(sim.mover.tuning.tile_glide * 0.9)
+	_near(sim.speed(), fast, 0.1, "sliding on at full speed")
+
+	sim.at(_origin() + Vector3(0, 0.01, 0))
+	sim.forward()
+	sim.run(0.1)
+	sim.s.velocity = Vector3(21.5, 0, 0)
+	sim.run_until(func() -> bool: return sim.count(Event.SPEED_TILE) > 0)
+	_check(sim.speed() <= sim.mover.tuning.soft_cap + 0.01, "at most the soft cap (%.1f)" % sim.speed())
+
+
+func test_a_speed_tile_waits_until_you_move() -> void:
+	var sim := await _on_floor()
+	_pad(Vector3(0, 0, 0), ArenaPad.Kind.SPEED)
+	await _settle()
+	sim.run(0.5)
+	_check(sim.count(Event.SPEED_TILE) == 0, "nothing while you stand on it")
+	sim.look_at_angle(0.0)
+	sim.forward()
+	sim.run(0.1)
+	_check(sim.count(Event.SPEED_TILE) == 1, "a push as soon as you go")
+	_check(sim.s.velocity.z < -8.0, "the way you want (%.1f)" % sim.s.velocity.z)
+
+
 # --- Edge boosts ----------------------------------------------------------
 
 
@@ -864,6 +966,7 @@ func _flying_at_wall(speed := 12.0) -> Sim:
 func _obstacle_course() -> Sim:
 	var sim := await _on_floor()
 	for i in 24:
+		_pad(Vector3((i % 6) * 7.0 - 13.5, 0, (i / 6) * 7.0 - 6.5), i % 2 as ArenaPad.Kind)
 		var where := Vector3((i % 6) * 7.0 - 17.0, 0, (i / 6) * 7.0 - 10.0)
 		_block(where, Vector3(2.0 + i % 3, 0.4 + (i * 7 % 5), 2.0 + i % 4),
 				[ArenaBlock.Shape.BOX, ArenaBlock.Shape.RAMP, ArenaBlock.Shape.PILLAR][i % 3], i * 35.0)

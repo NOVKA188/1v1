@@ -147,6 +147,26 @@ def step():
     )
 
 
+def pad():
+    """A springy note that shoots upwards."""
+    spring = tone(0.45, 170, 640, 0.13) * (1.0 + 0.25 * np.sin(2.0 * np.pi * 34.0 * times(0.45)))
+    return mix(
+        np.tanh(spring * envelope(0.45, 0.004, 0.13) * 1.6) * 0.7,
+        tone(0.16, 210, 60, 0.03) * envelope(0.16, 0.001, 0.045) * 0.8,
+        whoosh(0.5, 500, 3400) * envelope(0.5, 0.04, 0.14) * 0.8,
+    )
+
+
+def tile():
+    """A rush of air over a rising hum."""
+    hum = tone(0.55, 95, 330, 0.16) + tone(0.55, 143, 495, 0.16) * 0.5
+    return mix(
+        whoosh(0.6, 700, 5200, 1500) * envelope(0.6, 0.05, 0.17) * 1.1,
+        np.tanh(hum * envelope(0.55, 0.01, 0.16) * 1.8) * 0.5,
+        band_noise(0.04, 900, 4000) * envelope(0.04, 0.0005, 0.008) * 0.7,
+    )
+
+
 def wind_loop():
     low = band_noise(4.0, 110, 420) * flutter(4.0, 1.5, 0.5)
     high = band_noise(4.0, 420, 1300) * flutter(4.0, 2.5, 0.7)
@@ -159,3 +179,6 @@ if __name__ == "__main__":
     save("edge_perfect", edge(1760.0))
     for number in range(1, 5):
         save(f"step_{number}", step())
+    # New sounds go last, so the ones above stay exactly as they were.
+    for make in [pad, tile]:
+        save(make.__name__, make())

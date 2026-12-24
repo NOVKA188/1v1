@@ -21,6 +21,8 @@ const DAMPING := 17.0
 const DIP_PER_IMPACT := 0.3
 const DIP_WHEN_HARD := 0.5
 const DIP_LIMIT := 9.0
+## A jump pad starts so fast that the head is left behind for a moment.
+const DIP_ON_PAD := 4.5
 
 ## Metres the head moves with each step, and degrees it rolls.
 const BOB := 0.035
@@ -49,12 +51,16 @@ const ZOOM_KICKS := {
 	Event.PERFECT_EDGE: 11.0,
 	Event.KICK: 7.0,
 	Event.WALL_RUN: 4.0,
+	Event.JUMP_PAD: 9.0,
+	Event.SPEED_TILE: 12.0,
 }
 ## How hard a move shakes the view, from 0 to 1.
 const SHAKES := {
 	Event.EDGE: 0.2,
 	Event.PERFECT_EDGE: 0.35,
 	Event.KICK: 0.35,
+	Event.JUMP_PAD: 0.35,
+	Event.SPEED_TILE: 0.4,
 }
 
 ## Landings softer than this do not shake the view. A plain jump lands at 8.4.
@@ -237,6 +243,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			var dip := amount * DIP_PER_IMPACT + maxf(amount - HARD_LANDING, 0.0) * DIP_WHEN_HARD
 			_dip_speed -= minf(dip, DIP_LIMIT)
 			_hit(clampf(inverse_lerp(HARD_LANDING, HARDEST_LANDING, amount), 0.0, 1.0))
+		Event.JUMP_PAD:
+			_dip_speed -= DIP_ON_PAD
 		Event.BUMP:
 			_hit(clampf(amount / 18.0, 0.0, 0.9))
 		Event.LATCH:

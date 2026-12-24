@@ -2,7 +2,10 @@ class_name PlayerBody
 extends Node3D
 ## The figure you see in third person. In first person only its shadow is left.
 ##
-## It is made of plain shapes and has no animation files. Every pose is a few
+## It looks like the sign on a men's restroom: one flat colour, a round head that
+## floats above the body, and plain tubes for arms and legs.
+##
+## It has no animation files. Every pose is a few
 ## points that follow from what the player is doing: hips, neck, feet and hands.
 ## Knees and elbows are worked out from those.
 ##
@@ -10,14 +13,14 @@ extends Node3D
 
 const Event := PlayerMover.Event
 
-const THIGH := 0.45
-const SHIN := 0.43
-const UPPER_ARM := 0.28
-const FOREARM := 0.27
-const TORSO := 0.5
+const LEG_BONE := 0.43
+const ARM_BONE := 0.3
+const TORSO := 0.46
+const HEAD_ABOVE := 0.255
 const HIP_WIDTH := 0.1
-const SHOULDER_WIDTH := 0.22
-const ANKLE := 0.08
+const SHOULDER_WIDTH := 0.315
+## Half as thick as a leg, so the round end of it stands on the floor.
+const ANKLE := 0.09
 
 ## How quickly one pose turns into the next, per second.
 const AGILITY := 24.0
@@ -36,7 +39,8 @@ const SINK_LIMIT := 7.0
 
 ## Where the main joints are. Lists hold the left side, then the right.
 class Pose:
-	var hips := Vector3(0.0, 0.9, 0.0)
+	var hips := Vector3(0.0, 0.94, 0.0)
+	## The middle of the line between the shoulders.
 	var neck := Vector3(0.0, 1.4, 0.0)
 	var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var hands: Array[Vector3] = [Vector3.UP, Vector3.UP]
@@ -75,11 +79,8 @@ var _front := 0
 @onready var _player: Player = get_parent()
 @onready var _thighs: Array[Node3D] = [$ThighL, $ThighR]
 @onready var _shins: Array[Node3D] = [$ShinL, $ShinR]
-@onready var _shoes: Array[Node3D] = [$ShoeL, $ShoeR]
-@onready var _shoulders: Array[Node3D] = [$ShoulderL, $ShoulderR]
 @onready var _upper_arms: Array[Node3D] = [$UpperArmL, $UpperArmR]
 @onready var _forearms: Array[Node3D] = [$ForearmL, $ForearmR]
-@onready var _palms: Array[Node3D] = [$HandL, $HandR]
 
 
 func _ready() -> void:
@@ -141,7 +142,7 @@ func _run(goal: Pose, s: MoveState) -> void:
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, _twist)
 	var bounce := 0.06 * pace * absf(sin(PI * _player.steps))
 
-	goal.hips = Vector3.UP * (lerpf(0.5, 0.92, _height) - 0.03 * pace - bounce)
+	goal.hips = Vector3.UP * (lerpf(0.5, 0.94, _height) - 0.04 * pace - bounce)
 	goal.hips.y += _floor_height(Vector3.ZERO, s)
 	goal.neck = goal.hips + Vector3.UP * lerpf(0.4, TORSO, _height)
 	goal.neck += _stride * 0.13 + Vector3.FORWARD * 0.22 * (1.0 - _height)
@@ -149,15 +150,17 @@ func _run(goal: Pose, s: MoveState) -> void:
 		var out := _outward(side, _twist)
 		var turn := PI * (_player.steps + side)
 		var lift := maxf(-sin(turn), 0.0) * pace
-		var foot := out * lerpf(0.17, 0.07, minf(pace, 1.0)) + _stride * cos(turn) * REACH
+		var foot := out * lerpf(lerpf(0.17, 0.1, _height), 0.08, minf(pace, 1.0)) + _stride * cos(turn) * REACH
 		foot.y = _floor_height(foot, s) + ANKLE + lift * (0.3 - 0.16 * cos(turn))
 		goal.feet[side] = foot
 		goal.knees[side] = ahead + out * 0.15
 
-		var swing := -cos(turn) * minf(pace, 1.0)
-		goal.hands[side] = goal.neck + _outward(side) * 0.29
-		goal.hands[side] += Vector3.UP * (-0.47 + 0.17 * pace + 0.12 * maxf(swing, 0.0))
-		goal.hands[side] += Vector3.FORWARD * (0.05 + 0.1 * pace + 0.3 * swing)
+		# Standing, the arms hang straight down. Running bends and swings them.
+		var effort := minf(pace, 1.0)
+		var swing := -cos(turn) * effort
+		goal.hands[side] = goal.neck + _outward(side) * lerpf(0.33, 0.3, effort)
+		goal.hands[side] += Vector3.UP * (lerpf(-0.6, -0.36, effort) + 0.14 * maxf(swing, 0.0))
+		goal.hands[side] += Vector3.FORWARD * (0.12 * effort + 0.32 * swing)
 
 
 ## One knee up on the way up, legs reaching for the floor on the way down.
@@ -176,7 +179,7 @@ func _fly(goal: Pose, s: MoveState) -> void:
 			goal.feet[side] = out - ahead * lerpf(0.14, 0.46, rise) + Vector3.UP * lerpf(0.2, 0.32, rise)
 		goal.knees[side] = ahead + out
 
-		goal.hands[side] = goal.neck + _outward(side) * lerpf(0.5, 0.36, rise)
+		goal.hands[side] = goal.neck + _outward(side) * lerpf(0.72, 0.46, rise)
 		goal.hands[side] += Vector3.UP * lerpf(0.04, -0.2, rise)
 		goal.hands[side] += Vector3.FORWARD * (-0.12 if in_front else 0.28)
 
@@ -186,11 +189,11 @@ func _slide(goal: Pose, s: MoveState) -> void:
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, _twist)
 	var right := _outward(1, _twist)
 
-	goal.hips = Vector3.UP * 0.24 - ahead * 0.08
-	goal.neck = goal.hips + Vector3.UP * 0.42 - ahead * 0.26
+	goal.hips = Vector3.UP * 0.2 - ahead * 0.08
+	goal.neck = goal.hips + Vector3.UP * 0.4 - ahead * 0.24
 	goal.feet = [ahead * 0.34 - right * 0.14 + Vector3.UP * 0.12, ahead * 0.76 + right * 0.1 + Vector3.UP * 0.1]
 	goal.knees = [Vector3.UP - right * 0.5, Vector3.UP]
-	goal.hands = [goal.neck - right * 0.36 - ahead * 0.16 - Vector3.UP * 0.5, goal.neck + right * 0.42 + ahead * 0.16]
+	goal.hands = [goal.neck - right * 0.42 - ahead * 0.16 - Vector3.UP * 0.5, goal.neck + right * 0.5 + ahead * 0.3]
 
 	# Tilt with the slope.
 	goal.hips.y += _floor_height(goal.hips, s)
@@ -248,30 +251,22 @@ func _place_parts() -> void:
 	var up := (neck - hips).normalized()
 	var back := Vector3.RIGHT.rotated(Vector3.UP, _twist * 0.3).cross(up).normalized()
 	var right := up.cross(back)
-	$Torso.transform = Transform3D(Basis(right, up, back), hips.lerp(neck, 0.5))
-	$Hips.transform = Transform3D(Basis(Vector3.UP, _twist), hips)
-	$Head.transform = Transform3D(
-			Basis(Vector3.RIGHT, clampf(_player.pitch, -0.9, 0.9)),
-			neck + up.lerp(Vector3.UP, 0.7) * 0.19)
+	$Torso.transform = Transform3D(Basis(right, up, back), neck)
+	$Head.position = neck + up.lerp(Vector3.UP, 0.5).normalized() * HEAD_ABOVE
 
 	for side in 2:
 		var hip := hips + _outward(side, _twist) * HIP_WIDTH
-		var foot := _within(hip, _pose.feet[side], THIGH + SHIN)
-		var knee := _joint(hip, foot, THIGH, SHIN, _pose.knees[side])
+		var foot := _within(hip, _pose.feet[side], LEG_BONE)
+		var knee := _joint(hip, foot, LEG_BONE, _pose.knees[side])
 		_stretch(_thighs[side], hip, knee)
 		_stretch(_shins[side], knee, foot)
-		var sole := (knee - foot).normalized()
-		var heel := -_pose.knees[side].slide(sole).normalized()
-		_shoes[side].transform = Transform3D(Basis(sole.cross(heel), sole, heel), foot)
 
 		var out := right * (side * 2 - 1)
-		var shoulder := neck - up * 0.08 + out * SHOULDER_WIDTH
-		var hand := _within(shoulder, _pose.hands[side] + Vector3.UP * _sink, UPPER_ARM + FOREARM)
-		var elbow := _joint(shoulder, hand, UPPER_ARM, FOREARM, out * 0.35 + back * 0.9 - up * 0.5)
-		_shoulders[side].position = shoulder
+		var shoulder := neck + out * SHOULDER_WIDTH
+		var hand := _within(shoulder, _pose.hands[side] + Vector3.UP * _sink, ARM_BONE)
+		var elbow := _joint(shoulder, hand, ARM_BONE, out * 0.35 + back * 0.9 - up * 0.5)
 		_stretch(_upper_arms[side], shoulder, elbow)
 		_stretch(_forearms[side], elbow, hand)
-		_palms[side].position = hand
 
 
 func _show_parts() -> void:
@@ -285,7 +280,7 @@ func _on_happened(event: Event, amount: float) -> void:
 	match event:
 		Event.LAND:
 			_sink_speed -= minf(amount * SINK, SINK_LIMIT)
-		Event.JUMP, Event.HOP, Event.SLIDE_JUMP, Event.KICK:
+		Event.JUMP, Event.HOP, Event.SLIDE_JUMP, Event.KICK, Event.JUMP_PAD:
 			_front = 1 - _front
 
 
@@ -310,18 +305,16 @@ func _floor_height(beside: Vector3, s: MoveState) -> float:
 	return -(tilt.dot(Vector2(beside.x, beside.z)) + tilt.length() * PlayerMover.RADIUS) / normal.y
 
 
-static func _within(from: Vector3, to: Vector3, reach: float) -> Vector3:
-	return from + (to - from).limit_length(reach * 0.995)
+## Pulls a point in until a limb of two such bones can reach it.
+static func _within(from: Vector3, to: Vector3, bone: float) -> Vector3:
+	return from + (to - from).limit_length(bone * 1.995)
 
 
-## Where a limb of two bones bends, on the side it is meant to point to.
-static func _joint(from: Vector3, to: Vector3, upper: float, lower: float, towards: Vector3) -> Vector3:
-	var line := to - from
-	var length := maxf(line.length(), 0.05)
-	var dir := line / length
-	var along := (upper * upper - lower * lower + length * length) / (2.0 * length)
-	var aside := sqrt(maxf(upper * upper - along * along, 0.0))
-	return from + dir * along + towards.slide(dir).normalized() * aside
+## Where a limb of two equal bones bends, on the side it is meant to point to.
+static func _joint(from: Vector3, to: Vector3, bone: float, towards: Vector3) -> Vector3:
+	var half := (to - from) * 0.5
+	var aside := sqrt(maxf(bone * bone - half.length_squared(), 0.0))
+	return from + half + towards.slide(half.normalized()).normalized() * aside
 
 
 ## Lays a round shape from one point to another.

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/arena/arena_half.gd" id="half"]
 [ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/arena/arena_pad.gd" id="pad"]
 
 [node name="ArenaHalf" type="Node3D"]
 script = ExtResource("half")
@@ -148,3 +149,23 @@ size = Vector3(1.6, 7, 1.6)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 13.5)
 script = ExtResource("block")
 size = Vector3(1, 1.2, 2.4)
+
+[node name="NorthPad" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -13)
+script = ExtResource("pad")
+
+[node name="CanyonPad" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0, 7.5)
+script = ExtResource("pad")
+
+[node name="LaneTile" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -18.6)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 3)
+
+[node name="GateTile" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, -1)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)

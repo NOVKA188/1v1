@@ -48,6 +48,9 @@ const HELP := {
 	edge_window = "How far from the edge, in time, still counts",
 	edge_perfect = "This close to the edge gives the full push",
 	edge_min_drop = "A ledge must be at least this high to count",
+	pad_height = "How high a green jump pad throws you",
+	tile_boost = "Speed gained on a pink speed tile",
+	tile_glide = "After a speed tile, the ground does not slow you down for this long",
 }
 
 @export_group("Run")
@@ -104,10 +107,20 @@ const HELP := {
 @export_range(0.0, 0.2, 0.005, "suffix:s") var edge_perfect := 0.05
 @export_range(0.3, 3.0, 0.1, "suffix:m") var edge_min_drop := 0.9
 
+@export_group("Pads")
+@export_range(1.0, 12.0, 0.1, "suffix:m") var pad_height := 6.0
+@export_range(0.0, 20.0, 0.5, "suffix:m/s") var tile_boost := 8.0
+@export_range(0.0, 4.0, 0.1, "suffix:s") var tile_glide := 1.0
 
-## Upward speed that reaches exactly jump_height.
+
+## Upward speed of a plain jump.
 func jump_speed() -> float:
-	return sqrt(2.0 * gravity * jump_height)
+	return speed_to_reach(jump_height)
+
+
+## Upward speed that carries you up exactly this far.
+func speed_to_reach(height: float) -> float:
+	return sqrt(2.0 * gravity * maxf(height, 0.0))
 
 
 ## How much of a boost still counts: all of it at running speed, fading to none

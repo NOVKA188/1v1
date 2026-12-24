@@ -30,6 +30,15 @@ func test_both_sides_are_equal() -> void:
 					and other.size.is_equal_approx(block.size) and other.shape == block.shape))
 		_check(matched, "%s has a twin on the other side" % block.name)
 
+	var pads := _arena.find_children("*", "ArenaPad", true, false)
+	_check(pads.size() == 8, "found the pads")
+	for pad: ArenaPad in pads:
+		var opposite := Vector3(-pad.global_position.x, pad.global_position.y, -pad.global_position.z)
+		var matched := pads.any(func(other: ArenaPad) -> bool:
+			return (other.global_position.distance_to(opposite) < 0.01
+					and other.size == pad.size and other.kind == pad.kind))
+		_check(matched, "%s has a twin on the other side" % pad.name)
+
 
 func test_spawns_are_solid_and_hidden_from_each_other() -> void:
 	var eyes: Array[Vector3] = []
@@ -50,14 +59,53 @@ func test_tower_slide_lane_flows_into_the_far_side() -> void:
 	sim.forward()
 	sim.run_until(func() -> bool: return sim.s.position.x > -17.4)
 	sim.hold_slide()
-	_check(sim.run_until(func() -> bool: return sim.s.position.x > -4.0, 3.0), "reaches the bottom")
+	_check(sim.run_until(func() -> bool: return sim.s.position.x > -4.6, 3.0), "reaches the bottom")
 	_between(sim.speed(), 14.0, 20.0, "speed at the bottom")
+	_check(sim.run_until(func() -> bool: return sim.count(Event.SPEED_TILE) > 0, 1.0), "crosses the tile")
 	_check(sim.run_until(func() -> bool: return sim.s.position.x > 6.0, 2.0), "crosses the kicker")
 	_check(not sim.grounded(), "flies off the kicker")
 	var from := sim.s.position.x
 	sim.run_until(func() -> bool: return sim.grounded())
 	_between(sim.s.position.x - from, 5.0, 14.0, "metres of flight")
 	_check(sim.speed() > 10.0, "lands with speed left (%.1f)" % sim.speed())
+
+
+func test_jump_pads_lead_to_the_high_ground() -> void:
+	var north := Vector3(-13, 0, -13)
+	var canyon := Vector3(-14.5, 0, 7.5)
+	for route: Array in [
+		# from, over this pad, to, height there
+		[Vector3(-8, 0, -13.4), north, Vector3(-18.5, 5, -15), 5.0],
+		[Vector3(-18, 0, -12.6), north, Vector3(-5.5, 4.5, -11.6), 4.5],
+		[Vector3(-14.5, 0, -14.5), north, Vector3(-10.5, 4, -8.5), 4.0],
+		[Vector3(-10.5, 0, 4.8), canyon, Vector3(-21.5, 4.5, 12), 4.5],
+		[Vector3(-19.5, 0, 7.8), canyon, Vector3(-9, 3.6, 7.4), 3.6],
+	]:
+		var sim := _player(route[0], route[1])
+		sim.forward()
+		_check(sim.run_until(func() -> bool: return sim.count(Event.JUMP_PAD) > 0, 2.0), "steps on the pad")
+		sim.run_until(func() -> bool:
+			_steer_to(sim, route[2])
+			return sim.grounded(), 3.0)
+		_near(sim.s.position.y, route[3], 0.02, "height reached from %v" % route[0])
+
+
+func test_the_canyon_pad_leads_into_a_wall_run() -> void:
+	var sim := _player(Vector3(-9.5, 0, 5.2), Vector3(-14.5, 0, 7.4))
+	sim.forward()
+	sim.run_until(func() -> bool: return sim.count(Event.JUMP_PAD) > 0, 2.0)
+	_check(sim.run_until(func() -> bool: return sim.s.mode == Mode.WALL_RUN, 1.0), "grabs on to the canyon wall")
+	_check(sim.s.position.y > 3.0, "high up (%.1f)" % sim.s.position.y)
+
+
+func test_the_gate_tile_speeds_you_through_the_middle() -> void:
+	var sim := _player(Vector3(-16.5, 0, -0.5), Vector3(10, 0, -0.5))
+	sim.forward()
+	sim.run_until(func() -> bool: return sim.s.position.x > -6.0)
+	_check(sim.speed() > 14.0, "fast after the tile (%.1f)" % sim.speed())
+	sim.hold_slide()
+	_check(sim.run_until(func() -> bool: return sim.s.position.x > 5.0, 2.0), "slides under the gate")
+	_check(sim.speed() > 12.0, "still fast on the other side (%.1f)" % sim.speed())
 
 
 func test_a_wall_run_leads_from_the_tower_past_the_kicker() -> void:
@@ -235,6 +283,13 @@ func _player(at: Vector3, towards: Vector3) -> Sim:
 func _face(sim: Sim, target: Vector3) -> void:
 	var to := target - sim.s.position
 	sim.cmd.yaw = atan2(-to.x, -to.z)
+
+
+## In the air: pushes towards the target and stops pushing once over it.
+func _steer_to(sim: Sim, target: Vector3) -> void:
+	_face(sim, target)
+	var to := target - sim.s.position
+	sim.forward(1.0 if Vector2(to.x, to.z).length() > 0.8 else -1.0)
 
 
 ## Runs at the target and makes one plain jump from the last bit of ground, with

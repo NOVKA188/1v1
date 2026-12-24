@@ -26,7 +26,7 @@ var _command := MoveCommand.new()
 func _ready() -> void:
 	Input.use_accumulated_input = false
 	_mover = PlayerMover.new(get_world_3d().space, Settings.tuning)
-	_mover.happened.connect(happened.emit)
+	_mover.happened.connect(_on_happened)
 	respawn()
 
 
@@ -58,6 +58,12 @@ func respawn() -> void:
 	pitch = 0.0
 	reset_physics_interpolation()
 	spawned.emit()
+
+
+func _on_happened(event: PlayerMover.Event, amount: float) -> void:
+	if event in [PlayerMover.Event.JUMP_PAD, PlayerMover.Event.SPEED_TILE]:
+		_mover.last_pad.react()
+	happened.emit(event, amount)
 
 
 func _read_controls() -> void:

@@ -14,6 +14,8 @@
 [ext_resource type="AudioStream" path="res://audio/kick.wav" id="kick"]
 [ext_resource type="AudioStream" path="res://audio/edge.wav" id="edge"]
 [ext_resource type="AudioStream" path="res://audio/edge_perfect.wav" id="edge_perfect"]
+[ext_resource type="AudioStream" path="res://audio/pad.wav" id="pad"]
+[ext_resource type="AudioStream" path="res://audio/tile.wav" id="tile"]
 [ext_resource type="AudioStream" path="res://audio/wind_loop.wav" id="wind_loop"]
 [ext_resource type="AudioStream" path="res://audio/step_1.wav" id="step_1"]
 [ext_resource type="AudioStream" path="res://audio/step_2.wav" id="step_2"]
@@ -97,6 +99,16 @@ max_polyphony = 2
 [node name="PerfectEdge" type="AudioStreamPlayer" parent="Sounds"]
 stream = ExtResource("edge_perfect")
 volume_db = -10.0
+max_polyphony = 2
+
+[node name="Pad" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource("pad")
+volume_db = -8.0
+max_polyphony = 2
+
+[node name="Tile" type="AudioStreamPlayer" parent="Sounds"]
+stream = ExtResource("tile")
+volume_db = -8.0
 max_polyphony = 2
 
 [node name="Wind" type="AudioStreamPlayer" parent="Sounds"]

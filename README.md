@@ -53,6 +53,10 @@ the Windows keyboard settings, or grab walls with the right mouse button.
 - **Edge boost:** jump right as you leave a ledge, or kick off a wall right at its
   corner. White trim marks the edges where this works. The closer to the edge,
   the bigger the push.
+- **Jump pad:** the green discs throw you 6 m up. You keep your speed, and your
+  wall kicks and wall runs are fresh again.
+- **Speed tile:** the pink tiles push you the way you are going, and for a second
+  the ground does not slow you down.
 
 Every boost gets weaker the faster you already are, so tricks add up without
 running away.

@@ -204,6 +204,24 @@ text = "{move_forward}, {move_left} or {move_right} + mouse"
 layout_mode = 2
 text = "Turn while hopping to gain more speed"
 
+[node name="KeyPad" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Green pad"
+
+[node name="WhatPad" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Throws you up"
+
+[node name="KeyTile" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+theme_type_variation = &"Key"
+text = "Pink tile"
+
+[node name="WhatTile" type="Label" parent="Screen/Controls/Grid"]
+layout_mode = 2
+text = "Speeds you up the way you go"
+
 [node name="Key8" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
 theme_type_variation = &"Key"

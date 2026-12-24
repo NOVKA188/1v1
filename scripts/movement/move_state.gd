@@ -28,6 +28,11 @@ var slide_cooldown := 0.0
 var land_time := 1.0
 var land_impact := 0.0
 
+## Already used the pad under the feet. It works again after leaving it.
+var on_pad := false
+## Time left in which the ground takes no speed away.
+var glide := 0.0
+
 var wall_normal := Vector3.ZERO
 ## Time since a wall was last in reach.
 var wall_time := 1.0

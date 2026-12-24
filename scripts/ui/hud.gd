@@ -13,9 +13,12 @@ const NAMES := {
 	Event.PERFECT_EDGE: "Perfect edge",
 	Event.WALL_RUN: "Wall run",
 	Event.KICK: "Wall kick",
+	Event.JUMP_PAD: "Jump pad",
+	Event.SPEED_TILE: "Speed tile",
 }
-## These say something even when they add no speed.
-const ALWAYS_SHOWN := [Event.WALL_RUN, Event.KICK]
+## The amount of these is the new speed, not what they added. They say something
+## even when they add nothing.
+const NEW_SPEED := [Event.WALL_RUN, Event.KICK]
 
 @export var player: Player
 
@@ -71,7 +74,7 @@ func _process(_delta: float) -> void:
 
 func _on_happened(event: Event, amount: float) -> void:
 	match event:
-		Event.JUMP, Event.SLIDE_JUMP, Event.KICK:
+		Event.JUMP, Event.SLIDE_JUMP, Event.KICK, Event.JUMP_PAD:
 			_jumped_from = player.state.position
 			_hops = 0
 			_hops_from = player.state.flat_speed()
@@ -84,9 +87,11 @@ func _on_happened(event: Event, amount: float) -> void:
 				_last_jump = Vector2(flight.x, flight.z).length()
 			_jumped_from = Vector3.INF
 
-	if event in ALWAYS_SHOWN:
-		amount -= _speed_before
-	if NAMES.has(event) and (amount >= 0.5 or event in ALWAYS_SHOWN):
+	if event in NEW_SPEED:
+		_call_out(NAMES[event], amount - _speed_before)
+	elif event == Event.JUMP_PAD:
+		_call_out(NAMES[event], 0.0)
+	elif NAMES.has(event) and amount >= 0.5:
 		_call_out(NAMES[event], amount, event == Event.PERFECT_EDGE)
 
 
@@ -97,10 +102,10 @@ func _count_hop() -> void:
 		_hop_label.free()
 	_hop_label = _call_out(
 			"1 hop" if _hops == 1 else "%d hops" % _hops,
-			player.state.flat_speed() - _hops_from, false)
+			player.state.flat_speed() - _hops_from)
 
 
-func _call_out(what: String, gained: float, special: bool) -> Label:
+func _call_out(what: String, gained: float, special := false) -> Label:
 	var label := Label.new()
 	label.theme_type_variation = &"HudCallout"
 	label.text = "%s  +%.1f" % [what, gained] if gained >= 0.5 else what

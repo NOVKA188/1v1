@@ -80,6 +80,14 @@ func _block(at: Vector3, size: Vector3, shape := ArenaBlock.Shape.BOX, turned :=
 	stage.add_child(block)
 
 
+func _pad(at: Vector3, kind: ArenaPad.Kind, size := Vector2(2.4, 2.4)) -> void:
+	var pad := ArenaPad.new()
+	pad.kind = kind
+	pad.size = size
+	pad.position = _origin() + at
+	stage.add_child(pad)
+
+
 ## New blocks only exist for the physics engine after a tick.
 func _settle() -> void:
 	await tree.physics_frame

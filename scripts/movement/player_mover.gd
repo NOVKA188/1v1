@@ -7,11 +7,14 @@ extends RefCounted
 ## speed, and an online version can replay past ticks with it.
 
 ## Something worth a sound or a callout. The amount is a speed in m/s: the speed
-## gained, or for LAND the impact, for BUMP the speed lost and for LATCH and
-## WALL_RUN the speed carried in.
+## gained, or for LAND the impact, for BUMP the speed lost, for LATCH and WALL_RUN
+## the speed carried in and for JUMP_PAD the upward speed.
 signal happened(event: Event, amount: float)
 
-enum Event { JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK }
+enum Event {
+	JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK,
+	JUMP_PAD, SPEED_TILE,
+}
 
 const RADIUS := 0.4
 const STAND_HEIGHT := 1.8
@@ -20,6 +23,7 @@ const CHEST_HEIGHT := 1.1
 
 const WORLD_LAYER := 1
 const BOUNDS_LAYER := 4
+const PAD_LAYER := 8
 
 ## Slopes up to about 45 degrees can be stood on.
 const WALKABLE := 0.7
@@ -69,11 +73,16 @@ const WALL_RUN_GRIP := 40.0
 const WALL_RUN_CLIMB := 1.5
 const WALL_RUN_SINK := 2.0
 
+## A pad also catches you while your feet are this far above it.
+const PAD_CATCH := 0.5
+
 ## Slower than this there is no meaningful edge timing.
 const EDGE_MIN_SPEED := 4.0
 const EDGE_WORST := 0.35
 
 var tuning: MoveTuning
+## The pad that was used last.
+var last_pad: ArenaPad
 
 var _space: PhysicsDirectSpaceState3D
 var _stand_probe: RID
@@ -132,6 +141,7 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		MoveState.Mode.WALL_RUN:
 			_run_along_wall(s, dt)
 
+	_touch_pad(s, cmd)
 	_update_hull(s, cmd)
 
 
@@ -139,9 +149,7 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 func place(s: MoveState, position: Vector3) -> void:
 	var fresh := MoveState.new()
 	fresh.position = position
-	fresh.kicks_left = tuning.wall_kicks
-	fresh.latch_left = tuning.latch_time
-	fresh.run_left = tuning.wall_run_time
+	_refresh_wall_moves(fresh)
 	s.become(fresh)
 
 
@@ -153,6 +161,7 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	s.coyote = maxf(s.coyote - dt, 0.0)
 	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
 	s.latch_lock = maxf(s.latch_lock - dt, 0.0)
+	s.glide = maxf(s.glide - dt, 0.0)
 	s.air_time += dt
 	s.land_time += dt
 	s.wall_time += dt
@@ -175,7 +184,7 @@ func _run(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		var drop: float
 		if speed > top and not s.low and wish.dot(s.velocity) > 0.0:
 			# Extra speed from tricks fades instead of being cut off.
-			drop = (speed - top) * tuning.overspeed_friction * dt
+			drop = 0.0 if s.glide > 0.0 else (speed - top) * tuning.overspeed_friction * dt
 		else:
 			drop = maxf(speed, STOP_SPEED) * tuning.ground_friction * dt
 		s.velocity *= maxf(speed - drop, 0.0) / speed
@@ -227,6 +236,8 @@ func _update_slide(s: MoveState, cmd: MoveCommand) -> void:
 func _slide(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	# On a slope gravity alone sets the pace. Friction is for flat ground.
 	var friction := tuning.slide_friction * s.velocity.length() / tuning.run_speed
+	if s.glide > 0.0:
+		friction = 0.0
 	if s.ground_normal.y < SLOPED:
 		var share := tuning.slope_drag if s.velocity.y > 0.0 else tuning.slope_pull
 		s.velocity += Vector3.DOWN.slide(s.ground_normal) * tuning.gravity * share * dt
@@ -277,11 +288,15 @@ func _land(s: MoveState, normal: Vector3, impact: float) -> void:
 	s.wall_time = 1.0
 	s.land_time = 0.0
 	s.land_impact = impact
+	_refresh_wall_moves(s)
+	happened.emit(Event.LAND, impact)
+
+
+func _refresh_wall_moves(s: MoveState) -> void:
 	s.kicks_left = tuning.wall_kicks
 	s.latch_left = tuning.latch_time
 	s.run_left = tuning.wall_run_time
 	s.run_wall = Plane()
-	happened.emit(Event.LAND, impact)
 
 
 func _update_hull(s: MoveState, cmd: MoveCommand) -> void:
@@ -590,6 +605,47 @@ func _about_to_land(s: MoveState) -> bool:
 		return false
 	return (_cast(s.position, Vector3.DOWN * -s.velocity.y * s.jump_buffer, s.low)
 			and _face_normal(0).y >= WALKABLE)
+
+
+# --- Pads -----------------------------------------------------------------
+
+
+## A pad works once each time you come onto it.
+func _touch_pad(s: MoveState, cmd: MoveCommand) -> void:
+	var found := _ray(s.position + Vector3.UP * 0.2, Vector3.DOWN * (0.2 + PAD_CATCH), PAD_LAYER)
+	if found.is_empty():
+		s.on_pad = false
+	elif not s.on_pad and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+		last_pad = found.collider
+		if last_pad.kind == ArenaPad.Kind.JUMP:
+			_throw_up(s, found.position.y)
+		else:
+			_speed_up(s, cmd)
+
+
+func _throw_up(s: MoveState, pad_height: float) -> void:
+	s.on_pad = true
+	# The top of the flight is the same wherever you were caught.
+	var rise := pad_height + tuning.pad_height - s.position.y
+	s.velocity.y = maxf(s.velocity.y, tuning.speed_to_reach(rise))
+	s.jump_buffer = 0.0
+	s.coyote = 0.0
+	_refresh_wall_moves(s)
+	_go_airborne(s)
+	happened.emit(Event.JUMP_PAD, s.velocity.y)
+
+
+func _speed_up(s: MoveState, cmd: MoveCommand) -> void:
+	var dir := _flat(s.velocity)
+	if dir.length() < 0.5:
+		dir = cmd.wish()
+	if dir == Vector3.ZERO:
+		return # It waits until you move.
+	s.on_pad = true
+	s.glide = tuning.tile_glide
+	var gained := tuning.tile_boost * tuning.headroom(s.flat_speed())
+	s.velocity += dir.slide(s.ground_normal).normalized() * gained
+	happened.emit(Event.SPEED_TILE, gained)
 
 
 # --- Edge timing ----------------------------------------------------------
