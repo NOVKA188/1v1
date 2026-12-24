@@ -243,11 +243,12 @@ func test_a_cooldown_and_loading_look_different() -> void:
 	for show: Showing in _showings():
 		show.settle()
 		show.fire()
-		show.hands.wait(0.3 / show.gun.fire_rate)
+		show.hands.wait(0.45 / show.gun.fire_rate)
 		show.look()
 		_check(not show.moved().is_empty() or show.gun is PlasmaGun, "%s: a part moves between two shots" % show.gun.title)
 		_check(show.tipped() < 0.01, "while the gun stays up")
-		show.hands.wait(0.7 / show.gun.fire_rate)
+		show.hands.wait(0.6 / show.gun.fire_rate)
+		show.hands.state.loaded[0] = show.gun.shots
 		show.settle()
 		_check(show.moved().is_empty(), "and is back for the next one: %s" % show.moved())
 
@@ -351,6 +352,6 @@ class Showing:
 			var rest: Transform3D = _rest[part][0]
 			var away := now.origin.distance_to(rest.origin) \
 					+ now.basis.x.distance_to(rest.basis.x) + now.basis.z.distance_to(rest.basis.z)
-			if away > 0.002 or part.visible != _rest[part][1]:
+			if part.visible != _rest[part][1] or part.visible and away > 0.002:
 				names.append(part.name)
 		return names

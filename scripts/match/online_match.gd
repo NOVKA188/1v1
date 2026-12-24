@@ -4,7 +4,7 @@ extends Node
 ## where they are, what their shots hit, which packs they take and when they die.
 ## The host's game also has the rules, keeps the score and starts every match.
 
-enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK, KNIFE, TICKET, WISH, ANSWER, LOAD }
+enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK, KNIFE, TICKET, WISH, ANSWER, ACCURACY, LOAD }
 
 ## What has to come with each of these.
 const FORMS := {
@@ -23,8 +23,9 @@ const FORMS := {
 	Say.BURST: [TYPE_INT, TYPE_VECTOR3],
 	# In which of your lives, gun, damage, whether it was a special hit, push, from where.
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
-	# In which match and life, whether they did it themselves, gun, push, from where.
-	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	# In which match and life, whether they did it themselves, gun, push, from where and
+	# whether it was a special hit.
+	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL],
 	Say.PACK: [TYPE_INT],
 	# Whether they wind up for a heavy strike, or only spin it for show.
 	Say.KNIFE: [TYPE_BOOL],
@@ -32,10 +33,13 @@ const FORMS := {
 	Say.TICKET: [TYPE_PACKED_BYTE_ARRAY],
 	Say.WISH: [TYPE_INT, TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_BYTE_ARRAY],
 	Say.ANSWER: [TYPE_INT],
+	# In which match, how many shots they fired and how many of them hit.
+	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT],
 }
 ## A snapshot goes out every so many ticks.
 const EVERY := 2
-## The rules only this often, or moving a slider would send hundreds.
+## The rules only this often, or moving a slider would send hundreds. The same goes for
+## how well you aim.
 const RULES_EVERY := 24
 
 var friend: Friend
@@ -46,6 +50,7 @@ var _match: Match
 var _ticks := 0
 var _has_news := false
 var _sent_rules := {}
+var _sent_accuracy := []
 ## Counts the matches, so that nothing from the last one counts in this one.
 var _round := 0
 var _wishes: Wishes
@@ -74,7 +79,7 @@ func _ready() -> void:
 	_player.twirled.connect(func() -> void: _tell([Say.KNIFE, false]))
 	_player.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell([Say.BURST, number, at]))
 	_player.died.connect(func(hit: Hit) -> void:
-		_tell([Say.DEATH, _round, _life(_player), hit.shooter == _player, _number(hit.gun), hit.push, hit.from]))
+		_tell([Say.DEATH, _round, _life(_player), hit.shooter == _player, _number(hit.gun), hit.push, hit.from, hit.is_special]))
 	watch_packs()
 	_wishes = Wishes.new(Settings.admin, _link.session)
 	if Online.is_host:
@@ -91,6 +96,7 @@ func _physics_process(_delta: float) -> void:
 			tell_rules()
 		else:
 			_tell_wishes()
+		_tell_accuracy()
 	if _ticks % EVERY == 0 or _has_news:
 		_has_news = false
 		var picture := Snapshot.of(_player, _ticks / Snapshot.TICKS)
@@ -132,6 +138,13 @@ func tell_start() -> void:
 	_tell([Say.START, _round])
 
 
+func _tell_accuracy() -> void:
+	var accuracy := [_round, _match.yours.shots, _match.yours.hits]
+	if accuracy != _sent_accuracy:
+		_sent_accuracy = accuracy
+		_tell([Say.ACCURACY] + accuracy)
+
+
 func tell_score() -> void:
 	_tell([Say.SCORE] + _match.yours.counts() + _match.theirs.counts() + [_match.is_over()])
 
@@ -169,8 +182,7 @@ func _on_heard(message: Array) -> void:
 			_round = message[1]
 			_match.start(Match.GET_READY)
 		Say.SCORE when not Online.is_host:
-			var host := Tally.new(message[1], message[2], message[3])
-			_match.show_score(Tally.new(message[4], message[5], message[6]), host, message[7])
+			_match.show_score(message.slice(4, 7), message.slice(1, 4), message[7])
 		Say.MOVE when message[1] in PlayerMover.Event.values():
 			friend.show_move(message[1], message[2])
 		Say.SHOT when _is_gun(message[1]):
@@ -185,7 +197,9 @@ func _on_heard(message: Array) -> void:
 			hit.is_special = message[4]
 			_player.take(hit)
 		Say.DEATH when _is_gun(message[4]) and message[1] == _round and message[2] == friend.life:
-			friend.die(_hit(friend if message[3] else _player, message[4], message[5], message[6]))
+			var last := _hit(friend if message[3] else _player, message[4], message[5], message[6])
+			last.is_special = message[7]
+			friend.die(last)
 		Say.PACK when message[1] in range(_packs().size()):
 			_packs()[message[1]].go_away(_link.ping * 0.5)
 		Say.KNIFE:
@@ -198,6 +212,9 @@ func _on_heard(message: Array) -> void:
 				Settings.grant(wanted)
 				tell_rules()
 				_tell([Say.ANSWER, message[1]])
+		Say.ACCURACY when message[1] == _round:
+			_match.theirs.shots = message[2]
+			_match.theirs.hits = message[3]
 		Say.ANSWER when not Online.is_host:
 			Settings.borrow(_wishes.answered(message[1]))
 

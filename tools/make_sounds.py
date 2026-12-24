@@ -80,6 +80,20 @@ def flutter(seconds, per_second, depth):
     return points[index] * (1.0 - blend) + points[index + 1] * blend
 
 
+def used_up(seconds):
+    """As much noise as a sound took that has changed since. Without it, every sound
+    made after that one would come out a little different."""
+    rng.standard_normal(int(seconds * RATE))
+
+
+def save_changed(make, seed):
+    """Sounds with noise of their own can change and leave all others as they are."""
+    global rng
+    others, rng = rng, np.random.default_rng(seed)
+    save(make.__name__, make(), 0.95)
+    rng = others
+
+
 def save(name, sound, peak=0.8):
     sound = sound / np.max(np.abs(sound)) * peak
     with wave.open(str(OUT / f"{name}.wav"), "wb") as file:
@@ -185,13 +199,35 @@ def rifle():
     )
 
 
-def shotgun():
-    slide_back = crack(0.06, 1500, 5500, 0.01)
+def punch(seconds, start, end, decay, drive=3.5):
+    """What you feel in your chest: a hard knock that drops fast, and is driven so far
+    that small speakers have something to play too."""
+    return np.tanh(tone(seconds, start, end, 0.026) * envelope(seconds, 0.0008, decay) * drive)
+
+
+def pressed(sound, drive):
+    """Holds the peaks down, so all the rest can be louder."""
+    return np.tanh(sound / np.max(np.abs(sound)) * drive)
+
+
+def echoes(seconds, decay):
+    """What comes back from the walls. It gets duller while it dies away."""
     return mix(
-        np.tanh(crack(0.5, 180, 4200, 0.075) * 1.5),
-        boom(0.45, 48, 0.11, 4.0),
-        later(0.34, slide_back * 0.22), later(0.44, slide_back * 0.28),
+        band_noise(seconds, 300, 3400) * envelope(seconds, 0.008, decay * 0.45) * 1.6,
+        band_noise(seconds, 90, 800) * envelope(seconds, 0.016, decay) * 2.0,
     )
+
+
+def shotgun():
+    pump = crack(0.06, 1500, 5500, 0.01)
+    return pressed(mix(
+        crack(0.05, 1500, 11000, 0.004) * 1.2,
+        np.tanh(crack(0.5, 190, 3200, 0.046) * 3.2) * 1.2,
+        punch(0.45, 360, 72, 0.072),
+        tone(0.6, 104, 48, 0.05) * envelope(0.6, 0.002, 0.12) * 0.45,
+        later(0.03, echoes(0.75, 0.16) * 0.6),
+        later(0.34, pump * 0.2), later(0.44, pump * 0.25),
+    ), 2.2)
 
 
 def rocket():
@@ -202,15 +238,57 @@ def rocket():
     )
 
 
+def sparking(seconds, per_second, decay):
+    """Sparks that jump more and more rarely."""
+    total = np.zeros(int(seconds * RATE))
+    spark = band_noise(0.012, 2200, 9500) * envelope(0.012, 0.0003, 0.0018) * 4.0
+    for start in np.sort(rng.uniform(0.0, 1.0, int(seconds * per_second))) ** 2.2 * (seconds - 0.02):
+        at = int(start * RATE)
+        total[at: at + len(spark)] += spark * rng.uniform(0.3, 1.0) * np.exp(-start / decay)
+    return total
+
+
 def rail():
-    zap = tone(0.5, 3400, 240, 0.045) + tone(0.5, 5100, 365, 0.04) * 0.5
-    hum = tone(0.8, 118, 96, 0.3) * (1.0 + 0.6 * np.sin(2.0 * np.pi * 47.0 * times(0.8)))
-    return mix(
-        np.tanh(zap * envelope(0.5, 0.0005, 0.09) * 2.5) * 0.7,
-        crack(0.3, 1800, 9000, 0.03) * 0.7,
-        boom(0.3, 58, 0.08) * 0.8,
-        hum * envelope(0.8, 0.01, 0.22) * 0.35,
-    )
+    """A whip, a blow that shakes the floor, and coils that ring down."""
+    zap = tone(0.4, 6400, 150, 0.04) + tone(0.4, 9600, 226, 0.036) * 0.5
+    coils = np.tanh(3.0 * tone(1.2, 132, 74, 0.35)) + 0.6 * np.tanh(3.0 * tone(1.2, 199, 111, 0.35))
+    coils *= 1.0 + 0.7 * np.sin(2.0 * np.pi * np.cumsum(np.linspace(61.0, 23.0, len(coils))) / RATE)
+    return pressed(mix(
+        crack(0.05, 2500, 14000, 0.0035) * 1.5,
+        later(0.013, crack(0.1, 1300, 9000, 0.013) * 1.1),
+        np.tanh(zap * envelope(0.4, 0.0004, 0.07) * 3.0) * 0.8,
+        np.tanh(crack(0.5, 150, 2300, 0.075) * 3.6) * 1.1,
+        punch(0.6, 310, 58, 0.14, 4.5) * 1.1,
+        tone(0.9, 84, 41, 0.09) * envelope(0.9, 0.003, 0.19) * 0.5,
+        coils * envelope(1.2, 0.02, 0.28) * 0.3,
+        later(0.05, sparking(1.0, 70, 0.4) * 0.8),
+        later(0.035, echoes(1.1, 0.25) * 0.7),
+    ), 2.4)
+
+
+def rail_hit():
+    """Where it goes in: something bursts, and hot metal hisses."""
+    return pressed(mix(
+        crack(0.05, 1500, 12000, 0.003) * 1.3,
+        np.tanh(crack(0.35, 250, 3800, 0.04) * 3.0),
+        punch(0.3, 300, 70, 0.06),
+        ring(0.5, 1500.0, 0.12) * 0.5,
+        later(0.03, band_noise(0.6, 2800, 9000) * envelope(0.6, 0.03, 0.14)),
+        later(0.02, sparking(0.6, 60, 0.3) * 0.6),
+    ), 2.0)
+
+
+def desert_eagle():
+    """One dry bang that comes back from the far wall."""
+    bang = np.tanh(crack(0.22, 420, 6000, 0.03) * 3.8)
+    far = band_noise(0.2, 250, 1700) * envelope(0.2, 0.002, 0.035) * 2.2
+    return pressed(mix(
+        crack(0.04, 2000, 13000, 0.003) * 1.4,
+        bang * 1.1,
+        punch(0.25, 520, 112, 0.055),
+        later(0.062, ring(0.18, 1900.0, 0.035) * 0.35),
+        later(0.082, far * 0.5), later(0.15, far * 0.27), later(0.235, far * 0.13),
+    ), 2.6)
 
 
 def grenade():
@@ -260,14 +338,35 @@ def hit_head():
     )
 
 
+def chime(pitch, decay):
+    """A small bright bell."""
+    parts = [(1.0, 1.0), (2.0, 0.55), (3.01, 0.3), (4.17, 0.16)]
+    return sum(tone(0.7, pitch * ratio, pitch * ratio) * envelope(0.7, 0.0015, decay / ratio ** 0.5) * loud
+               for ratio, loud in parts)
+
+
 def kill():
-    """Two rising notes over a thud."""
-    note = lambda pitch: tone(0.5, pitch, pitch) * envelope(0.5, 0.002, 0.12)
-    return mix(
-        note(880.0) + note(1760.0) * 0.3,
-        later(0.075, note(1318.5) + note(2637.0) * 0.3),
-        boom(0.25, 70, 0.06) * 0.5,
-    )
+    """A blow, something that breaks, and three bright notes going up. The notes wait
+    until the shot itself has rung out."""
+    return pressed(mix(
+        punch(0.35, 240, 58, 0.065) * 1.1,
+        crack(0.09, 900, 7000, 0.011),
+        later(0.05, chime(1046.5, 0.1) * 0.6),
+        later(0.105, chime(1568.0, 0.13) * 0.75),
+        later(0.165, chime(2093.0, 0.21) * 0.9),
+    ), 1.7)
+
+
+def kill_special():
+    """The same for the head and for a stab in the back, with an edge of steel."""
+    return pressed(mix(
+        punch(0.35, 270, 58, 0.065) * 1.1,
+        crack(0.05, 1800, 11000, 0.006) * 1.2, later(0.024, crack(0.08, 1500, 9000, 0.011)),
+        ring(0.7, 2790.0, 0.22) * 0.9,
+        later(0.05, chime(1318.5, 0.1) * 0.6),
+        later(0.1, chime(1975.5, 0.13) * 0.75),
+        later(0.15, chime(2637.0, 0.24) * 0.9),
+    ), 1.7)
 
 
 def hurt():
@@ -324,6 +423,26 @@ def dash():
         burst * 1.2,
         np.tanh(tone(0.22, 260, 70, 0.05) * envelope(0.22, 0.002, 0.05) * 2.0) * 0.55,
         band_noise(0.05, 900, 5200) * envelope(0.05, 0.0005, 0.01) * 0.6,
+    )
+
+
+def dive():
+    """The same rush, torn downwards."""
+    rush = whoosh(0.45, 3400, 1500, 380, width=0.8) * envelope(0.45, 0.008, 0.12)
+    return mix(
+        rush * 1.2,
+        np.tanh(tone(0.34, 300, 42, 0.09) * envelope(0.34, 0.002, 0.09) * 2.4) * 0.6,
+        band_noise(0.05, 900, 5200) * envelope(0.05, 0.0005, 0.01) * 0.5,
+    )
+
+
+def slam():
+    """Two feet that hit the floor from high up, and the dust that comes off it."""
+    return mix(
+        boom(0.5, 46, 0.12, 2.6),
+        band_noise(0.3, 130, 1100) * envelope(0.3, 0.001, 0.055) * 2.4,
+        band_noise(0.06, 1500, 5000) * envelope(0.06, 0.0005, 0.012) * 0.7,
+        later(0.04, whoosh(0.5, 1500, 800, 400, width=0.9) * envelope(0.5, 0.03, 0.12) * 0.45),
     )
 
 
@@ -478,13 +597,20 @@ if __name__ == "__main__":
     for number in range(1, 5):
         save(f"step_{number}", step())
     # New sounds go last, so the ones above stay exactly as they were.
+    for make in [pad, tile, rifle]:
+        save(make.__name__, make())
+    used_up(0.56)
+    save("rocket", rocket())
+    used_up(0.3)
     for make in [
-        pad, tile, rifle, shotgun, rocket, rail, grenade, plasma, explosion, bounce,
-        hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back, dash,
+        grenade, plasma, explosion, bounce,
+        hit, hit_head, hurt, fall_apart, swap, click, heal, heal_back, dash,
         slash, slash_heavy, draw_blade, twirl, cut, scrape, warn, reveal,
+        dive, slam,
     ]:
         save(make.__name__, make())
-    # These have a generator of their own, so new sounds above leave them alone.
-    rng = np.random.default_rng(12)
-    for make in [load_out, load_in, load_snap, pump, shot_in, charge]:
-        save(make.__name__, make())
+    for seed, make in enumerate([
+        shotgun, rail, desert_eagle, kill, kill_special, rail_hit,
+        load_out, load_in, load_snap, pump, shot_in, charge,
+    ]):
+        save_changed(make, seed)

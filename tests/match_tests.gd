@@ -92,6 +92,36 @@ func test_kills_deaths_and_assists_are_counted_for_both() -> void:
 	_settings.rules.kills_to_win = 2
 
 
+func test_accuracy_is_how_many_shots_hit() -> void:
+	_settings.rules.kills_to_win = 20
+	_settings.rules.health = 400.0
+	_game.restart()
+	_check(_game.yours.accuracy() == "-", "nothing to say before the first shot")
+	var them: Fighter = _game.opponent
+	for shot in 4:
+		_player.guns.current = 1
+		_player.state.position = them.position + Vector3.BACK * 2.0
+		# Two of them go right into the body with all pellets, and two into the sky.
+		_player._trigger.aim = (them.middle() - _player.eyes()).normalized() if shot < 2 else Vector3.UP
+		_player._on_fired(_settings.guns[1], shot)
+	_check([_game.yours.shots, _game.yours.hits] == [4, 2], "a shotgun's pellets are one shot (%d, %d)" % [
+			_game.yours.shots, _game.yours.hits])
+	_check(_game.yours.accuracy() == "50 %" and _game.theirs.accuracy() == "-", "two of four hit")
+	await _wait(0.1)
+	_check(_text("YourAim") == "50 % hit" and _text("TheirAim") == "", "and the score at the top tells")
+
+	_player.guns.current = _settings.guns.size() - 1
+	_player._trigger.aim = Vector3.UP
+	_player._on_fired(_settings.guns[-1], 5)
+	_check(_game.yours.shots == 4, "a slash is no shot")
+	_beat(_player, _player, 5.0)
+	_check(_game.yours.hits == 2, "hurting yourself is no hit")
+	_game.restart()
+	_check(_game.yours.accuracy() == "-", "a new match starts over")
+	_settings.rules.health = 100.0
+	_settings.rules.kills_to_win = 2
+
+
 func test_the_board_shows_both_while_you_hold_its_key() -> void:
 	_settings.rules.kills_to_win = 20
 	_game.restart()
@@ -105,8 +135,8 @@ func test_the_board_shows_both_while_you_hold_its_key() -> void:
 	Input.action_press("scores")
 	await _wait(0.1)
 	_check(board.visible, "then it is there")
-	_check(_line(board, 0) == ["You", "1", "1", "0"], "you: %s" % [_line(board, 0)])
-	_check(_line(board, 1) == ["Target", "0", "1", "1"], "them: %s" % [_line(board, 1)])
+	_check(_line(board, 0) == ["You", "1", "1", "0", "-"], "you: %s" % [_line(board, 0)])
+	_check(_line(board, 1) == ["Target", "0", "1", "1", "-"], "them: %s" % [_line(board, 1)])
 	_check("First to 20" in _words(board) and _words(board).any(func(text: String) -> bool: return text.begins_with("A: ")),
 			"with the limit and what A means")
 	Input.action_release("scores")
@@ -123,7 +153,7 @@ func test_the_board_is_there_after_the_last_kill() -> void:
 	_check(not board.visible, "not before that")
 	_beat(_game.opponent, _player)
 	await _wait(0.1)
-	_check(board.visible and _line(board, 0) == ["You", "2", "0", "0"], "both can look at it")
+	_check(board.visible and _line(board, 0) == ["You", "2", "0", "0", "-"], "both can look at it")
 	await _wait(_game.LAST_LOOK + 0.1)
 	_check(not board.visible, "until the next match")
 

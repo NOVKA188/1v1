@@ -7,12 +7,15 @@ extends SceneTree
 
 const SUITES: Array[GDScript] = [
 	preload("res://tests/movement_tests.gd"),
+	preload("res://tests/dive_tests.gd"),
 	preload("res://tests/playground_tests.gd"),
 	preload("res://tests/figure_eight_tests.gd"),
 	preload("res://tests/gun_tests.gd"),
 	preload("res://tests/reload_tests.gd"),
 	preload("res://tests/health_tests.gd"),
+	preload("res://tests/runner_tests.gd"),
 	preload("res://tests/bot_tests.gd"),
+	preload("res://tests/kill_tests.gd"),
 	preload("res://tests/match_tests.gd"),
 	preload("res://tests/camp_tests.gd"),
 	preload("res://tests/online_tests.gd"),

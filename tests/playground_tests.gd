@@ -6,9 +6,13 @@ const HALF_WIDTH := 21.0
 ## The corners are cut off where |x| + |z| reaches this.
 const CORNER := 46.0
 
+var _paths: ArenaPaths
+
 
 func prepare() -> void:
 	await _open("res://scenes/arena/playground.tscn")
+	_paths = load("res://scenes/arena/playground_paths.res")
+	_paths.prepare()
 
 
 # --- Layout ---------------------------------------------------------------
@@ -17,6 +21,7 @@ func prepare() -> void:
 func test_both_sides_are_equal() -> void:
 	_check_both_sides_are_equal("ArenaBlock", [&"size", &"shape"], 30)
 	_check_both_sides_are_equal("ArenaPad", [&"size", &"kind"], 8)
+	_check_both_sides_are_equal("HealthPack", [&"amount", &"most", &"back_after"], 5)
 
 
 func test_spawns_are_solid_and_hidden_from_each_other() -> void:
@@ -25,6 +30,74 @@ func test_spawns_are_solid_and_hidden_from_each_other() -> void:
 
 func test_nobody_can_sit_on_top_of_the_outer_walls() -> void:
 	_check_nobody_can_sit_on_the_walls(HALF_LENGTH, HALF_WIDTH)
+
+
+# --- Health packs ---------------------------------------------------------
+
+
+func test_both_reach_the_big_health_at_the_same_time() -> void:
+	var middle := _paths.nearest(_pack("BigHealth"))
+	var ways: Array[float] = []
+	for spawn: Marker3D in [_arena.get_node("SpawnA"), _arena.get_node("SpawnB")]:
+		ways.append(_paths.length(_paths.nearest(spawn.global_position), middle))
+	_near(ways[0], ways[1], 1.5, "metres from the two starts")
+	_check(ways[0] < 50.0, "not far (%.0f m)" % ways[0])
+
+
+func test_the_opponent_can_get_to_every_health_pack() -> void:
+	for pack: Node3D in tree.get_nodes_in_group(&"health_packs"):
+		var spot := _paths.nearest(pack.global_position)
+		_check(_paths.spots[spot].distance_to(pack.global_position) < 0.6, "%s has a place on it" % pack.name)
+		for spawn: Marker3D in [_arena.get_node("SpawnA"), _arena.get_node("SpawnB")]:
+			var there := _paths.length(_paths.nearest(spawn.global_position), spot)
+			var back := _paths.length(spot, _paths.nearest(spawn.global_position))
+			_between(there, 20.0, 70.0, "metres to %s from %s" % [pack.name, spawn.name])
+			_check(back < 70.0, "and back out (%.0f m)" % back)
+
+
+## You have to jump for the ones up high, and a flight past the kicker ends on the other.
+func test_moves_take_you_to_the_health_packs() -> void:
+	var big := _pack("BigHealth")
+	var sim := _player(Vector3(-3, 3, 0), big)
+	sim.forward()
+	sim.run(0.5)
+	_check(not _reaches(sim, big, 1.0), "running past the crate is not enough")
+	sim = _player(Vector3(-3, 3, 0), big)
+	_check(_takes(sim, big, 1.0, func() -> void: _hop_to(sim, big)), "a jump up from the deck is")
+
+	var stone := _pack("HalfA/StoneHealth")
+	sim = _player(Vector3(-3, 3, 2.5), stone)
+	_check(_takes(sim, stone, 0.8, func() -> void: _hop_to(sim, stone)), "one leap from the deck to the stone")
+
+	var alley := _pack("HalfB/AlleyHealth")
+	sim = _player(Vector3(-25.5, 5, -18.5), Vector3(0, 5, -18.7))
+	sim.forward()
+	sim.run_until(func() -> bool: return sim.s.position.x > -17.4)
+	sim.hold_slide()
+	_check(_takes(sim, alley, 0.8, func() -> void: pass), "down the slide lane and over the kicker")
+
+
+func _pack(path: String) -> Vector3:
+	return (_arena.get_node(path) as Node3D).global_position
+
+
+## Just as a health pack looks at it.
+func _reaches(sim: Sim, pack: Vector3, width: float) -> bool:
+	var gap := sim.s.position - pack
+	return Vector2(gap.x, gap.z).length() < width * 0.5 + PlayerMover.RADIUS and gap.y > -1.5 and gap.y < width
+
+
+func _takes(sim: Sim, pack: Vector3, width: float, act: Callable) -> bool:
+	return sim.run_until(func() -> bool:
+		act.call()
+		return _reaches(sim, pack, width), 6.0)
+
+
+func _hop_to(sim: Sim, to: Vector3) -> void:
+	_face(sim, to)
+	sim.forward()
+	if sim.grounded() and sim.speed() > 6.0:
+		sim.press_jump()
 
 
 # --- Routes ---------------------------------------------------------------

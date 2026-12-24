@@ -90,6 +90,8 @@ var _last_velocity := Vector3.ZERO
 ## The leg in front changes with every jump.
 var _front := 0
 var _dash_left := 0.0
+## The last dash went straight down.
+var _stomps := false
 var _gun: GunModel
 var _flash: Tween
 
@@ -155,7 +157,10 @@ func _physics_process(delta: float) -> void:
 			_run_on_wall(goal, s)
 	_dash_left = maxf(_dash_left - delta, 0.0)
 	if _dash_left > 0.0:
-		_lunge(goal, s)
+		if _stomps:
+			_stomp(goal)
+		else:
+			_lunge(goal, s)
 	_pose.move_towards(goal, _ease(AGILITY, delta))
 	_gun.step(delta)
 	_gun.work(_fighter.guns, _fighter.gun())
@@ -304,6 +309,16 @@ func _lunge(goal: Pose, s: MoveState) -> void:
 	goal.hand = goal.neck + _outward(0) * 0.34 - way * 0.42 - Vector3.UP * 0.12
 
 
+## Straight down, one leg stretched out for the floor and the arm torn up.
+func _stomp(goal: Pose) -> void:
+	goal.hips = Vector3.UP * 1.0
+	goal.neck = goal.hips + Vector3.UP * TORSO
+	for side in 2:
+		goal.feet[side] = _outward(side) * 0.09 + (Vector3.UP * 0.02 if side == _front else Vector3(0.0, 0.46, 0.12))
+		goal.knees[side] = Vector3.FORWARD
+	goal.hand = goal.neck + _outward(0) * 0.42 + Vector3.UP * 0.34
+
+
 # --- Shapes ---------------------------------------------------------------
 
 
@@ -366,9 +381,10 @@ func _on_happened(event: Event, amount: float) -> void:
 			_sink.push(-minf(amount * SINK, SINK_LIMIT))
 		Event.JUMP, Event.HOP, Event.SLIDE_JUMP, Event.KICK, Event.JUMP_PAD:
 			_front = 1 - _front
-		Event.DASH:
+		Event.DASH, Event.DIVE:
 			_front = 1 - _front
 			_dash_left = DASH_TIME
+			_stomps = event == Event.DIVE
 
 
 func _on_spawned() -> void:

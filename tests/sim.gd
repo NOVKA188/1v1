@@ -33,6 +33,7 @@ func tick() -> void:
 	cmd.jump_pressed = false
 	cmd.slide_pressed = false
 	cmd.dash_pressed = false
+	cmd.dive_pressed = false
 	time += 1.0 / hz
 
 
@@ -60,6 +61,10 @@ func press_jump() -> void:
 
 func press_dash() -> void:
 	cmd.dash_pressed = true
+
+
+func press_dive() -> void:
+	cmd.dive_pressed = true
 
 
 func hold_slide(on := true) -> void:

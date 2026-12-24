@@ -24,6 +24,6 @@ func _show(rested: float, filled: float, loaded: int) -> void:
 	elif loaded == 0 and rested > 0.05:
 		back = 1.0
 	_slide.position = _slide_rest + Vector3.BACK * SLIDE_WAY * back
-	_hammer.rotation.x = 0.9 * maxf(back, 0.25)
+	_hammer.rotation.x = 0.7 * back
 	if filled > 0.7 and filled < 0.92:
 		_hold(_slide.position + Vector3(-0.035, 0.0, 0.05))

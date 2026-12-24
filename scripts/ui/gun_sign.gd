@@ -1,5 +1,5 @@
 extends Control
-## Tells what the gun in your hands is busy with, around the dot in the middle. While it
+## Tells what the gun in your hands is busy with, around the crosshair. While it
 ## is being loaded, a ring fills up. Between two shots of a slow gun, two arcs run out.
 
 const RING := 50.0
@@ -25,7 +25,7 @@ func _draw() -> void:
 	if _player.down or gun is Karambit:
 		return
 	var guns := _player.guns
-	var middle := size * 0.5
+	var middle: Vector2 = %Crosshair.center()
 	if guns.is_loading:
 		_loading(middle, gun, guns.filled(gun))
 		return
