@@ -24,6 +24,9 @@ rings = 8
 [node name="Player" instance=ExtResource("fighter")]
 script = ExtResource("player")
 
+[node name="Effects" parent="." index="1"]
+own = true
+
 [node name="Sounds" parent="." index="2"]
 own = true
 

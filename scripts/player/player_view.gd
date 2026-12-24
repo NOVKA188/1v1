@@ -86,6 +86,9 @@ const SQUEEZE := 9.0
 ## The same for the heaviest gun.
 const GUN_NOD := 1.1
 const GUN_SQUEEZE := 3.0
+## How many degrees a kill narrows the view, and how hard it shakes it.
+const KILL_SQUEEZE := 6.0
+const KILL_SHAKE := 0.3
 ## A hit that takes this much health shakes the view as hard as it gets.
 const WORST_HIT := 80.0
 
@@ -150,6 +153,7 @@ func _ready() -> void:
 	_player.happened.connect(_on_happened)
 	_player.spawned.connect(_on_spawned)
 	_player.fired.connect(_on_fired)
+	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
 	Settings.changed.connect(_on_settings_changed)
 
@@ -316,6 +320,11 @@ func _on_fired(gun: Gun) -> void:
 	_nod.push(gun.heft * GUN_NOD)
 	if gun.heft > 0.5:
 		_knock(gun.heft * 0.2)
+
+
+func _on_killed(_target: Fighter, _hit: Hit) -> void:
+	_zoom_kick -= KILL_SQUEEZE
+	_knock(KILL_SHAKE)
 
 
 func _on_was_hit(hit: Hit) -> void:

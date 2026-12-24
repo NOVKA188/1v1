@@ -46,7 +46,8 @@ var color := Color.WHITE
 var model: PackedScene
 var sound: AudioStream
 var volume_db := -8.0
-## How much a shot shakes your hands and your view, from 0 to 1.
+## How much a shot shakes your hands and your view, and how far it blows somebody apart.
+## 0 is nothing and 1 a shotgun.
 var heft := 0.5
 ## Zooming in with this gun covers everything around what you see.
 var has_scope := false

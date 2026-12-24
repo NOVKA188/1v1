@@ -23,8 +23,9 @@ const FORMS := {
 	Say.BURST: [TYPE_INT, TYPE_VECTOR3],
 	# In which of your lives, gun, damage, whether it was a special hit, push, from where.
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
-	# In which match and life, whether they did it themselves, gun, push, from where.
-	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	# In which match and life, whether they did it themselves, gun, push, from where and
+	# whether it was a special hit.
+	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL],
 	Say.PACK: [TYPE_INT],
 	# Whether they wind up for a heavy strike, or only spin it for show.
 	Say.KNIFE: [TYPE_BOOL],
@@ -78,7 +79,7 @@ func _ready() -> void:
 	_player.twirled.connect(func() -> void: _tell([Say.KNIFE, false]))
 	_player.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell([Say.BURST, number, at]))
 	_player.died.connect(func(hit: Hit) -> void:
-		_tell([Say.DEATH, _round, _life(_player), hit.shooter == _player, _number(hit.gun), hit.push, hit.from]))
+		_tell([Say.DEATH, _round, _life(_player), hit.shooter == _player, _number(hit.gun), hit.push, hit.from, hit.is_special]))
 	watch_packs()
 	_wishes = Wishes.new(Settings.admin, _link.session)
 	if Online.is_host:
@@ -196,7 +197,9 @@ func _on_heard(message: Array) -> void:
 			hit.is_special = message[4]
 			_player.take(hit)
 		Say.DEATH when _is_gun(message[4]) and message[1] == _round and message[2] == friend.life:
-			friend.die(_hit(friend if message[3] else _player, message[4], message[5], message[6]))
+			var last := _hit(friend if message[3] else _player, message[4], message[5], message[6])
+			last.is_special = message[7]
+			friend.die(last)
 		Say.PACK when message[1] in range(_packs().size()):
 			_packs()[message[1]].go_away(_link.ping * 0.5)
 		Say.KNIFE:

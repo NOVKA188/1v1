@@ -2,6 +2,9 @@ extends Control
 ## A dot to aim with. Around it: how far the pellets of a shotgun spread, a ring with
 ## the stamina you have left, a faint one when a wall is close enough to grab, and a
 ## mark for each wall kick and dash you have before you must land.
+##
+## A gun with a scope has no dot. You have to look through it to see where it shoots, so
+## the rest is out of the middle then.
 
 const RING := 20.0
 const SHADE := Color(0.08, 0.095, 0.14, 0.55)
@@ -13,6 +16,8 @@ const LITTLE := 0.3
 
 ## Guns that stray less than this many degrees just hit the dot.
 const WIDE := 2.0
+## With a scope in hand, everything else is this far below the middle.
+const OUT_OF_THE_WAY := 176.0
 
 @onready var _player: Player = owner.player
 
@@ -21,14 +26,22 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## Whether anything in the middle shows where you aim.
+func has_dot() -> bool:
+	return not _player.down and not _player.gun().has_scope
+
+
 func _draw() -> void:
 	if _player.down or _player.is_scoped():
 		return
 	var s := _player.state
 	var middle := size * 0.5
-	_spread(middle)
-	draw_circle(middle, 4.0, SHADE, true, -1.0, true)
-	draw_circle(middle, 2.5, Color.WHITE, true, -1.0, true)
+	if has_dot():
+		_spread(middle)
+		draw_circle(middle, 4.0, SHADE, true, -1.0, true)
+		draw_circle(middle, 2.5, Color.WHITE, true, -1.0, true)
+	else:
+		middle.y += OUT_OF_THE_WAY
 
 	var on_wall := s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]
 	if s.stamina < 1.0:

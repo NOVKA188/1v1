@@ -21,7 +21,7 @@ const CHAPTERS := {
 	],
 	"Fighting": [
 		["{all fire}", "Fire. Guns load by themselves, {reload} does it at once"],
-		["{all zoom}", "Zoom in. The rail gun has a 4× scope"],
+		["{all zoom}", "Zoom in. The rail gun has a 4× scope, and no crosshair without it"],
 		["{gun_1}, {gun_2}, {gun_3}", "Take out one of your three guns. You choose them on the page Guns"],
 		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],
 		["{all knife}", "Karambit: {fire} slashes, {zoom} strikes hard, {reload} spins it. From behind, it hurts twice as much"],
@@ -31,6 +31,7 @@ const CHAPTERS := {
 	"The match": [
 		["First to {goal}", "One point each time they die, even if they blew themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of both"],
+		["Top right", "Who killed whom, and with what. A gold head or a blade in the back tells how"],
 		["Standing around", "{camping}"],
 		["{all respawn}", "Start again, with a new match. Against a friend, only the host can"],
 		["{all switch_view}", "First or third person"],

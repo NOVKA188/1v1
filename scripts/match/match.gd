@@ -6,6 +6,8 @@ extends Node3D
 ## The score changed, or what it is about.
 signal scored
 signal ended(you_won: bool)
+## Whether it counts or not.
+signal somebody_died(who: Fighter, hit: Hit)
 
 const MAPS := {
 	MatchRules.Map.FIGURE_EIGHT: "res://scenes/arena/figure_eight",
@@ -196,6 +198,7 @@ func _tally_of(who: Fighter) -> Tally:
 
 
 func _on_died(hit: Hit, who: Fighter) -> void:
+	somebody_died.emit(who, hit)
 	if opponent == null or _is_over or Online.is_guest():
 		return
 	var own := _tally_of(who)
