@@ -2,9 +2,14 @@
 
 [ext_resource type="Script" path="res://scripts/player/player_body.gd" id="body"]
 [ext_resource type="Shader" path="res://scripts/player/player_body.gdshader" id="shader"]
+[ext_resource type="Shader" path="res://scripts/player/body_outline.gdshader" id="outline"]
+
+[sub_resource type="ShaderMaterial" id="line"]
+shader = ExtResource("outline")
 
 [sub_resource type="ShaderMaterial" id="skin"]
 resource_local_to_scene = true
+next_pass = SubResource("line")
 shader = ExtResource("shader")
 shader_parameter/color = Color(0.909804, 0.376471, 0.298039, 1)
 
