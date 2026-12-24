@@ -3,7 +3,7 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	map = "Figure Eight is a duel on three levels, the Octagon a short one around a tower. The Playground is for trying out moves",
+	map = "The Octagon is the smallest. The Playground is for trying out moves",
 	opponent = "A target only runs away. The others shoot back",
 	kills_to_win = "Then the next match starts",
 	health = "Health you both start with",
