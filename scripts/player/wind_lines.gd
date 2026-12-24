@@ -13,7 +13,7 @@ const SHUTTER := 0.05
 var _travel := Vector3.FORWARD
 var _strength := 0.0
 
-@onready var _player: Player = owner
+@onready var _player: Fighter = $"../.."
 
 
 func _ready() -> void:

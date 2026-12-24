@@ -18,6 +18,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	%Banner.modulate.a = 0.0 if owner.gives_way else 1.0
 	%YourAim.text = _aim_of(_player)
 	%TheirAim.text = _aim_of(_game.rival())
 	var missing := _game.missing()

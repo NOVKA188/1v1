@@ -12,7 +12,7 @@ const FREE := Color("f0b445")
 const SLOW := 2.5
 const ENDLESS_BELOW := 58.0
 
-@onready var _player: Player = owner.player
+@onready var _player: Fighter = owner.player
 
 
 func _process(_delta: float) -> void:

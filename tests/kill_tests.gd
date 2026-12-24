@@ -173,7 +173,7 @@ func test_the_feed_covers_nothing() -> void:
 		await _wait(0.4)
 		var screen: Control = _game.get_node("Hud/Screen")
 		var guns: Control = screen.get_node("Guns")
-		for path: String in ["ScoreBoard/Score", "ScoreBoard/Connection", "Fps", "Guns", "Vitals/Left", "Vitals/Right", "Meter"]:
+		for path: String in ["ScoreBoard/Score", "ScoreBoard/Connection", "Fps", "Guns", "Sight/Vitals/Left", "Sight/Vitals/Right", "Meter"]:
 			var place: Rect2 = screen.get_node(path).get_global_rect()
 			var covered: Array = feed.lines.filter(func(line: Control) -> bool: return line.get_global_rect().intersects(place))
 			_check(covered.is_empty(), "%s stays free at %s" % [path, size])
@@ -186,7 +186,7 @@ func test_the_feed_covers_nothing() -> void:
 
 func test_a_kill_is_felt() -> void:
 	await _play()
-	var marks: Control = _game.get_node("Hud/Screen/HitMarks")
+	var marks: Control = _game.get_node("Hud/Screen/Sight/HitMarks")
 	_game.rival().die(_hit(_player, RIFLE))
 	await _wait(0.03)
 	_check(marks.get_node("Kill").playing and not marks.get_node("KillSpecial").playing, "you hear it")

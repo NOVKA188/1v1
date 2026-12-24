@@ -56,7 +56,7 @@ func test_dying_gives_them_the_point_even_if_it_was_your_own_rocket() -> void:
 	_beat(_player, _game.rival())
 	_check(_points(_game.rival()) == 1, "their kill counts")
 	_check(_shows("Target got you"), "and you hear who it was")
-	await _wait(Fighter.RESPAWN_TIME + 0.1)
+	await _wait(_settings.rules.respawn_after + 0.1)
 	_check(not _player.down and not _shows("Target got you"), "then you are back")
 	_beat(_player, _player)
 	_check(_points(_game.rival()) == 2 and _points(_player) == 0, "so does blowing yourself up")
@@ -73,7 +73,7 @@ func test_kills_deaths_and_assists_are_counted_for_both() -> void:
 		_beat(other, one)
 		_check(ones.counts() == [1, 1, 0, 0] and others.counts() == [0, 0, 1, 0], "a kill, and a death for the other one")
 
-		await _wait(Fighter.RESPAWN_TIME + 0.1)
+		await _wait(_settings.rules.respawn_after + 0.1)
 		_beat(other, other)
 		_check(ones.counts() == [2, 1, 0, 0] and others.counts() == [0, 0, 2, 0],
 				"blowing yourself up is only a death, but the point is still theirs")
@@ -199,12 +199,12 @@ func test_the_menu_changes_the_map() -> void:
 		_near(_player.position.distance_to(start), 0.0, 0.1, "you stand at its start, metres off")
 		_check(_player.state.on_ground(), "with ground under your feet")
 		_check(_game.rival().paths.made_for == ArenaPaths.fingerprint(_game.arena), "they know their way there")
-	_check(tree.get_nodes_in_group(&"spawns").size() == 8, "nothing of the other map is left")
+	_check(_game.spawns().size() == 8, "nothing of the other map is left")
 
 
 func test_health_packs_can_be_switched_off() -> void:
 	_game.restart()
-	var packs := tree.get_nodes_in_group(HealthPack.GROUP)
+	var packs := Nearby.all(HealthPack.GROUP, _game)
 	_check(packs.size() == 5, "the duel map has them")
 	for wanted: bool in [false, true]:
 		_settings.change(_settings.rules, &"health_packs", wanted)

@@ -16,8 +16,12 @@ const CLOSEST := 4.0
 ## Hands at work on a gun, in dB.
 const HANDLING := -16.0
 
-## Your own sounds are as loud as they come and from no particular side.
-@export var own := false
+## The sounds of whoever you are are as loud as they come and from no particular side.
+@export var own := false:
+	set(value):
+		own = value
+		for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D", true, false):
+			_hear_from_inside(sound, own)
 
 var _shots := {}
 ## The sounds of loading and the like, and how far that was a moment ago.
@@ -169,11 +173,14 @@ func _shot(gun: Gun) -> AudioStreamPlayer3D:
 
 
 func _place(sound: AudioStreamPlayer3D) -> void:
-	if own:
-		sound.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
-		sound.panning_strength = 0.0
-	else:
-		sound.max_db = sound.volume_db + CLOSEST
+	sound.max_db = sound.volume_db + CLOSEST
+	_hear_from_inside(sound, own)
+
+
+static func _hear_from_inside(sound: AudioStreamPlayer3D, is_inside: bool) -> void:
+	sound.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED if is_inside\
+			else AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	sound.panning_strength = 0.0 if is_inside else 1.0
 
 
 ## The same sound twice in a row gets tiring, so each one varies a little.

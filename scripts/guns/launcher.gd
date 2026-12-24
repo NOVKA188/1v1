@@ -31,7 +31,7 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 func burst(at: Vector3, shooter: Fighter, struck: Fighter = null) -> void:
 	if not shooter.decides_hits():
 		return
-	for fighter: Fighter in shooter.get_tree().get_nodes_in_group(Fighter.GROUP):
+	for fighter: Fighter in Nearby.all(Fighter.GROUP, shooter):
 		if fighter.down:
 			continue
 		var share := 1.0 - fighter.distance_to(at) / maxf(blast_radius, 0.01)

@@ -10,10 +10,13 @@ const FREE_COLOR := Color("f0b445")
 
 var _glow := 0.0
 
-@onready var _player: Player = owner.player
+@onready var _player: Fighter = owner.player
 
 
 func _ready() -> void:
+	# Nobody here counts the shots of others.
+	%Shots.visible = _player is Player
+	%ShotsBar.visible = _player is Player
 	_player.healed.connect(func(_amount: float) -> void: _glow = 1.0)
 
 

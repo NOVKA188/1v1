@@ -64,7 +64,7 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, _number: int) -> void:
 func _meet(shooter: Fighter, eyes: Vector3, aim: Vector3, width: float) -> Trace:
 	var found := Trace.line(shooter, eyes, eyes + aim * reach, shooter, 0.0, false)
 	var nearest := reach
-	for fighter: Fighter in shooter.get_tree().get_nodes_in_group(Fighter.GROUP):
+	for fighter: Fighter in Nearby.all(Fighter.GROUP, shooter):
 		var at := fighter.nearest_point(eyes)
 		var away := eyes.distance_to(at)
 		if fighter == shooter or fighter.down or away > nearest or not _is_ahead(fighter, eyes, aim, width):

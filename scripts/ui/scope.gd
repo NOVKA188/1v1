@@ -14,7 +14,7 @@ const THICK_FROM := 0.52
 ## Small marks along the lines, as a share of the way out.
 const MARKS := [0.13, 0.26, 0.39]
 
-@onready var _player: Player = owner.player
+@onready var _player: Fighter = owner.player
 
 
 func _process(_delta: float) -> void:

@@ -74,7 +74,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var is_decided := _game.is_over() and _game.tally_of(_game.ranking()[0]).points > 0
-	visible = Input.is_action_pressed("scores") or is_decided
+	visible = Input.is_action_pressed("scores") or (is_decided and not owner.gives_way)
 	if visible:
 		_show()
 

@@ -1,0 +1,185 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/sight.gd" id="sight"]
+[ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="crosshair"]
+[ext_resource type="Script" path="res://scripts/ui/hit_marks.gd" id="hit_marks"]
+[ext_resource type="Script" path="res://scripts/ui/scope.gd" id="scope"]
+[ext_resource type="Script" path="res://scripts/ui/gun_sign.gd" id="gun_sign"]
+[ext_resource type="Script" path="res://scripts/ui/vitals.gd" id="vitals"]
+[ext_resource type="AudioStream" path="res://audio/hit.wav" id="hit"]
+[ext_resource type="AudioStream" path="res://audio/hit_head.wav" id="hit_head"]
+[ext_resource type="AudioStream" path="res://audio/hit_hard.wav" id="hit_hard"]
+[ext_resource type="AudioStream" path="res://audio/kill.wav" id="kill"]
+[ext_resource type="AudioStream" path="res://audio/kill_special.wav" id="kill_special"]
+[ext_resource type="AudioStream" path="res://audio/hurt.wav" id="hurt"]
+
+[node name="Sight" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("sight")
+
+[node name="Scope" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("scope")
+
+[node name="Crosshair" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("crosshair")
+
+[node name="GunSign" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("gun_sign")
+
+[node name="HitMarks" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("hit_marks")
+
+[node name="Damage" type="Label" parent="HitMarks"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 34.0
+offset_top = -62.0
+offset_right = 134.0
+offset_bottom = -18.0
+theme_type_variation = &"HudLine"
+
+[node name="Hit" type="AudioStreamPlayer" parent="HitMarks"]
+stream = ExtResource("hit")
+volume_db = -10.0
+max_polyphony = 4
+
+[node name="HitHead" type="AudioStreamPlayer" parent="HitMarks"]
+stream = ExtResource("hit_head")
+volume_db = -8.0
+max_polyphony = 4
+
+[node name="HitHard" type="AudioStreamPlayer" parent="HitMarks"]
+stream = ExtResource("hit_hard")
+volume_db = -5.0
+max_polyphony = 4
+
+[node name="Kill" type="AudioStreamPlayer" parent="HitMarks"]
+stream = ExtResource("kill")
+volume_db = -9.0
+
+[node name="KillSpecial" type="AudioStreamPlayer" parent="HitMarks"]
+stream = ExtResource("kill_special")
+volume_db = -8.5
+
+[node name="Hurt" type="AudioStreamPlayer" parent="HitMarks"]
+stream = ExtResource("hurt")
+volume_db = -8.0
+max_polyphony = 3
+
+[node name="Vitals" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("vitals")
+
+[node name="Left" type="VBoxContainer" parent="Vitals"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -150.0
+offset_right = -200.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="Health" type="Label" parent="Vitals/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudCount"
+text = "100"
+horizontal_alignment = 2
+
+[node name="HealthBar" type="ProgressBar" parent="Vitals/Left"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+step = 0.01
+value = 100.0
+show_percentage = false
+
+[node name="HealthName" type="Label" parent="Vitals/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "Health"
+horizontal_alignment = 2
+
+[node name="Right" type="VBoxContainer" parent="Vitals"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 200.0
+offset_top = -150.0
+offset_right = 360.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="Shots" type="Label" parent="Vitals/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudCount"
+text = "100"
+horizontal_alignment = 0
+
+[node name="ShotsBar" type="ProgressBar" parent="Vitals/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+step = 0.01
+value = 100.0
+show_percentage = false
+
+[node name="GunName" type="Label" parent="Vitals/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "Rifle"
+horizontal_alignment = 0

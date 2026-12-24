@@ -63,9 +63,21 @@ func wanted_zoom() -> float:
 	return gun().zoom if hands_free and Input.is_action_pressed("zoom") else 1.0
 
 
-## Whether you look through a scope, which covers the rest of the picture.
 func is_scoped() -> bool:
 	return _view.is_scoped()
+
+
+func is_seen_from_behind() -> bool:
+	return Settings.options.third_person
+
+
+## Long enough to see how they got you.
+func _wait_after(hit: Hit) -> float:
+	return super(hit) if hit.shooter == self else rules.respawn_after
+
+
+func _wants_back() -> bool:
+	return down_left < INF and not hands_off and Input.is_action_just_pressed("jump")
 
 
 func muzzle() -> Vector3:

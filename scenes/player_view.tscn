@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_view.gd" id="view"]
+[ext_resource type="Script" path="res://scripts/player/gun_view.gd" id="gun_view"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="gun_shader"]
+[ext_resource type="Script" path="res://scripts/player/wind_lines.gd" id="wind"]
+[ext_resource type="Shader" path="res://scripts/player/wind_lines.gdshader" id="wind_shader"]
+
+[sub_resource type="ShaderMaterial" id="wind"]
+resource_local_to_scene = true
+shader = ExtResource("wind_shader")
+
+[sub_resource type="ShaderMaterial" id="arm"]
+resource_local_to_scene = true
+shader = ExtResource("gun_shader")
+shader_parameter/color = Color(0.909804, 0.376471, 0.298039, 1)
+
+[sub_resource type="CapsuleMesh" id="arm_mesh"]
+radius = 0.042
+height = 0.644
+radial_segments = 24
+rings = 8
+
+[node name="View" type="Node3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+script = ExtResource("view")
+
+[node name="Camera" type="Camera3D" parent="."]
+physics_interpolation_mode = 2
+top_level = true
+current = true
+fov = 70.5
+near = 0.03
+far = 200.0
+
+[node name="Gun" type="Node3D" parent="Camera"]
+script = ExtResource("gun_view")
+
+[node name="Arm" type="MeshInstance3D" parent="Camera/Gun"]
+transform = Transform3D(-0.904072, -0.232208, 0.358794, -0.42738, 0.491209, -0.758987, -0, -0.83952, -0.543329, 0.065, -0.1925, 0.265)
+material_override = SubResource("arm")
+cast_shadow = 0
+mesh = SubResource("arm_mesh")
+
+[node name="WindLines" type="MeshInstance3D" parent="."]
+physics_interpolation_mode = 2
+top_level = true
+material_override = SubResource("wind")
+cast_shadow = 0
+custom_aabb = AABB(-500, -500, -500, 1000, 1000, 1000)
+script = ExtResource("wind")

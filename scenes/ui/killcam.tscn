@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/replay/killcam.gd" id="killcam"]
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Killcam" type="CanvasLayer"]
+layer = 0
+script = ExtResource("killcam")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="Words" type="PanelContainer" parent="Screen"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 24.0
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="Lines" type="VBoxContainer" parent="Screen/Words"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+
+[node name="Title" type="Label" parent="Screen/Words/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudCount"
+text = "Killcam"
+
+[node name="Line" type="Label" parent="Screen/Words/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+text = "Easy got you with the Rail gun"
+
+[node name="Hint" type="Label" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -66.0
+offset_right = 160.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"HudText"
+text = "Space: back now    3.2"
+horizontal_alignment = 1
+
+[node name="Cover" type="ColorRect" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.04, 0.05, 0.08, 1)

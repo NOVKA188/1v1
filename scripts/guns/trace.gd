@@ -22,9 +22,10 @@ static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = nu
 		found.point = wall.position
 		found.normal = wall.normal
 		found.block = wall.collider
-	for fighter: Fighter in near.get_tree().get_nodes_in_group(Fighter.GROUP):
-		if meets_people and fighter != ignored and not fighter.down:
-			found._meet(fighter, from, width)
+	if meets_people:
+		for fighter: Fighter in Nearby.all(Fighter.GROUP, near):
+			if fighter != ignored and not fighter.down:
+				found._meet(fighter, from, width)
 	found.distance = from.distance_to(found.point)
 	return found
 

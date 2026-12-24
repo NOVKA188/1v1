@@ -8,6 +8,9 @@ const ACCENT := Color("f0b445")
 @export var game: Match
 @export var player: Player
 
+## A replay is on, so there is only room for what is about the match.
+var gives_way := false
+
 var _top_speed := 0.0
 var _jumped_from := Vector3.INF
 var _last_jump := 0.0
@@ -16,6 +19,10 @@ var _last_jump := 0.0
 @onready var _bar: ProgressBar = %Bar
 @onready var _records: Label = %Records
 @onready var _fps: Label = %Fps
+
+
+func _enter_tree() -> void:
+	$Screen/Sight.player = player
 
 
 func _ready() -> void:
@@ -38,6 +45,12 @@ func _process(_delta: float) -> void:
 	_bar.value = player.state.flat_speed()
 	var fast := player.state.flat_speed() > Settings.tuning.run_speed + 0.3
 	_bar.modulate = ACCENT if fast else Color.WHITE
+
+
+func give_way(to_replay: bool) -> void:
+	gives_way = to_replay
+	for part: Control in [%Sight, $Screen/Reveal, $Screen/Guns, $Screen/Meter]:
+		part.visible = not to_replay
 
 
 func _on_happened(event: Event, _amount: float) -> void:

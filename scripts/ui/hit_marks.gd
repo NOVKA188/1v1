@@ -37,7 +37,7 @@ var _chain_left := 0.0
 ## Hits on you: where each came from, how hard it was and the time it still shows.
 var _wounds: Array[Dictionary] = []
 
-@onready var _player: Player = owner.player
+@onready var _player: Fighter = owner.player
 @onready var _total: Label = $Damage
 
 

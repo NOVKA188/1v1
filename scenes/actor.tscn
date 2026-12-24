@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fighter.tscn" id="fighter"]
+[ext_resource type="Script" path="res://scripts/replay/actor.gd" id="actor"]
+
+[node name="Actor" instance=ExtResource("fighter")]
+script = ExtResource("actor")

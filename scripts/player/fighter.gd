@@ -9,6 +9,8 @@ extends Node3D
 signal happened(event: PlayerMover.Event, amount: float)
 signal spawned
 signal fired(gun: Gun)
+## The same, but a moment before, and with what it takes to show that shot somewhere else.
+signal shot_left(number: int, from: Vector3, way: Vector3)
 signal swapped(gun: Gun)
 signal clicked
 ## Loading the gun in hand began or ended, or one more shot is in.
@@ -39,6 +41,7 @@ const FELL_OUT := -10.0
 ## Landings at this speed, in m/s, raise dust and boom. Harder than the hardest does no more.
 const HEAVY_LANDING := 18.0
 const HARDEST_LANDING := 32.0
+## Nobody is back sooner than this.
 const RESPAWN_TIME := 1.6
 ## You cannot look further up or down than this.
 const MAX_PITCH := deg_to_rad(89.0)
@@ -84,8 +87,9 @@ var life := 0
 var is_revealed := false
 ## Seconds they still have to stand still, before a match starts.
 var held_left := 0.0
-## Seconds until the next spawn.
+## Seconds until the next spawn, and since the end of the last life.
 var down_left := 0.0
+var down_time := 0.0
 ## How far the feet have run, counted in steps.
 var steps := 0.0
 
@@ -126,7 +130,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if down:
 		down_left -= delta
-		if down_left <= 0.0:
+		down_time += delta
+		if down_left <= 0.0 or (down_time >= RESPAWN_TIME and _wants_back()):
 			appear_at(best_spawn())
 		return
 	if state.position.y < FELL_OUT:
@@ -236,10 +241,21 @@ func stay_down(seconds: float) -> void:
 
 func die(hit: Hit) -> void:
 	down = true
-	down_left = RESPAWN_TIME
+	down_left = _wait_after(hit)
+	down_time = 0.0
 	died.emit(hit)
 	if hit.shooter != self:
 		hit.shooter.killed.emit(self, hit)
+
+
+## Seconds they are down after a hit like that.
+func _wait_after(_hit: Hit) -> float:
+	return RESPAWN_TIME
+
+
+## They do not want to wait any longer.
+func _wants_back() -> bool:
+	return false
 
 
 ## Takes everything out of the commands but where they look.
@@ -307,6 +323,26 @@ func aim() -> Vector3:
 	return _trigger.aim
 
 
+## How many times closer they want to see things right now.
+func wanted_zoom() -> float:
+	return lerpf(1.0, gun().zoom, zoomed)
+
+
+## Whether they look through a scope, which covers the rest of the picture.
+func is_scoped() -> bool:
+	return gun().has_scope and zoomed >= Gun.SCOPED
+
+
+## Degrees from top to bottom of what you see if you look out of their eyes.
+func field_of_view() -> float:
+	return get_viewport().get_camera_3d().fov
+
+
+## Whoever looks through their eyes then sees them from behind instead.
+func is_seen_from_behind() -> bool:
+	return false
+
+
 ## Where shots seem to come from. They really leave from the eyes.
 func muzzle() -> Vector3:
 	return _body.muzzle()
@@ -326,6 +362,7 @@ func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 
 
 func _on_fired(which: Gun, number: int) -> void:
+	shot_left.emit(number, eyes(), _trigger.aim)
 	which.shoot(self, eyes(), _trigger.aim, number)
 	if state.mode == MoveState.Mode.AIR:
 		_mover.shove(state, -_trigger.aim * which.kickback)
@@ -356,10 +393,10 @@ func _steady_aim(delta: float) -> void:
 func best_spawn() -> Marker3D:
 	var best := spawn
 	var best_score := -INF
-	for spot: Marker3D in get_tree().get_nodes_in_group(SPAWNS):
+	for spot: Marker3D in Nearby.all(SPAWNS, self):
 		var score := randf_range(0.0, 8.0)
 		var room := 40.0
-		for other: Fighter in get_tree().get_nodes_in_group(GROUP):
+		for other: Fighter in Nearby.all(GROUP, self):
 			if other == self or other.down:
 				continue
 			room = minf(room, spot.global_position.distance_to(other.position))

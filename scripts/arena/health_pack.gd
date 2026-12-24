@@ -5,12 +5,16 @@ extends Node3D
 ## the floor fills up until then, so everybody can see how long it takes.
 
 signal taken(by: Fighter)
+## Somebody took it, here or in the game of a friend.
+signal gone
 
 const GROUP := &"health_packs"
 const RING_SHADER := preload("res://scripts/arena/health_pack_ring.gdshader")
 const PLAIN_SHADER := preload("res://scripts/guns/gun_model.gdshader")
 const THICKNESS := 0.04
 const TURN := 1.6
+## Seconds after which the sound of it comes too late.
+const STILL_HEARD := 1.0
 const BOB := 0.05
 
 ## In percent of the health everybody starts with.
@@ -58,7 +62,7 @@ func _physics_process(delta: float) -> void:
 			renew()
 			_back.play()
 		return
-	for fighter: Fighter in get_tree().get_nodes_in_group(Fighter.GROUP):
+	for fighter: Fighter in Nearby.all(Fighter.GROUP, self):
 		if _touches(fighter) and fighter.heal(gain_for(fighter)):
 			go_away()
 			taken.emit(fighter)
@@ -78,7 +82,9 @@ func _process(delta: float) -> void:
 ## Somebody took it, that many seconds ago.
 func go_away(ago := 0.0) -> void:
 	wait_left = maxf(back_after - ago, 0.01)
-	_taken.play()
+	if ago < STILL_HEARD:
+		_taken.play()
+	gone.emit()
 
 
 ## Puts it back at once.

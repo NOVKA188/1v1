@@ -1,7 +1,8 @@
 class_name PlayerView
 extends Node3D
 ## The player's eyes, and everything that lets you feel speed and impacts. All of
-## it is only for the eye and never changes how the player moves.
+## it is only for the eye and never changes how the player moves. In a replay you can look
+## out of anybody's eyes.
 ##
 ## Zoom, leaning and dips leave the crosshair where you aim. Only hard hits and
 ## heavy guns knock it aside, and only for a moment.
@@ -138,7 +139,7 @@ var _trail := Vector3.ZERO
 var _camera_offset := Vector3.ZERO
 var _sweep := PhysicsShapeQueryParameters3D.new()
 
-@onready var _player: Player = get_parent()
+@onready var _player: Fighter = get_parent()
 @onready var _body: PlayerBody = $"../Body"
 @onready var _camera: Camera3D = $Camera
 @onready var _gun: GunView = $Camera/Gun
@@ -150,17 +151,20 @@ func _ready() -> void:
 	ball.radius = CAMERA_SIZE
 	_sweep.shape = ball
 	_sweep.collision_mask = PlayerMover.WORLD_LAYER
-	_behind = 1.0 if Settings.options.third_person else 0.0
+	_behind = 1.0 if _player.is_seen_from_behind() else 0.0
 	_player.happened.connect(_on_happened)
 	_player.spawned.connect(_on_spawned)
 	_player.fired.connect(_on_fired)
 	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
 	Settings.changed.connect(_on_settings_changed)
+	# In a replay it comes to somebody who has been there all along.
+	if _player.is_node_ready():
+		_on_spawned()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("switch_view"):
+	if _player is Player and event.is_action_pressed("switch_view"):
 		Settings.change(Settings.options, &"third_person", not Settings.options.third_person)
 
 
@@ -176,6 +180,10 @@ func is_scoped() -> bool:
 ## Where the end of the barrel in your hands appears to be.
 func muzzle() -> Vector3:
 	return _gun.muzzle()
+
+
+func camera() -> Camera3D:
+	return _camera
 
 
 ## Your arms in first person.
@@ -258,7 +266,7 @@ func _process(delta: float) -> void:
 
 ## Where the camera goes: in the head, or as far behind the shoulder as walls allow.
 func _step_back(head: Vector3, delta: float) -> Vector3:
-	var goal := 1.0 if Settings.options.third_person or _player.down else 0.0
+	var goal := 1.0 if _player.is_seen_from_behind() or _player.down else 0.0
 	_behind = move_toward(lerpf(_behind, goal, _ease(9.0, delta)), goal, delta * 0.2)
 	_trail = _trail.lerp(-_player.state.velocity * TRAIL * _motion(), _ease(7.0, delta))
 	if is_scoped():
@@ -297,7 +305,7 @@ func _share_free(from: Vector3, motion: Vector3) -> float:
 ## The menu stops the game, so show what a change does behind it at once.
 func _on_settings_changed() -> void:
 	if get_tree().paused:
-		_behind = 1.0 if Settings.options.third_person else 0.0
+		_behind = 1.0 if _player.is_seen_from_behind() else 0.0
 		_distance = SHOULDER.length()
 		_process(0.0)
 
@@ -360,7 +368,7 @@ func _knock(strength: float) -> void:
 
 
 func _on_spawned() -> void:
-	_behind = 1.0 if Settings.options.third_person else 0.0
+	_behind = 1.0 if _player.is_seen_from_behind() else 0.0
 	_last_height = _player.state.position.y
 	_last_velocity = Vector3.ZERO
 	_eye = EYE_STANDING
@@ -378,7 +386,7 @@ func _on_spawned() -> void:
 
 ## Into the direction of travel, or away from the wall while on it.
 func _lean_goal(s: MoveState) -> float:
-	var sideways := clampf(s.velocity.dot(_right()) / Settings.tuning.run_speed, -1.0, 1.0)
+	var sideways := clampf(s.velocity.dot(_right()) / _player.tuning.run_speed, -1.0, 1.0)
 	var sway := sin(_player.steps * PI) * SWAY_ROLL * _stride(s)
 	match s.mode:
 		MoveState.Mode.LATCH:
@@ -399,8 +407,8 @@ func _stride(s: MoveState) -> float:
 
 ## 0 at running speed, 1 at the soft cap.
 func _fast(speed: float) -> float:
-	var top := maxf(Settings.tuning.soft_cap, Settings.tuning.run_speed + 1.0)
-	return clampf(inverse_lerp(Settings.tuning.run_speed, top, speed), 0.0, 1.0)
+	var top := maxf(_player.tuning.soft_cap, _player.tuning.run_speed + 1.0)
+	return clampf(inverse_lerp(_player.tuning.run_speed, top, speed), 0.0, 1.0)
 
 
 func _right() -> Vector3:

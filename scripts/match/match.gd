@@ -24,7 +24,7 @@ const FRIEND := preload("res://scenes/friend.tscn")
 ## A friend who did not choose a name, while there is only one.
 const NAMELESS := "Friend"
 ## Seconds between the last kill and the next match.
-const LAST_LOOK := 4.0
+const LAST_LOOK := 7.5
 ## Seconds everybody stands still at the start of an online match.
 const GET_READY := 3.0
 ## A free for all waits this long for those who have the menu open. A duel waits for ever.
@@ -36,6 +36,7 @@ var tallies: Array[Tally] = []
 var arena: Node3D
 ## Only while you play with friends.
 var online: OnlineMatch
+var recorder := Recorder.new(self)
 
 ## Kills do not count until the next match starts.
 var _is_over := false
@@ -63,6 +64,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	add_child(recorder)
 	_take_seat(_player, Seat.FIRST)
 	_watch(_player)
 	Settings.changed.connect(_on_settings_changed)
@@ -161,6 +163,7 @@ func _remove(who: Fighter) -> void:
 	for pair: Vector2i in _hurt_in.keys():
 		if who.seat in [pair.x, pair.y]:
 			_hurt_in.erase(pair)
+	recorder.forget(who)
 	if online:
 		online.on_went(who)
 	who.free()
@@ -170,6 +173,7 @@ func _watch(who: Fighter) -> void:
 	who.died.connect(_on_died.bind(who))
 	who.fired.connect(_on_fired.bind(who))
 	who.landed_hit.connect(_on_landed_hit)
+	recorder.watch(who)
 
 
 ## The computer takes as many of the free seats as the rules ask for. Returns whether
@@ -221,8 +225,9 @@ func start(held := 0.0) -> void:
 		tallies[seat] = Tally.new()
 	for who in everybody():
 		who.start_over(held)
-	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
+	for pack: HealthPack in Nearby.all(HealthPack.GROUP, self):
 		pack.renew()
+	recorder.begin()
 	scored.emit()
 
 
@@ -260,7 +265,7 @@ func _places(count: int) -> Array[Marker3D]:
 
 ## In the same order in every game.
 func spawns() -> Array[Node]:
-	return get_tree().get_nodes_in_group(Fighter.SPAWNS)
+	return Nearby.all(Fighter.SPAWNS, self)
 
 
 func _bring_arena() -> void:
@@ -273,12 +278,13 @@ func _bring_arena() -> void:
 	_paths = load(MAPS[_map] + "_paths.res")
 	_paths.prepare()
 	$Player.spawn = arena.get_node("SpawnA")
+	recorder.watch_packs(Nearby.all(HealthPack.GROUP, self))
 	if online:
 		online.watch_packs()
 
 
 func _use_health_packs() -> void:
-	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
+	for pack: HealthPack in Nearby.all(HealthPack.GROUP, self):
 		pack.visible = Settings.rules.health_packs
 
 
@@ -350,6 +356,7 @@ func _end() -> void:
 	for who in everybody():
 		if who.down:
 			who.stay_down(INF)
+	recorder.finish()
 	ended.emit(ranking()[0])
 
 

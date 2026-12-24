@@ -77,6 +77,7 @@ func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: b
 	guns.fire_wait[which] = 1.0 / arsenal[which].fire_rate
 	guns.is_heavy = is_heavy
 	zoomed = how_close
+	shot_left.emit(number, from, way)
 	arsenal[which].shoot(self, from, way, number)
 	fired.emit(arsenal[which])
 
@@ -86,10 +87,11 @@ func show_loading(which: int, loaded: int, goes_on: bool) -> void:
 	guns.loaded[which] = loaded
 	guns.is_loading = goes_on
 	guns.load_left = arsenal[which].reload_time
+	load_changed.emit()
 
 
 func show_burst(number: int, at: Vector3) -> void:
-	for shot: Projectile in get_tree().get_nodes_in_group(Projectile.GROUP):
+	for shot: Projectile in Nearby.all(Projectile.GROUP, self):
 		if shot.shooter == self and shot.number == number and not shot.is_queued_for_deletion():
 			shot.go_off(at)
 
@@ -104,7 +106,7 @@ func show_knife(is_wind_up: bool) -> void:
 
 func show_move(event: PlayerMover.Event, amount: float) -> void:
 	if event in [PlayerMover.Event.JUMP_PAD, PlayerMover.Event.SPEED_TILE]:
-		var pads := get_tree().get_nodes_in_group(ArenaPad.GROUP)
+		var pads := Nearby.all(ArenaPad.GROUP, self)
 		pads.sort_custom(func(a: ArenaPad, b: ArenaPad) -> bool:
 			return a.global_position.distance_to(position) < b.global_position.distance_to(position))
 		if pads:
@@ -138,6 +140,7 @@ func _follow(now: Snapshot) -> void:
 	steps = now.steps
 	health = now.health
 	is_revealed = now.revealed
+	zoomed = now.zoomed
 	position = state.position
 	_hold(now.gun)
 

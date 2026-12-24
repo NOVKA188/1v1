@@ -42,9 +42,9 @@ var _drift := Vector3.ZERO
 var _last_look := Vector2.ZERO
 var _stride := 0.0
 
-@onready var _player: Player = owner
-@onready var _view: PlayerView = owner.get_node("View")
 @onready var _camera: Camera3D = get_parent()
+@onready var _view: PlayerView = _camera.get_parent()
+@onready var _player: Fighter = _view.get_parent()
 @onready var _arm: MeshInstance3D = $Arm
 @onready var _arm_rest := _arm.transform
 @onready var _left_arm: MeshInstance3D = _arm.duplicate()
@@ -55,6 +55,8 @@ func _ready() -> void:
 	_player.fired.connect(_on_fired)
 	_player.swapped.connect(_take_out)
 	_player.spawned.connect(func() -> void: _take_out(_player.gun()))
+	if _player.is_node_ready():
+		_take_out(_player.gun())
 
 
 func paint(color: Color) -> void:

@@ -279,7 +279,7 @@ func test_the_mouse_turns_you_slower_while_you_zoom() -> void:
 
 func test_only_the_rail_gun_has_a_scope() -> void:
 	var camera := tree.root.get_camera_3d()
-	var scope: Control = _game.get_node("Hud/Screen/Scope")
+	var scope: Control = _game.get_node("Hud/Screen/Sight/Scope")
 	for behind: bool in [false, true]:
 		_settings.options.third_person = behind
 		await _put(Vector3(-15, 0.05, -14))
@@ -300,7 +300,7 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 
 
 func test_the_rail_gun_has_no_crosshair_without_its_scope() -> void:
-	var crosshair: Control = _game.get_node("Hud/Screen/Crosshair")
+	var crosshair: Control = _game.get_node("Hud/Screen/Sight/Crosshair")
 	await _put(Vector3(-15, 0.05, -14))
 	for i in KARAMBIT + 1:
 		await _take_out(i)
@@ -670,7 +670,8 @@ func _head() -> Vector3:
 
 ## A label or a bar on the screen.
 func _shown(what: String) -> Control:
-	return _game.get_node("Hud").get_node("%" + what)
+	var hud: Node = _game.get_node("Hud")
+	return hud.get_node("%" + what) if hud.has_node("%" + what) else hud.get_node("%Sight").get_node("%" + what)
 
 
 ## Puts a gun on key 1 and presses it.

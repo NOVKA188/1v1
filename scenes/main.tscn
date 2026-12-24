@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/match/reveals.gd" id="reveals"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/killcam.tscn" id="killcam"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menu.tscn" id="menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/console.tscn" id="console"]
 
@@ -17,6 +18,11 @@ script = ExtResource("reveals")
 
 [node name="Hud" parent="." node_paths=PackedStringArray("game", "player") instance=ExtResource("hud")]
 game = NodePath("..")
+player = NodePath("../Player")
+
+[node name="Killcam" parent="." node_paths=PackedStringArray("game", "hud", "player") instance=ExtResource("killcam")]
+game = NodePath("..")
+hud = NodePath("../Hud")
 player = NodePath("../Player")
 
 [node name="Menu" parent="." node_paths=PackedStringArray("game", "hud", "player") instance=ExtResource("menu")]

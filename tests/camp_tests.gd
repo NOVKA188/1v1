@@ -151,7 +151,7 @@ func test_only_a_fight_counts() -> void:
 	_beat(_player, _game.rival())
 	await _wait(0.1)
 	_check(not _player.is_revealed, "the dead are not seen")
-	await _wait(Fighter.RESPAWN_TIME + 0.4)
+	await _wait(_settings.rules.respawn_after + 0.4)
 	_check(not _player.down and not _player.is_revealed, "a new life starts at zero")
 	await _wait(1.0)
 	_check(_player.is_revealed, "then it counts again")

@@ -194,7 +194,7 @@ func _decide(delta: float) -> void:
 ## is nobody else.
 func _meet_the_others() -> void:
 	_rivals = _rivals.filter(func(rival: Rival) -> bool: return is_instance_valid(rival.who))
-	var others := get_tree().get_nodes_in_group(GROUP).filter(func(who: Fighter) -> bool: return who != self)
+	var others := Nearby.all(GROUP, self).filter(func(who: Fighter) -> bool: return who != self)
 	var shooting := others.filter(func(who: Fighter) -> bool: return not who is Bot or who.skill.shoots)
 	for who: Fighter in shooting if shooting else others:
 		if _rival(who) == null:
@@ -444,7 +444,7 @@ func _somewhere_else(here: int) -> int:
 func _pack_worth_a_detour(here: int) -> HealthPack:
 	var best: HealthPack = null
 	var best_worth := 0.0
-	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
+	for pack: HealthPack in Nearby.all(HealthPack.GROUP, self):
 		var gain := pack.gain_for(self) / rules.health
 		if not pack.visible or gain <= 0.0 or (_sees and health > rules.health * 0.6):
 			continue
@@ -537,7 +537,7 @@ func _best_dash() -> Vector3:
 
 ## Away from one of their shots that it has noticed, if there is still time.
 func _way_out_of_a_blast() -> Vector3:
-	for shot: Projectile in get_tree().get_nodes_in_group(Projectile.GROUP):
+	for shot: Projectile in Nearby.all(Projectile.GROUP, self):
 		if shot.shooter == self or shot.gun.blast_radius < 2.0 or shot.age() < skill.reaction:
 			continue
 		var at := shot.global_position

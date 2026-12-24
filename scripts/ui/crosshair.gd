@@ -19,7 +19,7 @@ const WIDE := 1.0
 ## With a scope in hand, everything else is this far below the middle.
 const OUT_OF_THE_WAY := 192.0
 
-@onready var _player: Player = owner.player
+@onready var _player: Fighter = owner.player
 
 
 func _process(_delta: float) -> void:
@@ -49,6 +49,9 @@ func _draw() -> void:
 		_spread(middle)
 		draw_circle(middle, 4.0, SHADE, true, -1.0, true)
 		draw_circle(middle, 2.5, Color.WHITE, true, -1.0, true)
+	# Nobody here knows what others have left.
+	if not _player is Player:
+		return
 
 	var on_wall := s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]
 	if s.stamina < 1.0:
@@ -66,7 +69,7 @@ func _spread(middle: Vector2) -> void:
 	var degrees := _player.gun().spread_at(_player.zoomed)
 	if degrees < WIDE:
 		return
-	var view := tan(deg_to_rad(get_viewport().get_camera_3d().fov) * 0.5)
+	var view := tan(deg_to_rad(_player.field_of_view()) * 0.5)
 	var radius := size.y * 0.5 * tan(deg_to_rad(degrees)) / view
 	# Four pieces, so it cannot be mistaken for the ring of a wall.
 	for i in 4:

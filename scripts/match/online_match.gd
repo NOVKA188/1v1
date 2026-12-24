@@ -534,7 +534,7 @@ func _life(fighter: Fighter) -> int:
 
 
 func _packs() -> Array[Node]:
-	return get_tree().get_nodes_in_group(HealthPack.GROUP)
+	return Nearby.all(HealthPack.GROUP, _match)
 
 
 func _own_name() -> String:
