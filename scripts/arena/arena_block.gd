@@ -10,8 +10,8 @@ extends StaticBody3D
 enum Shape { BOX, RAMP, PILLAR, HULL }
 enum Role { FLOOR, WALL, DECK, RAMP, COVER, CLIMB, TEAM }
 ## Lines in a second colour, for arenas that look like a place: ribs down a tiled roof,
-## the beams of a plastered wall, boards, and slabs of stone.
-enum Pattern { NONE, TILES, BEAMS, BOARDS, SLABS }
+## the beams of a plastered wall, boards, slabs of stone, and light on water.
+enum Pattern { NONE, TILES, BEAMS, BOARDS, SLABS, WAVES }
 
 const SHADER := preload("res://scripts/arena/arena_block.gdshader")
 

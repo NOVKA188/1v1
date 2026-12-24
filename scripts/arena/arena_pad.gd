@@ -2,7 +2,8 @@
 class_name ArenaPad
 extends StaticBody3D
 ## A patch of floor that throws you up, speeds you up or throws you somewhere else in the
-## arena. It lies on its own physics layer, where PlayerMover looks for it, so nothing ever bumps into it.
+## arena. It lies on its own physics layer, where PlayerMover looks for it, so nothing ever
+## bumps into it.
 ##
 ## The origin is the middle of the patch, at floor height.
 
@@ -14,7 +15,7 @@ const GLOW_SHADER := preload("res://scripts/arena/arena_pad_glow.gdshader")
 const COLORS := {
 	Kind.JUMP: Color("6fcf3f"),
 	Kind.SPEED: Color("ee4f9b"),
-	Kind.LAUNCH: Color("f7f1e3"),
+	Kind.LAUNCH: Color("ff8a2a"),
 }
 const THICKNESS := 0.05
 ## It already works while your middle is this far outside it.
@@ -37,6 +38,11 @@ const POP := 0.45
 ## not matter how you got onto it.
 @export var throw := Vector3(0.0, 5.0, -20.0)
 @export_range(0.3, 4.0, 0.05, "suffix:s") var flight := 1.3
+## For arenas that look like a place: a round pad is a drum there, let into the floor.
+@export var is_drum := false:
+	set(value):
+		is_drum = value
+		_rebuild()
 
 var _plate: MeshInstance3D
 var _glow: MeshInstance3D
@@ -115,6 +121,9 @@ func _rebuild() -> void:
 	_glow.material_override = _material(GLOW_SHADER)
 	_plate.material_override.set_shader_parameter("half_size", size * 0.5)
 	_plate.material_override.set_shader_parameter("is_round", kind != Kind.SPEED)
+	_plate.material_override.set_shader_parameter("is_drum", is_drum and kind != Kind.SPEED)
+	if kind == Kind.LAUNCH:
+		_plate.material_override.set_shader_parameter("throws_to", Vector2(throw.x, throw.z).normalized())
 	_glow.material_override.set_shader_parameter("height", GLOW_HEIGHT)
 
 

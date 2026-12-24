@@ -82,7 +82,7 @@ func become(other: Pilot) -> void:
 func straight_ahead(at: Vector3) -> Vector3:
 	if has_arrived() or has_leap_ahead():
 		return Vector3.ZERO
-	if _next_way() == Way.GATE:
+	if _is_before_gate(at):
 		return _paths.aim(_route[0], _route[1]) - at
 	return _paths.spots[_route[_farthest_straight(at)]] - at
 
@@ -118,7 +118,10 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if has_arrived():
 		return
 	var way := _next_way()
-	if way == Way.GATE or (way == Way.LAUNCH and s.on_ground()):
+	if way == Way.GATE:
+		steer(s, cmd, _paths.aim(_route[0], _route[1]) if _is_before_gate(s.position) else _paths.spots[_route[1]], Way.WALK)
+		return
+	if way == Way.LAUNCH and s.on_ground():
 		steer(s, cmd, _paths.aim(_route[0], _route[1]), Way.WALK)
 		return
 	# Jumps start from their own spot, and pads only work where they are.
@@ -134,6 +137,12 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 
 func _next_way() -> Way:
 	return _paths.way(_route[0], _route[1])
+
+
+## The way leads through a gate, and it is not out on the other side yet.
+func _is_before_gate(at: Vector3) -> bool:
+	return (_next_way() == Way.GATE
+			and at.distance_squared_to(_paths.spots[_route[0]]) < at.distance_squared_to(_paths.spots[_route[1]]))
 
 
 ## The number of the farthest spot it can walk to in a straight line.

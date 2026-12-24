@@ -7,14 +7,26 @@ extends SceneTree
 const Way := ArenaPaths.Way
 
 const TICK := 1.0 / 120.0
-## Metres between two spots.
+## Metres between two spots, and in arenas wider than so many metres.
 const GRID := 1.0
+const WIDE_GRID := 1.5
+const WIDE := 80.0
+## Places on the grid to look at on each side of the middle.
+const REACH := 40
 const TOP := 30.0
+const BOTTOM := -5.0
 const LONGEST_JUMP := 8.0
 const LONGEST_FLIGHT := 13.0
 const LONGEST_RUN_UP := 3.5
 const HIGHEST_JUMP := 1.3
 const DEEPEST_DROP := 12.0
+## Metres in front of a gate where a way through it begins, and behind it where it ends.
+const GATE_RUN_UP := 3.2
+const GATE_EXIT := 1.6
+## This far behind the gate is what to head for.
+const GATE_AIM := 1.2
+## Runs onto a launch pad begin at most this far from it.
+const LAUNCH_RUN_UP := 4.0
 ## A link has to save this much compared to going around.
 const SHORTCUT := 1.5
 const SHORTCUT_EXTRA := 2.0
@@ -24,6 +36,7 @@ var _mover: PlayerMover
 var _pilot: Pilot
 var _space: PhysicsDirectSpaceState3D
 var _hull := PhysicsShapeQueryParameters3D.new()
+var _grid := GRID
 ## The pad whose links are being looked for.
 var _pad := Vector3.ZERO
 ## The spots above each place on the grid.
@@ -57,36 +70,43 @@ func _write(file: String) -> void:
 
 	_paths = ArenaPaths.new()
 	_columns.clear()
+	_grid = WIDE_GRID if _is_wide(arena) else GRID
 	_find_spots()
 	_paths.prepare()
 	_link_neighbours()
 	_link_pads(arena)
 	_link_jumps()
 	_drop_shaky_links()
+	_link_gates(arena)
+	_link_launch_pads(arena)
 	_keep_what_connects(arena.get_node("SpawnA").global_position)
 	_paths.made_for = ArenaPaths.fingerprint(arena)
 	var target := file.replace(".tscn", "_paths.res")
 	ResourceSaver.save(_paths, target, ResourceSaver.FLAG_COMPRESS)
 
-	var ways := [0, 0, 0, 0]
+	var ways := [0, 0, 0, 0, 0, 0]
 	for i in range(2, _paths.links.size(), 3):
 		ways[_paths.links[i]] += 1
-	print("%s: %d spots, links to walk %d, drop %d, jump %d, fly %d, in %.0f s" % [
-			target, _paths.spots.size(), ways[0], ways[1], ways[2], ways[3],
+	print("%s: %d spots, links to walk %d, drop %d, jump %d, fly %d, gates %d, launch pads %d, in %.0f s" % [
+			target, _paths.spots.size(), ways[0], ways[1], ways[2], ways[3], ways[4], ways[5],
 			(Time.get_ticks_msec() - started) / 1000.0])
 	arena.free()
+
+
+func _is_wide(arena: Node3D) -> bool:
+	return arena.find_children("*", "ArenaBlock", true, false).any(func(block: ArenaBlock) -> bool:
+		return block.role == ArenaBlock.Role.WALL and absf(block.global_position.x) > WIDE * 0.5)
 
 
 # --- Spots ----------------------------------------------------------------
 
 
 func _find_spots() -> void:
-	var size := 40
-	for x in range(-size, size + 1):
-		for z in range(-size, size + 1):
-			var from := Vector3(x * GRID, TOP, z * GRID)
+	for x in range(-REACH, REACH + 1):
+		for z in range(-REACH, REACH + 1):
+			var from := Vector3(x * _grid, TOP, z * _grid)
 			while true:
-				var floor_below := _ray(from, Vector3(from.x, -1.0, from.z))
+				var floor_below := _ray(from, Vector3(from.x, BOTTOM, from.z))
 				if floor_below.is_empty():
 					break
 				from = floor_below.position + Vector3.DOWN * 0.05
@@ -129,7 +149,7 @@ func _link_neighbours() -> void:
 
 func _can_walk(from: int, to: int) -> bool:
 	var rise := absf(_paths.spots[to].y - _paths.spots[from].y)
-	return rise < GRID * 1.6 and _try_out(from, to, Way.WALK, 0.6)
+	return rise < _grid * 1.6 and _try_out(from, to, Way.WALK, 0.6 * _grid)
 
 
 func _link_pads(arena: Node3D) -> void:
@@ -154,11 +174,11 @@ func _link_jumps() -> void:
 func _within(from: int, reach: float, lowest: float, highest: float) -> Array[int]:
 	var found: Array[int] = []
 	var start := _paths.spots[from]
-	var middle := Vector2i(roundi(start.x / GRID), roundi(start.z / GRID))
-	var cells := ceili(reach / GRID)
+	var middle := Vector2i(roundi(start.x / _grid), roundi(start.z / _grid))
+	var cells := ceili(reach / _grid)
 	for x in range(-cells, cells + 1):
 		for z in range(-cells, cells + 1):
-			if Vector2(x, z).length() * GRID > reach:
+			if Vector2(x, z).length() * _grid > reach:
 				continue
 			for to: int in _columns.get(middle + Vector2i(x, z), []):
 				var rise := _paths.spots[to].y - start.y
@@ -227,6 +247,77 @@ func _try_out(from: int, to: int, way: Way, limit: float) -> bool:
 	return false
 
 
+# --- Gates and launch pads ------------------------------------------------
+
+
+## One way through each side of each gate. It begins in front of the middle.
+func _link_gates(arena: Node3D) -> void:
+	for gate: ArenaGate in arena.find_children("*", "ArenaGate", true, false):
+		for side: float in [-1.0, 1.0]:
+			var from := _spot_near(gate.to_global(Vector3(0.0, 0.0, side * GATE_EXIT)), func(at: Vector3) -> bool:
+				var before := gate.to_local(at) * Vector3(1.0, 1.0, side)
+				return absf(before.x) < gate.size.x * 0.5 and before.z > ArenaGate.CLEAR and before.z < GATE_RUN_UP)
+			var to := _spot_near(gate.partner.to_global(Vector3(0.0, 0.0, -side * GATE_EXIT)), func(at: Vector3) -> bool:
+				return gate.partner.to_local(at).z * side < -ArenaGate.CLEAR)
+			var aim := gate.to_global(Vector3(0.0, 0.0, -side * GATE_AIM))
+			if from >= 0 and to >= 0 and _gets_there(from, to, Way.GATE, aim):
+				_paths.add_link(from, to, Way.GATE, aim)
+			else:
+				push_warning("No way through %s from side %d" % [gate.name, side])
+
+
+func _link_launch_pads(arena: Node3D) -> void:
+	for pad: ArenaPad in arena.find_children("*", "ArenaPad", true, false):
+		if pad.kind != ArenaPad.Kind.LAUNCH:
+			continue
+		var at := pad.global_position
+		var to := _spot_near(pad.landing(), func(_at: Vector3) -> bool: return true)
+		var edge := pad.size.x * 0.5 + ArenaPad.MARGIN
+		var links := 0
+		for from in _paths.spots.size():
+			var run_up := _paths.spots[from].distance_to(at)
+			if run_up > edge and run_up < LAUNCH_RUN_UP and _gets_there(from, to, Way.LAUNCH, at):
+				_paths.add_link(from, to, Way.LAUNCH, at)
+				links += 1
+		if links == 0:
+			push_warning("%s leads nowhere" % pad.name)
+
+
+## The spot nearest to a place, out of those that will do. -1 if there is none.
+func _spot_near(place: Vector3, will_do: Callable) -> int:
+	var best := -1
+	var least := 9.0
+	for i in _paths.spots.size():
+		var off := _paths.spots[i].distance_squared_to(place)
+		if off < least and will_do.call(_paths.spots[i]):
+			least = off
+			best = i
+	return best
+
+
+## Tries out one single link, from a standstill and from a run.
+func _gets_there(from: int, to: int, way: Way, aim: Vector3) -> bool:
+	var trial := ArenaPaths.new()
+	trial.spots = [_paths.spots[from], _paths.spots[to]]
+	trial.prepare()
+	trial.add_link(0, 1, way, aim)
+	var pilot := Pilot.new(_space, trial)
+	for speed: float in [0.0, 9.0]:
+		var s := MoveState.new()
+		var cmd := MoveCommand.new()
+		_mover.place(s, trial.spots[0] + Vector3.UP * 0.01)
+		s.velocity = (aim - trial.spots[0]).normalized() * speed
+		pilot.take([0, 1])
+		for i in roundi(5.0 / TICK):
+			pilot.follow(s, cmd, TICK)
+			if pilot.has_arrived():
+				break
+			_mover.step(s, cmd, TICK)
+		if not pilot.has_arrived():
+			return false
+	return true
+
+
 # --- Cleaning up ----------------------------------------------------------
 
 
@@ -284,9 +375,12 @@ func _keep_what_connects(start: Vector3) -> void:
 			numbers[i] = kept.spots.size()
 			kept.spots.append(_paths.spots[i])
 	for i in range(0, _paths.links.size(), 3):
-		if numbers.has(_paths.links[i]) and numbers.has(_paths.links[i + 1]):
-			kept.links.append_array([
-				numbers[_paths.links[i]], numbers[_paths.links[i + 1]], _paths.links[i + 2]])
+		var from := _paths.links[i]
+		var to := _paths.links[i + 1]
+		if numbers.has(from) and numbers.has(to):
+			kept.links.append_array([numbers[from], numbers[to], _paths.links[i + 2]])
+			if ArenaPaths.needs_aim(_paths.links[i + 2]):
+				kept.aims.append(_paths.aim(from, to))
 	_paths = kept
 
 

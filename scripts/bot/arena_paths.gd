@@ -121,7 +121,11 @@ func length(from: int, to: int) -> float:
 static func fingerprint(arena: Node3D) -> int:
 	var parts: Array[String] = []
 	for block: ArenaBlock in arena.find_children("*", "ArenaBlock", true, false):
+		if not block.solid:
+			continue
 		parts.append("%d %v %s" % [block.shape, block.size, block.global_transform])
+		if block.shape == ArenaBlock.Shape.HULL:
+			parts.append(str(block.corners))
 	for pad: ArenaPad in arena.find_children("*", "ArenaPad", true, false):
 		parts.append("%d %v %s" % [pad.kind, pad.size, pad.global_transform])
 		if pad.kind == ArenaPad.Kind.LAUNCH:
