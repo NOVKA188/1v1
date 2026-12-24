@@ -4,7 +4,8 @@ extends RefCounted
 
 var amount := 0.0
 var push := Vector3.ZERO
-var head := false
+## On the head, or from behind with a blade.
+var is_special := false
 var shooter: Fighter
 var gun: Gun
 ## Where it came from.

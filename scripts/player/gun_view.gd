@@ -24,6 +24,10 @@ const AIMED := Vector3(-0.09, 0.012, 0.03)
 const LOWERED := Vector3(0.05, -0.32, 0.12)
 const LOWERED_TURN := 55.0
 
+## Where the arm goes when the hand moves around, seen from where it rests.
+const ELBOW := Vector3(0.16, -0.42, 0.62)
+const ARM_THICK := 0.042
+
 var _model: GunModel
 var _kick := Spring.new(260.0, 22.0)
 var _lag := Vector2.ZERO
@@ -35,6 +39,7 @@ var _stride := 0.0
 @onready var _view: PlayerView = owner.get_node("View")
 @onready var _camera: Camera3D = get_parent()
 @onready var _arm: MeshInstance3D = $Arm
+@onready var _arm_rest := _arm.transform
 
 
 func _ready() -> void:
@@ -80,7 +85,9 @@ func _process(delta: float) -> void:
 	rotation = Vector3(
 			deg_to_rad(KICK_UP * _kick.value - LOWERED_TURN * low) - _lag.y * motion,
 			_lag.x * motion, 0.0)
+	_model.step(delta)
 	_model.show_close_up(_zoom())
+	_arm.transform = _reach(_model.hand()) if _model.hand() else _arm_rest
 	_arm.set_instance_shader_parameter(&"close_up", _zoom())
 
 
@@ -89,12 +96,21 @@ func _take_out(gun: Gun) -> void:
 		_model.free()
 	_model = gun.model.instantiate()
 	add_child(_model)
+	_model.belong_to(_player)
 	_kick.rest()
 
 
 func _on_fired(gun: Gun) -> void:
 	_kick.push(gun.heft)
 	_model.flash(gun)
+
+
+## The arm from there back to the elbow, which stays out of sight.
+func _reach(hand: Vector3) -> Transform3D:
+	var up := (hand - ELBOW).normalized()
+	var side := up.cross(Vector3.FORWARD).normalized()
+	var length: float = _arm.mesh.height
+	return Transform3D(Basis(side, up, side.cross(up)), hand - up * (length * 0.5 - ARM_THICK))
 
 
 ## How much bigger than the camera would the gun is drawn.

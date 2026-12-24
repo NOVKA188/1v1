@@ -16,7 +16,7 @@ func test_guns_fire_at_their_own_rate() -> void:
 
 
 func test_an_empty_gun_clicks_and_then_loads_itself() -> void:
-	for gun in _guns:
+	for gun in _guns.slice(0, KARAMBIT):
 		var handler := GunHandler.new([gun] as Array[Gun])
 		var state := GunState.new()
 		var trigger := GunCommand.new()
@@ -71,7 +71,7 @@ func test_ray_guns_hit_bodies_and_heads() -> void:
 		if hit:
 			var wanted: float = gun.damage * (gun.head_bonus if case[1] else 1.0)
 			_near(hit.amount, wanted, 0.01, "%s damage, head: %s" % [gun.title, case[1]])
-			_check(hit.head == case[1], "tells heads from bodies")
+			_check(hit.is_special == case[1], "tells heads from bodies")
 	_check(_shoot(RAIL, _target.middle() + Vector3.BACK * 0.6) == null, "a shot beside them misses")
 	_check(_shoot(RAIL, _target.position + Vector3.UP * 2.1) == null, "and one above them")
 
@@ -191,6 +191,109 @@ func test_grenades_bounce_and_go_off_in_time() -> void:
 	_near(_hits[0].amount, gun.damage, 0.01, "for full damage")
 
 
+func test_the_karambit_reaches_whoever_is_close_enough() -> void:
+	for case: Array in [[1.0, true], [2.5, true], [3.2, false]]:
+		await _face_off(case[0])
+		_check((_cut(_target.middle()) != null) == case[1], "%.1f m away" % case[0])
+	await _face_off(1.6)
+	for case: Array in [[0.0, true, true], [45.0, true, false], [80.0, false, false], [180.0, false, false]]:
+		var aside := _shooter.eyes() + (_target.eyes() - _shooter.eyes()).rotated(Vector3.UP, deg_to_rad(case[0]))
+		_check((_cut(aside) != null) == case[1], "a slash %d degrees aside" % case[0])
+		_check((_cut(aside, true) != null) == case[2], "a heavy strike %d degrees aside" % case[0])
+	_block(Vector3(0.8, 0, 0), Vector3(0.1, 4, 4))
+	await _settle()
+	_check(_cut(_target.middle()) == null, "not through a wall")
+
+
+func test_the_karambit_hurts_twice_as_much_from_behind() -> void:
+	var blade: Karambit = _guns[KARAMBIT]
+	for case: Array in [[90.0, false], [0.0, false], [-90.0, true], [-60.0, true]]:
+		await _face_off(1.5)
+		_target.rules.health = 1000.0
+		_target.appear_at(_target.spawn)
+		_target.yaw = deg_to_rad(case[0])
+		var times := blade.behind_bonus if case[1] else 1.0
+		_near(_cut(_target.middle()).amount, blade.damage * times, 0.01, "a slash while they look %d degrees around" % case[0])
+		_near(_cut(_target.middle(), true).amount, blade.heavy_damage * times, 0.01, "a heavy strike")
+		_check(_hits[-1].is_special == case[1], "and it says so")
+
+
+func test_a_heavy_strike_lands_after_a_moment() -> void:
+	var blade: Karambit = _guns[KARAMBIT]
+	var handler := GunHandler.new(_guns)
+	var state := GunState.new()
+	var trigger := GunCommand.new()
+	var seen: Array[String] = []
+	handler.wound_up.connect(func() -> void: seen.append("wind-up"))
+	handler.fired.connect(func(_gun: Gun, _number: int) -> void: seen.append("heavy" if state.is_heavy else "slash"))
+	handler.refill(state)
+	trigger.second = true
+	_run(handler, state, trigger, 0.5)
+	_check(state.fired == 0 and seen.is_empty(), "a gun does nothing with the right mouse button")
+
+	trigger.choose = KARAMBIT
+	_run(handler, state, trigger, GunHandler.SWAP_TIME + 0.02)
+	trigger.second = false
+	_run(handler, state, trigger, blade.heavy_delay - 0.05)
+	_check(seen == ["wind-up"], "first it only winds up (%s)" % [seen])
+	_run(handler, state, trigger, 0.05)
+	_check(seen == ["wind-up", "heavy"], "then it lands (%s)" % [seen])
+	trigger.fire = true
+	_run(handler, state, trigger, blade.heavy_pause - blade.heavy_delay - 0.05)
+	_check(state.fired == 1, "after that you have to wait")
+	_run(handler, state, trigger, 0.1)
+	_check(seen[-1] == "slash", "until you can slash again")
+
+	trigger.fire = false
+	_run(handler, state, trigger, 1.0)
+	trigger.second = true
+	_run(handler, state, trigger, 0.1)
+	trigger.second = false
+	trigger.choose = RIFLE
+	_run(handler, state, trigger, 0.5)
+	_check(seen[-1] == "wind-up" and state.fired == 2, "swapping to a gun calls it off")
+
+
+func test_the_karambit_never_runs_out() -> void:
+	var fired := _fire_for(_guns[KARAMBIT], 10.0)
+	_near(fired, 10.0 * _guns[KARAMBIT].fire_rate + 1.0, 1.0, "slashes in ten seconds")
+
+
+func test_showing_off_with_the_karambit_stops_for_a_fight() -> void:
+	var handler := GunHandler.new(_guns)
+	var state := GunState.new()
+	var trigger := GunCommand.new()
+	var twirls := [0]
+	handler.twirled.connect(func() -> void: twirls[0] += 1)
+	handler.refill(state)
+	trigger.choose = KARAMBIT
+	trigger.reload = true
+	_run(handler, state, trigger, GunHandler.SWAP_TIME + GunHandler.TWIRL_TIME * 2.0 + 0.1)
+	_check(twirls[0] == 3, "it goes on as long as you hold the key (%d)" % twirls[0])
+	_check(state.twirl_left > 0.0, "the third time")
+	trigger.reload = false
+	trigger.fire = true
+	_run(handler, state, trigger, TICK)
+	_check(state.fired == 1 and state.twirl_left == 0.0, "a slash comes right away")
+
+
+func test_you_can_only_take_out_what_you_carry() -> void:
+	await _face_off(10.0)
+	_check(_shooter.carried == [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, KARAMBIT], "everything, if nobody says otherwise")
+	_shooter.take_out(SHOTGUN)
+	await _wait(0.3)
+	_shooter.guns.loaded[RAIL] = 1
+	_shooter.carry([RAIL, PLASMA, GRENADES] as Array[int])
+	_check(_shooter.carried == [RAIL, PLASMA, GRENADES, KARAMBIT], "three guns and always the karambit")
+	_check(_shooter.guns.current == PLASMA, "what takes the place of the shotgun is in hand now")
+	_check(_shooter.guns.last == RAIL, "and there is one to swap back to")
+	_check(_shooter.guns.loaded[RAIL] == 1, "nothing gets loaded by it")
+	_shooter.take_out(KARAMBIT)
+	await _wait(0.3)
+	_shooter.carry([RIFLE, PLASMA, GRENADES] as Array[int])
+	_check(_shooter.gun() is Karambit and _shooter.guns.last == PLASMA, "the karambit stays in hand")
+
+
 func test_kickback_only_moves_you_in_the_air() -> void:
 	await _face_off(30.0)
 	_shooter.look_at_point(_target.middle())
@@ -261,6 +364,12 @@ func _shoot(which: int, at: Vector3) -> Hit:
 	var before := _hits.size()
 	_guns[which].shoot(_shooter, _shooter.eyes(), (at - _shooter.eyes()).normalized(), 0)
 	return _hits[-1] if _hits.size() > before else null
+
+
+## The same with the karambit.
+func _cut(at: Vector3, heavy := false) -> Hit:
+	_shooter.guns.is_heavy = heavy
+	return _shoot(KARAMBIT, at)
 
 
 func _until_hit(limit: float) -> float:

@@ -17,7 +17,7 @@ const FORMS := {
 	# Gun, number of the shot, from where and which way.
 	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 	Say.BURST: [TYPE_INT, TYPE_VECTOR3],
-	# In which of your lives, gun, damage, whether it was the head, push, from where.
+	# In which of your lives, gun, damage, whether it was a special hit, push, from where.
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
 	# In which match and life, whether they did it themselves, gun, push, from where.
 	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
@@ -83,7 +83,7 @@ func both_are_here() -> bool:
 func follow(new_friend: Friend) -> void:
 	friend = new_friend
 	friend.struck.connect(func(hit: Hit) -> void:
-		_tell([Say.HIT, friend.life, _number(hit.gun), hit.amount, hit.head, hit.push, hit.from]))
+		_tell([Say.HIT, friend.life, _number(hit.gun), hit.amount, hit.is_special, hit.push, hit.from]))
 
 
 ## The packs of an arena that was just put in place.
@@ -148,7 +148,7 @@ func _on_heard(message: Array) -> void:
 		Say.HIT when _is_gun(message[2]) and message[1] == _life(_player):
 			var hit := _hit(friend, message[2], message[5], message[6])
 			hit.amount = maxf(message[3], 0.0)
-			hit.head = message[4]
+			hit.is_special = message[4]
 			_player.take(hit)
 		Say.DEATH when _is_gun(message[4]) and message[1] == _round and message[2] == friend.life:
 			friend.die(_hit(friend if message[3] else _player, message[4], message[5], message[6]))

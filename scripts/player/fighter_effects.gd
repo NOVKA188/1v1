@@ -1,7 +1,8 @@
 extends Node
 ## What others see of a fighter's shots and dashes: lines and marks.
 
-const EXPLOSION := preload("res://audio/explosion.wav")
+const CUT := preload("res://audio/cut.wav")
+const SCRAPE := preload("res://audio/scrape.wav")
 ## A line this wide for a gun that fires one shot at a time.
 const THICK := 0.07
 const THIN := 0.018
@@ -52,11 +53,14 @@ func _on_happened(event: PlayerMover.Event, _amount: float) -> void:
 		_ticks = 0
 
 
-func _on_shot_landed(gun: RayGun, where: Trace) -> void:
+func _on_shot_landed(gun: Gun, where: Trace) -> void:
+	if gun is Karambit:
+		_on_cut(where)
+		return
 	var heavy := gun is RailGun
 	Effects.streak(_fighter, _fighter.muzzle(), where.point, gun.color,
 			THICK if heavy else THIN, 0.45 if heavy else 0.08)
-	var few := gun.pellets > 1
+	var few: bool = gun.pellets > 1
 	if where.target:
 		Effects.chips(_fighter, where.point, where.point - where.target.middle(), Color.WHITE, 2 if few else 5)
 	elif where.normal != Vector3.ZERO:
@@ -65,3 +69,17 @@ func _on_shot_landed(gun: RayGun, where: Trace) -> void:
 			color = where.block.color()
 		Effects.chips(_fighter, where.point, where.normal, color.lightened(0.25), 2 if few else 5)
 		Effects.mark(_fighter, where.point, where.normal, color.darkened(0.45))
+
+
+## The karambit leaves a scratch in a wall.
+func _on_cut(where: Trace) -> void:
+	if where.target:
+		Effects.chips(_fighter, where.point, where.point - where.target.middle(), Color.WHITE, 8)
+		Effects.sound(_fighter, where.point, CUT, -7.0)
+	elif where.normal != Vector3.ZERO:
+		var color := Color.WHITE
+		if where.block is ArenaBlock:
+			color = where.block.color()
+		Effects.chips(_fighter, where.point, where.normal, color.lightened(0.25), 4)
+		Effects.scratch(_fighter, where.point, where.normal, color.darkened(0.45))
+		Effects.sound(_fighter, where.point, SCRAPE, -13.0)

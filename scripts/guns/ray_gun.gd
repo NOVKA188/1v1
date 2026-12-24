@@ -23,7 +23,7 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 		var hit: Hit = hits.get_or_add(found.target, Hit.new())
 		hit.amount += damage_at(found.distance) * (head_bonus if found.head else 1.0)
 		hit.push += way * push
-		hit.head = hit.head or (found.head and head_bonus > 1.0)
+		hit.is_special = hit.is_special or (found.head and head_bonus > 1.0)
 
 	for target: Fighter in hits:
 		var hit: Hit = hits[target]

@@ -39,6 +39,35 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## For a model that follows what its fighter does.
+func belong_to(_fighter: Fighter) -> void:
+	pass
+
+
+## The same for one that moves by itself.
+func step(_delta: float) -> void:
+	pass
+
+
+## The space it takes up, for a picture of it.
+func extent() -> AABB:
+	var all := AABB()
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D"):
+		var at := part.transform
+		var above := part.get_parent()
+		while above != self:
+			at = above.transform * at
+			above = above.get_parent()
+		var box := at * part.mesh.get_aabb()
+		all = box if all.size == Vector3.ZERO else all.merge(box)
+	return all
+
+
+## Where the hand is, seen from where the model was put.
+func hand() -> Vector3:
+	return Vector3.ZERO
+
+
 ## The flash of a shot, in a pale shade of the gun's own colour.
 func flash(gun: Gun) -> void:
 	_flash.material_override.set_shader_parameter(&"color", gun.color.lerp(Color.WHITE, 0.55))

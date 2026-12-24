@@ -14,6 +14,9 @@
 [ext_resource type="AudioStream" path="res://audio/pad.wav" id="pad"]
 [ext_resource type="AudioStream" path="res://audio/tile.wav" id="tile"]
 [ext_resource type="AudioStream" path="res://audio/dash.wav" id="dash"]
+[ext_resource type="AudioStream" path="res://audio/draw_blade.wav" id="draw_blade"]
+[ext_resource type="AudioStream" path="res://audio/slash_heavy.wav" id="slash_heavy"]
+[ext_resource type="AudioStream" path="res://audio/twirl.wav" id="twirl"]
 [ext_resource type="AudioStream" path="res://audio/wind_loop.wav" id="wind_loop"]
 [ext_resource type="AudioStream" path="res://audio/step_1.wav" id="step_1"]
 [ext_resource type="AudioStream" path="res://audio/step_2.wav" id="step_2"]
@@ -108,6 +111,18 @@ max_polyphony = 2
 [node name="Swap" type="AudioStreamPlayer3D" parent="Sounds"]
 stream = ExtResource("swap")
 volume_db = -16.0
+
+[node name="DrawBlade" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("draw_blade")
+volume_db = -15.0
+
+[node name="Strike" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("slash_heavy")
+volume_db = -7.0
+
+[node name="Twirl" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("twirl")
+volume_db = -15.0
 
 [node name="Click" type="AudioStreamPlayer3D" parent="Sounds"]
 stream = ExtResource("click")

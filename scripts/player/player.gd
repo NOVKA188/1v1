@@ -21,6 +21,19 @@ func _ready() -> void:
 	rules = Settings.rules
 	arsenal = Settings.guns
 	super()
+	Settings.changed.connect(_on_settings_changed)
+
+
+## Against a friend, new guns have to wait for this. Nobody should get a fresh one in
+## the middle of a fight.
+func appear_at(spot: Node3D) -> void:
+	carry(Settings.loadout.numbers(arsenal))
+	super(spot)
+
+
+func _on_settings_changed() -> void:
+	if not Online.is_playing():
+		carry(Settings.loadout.numbers(arsenal))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -68,20 +81,25 @@ func _decide(_delta: float) -> void:
 	_command.dash_pressed = Input.is_action_just_pressed("dash")
 
 	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
-	_trigger.reload = Input.is_action_just_pressed("reload")
+	_trigger.second = Input.is_action_pressed("zoom")
+	# Held down, the karambit goes on spinning.
+	_trigger.reload = Input.is_action_pressed("reload")
 	_trigger.choose = _chosen_gun()
-	if _trigger.fire:
+	if _trigger.fire or gun() is Karambit:
 		_trigger.aim = _aim()
 
 
 func _chosen_gun() -> int:
-	for i in arsenal.size():
-		if Input.is_action_just_pressed("gun_%d" % (i + 1)):
-			return i
+	for place in Loadout.SIZE:
+		if Input.is_action_just_pressed("gun_%d" % (place + 1)):
+			return carried[place]
+	if Input.is_action_just_pressed("knife"):
+		return carried[-1]
+	var place := carried.find(guns.current)
 	if Input.is_action_just_pressed("next_gun"):
-		return (guns.current + 1) % arsenal.size()
+		return carried[(place + 1) % carried.size()]
 	if Input.is_action_just_pressed("previous_gun"):
-		return posmod(guns.current - 1, arsenal.size())
+		return carried[place - 1]
 	if Input.is_action_just_pressed("last_gun"):
 		return guns.last
 	return -1

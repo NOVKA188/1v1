@@ -5,10 +5,12 @@ class_name Effects
 const CHIP := 0.045
 const MARK := 0.05
 const MARK_SECONDS := 4.0
+const SCRATCH := Vector3(0.45, 0.01, 0.025)
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
 static var _dot_mesh: CylinderMesh
+static var _scratch_mesh: BoxMesh
 static var _line_mesh: BoxMesh
 
 
@@ -68,13 +70,25 @@ static func mark(near: Node, at: Vector3, normal: Vector3, color: Color) -> void
 		_dot_mesh.height = 0.01
 		_dot_mesh.radial_segments = 16
 		_dot_mesh.rings = 0
-	var dot := _shape(near, _dot_mesh, color)
-	var side := normal.cross(_any_side(normal)).normalized()
-	dot.global_transform = Transform3D(Basis(side, normal, side.cross(normal)), at)
-	var tween := dot.create_tween()
+	_leave(_shape(near, _dot_mesh, color), at, normal, 0.0)
+
+
+## A thin line on the wall where a blade went along.
+static func scratch(near: Node, at: Vector3, normal: Vector3, color: Color) -> void:
+	if _scratch_mesh == null:
+		_scratch_mesh = BoxMesh.new()
+		_scratch_mesh.size = SCRATCH
+	_leave(_shape(near, _scratch_mesh, color), at, normal, randf_range(-0.6, 0.6))
+
+
+## Puts something flat on a wall for a while.
+static func _leave(shape: MeshInstance3D, at: Vector3, normal: Vector3, turn: float) -> void:
+	var side := normal.cross(_any_side(normal)).normalized().rotated(normal, turn)
+	shape.global_transform = Transform3D(Basis(side, normal, side.cross(normal)), at)
+	var tween := shape.create_tween()
 	tween.tween_interval(MARK_SECONDS)
-	tween.tween_property(dot, "scale", Vector3.ONE * 0.01, 0.3)
-	tween.tween_callback(dot.queue_free)
+	tween.tween_property(shape, "scale", Vector3.ONE * 0.01, 0.3)
+	tween.tween_callback(shape.queue_free)
 
 
 ## A ball that swells up to the blast's full reach and fades.

@@ -11,6 +11,9 @@ signal spawned
 signal fired(gun: Gun)
 signal swapped(gun: Gun)
 signal clicked
+## A heavy strike with the karambit has begun, or it spins just for show.
+signal wound_up
+signal twirled
 ## A shot that arrives at once met something, or nothing.
 signal shot_landed(gun: Gun, where: Trace)
 ## A shot that takes its time went off here.
@@ -38,7 +41,11 @@ const RESPAWN_TIME := 1.6
 
 var tuning: MoveTuning
 var rules: MatchRules
+## Every gun there is.
 var arsenal: Array[Gun] = []
+## The ones this fighter has with them, by their numbers in the arsenal and in the
+## order of their keys. The karambit comes last.
+var carried: Array[int] = []
 
 var state := MoveState.new()
 var guns := GunState.new()
@@ -49,6 +56,8 @@ var health := 0.0
 var down := false
 ## Goes up each time they appear somewhere new.
 var life := 0
+## The other side sees where they are, even through walls.
+var is_revealed := false
 ## Seconds they still have to stand still, before a match starts.
 var held_left := 0.0
 ## Seconds until the next spawn.
@@ -76,6 +85,10 @@ func _ready() -> void:
 	_handler.fired.connect(_on_fired)
 	_handler.swapped.connect(swapped.emit)
 	_handler.clicked.connect(clicked.emit)
+	_handler.wound_up.connect(wound_up.emit)
+	_handler.twirled.connect(twirled.emit)
+	if carried.is_empty():
+		carry(_all_guns())
 	appear_at(spawn)
 
 
@@ -122,6 +135,31 @@ func start_over(held := 0.0) -> void:
 
 func gun() -> Gun:
 	return arsenal[guns.current]
+
+
+## Takes these guns along, and the karambit on top. Whatever takes the place of the gun
+## in hand is in hand then.
+func carry(which: Array[int]) -> void:
+	var place := maxi(carried.find(guns.current), 0)
+	var before := guns.current
+	carried = which.duplicate()
+	for i in arsenal.size():
+		if arsenal[i] is Karambit:
+			carried.append(i)
+	if guns.current not in carried:
+		guns.current = carried[mini(place, carried.size() - 1)]
+	if guns.last not in carried or guns.last == guns.current:
+		guns.last = carried[0 if carried[0] != guns.current else mini(1, carried.size() - 1)]
+	if guns.current != before and is_node_ready():
+		swapped.emit(gun())
+
+
+func _all_guns() -> Array[int]:
+	var all: Array[int] = []
+	for i in arsenal.size():
+		if not arsenal[i] is Karambit:
+			all.append(i)
+	return all
 
 
 ## Whether this game decides what their shots hit. For a friend on another PC, the

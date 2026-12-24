@@ -28,8 +28,10 @@ var _shots := {}
 
 func _ready() -> void:
 	_fighter.happened.connect(_on_happened)
-	_fighter.fired.connect(func(gun: Gun) -> void: _play(_shot(gun)))
-	_fighter.swapped.connect(func(_gun: Gun) -> void: _play($Swap))
+	_fighter.fired.connect(_on_fired)
+	_fighter.swapped.connect(_on_swapped)
+	_fighter.wound_up.connect($Twirl.stop)
+	_fighter.twirled.connect(func() -> void: _play($Twirl))
 	_fighter.clicked.connect(func() -> void: _play($Click))
 	_fighter.died.connect(func(_hit: Hit) -> void: _play($FallApart))
 	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
@@ -96,6 +98,18 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Dash)
 
 
+func _on_fired(gun: Gun) -> void:
+	$Twirl.stop()
+	$DrawBlade.stop()
+	_play($Strike if gun is Karambit and _fighter.guns.is_heavy else _shot(gun))
+
+
+func _on_swapped(gun: Gun) -> void:
+	$Twirl.stop()
+	$DrawBlade.stop()
+	_play($DrawBlade if gun is Karambit else $Swap)
+
+
 ## Every gun has a player of its own, so swapping does not cut off the last shot.
 func _shot(gun: Gun) -> AudioStreamPlayer3D:
 	if not _shots.has(gun):
@@ -103,7 +117,8 @@ func _shot(gun: Gun) -> AudioStreamPlayer3D:
 		sound.stream = gun.sound
 		sound.volume_db = gun.volume_db
 		sound.max_polyphony = 4
-		sound.unit_size *= LOUD
+		if not gun is Karambit:
+			sound.unit_size *= LOUD
 		add_child(sound)
 		_place(sound)
 		_shots[gun] = sound

@@ -2,6 +2,9 @@ extends "res://tests/test_case.gd"
 ## Starts the whole game and presses real keys, so a broken scene, key or signal
 ## shows up here.
 
+const RAIL := 3
+const KARAMBIT := 6
+
 var _game: Node
 # These two are left untyped. Their scripts use the Settings autoload, which
 # does not exist yet while this file is being compiled.
@@ -14,6 +17,7 @@ func prepare() -> void:
 	_settings = tree.root.get_node("Settings")
 	_settings.rules.opponent = MatchRules.Opponent.NONE
 	_settings.rules.map = MatchRules.Map.PLAYGROUND
+	_settings.reset(_settings.loadout)
 	_game = load("res://scenes/main.tscn").instantiate()
 	stage.add_child(_game)
 	_player = _game.get_node("Player")
@@ -74,21 +78,67 @@ func test_left_mouse_fires_and_keys_swap_guns() -> void:
 	var shots: Array[Gun] = []
 	var keep := func(gun: Gun) -> void: shots.append(gun)
 	_player.fired.connect(keep)
-	for i in 6:
+	for i in 4:
 		await _tap(KEY_1 + i)
-		_check(_player.guns.current == i, "key %d takes out gun %d" % [i + 1, i + 1])
+		_check(_player.guns.current == [0, 2, 3, KARAMBIT][i], "key %d takes out %s" % [i + 1, _player.gun().title])
 		await _wait(0.25)
 		await _tap(MOUSE_BUTTON_LEFT)
-		_check(shots.size() == i + 1 and shots[-1] == _settings.guns[i], "and it fires")
+		_check(shots.size() == i + 1 and shots[-1] == _player.gun(), "and it fires")
 	_player.fired.disconnect(keep)
 
 	await _tap(MOUSE_BUTTON_WHEEL_DOWN)
-	_check(_player.guns.current == 0, "the wheel goes on from the last gun to the first")
+	_check(_player.guns.current == 0, "the wheel goes on from the karambit to the first gun")
 	await _tap(MOUSE_BUTTON_WHEEL_UP)
-	_check(_player.guns.current == 5, "and back")
+	_check(_player.guns.current == KARAMBIT, "and back")
 	await _tap(KEY_3)
 	await _tap(KEY_Q)
-	_check(_player.guns.current == 5, "Q takes out the gun before")
+	_check(_player.guns.current == KARAMBIT, "Q takes out what you had before")
+	await _tap(KEY_1)
+	await _tap(KEY_F)
+	_check(_player.guns.current == KARAMBIT, "F is another key for the karambit")
+	await _wait(1.0)
+
+
+func test_you_carry_the_three_guns_you_choose() -> void:
+	var list: Node = _game.get_node("Hud").find_children("*", "GridContainer", true, false).filter(
+			func(node: Node) -> bool: return node.get_script() != null and node.get_script().resource_path.ends_with("gun_list.gd"))[0]
+	for i in 6:
+		await _take_out(i)
+		_check(_player.guns.current == i, "%s is on key 1" % _settings.guns[i].title)
+		_check(_player.carried.size() == 4 and _player.carried[-1] == KARAMBIT, "with two others and the karambit")
+		_check(list.get_child(1).text == _settings.guns[i].title, "the list shows it (%s)" % list.get_child(1).text)
+	_check(list.get_child_count() == 12, "and nothing you do not carry")
+	var others: Array = _player.carried.slice(1)
+	for i in 4:
+		await _tap(MOUSE_BUTTON_WHEEL_DOWN)
+		_check(_player.guns.current == (others + [5])[i], "the wheel only goes through what you carry")
+	_settings.reset(_settings.loadout)
+	await _wait(0.5)
+
+
+func test_right_mouse_strikes_hard_with_the_karambit() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	var strikes: Array[bool] = []
+	var twirls := [0]
+	var keep := func(_gun: Gun) -> void: strikes.append(_player.guns.is_heavy)
+	var count := func() -> void: twirls[0] += 1
+	_player.fired.connect(keep)
+	_player.twirled.connect(count)
+	await _tap(KEY_4)
+	await _wait(0.4)
+	await _tap(MOUSE_BUTTON_RIGHT)
+	_check(strikes.is_empty(), "it winds up")
+	_check(_player.get_node("View").closer == 1.0, "without a zoom")
+	await _wait(0.2)
+	_check(strikes == [true], "and strikes")
+	await _wait(1.0)
+	await _tap(MOUSE_BUTTON_LEFT)
+	_check(strikes == [true, false], "the left button slashes")
+	await _wait(0.5)
+	await _tap(KEY_R)
+	_check(twirls[0] == 1, "R spins it")
+	_player.fired.disconnect(keep)
+	_player.twirled.disconnect(count)
 	await _wait(1.0)
 
 
@@ -96,7 +146,7 @@ func test_shots_go_where_the_crosshair_points() -> void:
 	var landed: Array[Trace] = []
 	var keep := func(_gun: Gun, where: Trace) -> void: landed.append(where)
 	_player.shot_landed.connect(keep)
-	await _tap(KEY_4)
+	await _take_out(RAIL)
 	for way in 4:
 		var behind := way % 2 == 1
 		_settings.options.third_person = behind
@@ -126,7 +176,7 @@ func test_right_mouse_zooms_in_with_every_gun() -> void:
 	await _wait(0.5)
 	var wide := camera.fov
 	for i in 6:
-		await _tap(KEY_1 + i)
+		await _take_out(i)
 		await _wait(0.4)
 		_press(MOUSE_BUTTON_RIGHT)
 		await _wait(0.4)
@@ -141,7 +191,7 @@ func test_right_mouse_zooms_in_with_every_gun() -> void:
 ## So that you can follow somebody just as well through a scope.
 func test_the_mouse_turns_you_slower_while_you_zoom() -> void:
 	await _put(Vector3(-15, 0.05, -14))
-	await _tap(KEY_4)
+	await _take_out(RAIL)
 	await _wait(0.4)
 	var plain := _turned_by_mouse()
 	_press(MOUSE_BUTTON_RIGHT)
@@ -162,7 +212,7 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 		_settings.options.third_person = behind
 		await _put(Vector3(-15, 0.05, -14))
 		for i in 6:
-			await _tap(KEY_1 + i)
+			await _take_out(i)
 			await _wait(0.4)
 			_check(not scope.visible, "nothing in the way before")
 			_press(MOUSE_BUTTON_RIGHT)
@@ -180,7 +230,7 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 func test_you_cannot_zoom_while_your_hands_are_busy() -> void:
 	var view: Variant = _player.get_node("View")
 	await _put(Vector3(-15, 0.05, -14))
-	await _tap(KEY_1)
+	await _take_out(0)
 	await _wait(0.4)
 	_press(MOUSE_BUTTON_RIGHT)
 	await _wait(0.4)
@@ -207,7 +257,7 @@ func test_you_cannot_zoom_while_your_hands_are_busy() -> void:
 ## Through a scope everything looks bigger, also how much the view is knocked about.
 func test_shakes_look_no_worse_through_a_scope() -> void:
 	await _put(Vector3(-15, 0.05, -14))
-	await _tap(KEY_4)
+	await _take_out(RAIL)
 	await _wait(0.5)
 	var plain := _shoot(120.0)
 	await _wait(1.0)
@@ -356,8 +406,29 @@ func test_menu_lists_every_value() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
 	var values := 0
 	for target: Resource in _settings._sections().values():
-		values += _settings.exported(target).size()
+		# The guns you carry have a page of their own.
+		if not target is Loadout:
+			values += _settings.exported(target).size()
 	_check(rows.size() == values, "%d rows for %d values" % [rows.size(), values])
+
+
+func test_the_guns_page_puts_a_gun_on_a_key() -> void:
+	var cards := _game.get_node("Menu").find_children("*", "GunCard", true, false)
+	_check(cards.size() == 7, "a card for each gun and the karambit (%d)" % cards.size())
+	var card: Node = cards.filter(func(each: Node) -> bool: return each.gun.title == "Plasma gun")[0]
+	_check(card.places.size() == 3 and not card.places[1].button_pressed, "three places, none of them taken by the plasma gun")
+
+	await _tap(KEY_ESCAPE)
+	card.places[1].pressed.emit()
+	_check(_settings.loadout.guns[1] == "Plasma gun" and card.places[1].button_pressed, "one click puts it on key 2")
+	card.places[0].pressed.emit()
+	_check(_settings.loadout.guns[0] == "Plasma gun" and _settings.loadout.guns[1] == "Rifle", "on key 1 it swaps places with the rifle")
+	_check(card.places[0].button_pressed and not card.places[1].button_pressed, "and the card shows only the new place")
+	await _tap(KEY_ESCAPE)
+	await _tap(KEY_1)
+	_check(_player.gun().title == "Plasma gun", "you have it right away (%s)" % _player.gun().title)
+	_settings.reset(_settings.loadout)
+	await _wait(0.5)
 
 
 func test_keys_can_be_changed_in_the_menu() -> void:
@@ -445,6 +516,12 @@ func _turned_by_mouse() -> float:
 ## Where the eyes are when nothing shakes them.
 func _head() -> Vector3:
 	return _player.get_node("View").global_position
+
+
+## Puts a gun on key 1 and presses it.
+func _take_out(which: int) -> void:
+	_settings.change(_settings.loadout, &"guns", _settings.loadout.with(_settings.guns[which].title, 0))
+	await _tap(KEY_1)
 
 
 ## Sets the player down somewhere, looking straight along -z.

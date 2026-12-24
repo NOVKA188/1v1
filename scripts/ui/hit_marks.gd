@@ -2,7 +2,7 @@ extends Control
 ## Tells you that you hit somebody, and that somebody hit you: a mark around the
 ## crosshair, the damage you just did, and arcs that point at whoever shot you.
 
-const HEAD_COLOR := Color("ffc53d")
+const SPECIAL_COLOR := Color("ffc53d")
 const KILL_COLOR := Color("ff5a45")
 const HURT_COLOR := Color("ff5a45")
 
@@ -65,10 +65,10 @@ func _draw() -> void:
 
 func _on_landed_hit(target: Fighter, hit: Hit) -> void:
 	_damage += hit.amount
-	_mark(HEAD_COLOR if hit.head else Color.WHITE)
+	_mark(SPECIAL_COLOR if hit.is_special else Color.WHITE)
 	# The sound of a kill comes instead.
 	if target.health > 0.0:
-		_play($HitHead if hit.head else $Hit)
+		_play($HitHead if hit.is_special else $Hit)
 
 
 ## With a friend on another PC, it takes a moment until their game says so.

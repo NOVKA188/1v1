@@ -4,6 +4,7 @@ extends CanvasLayer
 ## movement and the guns, so all of it can be adjusted while playing.
 
 const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
+const GunsPage := preload("res://scripts/ui/guns_page.gd")
 const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
 const SPACE := 9
 
@@ -24,10 +25,14 @@ var _before_reset := {}
 func _ready() -> void:
 	_add_tab("Settings", Settings.options, GameOptions.HELP)
 	_add_tab("Match", Settings.rules, MatchRules.HELP)
+	var choice := GunsPage.new()
+	choice.name = "Guns"
+	_pages.add_child(choice)
+	_targets[choice] = Settings.loadout
 	_pages.add_child(ONLINE_PAGE.instantiate())
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
 	_add_tab("Movement", Settings.tuning, MoveTuning.HELP)
-	var guns := _add_sub_tabs("Guns")
+	var guns := _add_sub_tabs("Gun values")
 	for gun in Settings.guns:
 		_fill(_add_page(guns, gun.title, gun, gun.role), Settings.exported(gun), Gun.HELP)
 
@@ -153,7 +158,7 @@ func _copyable() -> Array[Resource]:
 	match _tab().name:
 		&"Movement":
 			return [Settings.tuning]
-		&"Guns":
+		&"Gun values":
 			var guns: Array[Resource] = []
 			guns.assign(Settings.guns)
 			return guns
@@ -208,4 +213,4 @@ func _show_buttons() -> void:
 
 
 func _what() -> String:
-	return "gun values" if _tab().name == &"Guns" else "movement values"
+	return "gun values" if _tab().name == &"Gun values" else "movement values"

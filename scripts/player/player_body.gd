@@ -32,6 +32,8 @@ const LEAN := 0.004
 
 ## Where the hand holds the gun, from the middle of the shoulders.
 const GRIP := Vector3(0.27, -0.09, -0.43)
+## How far the shoulders turn, in radians, for each metre the hand moves aside.
+const SHOULDER_TURN := 1.3
 const FLASH_TIME := 0.14
 ## How long the figure stretches out for a dash.
 const DASH_TIME := 0.2
@@ -139,6 +141,7 @@ func _physics_process(delta: float) -> void:
 	if _dash_left > 0.0:
 		_lunge(goal, s)
 	_pose.move_towards(goal, _ease(AGILITY, delta))
+	_gun.step(delta)
 	_place_parts()
 
 
@@ -291,7 +294,8 @@ func _place_parts() -> void:
 	var hips := _pose.hips + Vector3.UP * _sink.value
 	var neck := _pose.neck + Vector3.UP * _sink.value * 1.2 + _lean
 	var up := (neck - hips).normalized()
-	var back := Vector3.RIGHT.rotated(Vector3.UP, _twist * 0.3).cross(up).normalized()
+	var shoulders := _twist * 0.3 - (_gun.hand().x * SHOULDER_TURN if _gun else 0.0)
+	var back := Vector3.RIGHT.rotated(Vector3.UP, shoulders).cross(up).normalized()
 	var right := up.cross(back)
 	$Torso.transform = Transform3D(Basis(right, up, back), neck)
 	$Head.position = neck + up.lerp(Vector3.UP, 0.5).normalized() * HEAD_ABOVE
@@ -310,7 +314,7 @@ func _place_parts() -> void:
 		var shoulder := neck + out * SHOULDER_WIDTH
 		var hand := _pose.hand + Vector3.UP * _sink.value
 		if side == 1 and _gun:
-			hand = _gun.position
+			hand = _gun.transform * _gun.hand()
 		hand = _within(shoulder, hand, ARM_BONE)
 		var elbow := _joint(shoulder, hand, ARM_BONE, out * 0.35 + back * 0.9 - up * 0.5)
 		_stretch(_upper_arms[side], shoulder, elbow)
@@ -332,6 +336,7 @@ func _hold(gun: Gun) -> void:
 		_gun.free()
 	_gun = gun.model.instantiate()
 	add_child(_gun)
+	_gun.belong_to(_fighter)
 	_show_parts()
 	_place_parts()
 

@@ -21,7 +21,7 @@ func test_every_value_of_a_gun_is_explained_and_starts_on_its_slider() -> void:
 	var settings := _start()
 	var used := {}
 	for gun in settings.guns:
-		_check(_check_values(gun, Gun.HELP) > 8, "%s has values" % gun.title)
+		_check(_check_values(gun, Gun.HELP) >= 8, "%s has values" % gun.title)
 		_check(gun.title != "" and gun.role != "", "%s has a role" % gun.title)
 		_check(gun.model != null and gun.sound != null, "%s can be seen and heard" % gun.title)
 		for value in settings.exported(gun):
@@ -67,6 +67,33 @@ func test_changes_survive_a_restart() -> void:
 	after.free()
 
 	_check(_start().changes(MoveTuning.new()).is_empty(), "a reset is remembered too")
+
+
+func test_you_carry_three_different_guns_whatever_the_file_says() -> void:
+	var settings := _start()
+	var first := settings.loadout.guns.duplicate()
+	_check(first.size() == Loadout.SIZE and settings.loadout.numbers(settings.guns) == [0, 2, 3], "three to start with")
+	_check(settings.loadout.with("Shotgun", 1) == PackedStringArray([first[0], "Shotgun", first[2]]), "one can be replaced")
+	_check(settings.loadout.with(first[2], 0) == PackedStringArray([first[2], first[1], first[0]]), "or two trade places")
+	settings.change(settings.loadout, &"guns", settings.loadout.with("Plasma gun", 0))
+	settings.free()
+	settings = _start()
+	_check(settings.loadout.guns == PackedStringArray(["Plasma gun", first[1], first[2]]), "your choice survives a restart")
+	_check(not settings.shared_changes().has("loadout"), "and is nobody else's business")
+	settings.free()
+
+	for bad: Array in [[], ["Rifle"], ["Rifle", "Rifle", "Rifle"], ["Banana", "Karambit", "Shotgun"], ["Rifle", "Shotgun", "Rail gun", "Plasma gun"]]:
+		var file := ConfigFile.new()
+		file.set_value("loadout", "guns", PackedStringArray(bad))
+		file.save(FILE)
+		settings = _start()
+		var numbers := settings.loadout.numbers(settings.guns)
+		_check(numbers.size() == 3 and numbers.max() < 6 and numbers.min() >= 0, "%s becomes %s" % [bad, settings.loadout.guns])
+		_check(numbers[0] != numbers[1] and numbers[1] != numbers[2] and numbers[0] != numbers[2], "without doubles")
+		if "Shotgun" in bad:
+			_check(1 in numbers, "keeping what makes sense")
+		settings.free()
+	DirAccess.remove_absolute(FILE)
 
 
 func test_every_key_is_explained_and_its_name_leads_back_to_it() -> void:

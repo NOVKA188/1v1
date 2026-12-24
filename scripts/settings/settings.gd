@@ -9,12 +9,14 @@ signal changed
 var path := "user://settings.cfg"
 var options := GameOptions.new()
 var keys := KeyBinds.new()
+var loadout := Loadout.new()
 var tuning := MoveTuning.new()
 var rules := MatchRules.new()
-## In the order of their keys.
+## The karambit comes last.
 var guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
+	Karambit.new(),
 ]
 
 ## An untouched copy of each kind of values. Exported programs cannot look up
@@ -30,6 +32,7 @@ func _ready() -> void:
 	for section: String in sections:
 		_load(section, sections[section])
 	_free_chosen_keys()
+	loadout.mend(guns)
 	_apply()
 	_apply_keys()
 
@@ -146,7 +149,7 @@ func save() -> void:
 
 ## What goes where in the file.
 func _sections() -> Dictionary:
-	var sections := {"options": options, "keys": keys, "movement": tuning, "match": rules}
+	var sections := {"options": options, "keys": keys, "loadout": loadout, "movement": tuning, "match": rules}
 	for gun in guns:
 		sections[gun.title.to_lower()] = gun
 	return sections
@@ -154,7 +157,7 @@ func _sections() -> Dictionary:
 
 ## Everything a match depends on.
 func _shared_sections() -> Array:
-	return _sections().keys().filter(func(section: String) -> bool: return section not in ["options", "keys"])
+	return _sections().keys().filter(func(section: String) -> bool: return section not in ["options", "keys", "loadout"])
 
 
 ## Whatever is not among these values goes back to its default.

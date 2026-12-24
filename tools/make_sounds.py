@@ -327,6 +327,75 @@ def dash():
     )
 
 
+def ring(seconds, pitch, decay):
+    """Thin steel that was struck."""
+    total = np.zeros(int(seconds * RATE))
+    for ratio, loud in [(1.0, 1.0), (1.61, 0.7), (2.37, 0.45), (3.14, 0.25)]:
+        total += tone(seconds, pitch * ratio, pitch * ratio) * envelope(seconds, 0.001, decay / ratio) * loud
+    return total * 0.4
+
+
+def slash():
+    """A light blade through the air."""
+    return mix(
+        whoosh(0.26, 1500, 6200, 2600, width=0.6) * envelope(0.26, 0.035, 0.045),
+        ring(0.2, 3300.0, 0.05) * 0.1,
+    )
+
+
+def slash_heavy():
+    """The same with the whole arm behind it."""
+    return mix(
+        whoosh(0.42, 600, 4200, 1000, width=0.75) * envelope(0.42, 0.04, 0.085) * 1.2,
+        np.tanh(tone(0.25, 190, 60, 0.05) * envelope(0.25, 0.01, 0.05) * 2.0) * 0.4,
+        ring(0.3, 2500.0, 0.08) * 0.12,
+    )
+
+
+def round_the_finger(seconds):
+    """One turn of the blade around the finger."""
+    return whoosh(seconds, 900, 3400, 1100, width=0.5) * np.sin(np.pi * times(seconds) / seconds) ** 2 * 0.6
+
+
+def draw_blade():
+    """Twice around the finger, then caught."""
+    return mix(
+        round_the_finger(0.2),
+        later(0.17, round_the_finger(0.24)),
+        later(0.42, crack(0.05, 1500, 5200, 0.007) * 0.8),
+        later(0.42, ring(0.5, 2300.0, 0.16) * 0.7),
+    )
+
+
+def twirl():
+    """Three times around it."""
+    return mix(
+        later(0.1, round_the_finger(0.42)),
+        later(0.52, round_the_finger(0.4)),
+        later(0.9, round_the_finger(0.36)),
+        later(1.28, crack(0.05, 1500, 5200, 0.007) * 0.7),
+        later(1.28, ring(0.35, 2300.0, 0.1) * 0.4),
+    )
+
+
+def cut():
+    """A blade that found somebody."""
+    return mix(
+        band_noise(0.18, 1800, 8000) * envelope(0.18, 0.002, 0.028) * 1.3,
+        np.tanh(tone(0.16, 240, 90, 0.03) * envelope(0.16, 0.001, 0.035) * 2.0) * 0.6,
+        later(0.03, whoosh(0.16, 3600, 1500, width=0.6) * envelope(0.16, 0.01, 0.035) * 0.7),
+    )
+
+
+def scrape():
+    """A blade that found a wall."""
+    return mix(
+        crack(0.06, 2200, 9000, 0.008),
+        ring(0.4, 2700.0, 0.09),
+        later(0.02, band_noise(0.14, 3000, 9500) * envelope(0.14, 0.01, 0.03) * 0.6),
+    )
+
+
 def wind_loop():
     low = band_noise(4.0, 110, 420) * flutter(4.0, 1.5, 0.5)
     high = band_noise(4.0, 420, 1300) * flutter(4.0, 2.5, 0.7)
@@ -343,5 +412,6 @@ if __name__ == "__main__":
     for make in [
         pad, tile, rifle, shotgun, rocket, rail, grenade, plasma, explosion, bounce,
         hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back, dash,
+        slash, slash_heavy, draw_blade, twirl, cut, scrape,
     ]:
         save(make.__name__, make())
