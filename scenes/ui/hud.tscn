@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hit_marks.gd" id="hit_marks"]
 [ext_resource type="Script" path="res://scripts/ui/vitals.gd" id="vitals"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
+[ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="res://audio/hit.wav" id="hit"]
 [ext_resource type="AudioStream" path="res://audio/hit_head.wav" id="hit_head"]
@@ -179,6 +180,109 @@ theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 0
 columns = 3
 script = ExtResource("gun_list")
+
+[node name="ScoreBoard" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("score")
+
+[node name="Score" type="HBoxContainer" parent="Screen/ScoreBoard"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 10.0
+offset_right = 200.0
+offset_bottom = 90.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="You" type="VBoxContainer" parent="Screen/ScoreBoard/Score"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -8
+
+[node name="Yours" type="Label" parent="Screen/ScoreBoard/Score/You"]
+unique_name_in_owner = true
+layout_mode = 2
+modulate = Color(1, 0.55, 0.47, 1)
+theme_type_variation = &"HudCount"
+text = "0"
+horizontal_alignment = 1
+
+[node name="YourName" type="Label" parent="Screen/ScoreBoard/Score/You"]
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "You"
+horizontal_alignment = 1
+
+[node name="Goal" type="Label" parent="Screen/ScoreBoard/Score"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "First to 10"
+horizontal_alignment = 1
+
+[node name="Them" type="VBoxContainer" parent="Screen/ScoreBoard/Score"]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -8
+
+[node name="Theirs" type="Label" parent="Screen/ScoreBoard/Score/Them"]
+unique_name_in_owner = true
+layout_mode = 2
+modulate = Color(0.45, 0.88, 0.85, 1)
+theme_type_variation = &"HudCount"
+text = "0"
+horizontal_alignment = 1
+
+[node name="TheirName" type="Label" parent="Screen/ScoreBoard/Score/Them"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "Easy"
+horizontal_alignment = 1
+
+[node name="Banner" type="VBoxContainer" parent="Screen/ScoreBoard"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -190.0
+offset_right = 400.0
+offset_bottom = -70.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
+alignment = 1
+
+[node name="BannerTitle" type="Label" parent="Screen/ScoreBoard/Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudCount"
+text = "You win"
+horizontal_alignment = 1
+
+[node name="BannerNote" type="Label" parent="Screen/ScoreBoard/Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudText"
+text = "Back in 1.0"
+horizontal_alignment = 1
 
 [node name="Callouts" type="VBoxContainer" parent="Screen"]
 unique_name_in_owner = true
@@ -381,7 +485,7 @@ text = "{all fire}"
 
 [node name="WhatFire" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
-text = "Fire. Guns load by themselves"
+text = "Fire. Guns load by themselves, {reload} does it at once"
 
 [node name="KeyGuns" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
@@ -408,7 +512,7 @@ text = "{all respawn}"
 
 [node name="What8" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2
-text = "Start again"
+text = "Start again, with a new match"
 
 [node name="KeyView" type="Label" parent="Screen/Controls/Grid"]
 layout_mode = 2

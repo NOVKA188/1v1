@@ -94,6 +94,15 @@ func _settle() -> void:
 	await tree.physics_frame
 
 
+func _physics_ticks(count: int) -> void:
+	for i in count:
+		await tree.physics_frame
+
+
+func _wait(seconds: float) -> void:
+	await _physics_ticks(ceili(seconds * Engine.physics_ticks_per_second))
+
+
 func _random_commands(seconds: float, seed_value: int) -> Array[MoveCommand]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value

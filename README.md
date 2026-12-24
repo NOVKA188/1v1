@@ -1,7 +1,7 @@
 # 1v1
 
-A fast 1v1 first-person shooter, made with Godot 4.8. This first version is the
-movement and an arena to try it in. There are no weapons and no opponent yet.
+A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, six
+guns and an opponent that the computer plays. There is no online play yet.
 
 ## Play
 
@@ -22,7 +22,11 @@ folder and run it with Vulkan instead of Direct3D 12:
 | Space | Jump. Hold it to keep hopping |
 | Ctrl or C | Slide |
 | Shift or right mouse | Hold to grab a wall |
-| R | Start again |
+| Left mouse | Fire. Hold it to keep firing |
+| 1 to 6, mouse wheel | Take out a gun |
+| Q | Back to the gun you had out last |
+| R | Reload at once |
+| T | Back to the start, for a new match |
 | V | First or third person |
 | Esc or Tab | Settings, keys and movement sliders |
 | H | Show or hide the list of keys |
@@ -34,6 +38,30 @@ and a key you give to one action is taken from any other.
 
 If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
 the Windows keyboard settings, or grab walls with the right mouse button.
+
+## Guns
+
+You carry all six. They load themselves while you do not fire them, also the ones
+on your back, so it pays to swap.
+
+| Gun | Good at |
+| --- | --- |
+| Rifle | Steady damage at any range. Headshots count half more |
+| Shotgun | Up close. Kicks you backwards in the air |
+| Rocket launcher | The ground at their feet, and rocket jumps |
+| Rail gun | Far away. A headshot kills |
+| Grenade launcher | Around corners. Bounces, then goes off |
+| Plasma gun | Fills the air with bolts that are hard to run through |
+
+You have 100 health and get it back when you respawn. Your own blasts only do a
+quarter of the damage to you, but throw you just as far.
+
+## The match
+
+The first to ten kills wins, and then the next match starts. Press Esc and open the
+Match page to choose the opponent: nobody, a target that only runs away, or an
+easy, medium or hard one. All of them play by your rules. They move with the same
+moves, only know what they can see or hear, and need a moment to react.
 
 ## Moves
 
@@ -63,9 +91,10 @@ running away.
 
 ## Change how it feels
 
-Press Esc. The numbers that shape the movement have sliders, and changes work at
-once. "Copy my movement values" copies the ones you changed. To make them the new
-defaults, put them into `scripts/movement/move_tuning.gd`.
+Press Esc. The numbers behind the movement and every gun have sliders, and changes
+work at once. The Copy button copies the ones you changed. To make them the new
+defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file in
+`scripts/guns`.
 
 ## How the code is laid out
 
@@ -73,22 +102,31 @@ defaults, put them into `scripts/movement/move_tuning.gd`.
 | --- | --- |
 | `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so an online version can run the same step on a server and replay it. |
 | `scripts/arena`, `scenes/arena` | The arena. `arena_half.tscn` is used twice, the second time turned around, so both sides are always equal. |
-| `scripts/player` | Reads the keys, moves the camera, poses the figure you see in third person, plays sounds. |
+| `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, and how the guns look. |
+| `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
+| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. |
+| `scripts/match` | The rules and the score. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
 | `tests` | Automatic tests. |
-| `tools` | Makes the sounds and the licence file. |
+| `tools` | Makes the sounds and the licence file, and finds the opponent's ways through an arena. |
 
 ## Test and build
 
 `godot` stands for the Godot 4.8 program. Building needs its export templates.
 
 ```
-godot --headless -s tests/run_tests.gd
+godot --headless --fixed-fps 120 -s tests/run_tests.gd
 godot --headless --export-release Windows build/1v1.exe
 godot --headless -s tools/write_licenses.gd -- build/Licenses.txt
 ```
 
 Add `-- slide` to the first line to run only the tests with "slide" in their name.
+
+After changing an arena, let the opponent find its ways through it again:
+
+```
+godot --headless -s tools/write_paths.gd
+```
 
 ## Licences
 

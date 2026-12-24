@@ -43,6 +43,8 @@ var pitch := 0.0
 var health := 0.0
 ## Dead, until the next spawn.
 var down := false
+## Seconds until the next spawn.
+var down_left := 0.0
 ## How far the feet have run, counted in steps.
 var steps := 0.0
 
@@ -50,7 +52,6 @@ var _mover: PlayerMover
 var _handler: GunHandler
 var _command := MoveCommand.new()
 var _trigger := GunCommand.new()
-var _down_left := 0.0
 
 @onready var _body: PlayerBody = $Body
 
@@ -72,8 +73,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if down:
-		_down_left -= delta
-		if _down_left <= 0.0:
+		down_left -= delta
+		if down_left <= 0.0:
 			appear_at(_best_spawn())
 		return
 	if state.position.y < FELL_OUT:
@@ -118,9 +119,13 @@ func take(hit: Hit) -> void:
 		hit.shooter.landed_hit.emit(self, hit)
 	if health <= 0.0:
 		down = true
-		_down_left = RESPAWN_TIME
+		down_left = RESPAWN_TIME
 		died.emit(hit)
 		_mover.place(state, state.position)
+
+
+func stay_down(seconds: float) -> void:
+	down_left = seconds
 
 
 # --- Where the body is ----------------------------------------------------

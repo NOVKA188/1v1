@@ -10,6 +10,8 @@ func _init() -> void:
 	sound = preload("res://audio/shotgun.wav")
 	volume_db = -5.0
 	heft = 1.0
+	best_from = 0.0
+	best_to = 6.0
 	damage = 6.0
 	fire_rate = 1.1
 	shots = 6

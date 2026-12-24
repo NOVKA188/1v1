@@ -12,6 +12,7 @@ var _seen: Array[Event] = []
 
 func prepare() -> void:
 	_settings = tree.root.get_node("Settings")
+	_settings.rules.opponent = MatchRules.Opponent.NONE
 	_game = load("res://scenes/main.tscn").instantiate()
 	stage.add_child(_game)
 	_player = _game.get_node("Player")
@@ -47,9 +48,9 @@ func test_shift_and_right_mouse_grab_a_wall() -> void:
 		await _wait(1.0)
 
 
-func test_r_starts_again() -> void:
+func test_t_starts_again() -> void:
 	_player.state.position = Vector3(0, 0.05, 14)
-	await _tap(KEY_R)
+	await _tap(KEY_T)
 	await _wait(0.1)
 	_near(_player.state.position.distance_to(_player.spawn.global_position), 0.0, 0.05, "distance to spawn")
 
@@ -182,6 +183,13 @@ func test_changes_show_behind_the_open_menu() -> void:
 	await _tap(KEY_ESCAPE)
 
 
+func test_the_view_is_in_place_even_if_the_menu_opens_at_once() -> void:
+	var camera := tree.root.get_camera_3d()
+	_player.state.position = Vector3(12, 0.05, 9)
+	_player.appear_at(_player.spawn)
+	_near(camera.global_position.distance_to(_player.eyes()), 0.0, 0.03, "metres from your eyes")
+
+
 func test_menu_pauses_the_game() -> void:
 	for key: Key in [KEY_ESCAPE, KEY_TAB]:
 		await _tap(key)
@@ -303,8 +311,3 @@ func _press(button: int, pressed := true) -> void:
 
 func _release(button: int) -> void:
 	_press(button, false)
-
-
-func _wait(seconds: float) -> void:
-	for i in ceili(seconds * Engine.physics_ticks_per_second):
-		await tree.physics_frame

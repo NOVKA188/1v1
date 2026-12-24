@@ -14,8 +14,9 @@ const HELP := {
 	jump = "Hold it to keep hopping. At a wall it kicks off",
 	slide = "Hold it to slide. When you are slow, you crouch",
 	latch = "Hold it to grab a wall",
-	respawn = "Go back to the start",
+	respawn = "Back to the start, for a new match",
 	fire = "Hold it to keep firing",
+	reload = "Load right away. Guns also do it by themselves after a pause",
 	gun_1 = "Take out the rifle",
 	gun_2 = "Take out the shotgun",
 	gun_3 = "Take out the rocket launcher",
@@ -48,10 +49,11 @@ const MOUSE_BUTTONS := {
 @export var jump: PackedStringArray = ["Space"]
 @export var slide: PackedStringArray = ["Ctrl", "C"]
 @export var latch: PackedStringArray = ["Shift", "right mouse"]
-@export var respawn: PackedStringArray = ["R"]
+@export var respawn: PackedStringArray = ["T"]
 
 @export_group("Guns")
 @export var fire: PackedStringArray = ["left mouse"]
+@export var reload: PackedStringArray = ["R"]
 @export var gun_1: PackedStringArray = ["1"]
 @export var gun_2: PackedStringArray = ["2"]
 @export var gun_3: PackedStringArray = ["3"]

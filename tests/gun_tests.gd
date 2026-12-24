@@ -1,16 +1,6 @@
-extends "res://tests/test_case.gd"
+extends "res://tests/fight_case.gd"
 ## What guns do: how fast they fire, what they hit, and how they throw people.
 
-const Dummy := preload("res://tests/dummy.gd")
-const FIGHTER := preload("res://scenes/fighter.tscn")
-const TICK := 1.0 / 120.0
-
-enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA }
-
-var _guns: Array[Gun] = [
-	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
-	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
-]
 var _shooter: Dummy
 var _target: Dummy
 ## Every hit the target took, and every hit on the shooter.
@@ -254,11 +244,7 @@ func _run(handler: GunHandler, state: GunState, trigger: GunCommand, seconds: fl
 
 ## Two fighters on an open floor, the second one that many metres along +x.
 func _face_off(distance: float) -> void:
-	for fighter in tree.get_nodes_in_group(Fighter.GROUP):
-		fighter.free()
-	_next_plot += 1
-	_block(Vector3(0, -1, 0), Vector3(200, 1, 60))
-	await _settle()
+	await _empty_floor()
 	_shooter = _fighter(Vector3.ZERO)
 	_target = _fighter(Vector3(distance, 0, 0))
 	_hits.clear()
@@ -266,26 +252,6 @@ func _face_off(distance: float) -> void:
 	_target.was_hit.connect(_hits.append)
 	_shooter.was_hit.connect(_own_hits.append)
 	await _wait(0.1)
-
-
-func _fighter(at: Vector3) -> Dummy:
-	var fighter: Node3D = FIGHTER.instantiate()
-	fighter.set_script(Dummy)
-	fighter.tuning = MoveTuning.new()
-	fighter.rules = MatchRules.new()
-	fighter.arsenal = _guns
-	fighter.spawn = _spawn(at)
-	fighter.spawn.remove_from_group(Fighter.SPAWNS)
-	stage.add_child(fighter)
-	return fighter
-
-
-func _spawn(at: Vector3) -> Marker3D:
-	var spot := Marker3D.new()
-	spot.position = _origin() + at
-	spot.add_to_group(Fighter.SPAWNS)
-	stage.add_child(spot)
-	return spot
 
 
 ## One shot at a point. Returns the hit if it landed at once.
@@ -301,12 +267,3 @@ func _until_hit(limit: float) -> float:
 		await tree.physics_frame
 		time += TICK
 	return time
-
-
-func _physics_ticks(count: int) -> void:
-	for i in count:
-		await tree.physics_frame
-
-
-func _wait(seconds: float) -> void:
-	await _physics_ticks(ceili(seconds / TICK))

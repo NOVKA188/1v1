@@ -11,6 +11,8 @@ func _init() -> void:
 	sound = preload("res://audio/rocket.wav")
 	volume_db = -6.0
 	heft = 0.9
+	best_from = 4.0
+	best_to = 14.0
 	damage = 75.0
 	fire_rate = 1.25
 	shots = 4

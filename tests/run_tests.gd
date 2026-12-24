@@ -9,6 +9,8 @@ const SUITES: Array[GDScript] = [
 	preload("res://tests/movement_tests.gd"),
 	preload("res://tests/arena_tests.gd"),
 	preload("res://tests/gun_tests.gd"),
+	preload("res://tests/bot_tests.gd"),
+	preload("res://tests/match_tests.gd"),
 	preload("res://tests/settings_tests.gd"),
 	preload("res://tests/game_tests.gd"),
 ]
@@ -22,6 +24,9 @@ func _initialize() -> void:
 
 	# Nodes only count as part of the tree once the first frame has begun.
 	await process_frame
+	if not SUITES.all(func(script: GDScript) -> bool: return script.can_instantiate()):
+		quit(1)
+		return
 	for script in SUITES:
 		var suite: Variant = script.new()
 		suite.tree = self

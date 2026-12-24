@@ -27,6 +27,7 @@ func _ready() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_load(section, sections[section])
+	_free_chosen_keys()
 	_apply()
 	_apply_keys()
 
@@ -134,8 +135,11 @@ func _load(section: String, target: Resource) -> void:
 		return
 	for property in exported(target):
 		var value: Variant = file.get_value(section, property.name, target.get(property.name))
-		if typeof(value) == property.type:
-			target.set(property.name, value)
+		if typeof(value) != property.type:
+			continue
+		if property.hint == PROPERTY_HINT_ENUM and value not in range(property.hint_string.split(",").size()):
+			continue
+		target.set(property.name, value)
 
 
 func _apply() -> void:
@@ -151,6 +155,16 @@ func _apply() -> void:
 		window.mode = Window.MODE_WINDOWED
 		window.size = DisplayServer.screen_get_usable_rect(window.current_screen).size * 3 / 4
 		window.move_to_center()
+
+
+## A new version may bring an action whose key you already use for something else.
+## Your choice wins.
+func _free_chosen_keys() -> void:
+	var chosen := changes(keys)
+	for action: String in chosen:
+		for other in exported(keys):
+			if not chosen.has(other.name):
+				keys.set(other.name, _without(keys.get(other.name), chosen[action]))
 
 
 func _without(names: PackedStringArray, taken: PackedStringArray) -> PackedStringArray:

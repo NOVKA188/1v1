@@ -10,6 +10,8 @@ func _init() -> void:
 	sound = preload("res://audio/rail.wav")
 	volume_db = -6.0
 	heft = 1.0
+	best_from = 18.0
+	best_to = 80.0
 	damage = 70.0
 	head_bonus = 1.5
 	fire_rate = 0.7

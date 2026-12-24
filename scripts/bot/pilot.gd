@@ -1,0 +1,138 @@
+class_name Pilot
+extends RefCounted
+## Turns "go there" into the keys a player would press. The opponent moves like
+## this, and so does the tool that finds out which jumps work, so the two agree.
+
+const Way := ArenaPaths.Way
+
+## Close enough to a spot to go on to the next one.
+const ARRIVED := 0.6
+## In the air it starts to brake this close to where it wants to land.
+const BRAKING := 0.9
+## Metres in front of the feet where it looks for a drop, and for a wall.
+const DROP_AHEAD := 0.35
+const WALL_AHEAD := 1.05
+## Corners are cut as long as the spots in between are this close to the way.
+const CUT := 0.45
+const FARTHEST_CUT := 12
+## It only hops where it has this many metres straight ahead.
+const HOP_ROOM := 9.0
+## After this long without getting to the next spot, something is in the way.
+const PATIENCE := 1.5
+
+var may_hop := true
+
+var _paths: ArenaPaths
+var _space: PhysicsDirectSpaceState3D
+## The spots still ahead. The first one is where the current link started.
+var _route: Array[int] = []
+var _waited := 0.0
+
+
+func _init(space: PhysicsDirectSpaceState3D, paths: ArenaPaths = null) -> void:
+	_space = space
+	_paths = paths
+
+
+# --- Going somewhere ------------------------------------------------------
+
+
+## Returns false if there is no way.
+func go_to(at: Vector3, spot: int) -> bool:
+	_route.assign(_paths.find(_paths.nearest(at), spot))
+	_waited = 0.0
+	return not _route.is_empty()
+
+
+func stop() -> void:
+	_route.clear()
+
+
+func has_arrived() -> bool:
+	return _route.size() < 2
+
+
+func is_stuck() -> bool:
+	return _waited > PATIENCE
+
+
+## Fills in one tick of the way. Leaves the command alone once it has arrived.
+func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	_waited += dt
+	while not has_arrived() and _passed(s, _paths.spots[_route[1]]):
+		_route.remove_at(0)
+		_waited = 0.0
+	if has_arrived():
+		return
+	var way := _paths.way(_route[0], _route[1])
+	# Jumps start from their own spot, and pads only work where they are.
+	if way != Way.WALK and s.on_ground() and not _passed(s, _paths.spots[_route[0]]) and _waited < 0.5:
+		steer(s, cmd, _paths.spots[_route[0]], Way.WALK)
+		return
+	var ahead := _farthest_straight(s.position) if way == Way.WALK else 1
+	steer(s, cmd, _paths.spots[_route[ahead]], way)
+	if way == Way.WALK and may_hop:
+		var room := s.position.distance_to(_paths.spots[_route[ahead]])
+		cmd.jump = room > HOP_ROOM and s.flat_speed() > 7.0
+
+
+## The number of the farthest spot it can walk to in a straight line.
+func _farthest_straight(at: Vector3) -> int:
+	var best := 1
+	for i in range(2, mini(_route.size(), FARTHEST_CUT)):
+		if _paths.way(_route[i - 1], _route[i]) != Way.WALK:
+			break
+		var goal := _paths.spots[_route[i]]
+		for between in range(1, i):
+			var spot := _paths.spots[_route[between]]
+			var line := Geometry3D.get_closest_point_to_segment(spot, at, goal)
+			if Vector2(line.x - spot.x, line.z - spot.z).length() > CUT:
+				return best
+		best = i
+	return best
+
+
+func _passed(s: MoveState, spot: Vector3) -> bool:
+	var to := spot - s.position
+	return Vector2(to.x, to.z).length() < ARRIVED and absf(to.y) < (0.8 if s.on_ground() else 1.6)
+
+
+# --- One link -------------------------------------------------------------
+
+
+## Fills in one tick of the way straight to a spot.
+func steer(s: MoveState, cmd: MoveCommand, goal: Vector3, way: Way) -> void:
+	var to := goal - s.position
+	to.y = 0.0
+	var far := to.length()
+	var dir := to / far if far > 0.01 else Vector3.ZERO
+	if dir != Vector3.ZERO:
+		cmd.yaw = atan2(-dir.x, -dir.z)
+	cmd.move = Vector2(0.0, 1.0)
+	cmd.jump = false
+	cmd.jump_pressed = false
+	cmd.slide = false
+	cmd.slide_pressed = false
+	cmd.latch = false
+
+	if s.on_ground():
+		cmd.jump_pressed = way == Way.JUMP and _has_to_jump(s, dir)
+	elif way != Way.WALK and far < BRAKING:
+		var closing := s.velocity.dot(dir)
+		cmd.move.y = -1.0 if closing > far * 4.0 else 0.3
+
+
+func arrived(s: MoveState, goal: Vector3) -> bool:
+	return s.on_ground() and _passed(s, goal)
+
+
+## At the edge of a drop, or in front of something to jump onto.
+func _has_to_jump(s: MoveState, dir: Vector3) -> bool:
+	var knee := s.position + Vector3.UP * 0.5
+	var ahead := knee + dir * DROP_AHEAD
+	return _blocked(knee, knee + dir * WALL_AHEAD) or not _blocked(ahead, ahead + Vector3.DOWN)
+
+
+func _blocked(from: Vector3, to: Vector3) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(from, to, PlayerMover.WORLD_LAYER)
+	return not _space.intersect_ray(ray).is_empty()

@@ -1,0 +1,47 @@
+class_name BotSkill
+extends RefCounted
+## How well an opponent plays. A better one sees sooner and aims steadier, but none
+## of them can do anything that you cannot.
+
+## Seconds between something happening and the opponent noticing.
+var reaction := 0.0
+## Degrees its aim wanders off, and how fast it can turn.
+var shake := 0.0
+var turning := 0.0
+## How far it thinks ahead for shots that take time to arrive. 1 is right on.
+var foresight := 0.0
+## It fires while its aim is off by less than this many metres.
+var slack := 1.0
+## Seconds it keeps firing, and rests in between.
+var burst := 0.0
+var rest := 0.0
+## Seconds until it goes somewhere else during a fight.
+var restless := 0.0
+## Jumps per second during a fight.
+var jumpy := 0.0
+var hops := false
+var shoots := true
+
+
+static func of(level: MatchRules.Opponent) -> BotSkill:
+	match level:
+		MatchRules.Opponent.TARGET:
+			return _make({reaction = 0.4, shake = 4.0, turning = 300.0, restless = 1.6, jumpy = 0.3, shoots = false})
+		MatchRules.Opponent.EASY:
+			return _make({
+				reaction = 0.45, shake = 5.0, turning = 260.0, foresight = 0.5, slack = 1.0,
+				burst = 0.7, rest = 0.9, restless = 2.2, jumpy = 0.15})
+		MatchRules.Opponent.MEDIUM:
+			return _make({
+				reaction = 0.28, shake = 2.4, turning = 420.0, foresight = 0.8, slack = 0.7,
+				burst = 1.4, rest = 0.4, restless = 1.4, jumpy = 0.4, hops = true})
+	return _make({
+		reaction = 0.17, shake = 1.1, turning = 720.0, foresight = 1.0, slack = 0.45,
+		burst = 3.0, rest = 0.1, restless = 0.9, jumpy = 0.7, hops = true})
+
+
+static func _make(values: Dictionary) -> BotSkill:
+	var skill := BotSkill.new()
+	for value: String in values:
+		skill.set(value, values[value])
+	return skill

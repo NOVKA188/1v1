@@ -104,6 +104,17 @@ func test_a_key_only_does_one_thing() -> void:
 	_check(settings.changes(settings.keys).is_empty(), "back to the start")
 
 
+func test_keys_you_chose_win_over_new_ones() -> void:
+	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	file.store_string("[keys]\njump=PackedStringArray(\"R\", \"Space\")\n")
+	file.close()
+	var settings := _start()
+	_check(settings.keys.jump == PackedStringArray(["R", "Space"]), "jump keeps its keys")
+	_check(settings.keys.reload.is_empty(), "loading a gun, which came later, does without")
+	_check(settings.keys.slide.size() == 2, "the rest is as it was")
+	settings.free()
+
+
 func test_a_damaged_file_changes_nothing() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	file.store_string("[movement]\nrun_speed=\"fast\"\ngone=3.0\nedge_boost=7.5\n[keys]\njump=3\n")

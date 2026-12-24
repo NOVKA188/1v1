@@ -11,6 +11,8 @@ func _init() -> void:
 	sound = preload("res://audio/plasma.wav")
 	volume_db = -12.0
 	heft = 0.2
+	best_from = 4.0
+	best_to = 15.0
 	damage = 11.0
 	fire_rate = 10.0
 	shots = 40

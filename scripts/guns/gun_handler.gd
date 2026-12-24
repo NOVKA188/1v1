@@ -3,7 +3,7 @@ extends RefCounted
 ## Works a fighter's guns for one tick: step(state, command, dt).
 ##
 ## All guns reload by themselves while you do not fire them, also the ones you
-## are not holding. So there is no reload key, and swapping guns pays off.
+## are not holding, so swapping guns pays off.
 
 signal fired(gun: Gun, number: int)
 signal swapped(gun: Gun)
@@ -44,6 +44,9 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 		s.current = cmd.choose
 		s.raise_left = SWAP_TIME
 		swapped.emit(guns[s.current])
+
+	if cmd.reload:
+		s.load_wait[s.current] = minf(s.load_wait[s.current], guns[s.current].reload_time)
 
 	# Half a tick early is closer to the right moment than half a tick late.
 	if cmd.fire and s.raise_left <= 0.0 and s.fire_wait[s.current] <= dt * 0.5:

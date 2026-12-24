@@ -20,6 +20,7 @@ const NAMES := {
 ## even when they add nothing.
 const NEW_SPEED := [Event.WALL_RUN, Event.KICK]
 
+@export var game: Match
 @export var player: Player
 
 var _top_speed := 0.0

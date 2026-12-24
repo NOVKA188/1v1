@@ -41,6 +41,9 @@ var sound: AudioStream
 var volume_db := -8.0
 ## How much a shot shakes your hands and your view, from 0 to 1.
 var heft := 0.5
+## Metres between which this gun beats the others. The opponent chooses by it.
+var best_from := 0.0
+var best_to := 10.0
 
 @export_range(1.0, 150.0, 1.0) var damage := 10.0
 @export_range(0.2, 20.0, 0.05, "suffix:/s") var fire_rate := 1.0

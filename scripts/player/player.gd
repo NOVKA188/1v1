@@ -28,13 +28,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = clampf(pitch - turn.y, -MAX_PITCH, MAX_PITCH)
 
 
-func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed("respawn"):
-		appear_at(spawn)
-		return
-	super(delta)
-
-
 func muzzle() -> Vector3:
 	return super() if _view.is_behind() else _view.muzzle()
 
@@ -50,6 +43,7 @@ func _decide(_delta: float) -> void:
 	_command.latch = Input.is_action_pressed("latch")
 
 	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
+	_trigger.reload = Input.is_action_just_pressed("reload")
 	_trigger.choose = _chosen_gun()
 	if _trigger.fire:
 		_trigger.aim = _aim()

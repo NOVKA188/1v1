@@ -11,6 +11,8 @@ func _init() -> void:
 	sound = preload("res://audio/grenade.wav")
 	volume_db = -6.0
 	heft = 0.6
+	best_from = 5.0
+	best_to = 16.0
 	damage = 75.0
 	fire_rate = 1.5
 	shots = 4

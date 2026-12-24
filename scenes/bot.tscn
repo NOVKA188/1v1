@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fighter.tscn" id="fighter"]
+[ext_resource type="Script" path="res://scripts/bot/bot.gd" id="bot"]
+
+[node name="Bot" instance=ExtResource("fighter")]
+script = ExtResource("bot")
+
+[node name="Body" parent="." index="0"]
+color = Color(0.184314, 0.654902, 0.627451, 1)

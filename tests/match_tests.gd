@@ -1,0 +1,121 @@
+extends "res://tests/test_case.gd"
+## Plays whole matches in the real game: who gets the point, who wins, and what
+## the menu changes.
+
+const Level := MatchRules.Opponent
+
+var _game: Variant
+var _player: Variant
+var _settings: Variant
+
+
+func prepare() -> void:
+	_settings = tree.root.get_node("Settings")
+	_settings.rules.opponent = Level.TARGET
+	_settings.rules.kills_to_win = 2
+	_game = load("res://scenes/main.tscn").instantiate()
+	stage.add_child(_game)
+	_player = _game.get_node("Player")
+	await _wait(0.2)
+
+
+func test_both_start_on_their_own_side() -> void:
+	_game.restart()
+	_check(_game.opponent != null, "there is somebody to fight")
+	_near(_player.position.x, -_game.opponent.position.x, 0.01, "same distance from the middle")
+	_near(_player.position.z, -_game.opponent.position.z, 0.01, "same distance to the side")
+
+
+func test_the_first_to_the_limit_wins_and_a_new_match_starts() -> void:
+	_game.restart()
+	var results: Array[bool] = []
+	var keep := func(you_won: bool) -> void: results.append(you_won)
+	_game.ended.connect(keep)
+
+	_beat(_game.opponent, _player)
+	_check(_game.your_kills == 1 and _game.their_kills == 0, "your kill counts")
+	_check(_text("Yours") == "1" and _text("Theirs") == "0", "and shows")
+	_check(results.is_empty(), "one is not enough")
+	await _wait(Fighter.RESPAWN_TIME + 0.1)
+	_check(not _game.opponent.down, "they come back")
+
+	_beat(_game.opponent, _player)
+	_check(results.size() == 1 and results[0], "the second one wins")
+	_check(_shows("You win"), "and says so")
+	_beat(_player, _game.opponent)
+	_check(_game.their_kills == 0, "after that, nothing counts")
+	await _wait(_game.LAST_LOOK + 0.1)
+	_check(_game.your_kills == 0 and not _game.is_over(), "then the next match starts")
+	_check(not _player.down and not _game.opponent.down, "with everybody back")
+	_check(not _shows("You win"), "and the news gone")
+	_game.ended.disconnect(keep)
+
+
+func test_dying_gives_them_the_point_even_if_it_was_your_own_rocket() -> void:
+	_game.restart()
+	_beat(_player, _game.opponent)
+	_check(_game.their_kills == 1, "their kill counts")
+	_check(_shows("Target got you"), "and you hear who it was")
+	await _wait(Fighter.RESPAWN_TIME + 0.1)
+	_check(not _player.down and not _shows("Target got you"), "then you are back")
+	_beat(_player, _player)
+	_check(_game.their_kills == 2 and _game.your_kills == 0, "so does blowing yourself up")
+
+
+func test_t_starts_a_new_match() -> void:
+	_game.restart()
+	_beat(_game.opponent, _player)
+	Input.action_press("respawn")
+	await _physics_ticks(2)
+	Input.action_release("respawn")
+	_check(_game.your_kills == 0 and _text("Yours") == "0", "the score is clean")
+	_check(not _game.opponent.down, "and they are back too")
+
+
+func test_the_menu_changes_who_you_play() -> void:
+	_game.restart()
+	_beat(_game.opponent, _player)
+	for level: Level in [Level.HARD, Level.EASY]:
+		_settings.change(_settings.rules, &"opponent", level)
+		await _wait(0.1)
+		_check(_game.opponent.skill.reaction == BotSkill.of(level).reaction, "the new one plays that well")
+		_check(_game.your_kills == 0, "it is a new match")
+	_settings.change(_settings.rules, &"opponent", Level.NONE)
+	await _wait(0.1)
+	_check(tree.get_nodes_in_group(Fighter.GROUP).size() == 1, "then you are alone")
+	_check(not _game.get_node("Hud").get_node("%Score").visible, "without a score")
+	_beat(_player, _player)
+	_check(_game.their_kills == 0, "and nobody keeps score")
+	_settings.change(_settings.rules, &"opponent", Level.TARGET)
+	await _wait(0.1)
+
+
+func test_a_whole_match_against_a_hard_opponent_ends() -> void:
+	seed(2)
+	_settings.change(_settings.rules, &"opponent", Level.HARD)
+	var results: Array[bool] = []
+	var keep := func(you_won: bool) -> void: results.append(you_won)
+	_game.ended.connect(keep)
+	var time := 0.0
+	while results.is_empty() and time < 90.0:
+		await _wait(0.5)
+		time += 0.5
+	_check(results.size() == 1 and not results[0], "standing around loses (%.0f s)" % time)
+	_game.ended.disconnect(keep)
+	_settings.change(_settings.rules, &"opponent", Level.TARGET)
+
+
+func _beat(who: Fighter, by: Fighter) -> void:
+	var hit := Hit.new()
+	hit.amount = 10000.0
+	hit.shooter = by
+	hit.gun = _settings.guns[0]
+	who.take(hit)
+
+
+func _text(label: String) -> String:
+	return _game.get_node("Hud").get_node("%" + label).text
+
+
+func _shows(title: String) -> bool:
+	return _game.get_node("Hud").get_node("%Banner").visible and _text("BannerTitle") == title

@@ -332,6 +332,9 @@ func _on_spawned() -> void:
 	_shake = 0.0
 	_trail = Vector3.ZERO
 	_distance = SHOULDER.length()
+	# Right away, as the menu may stop the game before the next frame.
+	_process(0.0)
+	_gun._process(0.0)
 
 
 ## Into the direction of travel, or away from the wall while on it.

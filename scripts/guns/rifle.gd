@@ -10,6 +10,8 @@ func _init() -> void:
 	sound = preload("res://audio/rifle.wav")
 	volume_db = -10.0
 	heft = 0.22
+	best_from = 9.0
+	best_to = 26.0
 	damage = 8.0
 	head_bonus = 1.5
 	fire_rate = 10.0
