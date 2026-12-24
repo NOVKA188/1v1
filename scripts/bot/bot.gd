@@ -61,14 +61,25 @@ const AIMS_ON := 1.2
 const YOUR_REACTION := 0.2
 const NEAR_MISS := 0.5
 
-## Seconds it gives itself to turn before a dash, and degrees that are close enough.
-## To get out of the way, about right will do.
-const TURN_TIME := 0.45
-const TURNED := 6.0
-const ROUGHLY := 20.0
 ## Seconds before a chance to dash comes up again that it did not take.
 const MISSED := 1.5
+
+## With nobody around for this many seconds, a good one fills up every gun that has less
+## than this share of its shots left.
+const QUIET := 0.7
+const ENOUGH := 0.7
+## In a fight it takes out another gun, unless this one is ready in so many seconds.
+const NEARLY_LOADED := 0.5
+## Loading makes a noise that carries this far. A good one then comes this close.
+const LOADING_HEARD := 14.0
+const PUNISHING := 4.0
+## It runs with the karambit in hand once it has not seen you for this many seconds.
+const ALONE := 2.5
 const FLAT := Vector3(1.0, 0.0, 1.0)
+
+## Where it aims at a body, standing and sliding.
+const CHEST := 1.05
+const LOW_CHEST := 0.6
 
 var paths: ArenaPaths
 var skill: BotSkill
@@ -94,6 +105,7 @@ var _unseen_for := INF
 var _known := Vector3.ZERO
 var _known_velocity := Vector3.ZERO
 var _known_flying := false
+var _known_low := false
 var _known_yaw := 0.0
 
 var _noise := FastNoiseLite.new()
@@ -108,10 +120,6 @@ var _behind_for := 0.0
 ## It got you with the karambit and wants to show off with it.
 var _is_proud := false
 
-## Where it wants to dash, and the seconds left to turn there.
-var _dash_way := Vector3.ZERO
-var _dash_slack := 0.0
-var _turn_left := 0.0
 var _dash_wait := 0.0
 ## When their rail gun can fire again.
 var _rail_ready := INF
@@ -169,7 +177,7 @@ func _look_out(delta: float) -> void:
 	if _in_view and is_instance_valid(_enemy):
 		_sightings.append({
 			at = _enemy.position, velocity = _enemy.state.velocity,
-			flying = not _enemy.state.on_ground(), yaw = _enemy.yaw, time = _now,
+			flying = not _enemy.state.on_ground(), low = _enemy.state.low, yaw = _enemy.yaw, time = _now,
 		})
 
 	_sees = false
@@ -179,6 +187,7 @@ func _look_out(delta: float) -> void:
 		_known = seen.at
 		_known_velocity = seen.velocity
 		_known_flying = seen.flying
+		_known_low = seen.low
 		_known_yaw = seen.yaw
 	if _sees:
 		_seen_for += delta
@@ -190,7 +199,10 @@ func _look_out(delta: float) -> void:
 			_known = _enemy.position
 			_known_velocity = Vector3.ZERO
 			_known_flying = false
+			_known_low = false
 			_known_yaw = _enemy.yaw
+		elif _are_they_loading():
+			_hear(LOADING_HEARD)
 	_behind_for = _behind_for + delta if _sees and _is_behind_them() else 0.0
 
 
@@ -212,6 +224,11 @@ func _on_shot_heard(which: Gun) -> void:
 	_hear(BLADE_HEARING if which is Karambit else GUN_HEARING)
 	if which is RailGun:
 		_rail_ready = _now + 1.0 / which.fire_rate
+
+
+## Anybody can see and hear that. Only a good one makes use of it.
+func _are_they_loading() -> bool:
+	return skill.fills_up and is_instance_valid(_enemy) and not _enemy.down and _enemy.guns.is_loading
 
 
 ## A noise only gives a rough idea of where somebody is.
@@ -245,9 +262,6 @@ func _tell_runner() -> void:
 	_runner.them = _where_they_are()
 	_runner.their_velocity = _known_velocity * FLAT if fights else Vector3.ZERO
 	_runner.hides = _would_rather_hide()
-	if _turn_left > 0.0:
-		_runner.them = position + _dash_way * 20.0
-		_runner.their_velocity = Vector3.ZERO
 	var theirs := _enemy.gun() as Launcher if is_instance_valid(_enemy) else null
 	if theirs:
 		var flight := minf(_known.distance_to(position) / theirs.flight_speed, 0.8)
@@ -260,17 +274,15 @@ func _tell_runner() -> void:
 
 ## Seconds until it has to look at them, or INF while it can look where it goes.
 func _aims_in() -> float:
-	if _turn_left > 0.0:
-		return 0.0
 	if not skill.shoots or (_unseen_for > AIMS_ON and not (_is_told() and gun() is GrenadeLauncher)):
 		return INF
 	if not skill.looks_away or gun() is Karambit:
 		return 0.0
-	return maxf(guns.fire_wait[guns.current] - LOOK_BACK, 0.0)
+	return maxf(maxf(guns.fire_wait[guns.current], _loading_left()) - LOOK_BACK, 0.0)
 
 
 func _would_rather_hide() -> bool:
-	return health < rules.health * LOW_HEALTH or not skill.shoots
+	return health < rules.health * LOW_HEALTH or not skill.shoots or (skill.fills_up and guns.is_loading)
 
 
 ## With the karambit out, straight at them. A good one goes past them, to be behind
@@ -359,6 +371,8 @@ func _pack_worth_a_detour(here: int) -> HealthPack:
 func _best_place(here: int) -> int:
 	var hides := _would_rather_hide()
 	var ideal := (gun().best_from + gun().best_to) * 0.5
+	if _are_they_loading() and not hides:
+		ideal = minf(ideal, PUNISHING)
 	var best := here
 	var best_score := -INF
 	for i in IDEAS:
@@ -399,23 +413,20 @@ func _way_to_get_at(at: Vector3, here: int) -> int:
 # --- Dashing --------------------------------------------------------------
 
 
-## It goes where it looks, as yours does, so it has to turn there first.
+## It goes where the keys point, so it can keep looking at you.
 func _dash(delta: float) -> void:
-	_turn_left -= delta
 	_dash_wait -= delta
-	if _turn_left > 0.0:
-		if _is_turned():
-			_command.pitch = pitch
-			_command.dash_pressed = true
-			_turn_left = 0.0
-			_dash_wait = randf_range(0.4, 1.0)
-	elif _dash_wait <= 0.0 and _can_dash():
-		if not _finds_a_dash():
-			_dash_wait = LOOK_TIME * 0.5
-		elif randf() < skill.dashes:
-			_turn_left = TURN_TIME
-		else:
-			_dash_wait = MISSED
+	if _dash_wait > 0.0 or not _can_dash():
+		return
+	var way := _best_dash()
+	if way == Vector3.ZERO:
+		_dash_wait = LOOK_TIME * 0.5
+	elif randf() < skill.dashes:
+		_command.move = Runner.keys_for(way, yaw)
+		_command.dash_pressed = true
+		_dash_wait = randf_range(0.4, 1.0)
+	else:
+		_dash_wait = MISSED
 
 
 func _can_dash() -> bool:
@@ -423,25 +434,12 @@ func _can_dash() -> bool:
 			and (state.on_ground() or state.dashes_left > 0))
 
 
-func _is_turned() -> bool:
-	var look := _look_direction()
-	if look.angle_to(_dash_way) > deg_to_rad(_dash_slack):
-		return false
-	return _dash_slack <= TURNED or _pilot.has_room(state, (look * FLAT).normalized(), tuning.dash_length)
-
-
-## The best use for a dash right now, if there is one.
-func _finds_a_dash() -> bool:
-	return (_wants_to_dash(_runner.way_to_save(state), TURNED)
-			or _wants_to_dash(_way_out_of_a_blast(), ROUGHLY)
-			or _wants_to_dash(_way_out_of_a_line(), ROUGHLY)
-			or _wants_to_dash(_way_closer(), TURNED))
-
-
-func _wants_to_dash(way: Vector3, slack: float) -> bool:
-	_dash_way = way
-	_dash_slack = slack
-	return way != Vector3.ZERO
+## The best use for a dash right now, or zero.
+func _best_dash() -> Vector3:
+	for way: Vector3 in [_runner.way_to_save(state), _way_out_of_a_blast(), _way_out_of_a_line(), _way_closer()]:
+		if way != Vector3.ZERO:
+			return way
+	return Vector3.ZERO
 
 
 ## Away from one of their shots that it has noticed, if there is still time.
@@ -452,7 +450,7 @@ func _way_out_of_a_blast() -> Vector3:
 		var at := shot.global_position
 		if _look_direction().angle_to(at - eyes()) > deg_to_rad(VIEW) or not Trace.is_clear(self, eyes(), at):
 			continue
-		var gap := _gap_to(shot, state.velocity * FLAT, 0.0)
+		var gap := _gap_to(shot, state.velocity * FLAT)
 		if gap < shot.gun.blast_radius * 0.8:
 			return _way_from(shot, gap)
 	return Vector3.ZERO
@@ -464,21 +462,19 @@ func _way_from(shot: Projectile, gap_so_far: float) -> Vector3:
 	var best_gap := gap_so_far + 1.0
 	for i in range(-3, 5):
 		var way := Vector3.FORWARD.rotated(Vector3.UP, yaw + i * PI * 0.25)
-		var turning := maxf(absf(i) * 45.0 - ROUGHLY, 0.0) / skill.turning * 1.3
-		var gap := minf(_gap_to(shot, way * tuning.dash_length / tuning.dash_time, turning), shot.gun.blast_radius + 1.0)
-		gap -= absf(i) * 0.1
+		var gap := minf(_gap_to(shot, way * tuning.dash_length / tuning.dash_time), shot.gun.blast_radius + 1.0)
 		if gap > best_gap and _pilot.has_room(state, way, tuning.dash_length):
 			best_gap = gap
 			best = way
 	return best
 
 
-## How close a shot gets until it goes off, if it moves on like this after a moment.
-func _gap_to(shot: Projectile, moving: Vector3, wait: float) -> float:
+## How close a shot gets until it goes off, if it moves on like this.
+func _gap_to(shot: Projectile, moving: Vector3) -> float:
 	var time := _time_until(shot)
 	var gap := INF
 	for share: float in [0.25, 0.5, 0.75, 1.0]:
-		var at := middle() + moving * maxf(time * share - wait, 0.0)
+		var at := middle() + moving * time * share
 		gap = minf(gap, at.distance_to(shot.global_position + shot.velocity * time * share))
 	return gap
 
@@ -514,7 +510,6 @@ func _way_closer() -> Vector3:
 	return way / far
 
 
-
 # --- Aiming ---------------------------------------------------------------
 
 
@@ -526,15 +521,12 @@ func _aim(delta: float) -> void:
 		_command.yaw = yaw
 		_trigger.aim = _look_direction()
 		return
-	var goal := eyes() + _dash_way if _turn_left > 0.0 else _aim_point()
-	var way := goal - eyes()
+	var way := _aim_point() - eyes()
 	if way.length() < 0.1:
 		return
 	way = way.normalized()
 
 	var wander := deg_to_rad(skill.shake) * lerpf(STARTLED, 1.0, minf(_seen_for / SETTLING, 1.0)) * 1.6
-	if _turn_left > 0.0:
-		wander = 0.0
 	var wanted := Vector2(
 			atan2(-way.x, -way.z) + _noise.get_noise_2d(_now * SHAKE_RATE, 0.0) * wander,
 			asin(clampf(way.y, -1.0, 1.0)) + _noise.get_noise_2d(_now * SHAKE_RATE, 90.0) * wander * 0.6)
@@ -566,10 +558,18 @@ func _aim_point() -> Vector3:
 		at.y -= 0.5 * tuning.gravity * ahead * ahead
 	at.y = maxf(at.y, _floor_below(_known))
 	if launcher == null or launcher.blast_radius < 2.0 or _known_flying:
-		return at + Vector3.UP * 1.05
+		return at + Vector3.UP * _aim_height()
 	# Blasts work best at the feet. Whatever drops has to be thrown higher.
 	var rise := 0.5 * launcher.drop * flight * flight - eyes().distance_to(at) * tan(deg_to_rad(launcher.lift))
 	return at + Vector3.UP * (0.15 + maxf(rise, 0.0))
+
+
+## At the middle of the body, or at the head if one hit there is enough.
+func _aim_height() -> float:
+	var ray := gun() as RayGun
+	if skill.aims_high and ray and ray.damage * ray.head_bonus >= rules.health:
+		return EYES_LOW if _known_low else EYES
+	return LOW_CHEST if _known_low else CHEST
 
 
 func _floor_below(at: Vector3) -> float:
@@ -599,9 +599,13 @@ func _shoot(delta: float) -> void:
 			_blade_left = COMMITTED
 			_trigger.choose = carried[-1]
 		return
+	if _fills_up():
+		return
 	if gun() is Karambit:
 		_put_blade_away()
 		return
+	if _runs_light():
+		_trigger.choose = carried[-1]
 	if not skill.shoots or (_unseen_for > 1.5 and not _is_told()):
 		return
 
@@ -637,6 +641,45 @@ func _best_gun() -> int:
 			best_score = score
 			best = i
 	return best
+
+
+# --- Loading --------------------------------------------------------------
+
+
+## Keeps loading as long as that is wiser than taking out another gun. With nobody around,
+## a good one fills up one gun after the other.
+func _fills_up() -> bool:
+	if guns.is_loading:
+		return (_unseen_for > AIMS_ON or _loading_left() < NEARLY_LOADED
+				or not _carried_guns().any(func(i: int) -> bool: return i != guns.current and _is_loaded(i)))
+	if not skill.fills_up or _unseen_for < QUIET or _is_told():
+		return false
+	var emptiest := -1
+	for i in _carried_guns():
+		if _left_in(i) < ENOUGH and (emptiest < 0 or _left_in(i) < _left_in(emptiest)):
+			emptiest = i
+	if emptiest < 0:
+		return false
+	if guns.current == emptiest:
+		_trigger.reload = true
+	else:
+		_trigger.choose = emptiest
+	return true
+
+
+## As a share of what it holds.
+func _left_in(i: int) -> float:
+	return float(guns.loaded[i]) / arsenal[i].shots
+
+
+## Seconds until the gun in hand is loaded, or its next shot is in.
+func _loading_left() -> float:
+	return maxf(guns.load_wait[guns.current], 0.0) if guns.is_loading else 0.0
+
+
+## The karambit makes it faster, and there is nobody to shoot at anyway.
+func _runs_light() -> bool:
+	return skill.runs_light and _unseen_for > ALONE and not _is_told()
 
 
 # --- Three guns and a blade -----------------------------------------------
@@ -717,7 +760,7 @@ func _put_blade_away() -> void:
 	if _is_proud and not _sees:
 		_trigger.reload = guns.twirl_left <= 0.0
 		_is_proud = guns.twirl_left <= 0.0
-	elif guns.twirl_left <= 0.0 or _sees:
+	elif not _runs_light() and (guns.twirl_left <= 0.0 or _sees):
 		_is_proud = false
 		_trigger.choose = _best_gun()
 
@@ -737,7 +780,6 @@ func _on_spawned() -> void:
 	_unseen_for = INF
 	_runner.start_over(yaw)
 	_plan_left = 0.0
-	_turn_left = 0.0
 	_is_proud = false
 
 
