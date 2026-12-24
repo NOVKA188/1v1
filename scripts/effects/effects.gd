@@ -22,8 +22,8 @@ static var _line_mesh: BoxMesh
 static var _spark_mesh: BoxMesh
 static var _ring_mesh: TorusMesh
 static var _beam_mesh: QuadMesh
-## What all shapes are made of. These two are kept, because Godot forgets how to draw a
-## kind of material once nothing uses it, and has to stop for a moment to find out again.
+## What all shapes are made of. The meshes keep these two in use. Otherwise Godot forgets
+## how to draw them when no shape is left, and has to stop for a moment to find out again.
 static var _plain: StandardMaterial3D
 static var _fading: StandardMaterial3D
 
@@ -281,7 +281,7 @@ static func _lying(normal: Vector3, turn: float) -> Basis:
 	return Basis(side, up, side.cross(up))
 
 
-static func _shape(near: Node, mesh: Mesh, color: Color, fades := false) -> MeshInstance3D:
+static func _shape(near: Node, mesh: PrimitiveMesh, color: Color, fades := false) -> MeshInstance3D:
 	if _plain == null:
 		_plain = StandardMaterial3D.new()
 		_plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -290,7 +290,8 @@ static func _shape(near: Node, mesh: Mesh, color: Color, fades := false) -> Mesh
 		_fading.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 		_fading.distance_fade_min_distance = TOO_CLOSE
 		_fading.distance_fade_max_distance = CLOSE
-	var material: StandardMaterial3D = (_fading if fades else _plain).duplicate()
+	mesh.material = _fading if fades else _plain
+	var material: StandardMaterial3D = mesh.material.duplicate()
 	material.albedo_color = color
 	var shape := MeshInstance3D.new()
 	shape.mesh = mesh
