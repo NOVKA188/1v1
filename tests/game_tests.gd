@@ -110,7 +110,7 @@ func test_you_carry_the_three_guns_you_choose() -> void:
 	var others: Array = _player.carried.slice(1)
 	for i in 4:
 		await _tap(MOUSE_BUTTON_WHEEL_DOWN)
-		_check(_player.guns.current == (others + [5])[i], "the wheel only goes through what you carry")
+		_check(_player.guns.current == (others + [KARAMBIT - 1])[i], "the wheel only goes through what you carry")
 	_settings.reset(_settings.loadout)
 	await _wait(0.5)
 
