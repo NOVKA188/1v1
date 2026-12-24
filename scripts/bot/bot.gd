@@ -520,6 +520,7 @@ func _way_closer() -> Vector3:
 
 func _aim(delta: float) -> void:
 	_command.yaw = yaw
+	_zoom(delta)
 	if _runner.aims_in > 0.0:
 		yaw = wrapf(_runner.look, -PI, PI)
 		pitch = move_toward(pitch, 0.0, deg_to_rad(skill.turning) * delta * 0.3)
@@ -541,8 +542,12 @@ func _aim(delta: float) -> void:
 	pitch = clampf(pitch + clampf((wanted.y - pitch) * pull, -most, most), -1.5, 1.5)
 	_command.yaw = yaw
 	_trigger.aim = _look_direction()
-	# It looks closer at somebody further away, as you would.
-	var closer := _sees and gun().spread > 0.0 and _known.distance_to(position) > ZOOMING_IN
+
+
+## It looks closer at somebody further away, as you would.
+func _zoom(delta: float) -> void:
+	var closer := (_sees and _runner.aims_in <= 0.0 and gun().spread > 0.0
+			and _known.distance_to(position) > ZOOMING_IN)
 	zoomed = move_toward(zoomed, float(closer), delta / ZOOM_TIME)
 
 
@@ -617,6 +622,9 @@ func _shoot(delta: float) -> void:
 	if not skill.shoots or (_unseen_for > 1.5 and not _is_told()):
 		return
 
+	if guns.loaded[guns.current] == 0 and not _has_another():
+		# With its hands still, the gun is loaded by itself.
+		return
 	if _swap_left <= 0.0 or guns.loaded[guns.current] == 0:
 		_swap_left = randf_range(0.8, 1.8)
 		_trigger.choose = _best_gun()
@@ -662,8 +670,7 @@ func _fills_up() -> bool:
 			return true
 		if gun().loads_singly and _is_loaded(guns.current):
 			return false
-		return (_loading_left() < NEARLY_LOADED
-				or not _carried_guns().any(func(i: int) -> bool: return i != guns.current and _is_loaded(i)))
+		return _loading_left() < NEARLY_LOADED or not _has_another()
 	if not skill.fills_up or _unseen_for < QUIET or _is_told():
 		return false
 	var emptiest := -1
@@ -677,6 +684,11 @@ func _fills_up() -> bool:
 	else:
 		_trigger.choose = emptiest
 	return true
+
+
+## Another gun that is loaded.
+func _has_another() -> bool:
+	return _carried_guns().any(func(i: int) -> bool: return i != guns.current and _is_loaded(i))
 
 
 ## As a share of what it holds.

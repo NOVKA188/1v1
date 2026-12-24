@@ -287,6 +287,87 @@ func test_it_brings_no_knife_to_a_gunfight() -> void:
 # --- Dashing --------------------------------------------------------------
 
 
+# --- Loading --------------------------------------------------------------
+
+
+func test_alone_a_good_one_loads_every_gun_it_carries() -> void:
+	for level in PLAYING:
+		await _meet(20.0, level)
+		_target.down = true
+		_target.set_physics_process(false)
+		for which in _bot.carried.slice(0, -1):
+			_bot.guns.loaded[which] = 1
+		await _wait(14.0)
+		var full := _bot.carried.slice(0, -1).filter(func(which: int) -> bool:
+			return _bot.guns.loaded[which] >= _bot.arsenal[which].shots * Bot.ENOUGH)
+		_check((full.size() == Loadout.SIZE) == (level != Level.EASY),
+				"%s has loaded %d of them" % [Level.find_key(level), full.size()])
+
+
+func test_in_a_fight_it_takes_out_another_gun_instead() -> void:
+	await _face_to_face([RIFLE, SHOTGUN, ROCKETS])
+	_bot.guns.current = RIFLE
+	_bot.guns.loaded[RIFLE] = 0
+	await _wait(0.8)
+	_check(_bot.guns.current != RIFLE, "it holds %s" % _bot.gun().title)
+	_check(_bot.guns.loaded[RIFLE] == 0, "and the other one stays empty")
+
+
+func test_with_nothing_loaded_it_loads_and_hides() -> void:
+	await _face_to_face([RIFLE, RAIL, PLASMA])
+	_unload(_bot)
+	_bot.guns.current = RIFLE
+	await _wait(0.5)
+	_check(_bot.guns.is_loading, "it loads")
+	_check(_bot._would_rather_hide(), "and would rather not be seen")
+	await _wait(2.5)
+	_check(_bot._carried_guns().any(_bot._is_loaded), "it does not stop halfway")
+
+
+func test_a_good_one_comes_for_you_while_you_load() -> void:
+	for level: Level in [Level.EASY, Level.HARD]:
+		await _meet(12.0, level)
+		_block(Vector3(6, 0, 0), Vector3(0.5, 6, 60))
+		await _settle()
+		await _wait(0.3)
+		_bot._sightings.clear()
+		_bot._unseen_for = INF
+		_target.take_out(RIFLE)
+		_target.guns.loaded[RIFLE] = 0
+		await _physics_ticks(30)
+		_check(_target.guns.is_loading, "they load")
+		_check((_bot._unseen_for < Bot.MEMORY) == (level == Level.HARD), "%s %s it" % [
+				Level.find_key(level), "hears" if level == Level.HARD else "does not make use of"])
+
+
+func test_it_aims_lower_at_somebody_who_slides() -> void:
+	await _face_to_face([RIFLE, SHOTGUN, ROCKETS])
+	_bot.guns.current = RIFLE
+	var standing := _bot._aim_height()
+	_bot._known_low = true
+	_check(_bot._aim_height() < standing - 0.3, "%.2f m instead of %.2f m up" % [_bot._aim_height(), standing])
+
+
+func test_a_good_one_aims_at_the_head_if_that_is_enough() -> void:
+	for level: Level in [Level.MEDIUM, Level.HARD]:
+		await _meet(12.0, level)
+		_bot.guns.current = EAGLE
+		_check((_bot._aim_height() > 1.4) == (level == Level.HARD), "%s aims %.2f m up with the Desert Eagle" % [
+				Level.find_key(level), _bot._aim_height()])
+		_bot.guns.current = RIFLE
+		_check(_bot._aim_height() < 1.4, "but not with the rifle")
+
+
+func test_alone_a_good_one_runs_with_the_karambit() -> void:
+	for level: Level in [Level.EASY, Level.HARD]:
+		await _meet(20.0, level)
+		_target.down = true
+		_target.set_physics_process(false)
+		await _wait(Bot.ALONE + 1.0)
+		_check((_bot.gun() is Karambit) == (level == Level.HARD), "%s holds %s" % [
+				Level.find_key(level), _bot.gun().title])
+
+
 func test_a_better_one_dashes_more() -> void:
 	var times: Array[int] = []
 	for level in PLAYING:
@@ -490,6 +571,16 @@ func _under_fire(seconds: float) -> void:
 		_target.hold_fire()
 		_bot.state.stamina = 1.0
 		await tree.physics_frame
+
+
+## A good one with these guns, in the middle of a fight.
+func _face_to_face(three: Array[int]) -> void:
+	await _meet(12.0, Level.HARD)
+	_target.set_physics_process(false)
+	_bot.carry(three)
+	_look_at_each_other()
+	await _wait(_bot.skill.reaction + 0.1)
+	_check(_bot._sees, "it sees you")
 
 
 ## So that only the karambit is left.
