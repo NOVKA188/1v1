@@ -22,6 +22,22 @@ static var _line_mesh: BoxMesh
 static var _spark_mesh: BoxMesh
 static var _ring_mesh: TorusMesh
 static var _beam_mesh: QuadMesh
+## What all shapes are made of. The meshes keep these two in use. Otherwise Godot forgets
+## how to draw them when no shape is left, and has to stop for a moment to find out again.
+static var _plain: StandardMaterial3D
+static var _fading: StandardMaterial3D
+
+
+## Shows everything once where nobody can see it. Otherwise the game would stop for a
+## moment when it needs something for the first time, in the middle of a fight.
+static func warm_up(near: Node) -> void:
+	var at := Vector3.DOWN * 500.0
+	streak(near, at, at + Vector3.FORWARD, Color.WHITE, 0.02, 0.1)
+	beam(near, at, at + Vector3.FORWARD, Color.WHITE)
+	burn(near, at, Vector3.UP, Color.WHITE, Color.WHITE, 1.0)
+	scratch(near, at, Vector3.UP, Color.WHITE)
+	burst(near, at, Vector3.UP, Color.WHITE, 1.0)
+	blast(near, at, 3.0, Color.WHITE)
 
 
 ## A straight line that thins out and is gone.
@@ -129,10 +145,11 @@ static func mark(near: Node, at: Vector3, normal: Vector3, color: Color, size :=
 	_leave(_dot(near, color), at, normal, 0.0, size)
 
 
-## The same from something so hot that it still glows for a while.
+## A bigger one, from something so hot that its middle still glows for a while.
 static func burn(near: Node, at: Vector3, normal: Vector3, glow: Color, color: Color, size: float) -> void:
+	mark(near, at, normal, color, size)
 	var dot := _dot(near, Color.WHITE)
-	_leave(dot, at, normal, 0.0, size)
+	_leave(dot, at + normal * 0.004, normal, 0.0, size * 0.55)
 	var tween := dot.create_tween()
 	tween.tween_property(dot.material_override, "albedo_color", glow.lerp(Color.WHITE, 0.35), 0.35)
 	tween.tween_property(dot.material_override, "albedo_color", glow.darkened(0.35), 0.9)
@@ -185,7 +202,7 @@ static func ball(near: Node, at: Vector3, color: Color, from: float, to: float, 
 		_round_mesh.height = 2.0
 		_round_mesh.radial_segments = 32
 		_round_mesh.rings = 16
-	var round_shape := _shape(near, _round_mesh, color)
+	var round_shape := _shape(near, _round_mesh, color, true)
 	round_shape.global_position = at
 	_swell(round_shape, from, to, solid, seconds)
 
@@ -198,7 +215,7 @@ static func ring(near: Node, at: Vector3, normal: Vector3, color: Color, radius:
 		_ring_mesh.outer_radius = 1.0
 		_ring_mesh.rings = 40
 		_ring_mesh.ring_segments = 6
-	var band := _shape(near, _ring_mesh, color)
+	var band := _shape(near, _ring_mesh, color, true)
 	band.global_transform = Transform3D(_lying(normal, 0.0), at)
 	_swell(band, radius * 0.15, radius, 0.9, seconds)
 
@@ -248,10 +265,6 @@ static func sound(near: Node, at: Vector3, stream: AudioStream, volume_db := 0.0
 
 static func _swell(shape: MeshInstance3D, from: float, to: float, solid: float, seconds: float) -> void:
 	var material: StandardMaterial3D = shape.material_override
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	material.distance_fade_min_distance = TOO_CLOSE
-	material.distance_fade_max_distance = CLOSE
 	var tween := shape.create_tween()
 	var grow := func(share: float) -> void:
 		shape.scale = Vector3.ONE * lerpf(from, to, ease(share, 0.3))
@@ -268,9 +281,17 @@ static func _lying(normal: Vector3, turn: float) -> Basis:
 	return Basis(side, up, side.cross(up))
 
 
-static func _shape(near: Node, mesh: Mesh, color: Color) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+static func _shape(near: Node, mesh: PrimitiveMesh, color: Color, fades := false) -> MeshInstance3D:
+	if _plain == null:
+		_plain = StandardMaterial3D.new()
+		_plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_fading = _plain.duplicate()
+		_fading.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_fading.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		_fading.distance_fade_min_distance = TOO_CLOSE
+		_fading.distance_fade_max_distance = CLOSE
+	mesh.material = _fading if fades else _plain
+	var material: StandardMaterial3D = mesh.material.duplicate()
 	material.albedo_color = color
 	var shape := MeshInstance3D.new()
 	shape.mesh = mesh

@@ -10,6 +10,8 @@ const SHRINK := 0.4
 ## How fast the pieces fly, in m/s, for the lightest hit and what more force adds.
 const SPEED := 4.0
 const FASTER := 7.0
+## Pieces closer than this to your eyes are not drawn, least of all your own.
+const IN_YOUR_FACE := 0.9
 ## Parts longer than this break in two.
 const LONG := 0.55
 ## A head that was hit goes up and away on its own. The rest of the body is slower then.
@@ -58,6 +60,7 @@ func _init(part: MeshInstance3D, is_half := false) -> void:
 	collision_mask = PlayerMover.WORLD_LAYER
 	var look := MeshInstance3D.new()
 	look.mesh = part.mesh
+	look.visibility_range_begin = IN_YOUR_FACE
 	if is_half:
 		look.mesh = part.mesh.duplicate()
 		look.mesh.height = part.mesh.height * 0.5 + part.mesh.radius

@@ -106,6 +106,10 @@ pellets are one shot, and the karambit does not count.
 The score at the top is how often the other one died, so blowing yourself up gives them
 the point. After the last kill, the board stays until the next match starts.
 
+Every death also shows at the top right for five seconds: who did it, a picture of the
+gun, and who died. A gold head means a hit on the head, and a blade in the back a stab
+from behind. Your own kills have a frame.
+
 Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
 given away. The other side sees them through walls, with an arrow and the distance,
 until they run or leave the spot. A countdown warns you 3 seconds before.
@@ -256,6 +260,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
+| `scripts/effects` | What flashes, sparks and falls apart, and the marks shots leave on walls. |
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |

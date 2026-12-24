@@ -61,6 +61,7 @@ func _ready() -> void:
 	Online.left.connect(_on_left)
 	_bring_opponent()
 	_use_health_packs()
+	Effects.warm_up(_player)
 	scored.emit()
 
 
