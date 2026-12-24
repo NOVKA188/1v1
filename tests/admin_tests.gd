@@ -232,6 +232,28 @@ func test_every_reset_can_be_taken_back() -> void:
 # --- In a match that you host ---------------------------------------------
 
 
+func test_your_changes_go_to_a_guest_while_you_type() -> void:
+	_settings.admin = _somebody_with(_private)
+	await _match._meet()
+	var gun: int = _match._player.guns.current
+	var is_third_person: bool = _settings.options.third_person
+	await _tap(KEY_F1)
+	_check(not tree.paused and "both of you" in _console.get_node("%Subtitle").text, "nobody waits for you")
+	# With your hands on the keys, these would change the gun and the view and start the match again.
+	await _type("3 2 v t")
+	await _wait(0.1)
+	_check(_told("START").size() == 1 and _match._player.guns.current == gun
+			and _settings.options.third_person == is_third_person, "typing does nothing else in the game")
+	await _type_over("rocket blast radius 8")
+	await _tap(KEY_ENTER)
+	await _wait(0.3)
+	_check(_told("RULES")[-1][1]["rocket launcher"] == {"blast_radius": 8.0}, "the friend gets the new value")
+	await _tap(KEY_ESCAPE)
+	await _match._part()
+	_check(_settings.guns[2].blast_radius == 8.0, "and you keep it")
+	_back_to_normal()
+
+
 func test_the_admin_can_change_your_match() -> void:
 	var rail: Gun = _settings.guns[RAIL_GUN]
 	_settings.change(rail, &"damage", 70.0)
@@ -517,6 +539,12 @@ func _type(text: String) -> void:
 	for letter in text:
 		_press(KEY_SPACE if letter == " " else OS.find_keycode_from_string(letter.to_upper()), true, letter)
 	await _physics_ticks(3)
+
+
+## In place of what is there.
+func _type_over(text: String) -> void:
+	_line.select_all()
+	await _type(text)
 
 
 func _press(key: Key, pressed: bool, letter := "") -> void:
