@@ -35,8 +35,9 @@ var stamina := 1.0
 ## Time left on a dash that was pressed early, and where it was meant to go.
 var dash_buffer := 0.0
 var dash_way := Vector3.ZERO
-## Time left on the dash going on, and whether it is one straight down.
+## Time left on the dash going on.
 var dash_left := 0.0
+## On the way down after a dash straight down, until they land or something stops it.
 var diving := false
 ## How much of the speed is left when the dash ends.
 var dash_after := 1.0

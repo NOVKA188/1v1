@@ -140,6 +140,7 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		_change_mode(s, cmd, dt)
 		_move_on(s, cmd, dt)
 	_touch_pad(s, cmd)
+	s.diving = s.diving and s.mode == MoveState.Mode.AIR and s.velocity.y < 0.0
 	_update_hull(s, cmd)
 
 
@@ -498,19 +499,20 @@ func _try_dash(s: MoveState, dt: float) -> void:
 		s.dashes_left -= 1
 		_go_airborne(s)
 
-	var before := maxf(s.flat_speed(), tuning.run_speed)
+	var before := maxf(s.flat_speed(), tuning.run_speed * s.pace)
 	var gained := tuning.dash_boost * tuning.headroom(before)
 	var speed := maxf(_dash_speed(dt), before + gained)
 	s.velocity = way * speed
 	s.dash_after = (before + gained) / speed
 	s.dash_left = (_dash_ticks(dt) - 0.5) * dt
 	s.dash_buffer = 0.0
+	s.diving = false
 	s.stamina -= tuning.dash_cost
 	happened.emit(Event.DASH, gained)
 
 
 ## A burst straight down. You keep your speed over the ground, and go on falling fast
-## until you land.
+## until you land. Only a wall you grab on purpose, a dash or a pad stops it.
 func _try_dive(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if not cmd.dive_pressed or s.diving or s.on_ground() or s.stamina < tuning.dash_cost:
 		return
@@ -566,7 +568,6 @@ func _end_dash(s: MoveState) -> void:
 	if s.dash_left > 0.0:
 		s.velocity *= s.dash_after
 		s.dash_left = 0.0
-		s.diving = false
 
 
 func _tire(s: MoveState, share: float) -> void:
@@ -654,7 +655,7 @@ func _hang(s: MoveState, dt: float) -> void:
 func _try_wall_run(s: MoveState, cmd: MoveCommand) -> void:
 	if s.mode != MoveState.Mode.AIR or s.wall_time > 0.0 or s.latch_lock > 0.0 or cmd.slide:
 		return
-	if s.stamina < LEAST_GRIP or tuning.wall_run_time <= 0.0:
+	if s.stamina < LEAST_GRIP or tuning.wall_run_time <= 0.0 or s.diving:
 		return
 	var along := _flat(s.velocity).slide(s.wall_normal)
 	if along.length() < WALL_RUN_MIN or s.velocity.dot(s.wall_normal) > 1.0:

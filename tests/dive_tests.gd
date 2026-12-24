@@ -142,6 +142,26 @@ func test_a_dash_down_lets_go_of_walls() -> void:
 	sim.press_dive()
 	sim.run(0.1)
 	_check(sim.s.mode == Mode.AIR and sim.s.diving and sim.speed() > 8.0, "goes down with that speed")
+	sim.at(_origin() + Vector3(-38, 12, 0))
+	_check(_start_wall_run(sim), "runs along it again")
+	var runs := sim.count(Event.WALL_RUN)
+	sim.press_dive()
+	sim.run_until(sim.grounded, 2.0)
+	_check(sim.count(Event.WALL_RUN) == runs and sim.amount(Event.LAND) > 20.0, "no new wall run stops the fall")
+
+
+func test_one_dash_down_is_enough_for_one_fall() -> void:
+	var sim := await _high_up()
+	for i in 5:
+		sim.press_dive()
+		sim.run(0.25)
+	_check(sim.count(Event.DIVE) == 1 and sim.s.stamina >= 0.5, "more of them cost nothing")
+	sim.press_dash()
+	sim.run(0.2)
+	sim.s.stamina = 1.0
+	sim.press_dive()
+	sim.tick()
+	_check(sim.count(Event.DIVE) == 2, "after a dash there can be another")
 
 
 func test_pads_catch_a_dash_down() -> void:
