@@ -87,7 +87,7 @@ moves, only know what they can see or hear, and need a moment to react. They hav
 trained to stay fast without going straight on for long, so lead your shots and watch
 for the next turn. The easy one takes it slower. They take three other guns in each
 life. The better ones dash out of the way of your rockets and come from behind with the
-karambit.
+karambit. They load their guns while nobody is around, and come for you while you do.
 
 Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
 died, and **A** the times they blew themselves up after you had hurt them in that life.
