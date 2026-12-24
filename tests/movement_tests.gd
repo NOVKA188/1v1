@@ -547,6 +547,59 @@ func test_quick_kick_keeps_the_speed_you_arrived_with() -> void:
 	_between(sim.speed(), 11.0, 13.5, "speed after a long hang")
 
 
+func test_a_wall_kick_always_takes_you_up() -> void:
+	var plain := 0.0
+	for pitch: float in [0.0, -30.0, -60.0, 40.0]:
+		var sim := await _flying_at_wall()
+		sim.look_at_angle(60.0, pitch)
+		sim.run_until(func() -> bool: return sim.s.wall_time == 0.0, 1.0)
+		var from := sim.s.position.y
+		sim.press_jump()
+		var top := from
+		for i in 60:
+			sim.tick()
+			top = maxf(top, sim.s.position.y)
+		_check(sim.count(Event.KICK) == 1, "kicked")
+		if pitch == 0.0:
+			plain = top - from
+			_between(plain, 1.1, 1.5, "metres gained")
+		elif pitch < 0.0:
+			_near(top - from, plain, 0.05, "metres gained looking down %d degrees" % -pitch)
+		else:
+			_check(top - from > plain + 0.5, "looking up gains more: %.2f" % (top - from))
+
+
+func test_a_wall_kick_on_the_way_up_adds_to_it() -> void:
+	for facing: float in [90.0, -90.0]:
+		for rising: float in [2.0, 8.0, 17.0]:
+			var sim := await _flying_at_wall()
+			sim.look_at_angle(facing)
+			sim.run_until(func() -> bool: return sim.s.wall_time == 0.0, 1.0)
+			sim.s.velocity.y = rising
+			sim.press_jump()
+			sim.tick()
+			_check(sim.count(Event.KICK) == 1, "kicked")
+			_check(sim.s.velocity.y > minf(rising + 1.0, 16.5), "from %.0f to %.1f m/s up" % [rising, sim.s.velocity.y])
+			_check(sim.s.velocity.y < maxf(rising, 12.1), "but no endless climb (%.1f)" % sim.s.velocity.y)
+
+
+func test_one_jump_and_one_kick_get_you_onto_a_balcony() -> void:
+	var sim := await _on_floor()
+	# A wall on the left, and a floor three metres up on the right.
+	_block(Vector3(0, 0, -2.4), Vector3(12, 8, 1))
+	_block(Vector3(0, 0, 3.0), Vector3(12, 3, 4))
+	await _settle()
+	sim.at(_origin() + Vector3(0, 0.01, -1.4), 180.0)
+	sim.run(0.1)
+	sim.press_jump()
+	sim.run(0.3)
+	sim.press_jump()
+	sim.forward()
+	_check(sim.run_until(sim.grounded, 1.5), "lands")
+	_check(sim.count(Event.KICK) == 1, "after one kick")
+	_near(sim.s.position.y - _origin().y, 3.0, 0.05, "metres up")
+
+
 func test_facing_the_wall_climbs_it() -> void:
 	var sim := await _on_floor()
 	_block(Vector3(4, 0, 0), Vector3(1, 12, 10))

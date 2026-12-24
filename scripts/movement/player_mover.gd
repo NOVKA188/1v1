@@ -62,6 +62,8 @@ const SLIP_SPEED := 4.0
 const SLIP_ACCEL := 10.0
 ## Speed held for the next kick fades at this rate, in m/s per second.
 const CARRY_LOSS := 20.0
+## A kick on the way up adds this much to it, and never takes you beyond the most.
+const KICK_LIFT := 2.0
 const KICK_MAX_RISE := 12.0
 const KICK_MIN_OUT := 0.35
 const CLIMB_OUT := 2.5
@@ -596,12 +598,16 @@ func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
 		else:
 			dir = normal
 
-	var kick := dir * speed * _flat(look).length()
-	kick.y = minf(tuning.kick_up + look.y * speed * 0.6, KICK_MAX_RISE)
+	# Looking up turns some of that into height. Looking down takes nothing away.
+	var up := maxf(look.y, 0.0)
+	var kick := dir * speed * sqrt(1.0 - up * up)
+	kick.y = tuning.kick_up + up * speed * 0.6
 
 	# Facing the wall, climb it instead of flying off backwards.
 	var climbing := smoothstep(0.7, 0.95, -ahead.dot(normal))
-	s.velocity = kick.lerp(normal * CLIMB_OUT + Vector3.UP * tuning.climb_kick, climbing)
+	kick = kick.lerp(normal * CLIMB_OUT + Vector3.UP * tuning.climb_kick, climbing)
+	kick.y = minf(maxf(kick.y, s.velocity.y + KICK_LIFT), maxf(KICK_MAX_RISE, s.velocity.y))
+	s.velocity = kick
 
 	s.kicks_left -= 1
 	s.latch_lock = LATCH_LOCK
