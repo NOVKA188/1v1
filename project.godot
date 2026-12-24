@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Settings="*res://scripts/settings/settings.gd"
+Online="*res://scripts/online/online.gd"
 
 [display]
 
