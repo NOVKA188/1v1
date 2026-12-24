@@ -219,14 +219,12 @@ def echoes(seconds, decay):
 
 
 def shotgun():
-    pump = crack(0.06, 1500, 5500, 0.01)
     return pressed(mix(
         crack(0.05, 1500, 11000, 0.004) * 1.2,
         np.tanh(crack(0.5, 190, 3200, 0.046) * 3.2) * 1.2,
         punch(0.45, 360, 72, 0.072),
         tone(0.6, 104, 48, 0.05) * envelope(0.6, 0.002, 0.12) * 0.45,
         later(0.03, echoes(0.75, 0.16) * 0.6),
-        later(0.34, pump * 0.2), later(0.44, pump * 0.25),
     ), 2.2)
 
 
