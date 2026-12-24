@@ -34,7 +34,7 @@ func _init() -> void:
 
 ## It holds no shots, so these say nothing about it.
 func _validate_property(property: Dictionary) -> void:
-	if property.name in [&"zoom", &"shots", &"reload_pause", &"reload_time", &"spread", &"kickback"]:
+	if property.name in [&"zoom", &"shots", &"reload_time", &"spread", &"zoom_spread", &"recoil", &"kickback"]:
 		property.usage = PROPERTY_USAGE_NONE
 
 

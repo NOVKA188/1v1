@@ -16,9 +16,11 @@ func _init() -> void:
 	fire_rate = 1.1
 	zoom = 1.2
 	shots = 6
-	reload_pause = 0.5
-	reload_time = 0.36
+	loads_singly = true
+	reload_time = 0.55
+	recoil = 1.5
 	spread = 5.0
+	zoom_spread = 0.5
 	push = 0.5
 	kickback = 6.0
 	pellets = 14

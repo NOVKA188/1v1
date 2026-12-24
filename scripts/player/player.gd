@@ -4,7 +4,6 @@ extends Fighter
 
 ## Degrees turned per mouse count at sensitivity 1.
 const DEGREES_PER_COUNT := 0.022
-const MAX_PITCH := deg_to_rad(89.0)
 ## Closer than this, aiming from the eyes at what is under the crosshair would
 ## bend the shot too far.
 const NEAREST_AIM := 1.0
@@ -86,7 +85,8 @@ func _decide(_delta: float) -> void:
 	_trigger.reload = Input.is_action_pressed("reload") if gun() is Karambit\
 			else Input.is_action_just_pressed("reload")
 	_trigger.choose = _chosen_gun()
-	if _trigger.fire or gun() is Karambit:
+	zoomed = clampf(inverse_lerp(1.0, maxf(gun().zoom, 1.01), _view.closer), 0.0, 1.0)
+	if _trigger.fire or guns.wants_fire or gun() is Karambit:
 		_trigger.aim = _aim()
 
 

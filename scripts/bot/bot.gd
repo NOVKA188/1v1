@@ -77,6 +77,10 @@ const PUNISHING := 4.0
 const ALONE := 2.5
 const FLAT := Vector3(1.0, 0.0, 1.0)
 
+## From here on it zooms in, which takes so long.
+const ZOOMING_IN := 12.0
+const ZOOM_TIME := 0.15
+
 ## Where it aims at a body, standing and sliding.
 const CHEST := 1.05
 const LOW_CHEST := 0.6
@@ -536,6 +540,9 @@ func _aim(delta: float) -> void:
 	pitch = clampf(pitch + clampf((wanted.y - pitch) * pull, -most, most), -1.5, 1.5)
 	_command.yaw = yaw
 	_trigger.aim = _look_direction()
+	# It looks closer at somebody further away, as you would.
+	var closer := _sees and gun().spread > 0.0 and _known.distance_to(position) > ZOOMING_IN
+	zoomed = move_toward(zoomed, float(closer), delta / ZOOM_TIME)
 
 
 func _where_they_are() -> Vector3:
@@ -650,7 +657,11 @@ func _best_gun() -> int:
 ## a good one fills up one gun after the other.
 func _fills_up() -> bool:
 	if guns.is_loading:
-		return (_unseen_for > AIMS_ON or _loading_left() < NEARLY_LOADED
+		if _unseen_for > AIMS_ON:
+			return true
+		if gun().loads_singly and _is_loaded(guns.current):
+			return false
+		return (_loading_left() < NEARLY_LOADED
 				or not _carried_guns().any(func(i: int) -> bool: return i != guns.current and _is_loaded(i)))
 	if not skill.fills_up or _unseen_for < QUIET or _is_told():
 		return false
@@ -674,7 +685,7 @@ func _left_in(i: int) -> float:
 
 ## Seconds until the gun in hand is loaded, or its next shot is in.
 func _loading_left() -> float:
-	return maxf(guns.load_wait[guns.current], 0.0) if guns.is_loading else 0.0
+	return guns.load_left if guns.is_loading else 0.0
 
 
 ## The karambit makes it faster, and there is nobody to shoot at anyway.

@@ -208,6 +208,7 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	s.dash_buffer = maxf(tuning.jump_buffer, dt) if cmd.dash_pressed else maxf(s.dash_buffer - dt, 0.0)
 	s.coyote = maxf(s.coyote - dt, 0.0)
 	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
+	s.slide_time = s.slide_time + dt if s.mode == MoveState.Mode.SLIDE else 0.0
 	s.latch_lock = maxf(s.latch_lock - dt, 0.0)
 	s.glide = maxf(s.glide - dt, 0.0)
 	s.air_time += dt
