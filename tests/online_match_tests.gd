@@ -130,6 +130,11 @@ func _put(at: Vector3) -> void:
 	await _wait(0.15)
 
 
+## The names in one line of the kill feed.
+func _feed_says(line: Node) -> Array:
+	return line.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+
+
 func _press(action: String, seconds: float) -> void:
 	Input.action_press(action)
 	await _wait(seconds)
@@ -427,15 +432,18 @@ func test_you_decide_what_you_hit_and_they_decide_when_they_die() -> void:
 	_check(hits[0].slice(1, 5) == [_look.life, RIFLE, rifle.damage * rifle.head_bonus, true], "right in the head")
 	_check(not _game.opponent.down and _game.your_kills == 0, "they live until they say otherwise")
 
-	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO, true])
 	await _wait(0.1)
 	_check(_game.opponent.down and killed.size() == 1, "now it was a kill")
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_check(feed.lines.size() == 1 and _feed_says(feed.lines[0]) == ["You", "Friend"], "which the feed shows")
+	_check(killed[0].is_special, "as a head shot")
 	_check(_game.your_kills == 1, "which counts")
 	_check(_told(_say.SCORE) == [[_say.SCORE, 1, 0, 0, 0, 1, 0, false]], "and they get to know the score")
 	_look.life += 1
 	await _wait(0.1)
 	_check(not _game.opponent.down, "then they are back")
-	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(_game.your_kills == 2 and killed.size() == 1, "blowing themselves up counts, too, but was not your kill")
 	await _part()
@@ -448,7 +456,7 @@ func test_the_host_counts_for_both() -> void:
 	await _press("fire", 0.05)
 	await _wait(0.1)
 	_check(_told(_say.HIT).size() == 1, "you hurt them")
-	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(_told(_say.SCORE)[-1] == [_say.SCORE, 0, 0, 1, 0, 1, 0, false], "then they blow themselves up: your assist")
 
@@ -515,13 +523,16 @@ func test_their_hits_hurt_but_not_after_you_died() -> void:
 	_check(_player.down and _game.their_kills == 1, "a deadly one gives them the point")
 	var deaths := _told(_say.DEATH)
 	_check(deaths.size() == 1 and deaths[0].slice(1, 5) == [1, life, false, ROCKET], "and they get to know")
+	_check(deaths[0][7] == false, "also that it was nothing special")
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_check(_feed_says(feed.lines[-1]) == ["Friend", "You"], "the feed shows who got you")
 	await _part()
 
 
 func test_what_happened_in_the_last_match_does_not_count() -> void:
 	await _meet()
 	await _press("respawn", 0.03)
-	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.2)
 	_check(_told(_say.START).size() == 2, "a new match")
 	_check(_game.your_kills == 0 and not _game.opponent.down, "starts at zero")
@@ -552,7 +563,7 @@ func test_a_guest_sees_the_hosts_score() -> void:
 	_check(not _game.is_over(), "the match is on")
 	await _press("respawn", 0.03)
 	_check(_told(_say.START).is_empty(), "only a host can start another")
-	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(_game.your_kills == 0, "a guest does not count")
 	_link.tell([_say.SCORE, 1, 1, 0, 1, 2, 1, false])
@@ -610,7 +621,7 @@ func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:
 	_look.revealed = true
 	await _wait(0.3)
 	_check(friend.is_revealed and mark.visible, "and once it says so, you see them")
-	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(not mark.visible, "but not after they died")
 	_look.revealed = false

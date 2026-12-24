@@ -31,6 +31,7 @@ const CHAPTERS := {
 	"The match": [
 		["First to {goal}", "One point each time they die, even if they blew themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of both"],
+		["Top right", "Who killed whom, and with what. A gold head or a blade in the back tells how"],
 		["Standing around", "{camping}"],
 		["{all respawn}", "Start again, with a new match. Against a friend, only the host can"],
 		["{all switch_view}", "First or third person"],
