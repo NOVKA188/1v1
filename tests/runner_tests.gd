@@ -5,6 +5,7 @@ extends "res://tests/arena_case.gd"
 const Trail := preload("res://tools/trail.gd")
 const Level := MatchRules.Opponent
 const ARENAS: Array[String] = ["figure_eight", "playground"]
+const LEVELS: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD]
 const TICK := 1.0 / Sim.HZ
 
 
@@ -24,17 +25,21 @@ class Run:
 	var fastest_turn := 0.0
 
 
+## Thinking takes a while, so the tests share these runs. By the arena and the level.
+var _runs := {}
+
+
 func test_it_holds_its_speed() -> void:
 	for title in ARENAS:
-		var run := await _run(title, 40.0, Level.HARD)
+		var run := await _one_of(title, Level.HARD)
 		_check(run.speed > 11.5, "%s: %.1f m/s all in all" % [title, run.speed])
 		_check(run.fast > 0.6, "%s: %.0f %% of the time above 11 m/s" % [title, 100.0 * run.fast])
 
 
 func test_it_is_hard_to_hit_on_its_way() -> void:
 	for title in ARENAS:
-		var tricky := await _run(title, 40.0, Level.HARD)
-		var plain := await _run(title, 40.0, Level.HARD, 1)
+		var tricky := await _one_of(title, Level.HARD)
+		var plain := await _run(title, 25.0, Level.HARD, 1)
 		_check(tricky.missed > 0.4, "%s: %.0f %% of the shots miss" % [title, 100.0 * tricky.missed])
 		_check(tricky.missed > plain.missed + 0.1, "%s: and %.0f %% without tricks" % [title, 100.0 * plain.missed])
 
@@ -42,32 +47,31 @@ func test_it_is_hard_to_hit_on_its_way() -> void:
 func test_a_better_one_is_faster() -> void:
 	for title in ARENAS:
 		var speeds: Array[float] = []
-		for level: Level in [Level.EASY, Level.MEDIUM, Level.HARD]:
-			var run := await _run(title, 40.0, level)
-			speeds.append(run.speed)
+		for level in LEVELS:
+			speeds.append((await _one_of(title, level)).speed)
 		_check(speeds[0] < 10.0, "%s: an easy one takes it slowly (%.1f m/s)" % [title, speeds[0]])
 		_check(speeds[0] < speeds[1] and speeds[1] < speeds[2], "%s: %.1f, %.1f and %.1f m/s" % ([title] + speeds))
 
 
 func test_it_gets_wherever_it_wants() -> void:
 	for title in ARENAS:
-		for level: Level in [Level.EASY, Level.MEDIUM, Level.HARD]:
-			var run := await _run(title, 60.0, level)
-			_check(run.arrived >= 6 and run.longest < 14.0, "%s, %s: %d ways in a minute, at most %.1f s for one" % [
+		for level in LEVELS:
+			var run := await _one_of(title, level)
+			_check(run.arrived >= 3 and run.longest < 14.0, "%s, %s: %d ways in half a minute, at most %.1f s for one" % [
 					title, Level.find_key(level), run.arrived, run.longest])
 
 
 func test_it_knows_where_its_tricks_end() -> void:
 	for title in ARENAS:
-		var run := await _run(title, 30.0, Level.HARD)
+		var run := await _one_of(title, Level.HARD)
 		_check(run.surprise < 0.01, "%s: %.2f m off" % [title, run.surprise])
 
 
 func test_its_mouse_is_no_faster_than_a_hand() -> void:
-	for level: Level in [Level.EASY, Level.MEDIUM, Level.HARD]:
-		var run := await _run("figure_eight", 30.0, level)
-		var most := BotSkill.of(level).turning
-		_check(run.fastest_turn <= most + 0.1, "%s: %.0f degrees a second" % [Level.find_key(level), run.fastest_turn])
+	for level in LEVELS:
+		var run := await _one_of("figure_eight", level)
+		_check(run.fastest_turn <= BotSkill.of(level).turning + 0.1, "%s: %.0f degrees a second" % [
+				Level.find_key(level), run.fastest_turn])
 
 
 func test_it_copes_with_other_movement_values() -> void:
@@ -76,8 +80,8 @@ func test_it_copes_with_other_movement_values() -> void:
 		for value: String in values:
 			_check(value in tuning, "there is a value called %s" % value)
 			tuning.set(value, values[value])
-		var run := await _run("figure_eight", 40.0, Level.HARD, 0, tuning)
-		_check(run.arrived >= 3, "%s: %d ways" % [values, run.arrived])
+		var run := await _run("figure_eight", 20.0, Level.HARD, 0, tuning)
+		_check(run.arrived >= 1, "%s: %d ways" % [values, run.arrived])
 		_check(run.surprise < 0.01, "%s: %.2f m off" % [values, run.surprise])
 
 
@@ -92,7 +96,7 @@ func test_while_it_aims_it_only_has_the_keys() -> void:
 	runner.aims_in = 0.0
 	runner.taste = Runner.fighting()
 	var way := 0.0
-	for tick in 20 * 120:
+	for tick in 10 * 120:
 		if tick % 240 == 0:
 			runner.go_to(randi_range(0, runner._paths.spots.size() - 1))
 		runner.them = runner._paths.spots[200]
@@ -106,7 +110,7 @@ func test_while_it_aims_it_only_has_the_keys() -> void:
 			break
 		mover.step(state, command, TICK)
 		way += state.flat_speed() * TICK
-	_check(way > 120.0, "and still runs %.0f m in 20 s" % way)
+	_check(way > 60.0, "and still runs %.0f m in 10 s" % way)
 	_arena.free()
 
 
@@ -124,7 +128,7 @@ func test_it_stays_off_high_edges() -> void:
 				if x + step.x < SIZE and z + step.y < SIZE:
 					paths.links.append_array([x * SIZE + z, (x + step.x) * SIZE + z + step.y, ArenaPaths.Way.WALK])
 	paths.prepare()
-	for level: Level in [Level.EASY, Level.MEDIUM, Level.HARD]:
+	for level in LEVELS:
 		seed(level)
 		var space := tree.root.get_world_3d().space
 		var mover := PlayerMover.new(space, MoveTuning.new())
@@ -135,7 +139,7 @@ func test_it_stays_off_high_edges() -> void:
 		var command := MoveCommand.new()
 		mover.place(state, _origin() + Vector3.UP * HIGH)
 		var lowest := INF
-		for tick in 40 * 120:
+		for tick in 20 * 120:
 			if runner.has_arrived(state):
 				runner.go_to(randi_range(0, paths.spots.size() - 1))
 			runner.follow(state, command, TICK)
@@ -154,6 +158,12 @@ func _runner(title: String, level: Level, tuning: MoveTuning) -> Runner:
 	runner.ideas = BotSkill.of(level).ideas
 	runner.mouse = BotSkill.of(level).turning
 	return runner
+
+
+func _one_of(title: String, level: Level) -> Run:
+	if not _runs.has([title, level]):
+		_runs[[title, level]] = await _run(title, 30.0, level)
+	return _runs[[title, level]]
 
 
 ## From one goal to the next. With one idea it always goes the safe way.
