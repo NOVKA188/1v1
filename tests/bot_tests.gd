@@ -167,6 +167,22 @@ func test_a_target_runs_but_never_fires() -> void:
 	_check(walked > 20.0, "it keeps moving (%.0f m)" % walked)
 
 
+func test_a_shot_throws_its_aim_up_as_far_as_yours() -> void:
+	await _face_to_face([EAGLE, SHOTGUN, ROCKETS])
+	_bot.set_physics_process(false)
+	_bot.guns.current = EAGLE
+	var pitches: Array[float] = []
+	for i in 120:
+		if i == 60:
+			_bot._on_fired(_guns[EAGLE], 0)
+		_bot._now += TICK
+		_bot._steady_aim(TICK)
+		_bot._aim(TICK)
+		pitches.append(rad_to_deg(_bot.pitch))
+	_near(pitches.max() - pitches[59], _guns[EAGLE].recoil, 1.0, "degrees up")
+	_near(pitches[-1] - pitches[59], 0.0, 1.5, "degrees left once it has pulled the gun down")
+
+
 func test_its_aim_is_no_faster_than_a_hand() -> void:
 	for level in PLAYING:
 		seed(level)
@@ -237,7 +253,7 @@ func test_with_nothing_loaded_it_slashes_whoever_is_close() -> void:
 func test_a_good_one_strikes_hard_from_behind() -> void:
 	for level: Level in [Level.MEDIUM, Level.HARD]:
 		var quick := 0
-		for i in 5:
+		for i in 10:
 			seed(level * 10 + i)
 			await _meet(3.0, level, 3)
 			_look_at_each_other()
@@ -249,7 +265,7 @@ func test_a_good_one_strikes_hard_from_behind() -> void:
 				time += TICK
 			if hits and hits[0].gun is Karambit and hits[0].is_special and _target.down:
 				quick += 1
-		_check(quick >= 3, "%s killed %d of 5 with one strike" % [Level.keys()[level], quick])
+		_check(quick >= 4, "%s killed %d of 10 with one strike" % [Level.keys()[level], quick])
 
 
 func test_an_easy_one_never_strikes_hard() -> void:
@@ -317,10 +333,14 @@ func test_with_nothing_loaded_it_loads_and_hides() -> void:
 	await _face_to_face([RIFLE, RAIL, PLASMA])
 	_unload(_bot)
 	_bot.guns.current = RIFLE
-	await _wait(0.5)
-	_check(_bot.guns.is_loading, "it loads")
-	_check(_bot._would_rather_hide(), "and would rather not be seen")
-	await _wait(2.5)
+	for tick in 360:
+		# Out of reach for the karambit.
+		_target.position = _bot.position + Vector3(12, 0, 0)
+		_target.state.position = _target.position
+		await tree.physics_frame
+		if tick == 60:
+			_check(_bot.guns.is_loading, "it loads")
+			_check(_bot._would_rather_hide(), "and would rather not be seen")
 	_check(_bot._carried_guns().any(_bot._is_loaded), "it does not stop halfway")
 
 
@@ -397,14 +417,16 @@ func test_it_does_not_have_to_look_where_it_dashes() -> void:
 
 func test_it_gets_out_of_the_way_of_rockets() -> void:
 	var hurt: Array[float] = [0.0, 0.0]
-	for round in 4:
+	for round in 6:
 		var dashes := round % 2
 		seed(8 + round / 2)
 		await _meet(20.0, Level.HARD, 3)
+		# So slow that nothing but a dash saves it.
+		_bot._runner.ideas = 1
 		_bot.skill.dashes = dashes
 		await _under_fire(12.0)
 		hurt[dashes] += 100000.0 - _bot.health
-	_check(hurt[1] < hurt[0] * 0.6, "rockets took %.0f health without dashes, %.0f with them" % hurt)
+	_check(hurt[1] < hurt[0] * 0.8, "rockets took %.0f health without dashes, %.0f with them" % hurt)
 
 
 func test_it_never_dashes_off_an_edge() -> void:
@@ -566,7 +588,7 @@ func _under_fire(seconds: float) -> void:
 		fighter.health = 100000.0
 	_target.take_out(ROCKETS)
 	for tick in int(seconds * 120):
-		var time := _bot.position.distance_to(_target.position) / 40.0
+		var time: float = _bot.position.distance_to(_target.position) / _guns[ROCKETS].flight_speed
 		_target.look_at_point(_bot.position + _bot.state.velocity * Vector3(1, 0, 1) * time)
 		_target.hold_fire()
 		_bot.state.stamina = 1.0

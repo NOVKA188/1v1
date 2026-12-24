@@ -122,12 +122,27 @@ static func running() -> Taste:
 
 static func fighting() -> Taste:
 	var taste := Taste.new()
-	taste.progress = 0.8
-	taste.dodge = 20.0
-	taste.sight = 3.0
-	taste.view = 5.0
-	taste.hops = 0.6
-	taste.slides = 0.5
+	taste.progress = 0.07
+	taste.speed = 0.63
+	taste.end_speed = 0.82
+	taste.room = 0.34
+	taste.dodge = 15.4
+	taste.arrive = 7.7
+	taste.thrift = 1.96
+	taste.sight = 3.1
+	taste.view = 3.4
+	taste.ahead = 0.39
+	taste.coast = 0.31
+	taste.stray = 48.0
+	taste.swing = 197.0
+	taste.weaves = 0.47
+	taste.hops = 0.89
+	taste.slides = 0.59
+	taste.dashes = 0.07
+	taste.dives = 0.2
+	taste.kicks = 0.95
+	taste.follows = 0.53
+	taste.reverses = 0.49
 	return taste
 
 

@@ -7,12 +7,12 @@ extends SceneTree
 ##   godot --headless --fixed-fps 120 --path . -s tools/balance.gd -- hard 10
 ## The level is easy, medium or hard. The number is how many minutes each pair fights:
 ## the longer, the surer. It uses the numbers in scripts/guns, not the ones you saved
-## in the game.
+## in the game. Half of the time they fight on each map.
 
-const ARENA := "res://scenes/arena/figure_eight"
+const ARENAS: Array[String] = ["res://scenes/arena/figure_eight", "res://scenes/arena/playground"]
 const SPAWNS := ["SpawnA", "SpawnB"]
 const TICKS := 120
-## Fights with three guns go on for as long as this many pairs.
+## Fights with three guns go on for as long as this many pairs, half of it on each map.
 const REAL_MATCHES := 10
 ## And those of somebody with a karambit against somebody without for this many.
 const BLADE_MATCHES := 4
@@ -45,10 +45,6 @@ func _initialize() -> void:
 	for gun: Gun in root.get_node("Settings").guns:
 		everything.append(gun.get_script().new())
 	var guns := everything.filter(func(gun: Gun) -> bool: return not gun is Karambit)
-	_arena = load(ARENA + ".tscn").instantiate()
-	root.add_child(_arena)
-	_paths = load(ARENA + "_paths.res")
-	_paths.prepare()
 
 	# How many kills each gun got against each other one.
 	var kills := []
@@ -64,6 +60,7 @@ func _initialize() -> void:
 	var deaths: Array[Death] = []
 	for part in REAL_MATCHES:
 		printraw(".")
+		_open(ARENAS[part % ARENAS.size()])
 		deaths += await _fight(everything, everything, _minutes)
 	var armed := Vector2i.ZERO
 	for part in BLADE_MATCHES:
@@ -73,12 +70,26 @@ func _initialize() -> void:
 	quit()
 
 
-## Both fight half the time from each side of the map, so it does not matter.
+func _open(title: String) -> void:
+	if _arena:
+		_arena.free()
+	_arena = load(title + ".tscn").instantiate()
+	root.add_child(_arena)
+	_paths = load(title + "_paths.res")
+	_paths.prepare()
+
+
+## Both fight equally long from each side of each map, so that does not matter.
 func _compare(ours: Array, theirs: Array) -> Vector2i:
 	printraw(".")
-	var there := _score(await _fight(ours, theirs, _minutes * 0.5))
-	var back := _score(await _fight(theirs, ours, _minutes * 0.5))
-	return Vector2i(there.x + back.y, there.y + back.x)
+	var score := Vector2i.ZERO
+	var each := _minutes * 0.5 / ARENAS.size()
+	for title in ARENAS:
+		_open(title)
+		var there := _score(await _fight(ours, theirs, each))
+		var back := _score(await _fight(theirs, ours, each))
+		score += Vector2i(there.x + back.y, there.y + back.x)
+	return score
 
 
 func _fight(red: Array, teal: Array, minutes: float) -> Array[Death]:

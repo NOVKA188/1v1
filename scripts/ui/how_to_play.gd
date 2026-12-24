@@ -27,7 +27,7 @@ const CHAPTERS := {
 		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],
 		["{all knife}", "Karambit: {fire} slashes, {zoom} strikes hard, {reload} spins it. A hard strike in the back always kills"],
 		["Empty gun", "It loads by itself, but only in your hand. Taking out another one is quicker"],
-		["Desert Eagle", "One shot to the head kills. It throws your aim up, so wait for it or pull it back down"],
+		["Desert Eagle", "One shot to the head kills, but it only shoots straight while you zoom in. It throws your aim up, so wait for it or pull it back down"],
 		["Rocket launcher", "Fire at your feet and jump: the blast throws you up"],
 		["White cross", "Heals you. Its ring fills up until it is back"],
 	],

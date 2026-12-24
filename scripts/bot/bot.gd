@@ -112,6 +112,7 @@ var _known_yaw := 0.0
 
 var _noise := FastNoiseLite.new()
 var _firing := false
+var _fired_at := -INF
 var _burst_left := 0.0
 var _swap_left := 0.0
 ## How much it likes each gun right now, so it does not always take the same.
@@ -140,6 +141,7 @@ func _ready() -> void:
 	spawned.connect(_on_spawned)
 	was_hit.connect(_on_was_hit)
 	killed.connect(func(_target: Fighter, _hit: Hit) -> void: _is_proud = gun() is Karambit)
+	fired.connect(func(_which: Gun) -> void: _fired_at = _now)
 
 
 ## With three other guns each time.
@@ -519,6 +521,9 @@ func _aim(delta: float) -> void:
 	var wanted := Vector2(
 			atan2(-way.x, -way.z) + _noise.get_noise_2d(_now * SHAKE_RATE, 0.0) * wander,
 			asin(clampf(way.y, -1.0, 1.0)) + _noise.get_noise_2d(_now * SHAKE_RATE, 90.0) * wander * 0.6)
+	# What its own shot does to its aim, it also notices a moment late.
+	if _now - _fired_at < skill.reaction:
+		wanted += _thrown
 	var most := deg_to_rad(skill.turning) * delta
 	var pull := 1.0 - exp(-AIM_PULL * delta)
 	yaw = wrapf(yaw + clampf(angle_difference(yaw, wanted.x) * pull, -most, most), -PI, PI)

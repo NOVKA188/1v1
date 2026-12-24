@@ -76,7 +76,7 @@ two arcs run out until a slow gun can fire again.
 | Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between. There is no crosshair unless you look through the scope |
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
-| Desert Eagle | Kills with one shot to the head, but each shot throws your aim far up |
+| Desert Eagle | Kills with one shot to the head, or three to the body. Zoom in for that, because from the hip it strays. Each shot throws your aim far up |
 
 You always have the **karambit** with you as well, and it never runs out. It reaches
 2.4 m. A slash takes 30 health, or twice that from behind. A heavy strike with the right
@@ -302,9 +302,9 @@ godot --headless --fixed-fps 120 -s tools/balance.gd -- hard 10
 
 Every gun meets every other one for 10 minutes, with nothing else to use. Then both
 sides carry three guns and the karambit, and the last column shows how much a gun helps
-whoever has it against somebody who does not. The lines below the table tell what the
-karambit is worth. All of it takes about 20 minutes. Computers aim and move in other
-ways than people, so take it as a hint.
+whoever has it against somebody who does not. Half of all that is on each map. The lines
+below the table tell what the karambit is worth. It takes more than an hour. Computers
+aim and move in other ways than people, so take it as a hint.
 
 After changing how players move, let the opponent train again:
 

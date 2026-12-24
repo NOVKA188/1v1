@@ -134,8 +134,9 @@ func _sum_up() -> String:
 				blade.damage, _short(blade.behind_bonus), blade.heavy_damage])
 	var many: int = gun.pellets if gun is RayGun else 1
 	var head: float = gun.head_bonus if gun is RayGun else 1.0
-	return "%s%d damage%s, %s/s, %d shots, %s s to load%s" % [
-			"%d × " % many if many > 1 else "", gun.damage, ", %d to the head" % (gun.damage * head) if head > 1.0 else "",
+	# The sign after the stroke keeps a line from breaking there.
+	return "%s%d damage%s, %s/\u2060s, %d shots, %s s to load%s" % [
+			"%d × " % many if many > 1 else "", gun.damage, ", %s to the head" % _short(gun.damage * head) if head > 1.0 else "",
 			_short(gun.fire_rate), gun.shots, _short(gun.reload_time), " each" if gun.loads_singly else ""]
 
 

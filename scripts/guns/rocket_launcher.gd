@@ -21,7 +21,7 @@ func _init() -> void:
 	loading_sounds = {0.68: SHOT_IN}
 	resting_sounds = {0.92: SNAP}
 	reload_time = 0.9
-	flight_speed = 40.0
+	flight_speed = 48.0
 	blast_damage = 55.0
-	blast_radius = 3.5
+	blast_radius = 4.0
 	blast_push = 10.5
