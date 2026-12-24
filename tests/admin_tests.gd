@@ -146,11 +146,12 @@ func test_every_value_can_be_typed() -> void:
 
 func test_two_keys_open_it() -> void:
 	for key: Key in [KEY_F1, KEY_QUOTELEFT]:
-		await _tap(key)
+		await _tap(key, "`" if key == KEY_QUOTELEFT else "")
 		_check(_console.visible and _line.has_focus() and _line.text == "", "%s opens it, ready to type" % OS.get_keycode_string(key))
 		_check(tree.paused and _match._player.hands_off, "and the game waits")
 		await _tap(key)
 		_check(not _console.visible and not tree.paused and not _match._player.hands_off, "the same key closes it")
+		_check(tree.root.gui_get_focus_owner() == null, "and your keys are for the game again")
 	var menu: Variant = _match._game.get_node("Menu")
 	await _tap(KEY_F1)
 	await _tap(KEY_ESCAPE)
@@ -181,6 +182,9 @@ func test_a_typed_line_changes_the_game() -> void:
 	_check(_line.text == "rail damage 80", "the arrow keys bring back older lines (%s)" % _line.text)
 	await _tap(KEY_DOWN)
 	_check(_line.text == "reset rail", "and newer ones")
+	_console._shortcuts["Changed"].grab_focus()
+	await _type("rail zoom 6")
+	_check(_line.text == "rail zoom 6", "letters go into the line, whatever you clicked on (%s)" % _line.text)
 	await _tap(KEY_F1)
 
 
@@ -222,10 +226,15 @@ func test_every_reset_can_be_taken_back() -> void:
 	_check(_everything_is_normal() and all.text == "Undo reset", "or all of it goes back")
 	all.pressed.emit()
 	_check(rail.damage == 80.0 and _settings.tuning.run_speed == 12.0 and not _settings.rules.health_packs, "and returns")
-	all.pressed.emit()
-	await _tap(KEY_F1)
-	await _tap(KEY_F1)
-	_check(_everything_is_normal(), "closing it does not bring anything back")
+	_check(all.text == "Reset all" and group.text == "Reset rail gun", "as if nothing had happened")
+	await _type_over("reset")
+	await _tap(KEY_ENTER)
+	_check(_everything_is_normal() and _answer() == "4 values are back to normal.", "typing does the same (%s)" % _answer())
+	group.pressed.emit()
+	_check(rail.damage == 80.0 and _settings.tuning.run_speed == 9.0, "and one group can come back alone")
+	_check(all.text == "Reset all" and _console._resets["Run"].text == "Undo reset", "without the others")
+	group.pressed.emit()
+	_check(_everything_is_normal(), "or go again")
 	await _tap(KEY_F1)
 
 
@@ -528,8 +537,8 @@ func _answer() -> String:
 	return _console.get_node("%Answer").text
 
 
-func _tap(key: Key) -> void:
-	_press(key, true)
+func _tap(key: Key, letter := "") -> void:
+	_press(key, true, letter)
 	await _physics_ticks(3)
 	_press(key, false)
 	await _physics_ticks(3)
