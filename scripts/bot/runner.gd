@@ -12,8 +12,8 @@ extends RefCounted
 ## will do for the time after the next decision, because then it thinks again.
 const THINK := 1.0 / 60.0
 const THINK_ON := 1.0 / 30.0
-## Ticks it goes ahead of itself in one tick, before it has the first idea.
-const GET_AHEAD := 6
+## Among several of them, it goes only this many ticks ahead of itself in one tick.
+const PORTION := 6
 ## Slower than this there is no way to strafe.
 const STRAFING := 5.0
 ## Below this many degrees a second it just holds W.
@@ -163,6 +163,8 @@ var their_velocity := Vector3.ZERO
 var aims_in := INF
 ## It would rather not be seen.
 var hides := false
+## It is not the only one that thinks, so none of them may take long in one tick.
+var in_portions := false
 ## Somebody who shoots at it sees this many seconds late, and misses if they are off by
 ## this much.
 var late: Array[float] = [0.2, 0.6]
@@ -275,13 +277,13 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_remember(s, dt)
 	if goal < 0:
 		return
-	# The thinking is spread out over the time until the decision, so no tick takes long.
+	# The thinking is spread out over the time until the decision.
 	var is_due := _time >= _decides_at - dt * 0.5
 	if not _is_thinking:
 		_think_from(s, cmd)
 	if not _is_ready:
-		_get_ahead(100000 if is_due else GET_AHEAD, dt)
-	elif not is_due:
+		_get_ahead(PORTION if in_portions and not is_due else 100000, dt)
+	if _is_ready:
 		_think(_pace)
 	if is_due:
 		_think(100000)
@@ -365,12 +367,13 @@ func _get_ahead(ticks: int, dt: float) -> void:
 	_start_slides = _command.slide
 	_best = null
 	_best_score = -INF
-	_enough = 1 if _careful > 0.0 else maxi(roundi(ideas * _begins / taste.every), mini(ideas, 2))
+	var time := _decides_at - _start_time
+	_enough = 1 if _careful > 0.0 else maxi(roundi(ideas * time / taste.every), mini(ideas, 2))
 	_begun = 0
 	_idea = null
 	_is_ready = true
-	var steps := _enough * (taste.every / THINK + (taste.ahead - taste.every) / THINK_ON)
-	_pace = ceili(steps * dt / maxf(_decides_at - _time - dt, dt))
+	var steps := ideas * (taste.every / THINK + (taste.ahead - taste.every) / THINK_ON) * dt / taste.every
+	_pace = ceili(steps * time / maxf(_decides_at - _time, dt))
 
 
 ## Imagines one step. Returns where it looks then.

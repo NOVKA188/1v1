@@ -57,10 +57,13 @@ func _aim_of(who: Fighter) -> String:
 
 
 func _on_died(hit: Hit) -> void:
-	if hit.shooter == _player:
-		_announce("You blew yourself up", "")
+	var where: String = {DeadlyPlace.Kind.VOID: "into the void", DeadlyPlace.Kind.LAVA: "into the lava"}.get(hit.place, "")
+	var is_own := hit.shooter == _player
+	var killer := "" if is_own else _game.name_of(hit.shooter)
+	if where:
+		_announce("You fell %s" % where if is_own else "%s pushed you %s" % [killer, where], "")
 	else:
-		_announce("%s got you" % _game.name_of(hit.shooter), "")
+		_announce("You blew yourself up" if is_own else "%s got you" % killer, "")
 
 
 func _on_ended(winner: Fighter) -> void:
