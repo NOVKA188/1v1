@@ -18,8 +18,15 @@ const LAST_LOOK := 4.0
 ## Seconds both of you stand still at the start of an online match.
 const GET_READY := 3.0
 
-var your_kills := 0
-var their_kills := 0
+var yours := Tally.new()
+var theirs := Tally.new()
+## The score. Blowing yourself up counts for the other side too.
+var your_kills: int:
+	get:
+		return theirs.deaths
+var their_kills: int:
+	get:
+		return yours.deaths
 ## The computer's fighter, a friend, or nobody.
 var opponent: Fighter
 var arena: Node3D
@@ -28,6 +35,8 @@ var online: OnlineMatch
 
 ## Kills do not count until the next match starts.
 var _is_over := false
+## The life in which each of them was last hurt by the other.
+var _hurt_in := {}
 var _start_wait := 0.0
 ## What is in place right now. The menu may already say something else.
 var _map := MatchRules.Map.FIGURE_EIGHT
@@ -43,6 +52,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_player.died.connect(_on_died.bind(_player))
+	_player.landed_hit.connect(_on_landed_hit)
 	Settings.changed.connect(_on_settings_changed)
 	Online.joined.connect(_on_joined)
 	Online.left.connect(_on_left)
@@ -69,8 +79,9 @@ func restart() -> void:
 ## Both back to their start, with a clean score. Nobody moves for that long.
 func start(held := 0.0) -> void:
 	_is_over = false
-	your_kills = 0
-	their_kills = 0
+	yours = Tally.new()
+	theirs = Tally.new()
+	_hurt_in.clear()
 	for fighter: Fighter in [_player, opponent]:
 		if fighter:
 			fighter.start_over(held)
@@ -81,6 +92,11 @@ func start(held := 0.0) -> void:
 
 func is_over() -> bool:
 	return _is_over
+
+
+## What to call whoever you play against.
+func their_name() -> String:
+	return "Friend" if online else String(MatchRules.Opponent.find_key(_opponent_kind)).capitalize()
 
 
 ## The next match could start if your friend closed the menu.
@@ -121,6 +137,7 @@ func _bring_opponent() -> void:
 	_give_sides()
 	add_child(opponent)
 	opponent.died.connect(_on_died.bind(opponent))
+	opponent.landed_hit.connect(_on_landed_hit)
 	if online:
 		online.follow(opponent)
 
@@ -154,14 +171,21 @@ func _on_settings_changed() -> void:
 	scored.emit()
 
 
-## Blowing yourself up counts for the other side too.
-func _on_died(_hit: Hit, who: Fighter) -> void:
+func _on_landed_hit(target: Fighter, hit: Hit) -> void:
+	if hit.amount > 0.0:
+		_hurt_in[target] = target.life
+
+
+func _on_died(hit: Hit, who: Fighter) -> void:
 	if opponent == null or _is_over or Online.is_guest():
 		return
-	if who == _player:
-		their_kills += 1
-	else:
-		your_kills += 1
+	var own := yours if who == _player else theirs
+	var others := theirs if who == _player else yours
+	own.deaths += 1
+	if hit.shooter != who:
+		others.kills += 1
+	elif _hurt_in.get(who) == who.life:
+		others.assists += 1
 	if maxi(your_kills, their_kills) >= Settings.rules.kills_to_win:
 		_end()
 	scored.emit()
@@ -200,9 +224,9 @@ func play_online() -> void:
 
 
 ## The host's game keeps the score.
-func show_score(yours: int, theirs: int, is_the_end: bool) -> void:
-	your_kills = yours
-	their_kills = theirs
+func show_score(your_tally: Tally, their_tally: Tally, is_the_end: bool) -> void:
+	yours = your_tally
+	theirs = their_tally
 	if is_the_end:
 		_end()
 	scored.emit()
