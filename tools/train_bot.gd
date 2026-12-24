@@ -39,14 +39,15 @@ const RANGES := {
 		dodge = [0.0, 30.0], arrive = [0.0, 30.0], ahead = [0.35, 0.9], coast = [0.05, 0.8],
 		stray = [10.0, 90.0], swing = [100.0, 400.0], weaves = [0.0, 1.0], straight = [0.0, 0.6],
 		hops = [0.5, 1.0], slides = [0.2, 1.0], dashes = [0.0, 0.4], kicks = [0.3, 1.0],
-		darts = [0.0, 0.5],
+		darts = [0.0, 0.5], dives = [0.0, 0.4], thrift = [0.0, 8.0],
 	},
 	fighting = {
 		progress = [0.0, 3.0], speed = [0.0, 2.0], end_speed = [0.0, 2.0], room = [0.0, 1.5],
 		dodge = [0.0, 60.0], arrive = [0.0, 20.0], sight = [0.0, 10.0], view = [0.0, 15.0],
 		ahead = [0.35, 0.9], coast = [0.05, 0.8], stray = [10.0, 90.0], swing = [100.0, 400.0],
 		weaves = [0.0, 1.0], hops = [0.0, 1.0], slides = [0.0, 1.0], kicks = [0.0, 1.0],
-		follows = [0.0, 1.0], reverses = [0.0, 1.0],
+		follows = [0.0, 1.0], reverses = [0.0, 1.0], dashes = [0.0, 0.5], dives = [0.0, 0.4],
+		thrift = [0.0, 12.0],
 	},
 }
 

@@ -45,9 +45,10 @@ class Trick:
 	var turn_after := 0.0
 	var hops := true
 	var slides := false
-	## Seconds until it dashes, and degrees to the left of where it is going.
+	## Seconds until it dashes, and degrees to the left of where it is going. Or down.
 	var dash_at := INF
 	var dash_turn := 0.0
+	var dives := false
 	## Goes this way at once, whatever speed that costs: where it would look for that.
 	var bearing := INF
 	## Kicks off a wall it meets, this many degrees away from the way along the wall.
@@ -68,6 +69,8 @@ class Taste:
 	var room := 0.3
 	var dodge := 10.0
 	var arrive := 10.0
+	## Against spending the stamina it may need to get out of the way.
+	var thrift := 2.0
 	## For a clear line to them, or for none, and against looking elsewhere.
 	var sight := 0.0
 	var view := 0.0
@@ -85,6 +88,7 @@ class Taste:
 	var hops := 0.9
 	var slides := 0.7
 	var dashes := 0.1
+	var dives := 0.05
 	var kicks := 0.8
 	var darts := 0.1
 	## While it aims: how often it goes where the way leads, and how often it turns back.
@@ -247,7 +251,7 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if goal < 0:
 		return
 	if not _is_ready:
-		_think_from(s, cmd.slide, dt)
+		_think_from(s, cmd, dt)
 	# The thinking is spread out over the time until the decision.
 	_think(ceili(ideas * (taste.every / THINK + (taste.ahead - taste.every) / THINK_ON) * dt / taste.every))
 	if _time >= _decides_at - dt * 0.5:
@@ -296,10 +300,11 @@ func _lose_patience(s: MoveState) -> void:
 
 
 ## Goes through what it is doing now until the next decision, and starts from there.
-func _think_from(s: MoveState, slides: bool, dt: float) -> void:
+func _think_from(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_start.become(s)
 	_start_look = look
-	_command.slide = slides
+	_command.slide = cmd.slide
+	_command.light = cmd.light
 	_ghost.become(_pilot)
 	_aims_at = aims_in
 	_them = them
@@ -403,6 +408,7 @@ func _judge() -> void:
 	var score := taste.progress * progress
 	score += taste.speed * _speeds / _thought + taste.end_speed * speed
 	score -= taste.room * (1.0 - room) * speed
+	score -= taste.thrift * maxf(_start.stamina - _state.stamina, 0.0)
 	if end == Vector3.INF:
 		score -= ABYSS
 	elif _falls:
@@ -557,6 +563,7 @@ func _copy(other: Trick) -> Trick:
 	trick.slides = other.slides
 	trick.dash_at = other.dash_at
 	trick.dash_turn = other.dash_turn
+	trick.dives = other.dives
 	trick.bearing = other.bearing
 	trick.kick_turn = other.kick_turn
 	trick.keys = other.keys
@@ -571,6 +578,10 @@ func _any_trick() -> Trick:
 		_choose_keys(trick)
 	if _aims_at > 0.0:
 		_choose_turns(trick)
+	if trick.bearing == INF and randf() < taste.dashes + taste.dives:
+		trick.dash_at = randf_range(0.0, taste.ahead * 0.5)
+		trick.dash_turn = randfn(0.0, 60.0)
+		trick.dives = randf() * (taste.dashes + taste.dives) < taste.dives
 	trick.hops = randf() < taste.hops
 	trick.slides = randf() < taste.slides
 	if randf() < taste.kicks:
@@ -600,9 +611,6 @@ func _choose_turns(trick: Trick) -> void:
 	if randf() < taste.darts:
 		var there := atan2(-_way.x, -_way.z) if _way.length() > 0.5 else randf_range(-PI, PI)
 		trick.bearing = there + deg_to_rad(randfn(0.0, taste.stray))
-	elif randf() < taste.dashes:
-		trick.dash_at = randf_range(0.0, taste.ahead * 0.5)
-		trick.dash_turn = clampf(towards + randf_range(-60.0, 60.0), -180.0, 180.0)
 
 
 func _choose_keys(trick: Trick) -> void:
@@ -637,6 +645,7 @@ static func _keys_at(angle: float) -> Vector2:
 func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float, cmd: MoveCommand, dt: float) -> void:
 	cmd.pitch = 0.0
 	cmd.dash_pressed = false
+	cmd.dive_pressed = false
 	cmd.yaw = facing
 	if trick.is_safe:
 		_go_safely(pilot, s, cmd, dt)
@@ -648,6 +657,19 @@ func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float
 		cmd.move = _keys_at(angle_difference(facing, trick.bearing))
 	cmd.jump_pressed = trick.kick_turn >= 0.0 and _can_kick(s)
 	_hold(trick, s, cmd)
+	_dash(trick, time, s, cmd, dt)
+
+
+## The keys only have to point there for the moment in which it dashes.
+func _dash(trick: Trick, time: float, s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	if time < trick.dash_at - dt * 0.5 or time >= trick.dash_at + dt * 0.5:
+		return
+	if trick.dives:
+		cmd.dive_pressed = not s.on_ground()
+		return
+	var heading := atan2(-s.velocity.x, -s.velocity.z) if s.flat_speed() > 0.5 else cmd.yaw
+	cmd.move = _keys_at(angle_difference(cmd.yaw, heading + deg_to_rad(trick.dash_turn)))
+	cmd.dash_pressed = true
 
 
 func _go_safely(pilot: Pilot, s: MoveState, cmd: MoveCommand, dt: float) -> void:
@@ -680,6 +702,7 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 	cmd.pitch = 0.0
 	cmd.jump_pressed = false
 	cmd.dash_pressed = false
+	cmd.dive_pressed = false
 	if trick.is_safe:
 		cmd.yaw = from_look
 		_go_safely(pilot, s, cmd, dt)
@@ -708,9 +731,6 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 		var way := along * cos(away) + normal * sin(away)
 		wanted = atan2(-way.x, -way.z)
 		cmd.jump_pressed = absf(angle_difference(from_look, wanted)) < KICK_AIM or s.wall_time > KICK_WAIT - dt
-	elif trick.dash_at < INF and time < trick.dash_at + dt * 0.5:
-		wanted = heading + deg_to_rad(trick.dash_turn)
-		cmd.dash_pressed = time >= trick.dash_at - dt * 0.5
 	elif speed > STRAFING and absf(turn) > NEARLY_STRAIGHT and not (s.on_ground() and not trick.hops):
 		# A or D push to the side while the mouse turns along. The closer it looks to
 		# where it is going, the harder they push.
@@ -723,6 +743,7 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 		wanted = heading + deg_to_rad(turn) * 0.1
 	cmd.yaw = from_look + clampf(angle_difference(from_look, wanted), -most, most)
 	_hold(trick, s, cmd)
+	_dash(trick, time, s, cmd, dt)
 	return cmd.yaw
 
 

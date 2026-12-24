@@ -428,6 +428,7 @@ func _dash(delta: float) -> void:
 	elif randf() < skill.dashes:
 		_command.move = Runner.keys_for(way, yaw)
 		_command.dash_pressed = true
+		_command.dive_pressed = false
 		_dash_wait = randf_range(0.4, 1.0)
 	else:
 		_dash_wait = MISSED

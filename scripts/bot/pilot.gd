@@ -224,7 +224,8 @@ func way_to_save(s: MoveState, gravity: float) -> Vector3:
 		return Vector3.ZERO
 	var to := _paths.spots[_route[1]] - s.position
 	var far := Vector2(to.x, to.z).length()
-	if far > RESCUE:
+	# A dash keeps its height, so it gets up to nothing higher than a ledge that catches it.
+	if far > RESCUE or to.y > PlayerMover.LIP_HEIGHT * 0.5:
 		return Vector3.ZERO
 	# When its feet pass the height of the goal.
 	var root := s.velocity.y * s.velocity.y - 2.0 * gravity * to.y
@@ -232,7 +233,7 @@ func way_to_save(s: MoveState, gravity: float) -> Vector3:
 	var closing := s.velocity.dot(Vector3(to.x, 0.0, to.z).normalized())
 	if closing * time > far - SHORT:
 		return Vector3.ZERO
-	return (to + Vector3.UP * SHORT).normalized()
+	return Vector3(to.x, 0.0, to.z) / far
 
 
 ## At the edge of a drop, or in front of something to jump onto.

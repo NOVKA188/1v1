@@ -175,7 +175,8 @@ func test_its_aim_is_no_faster_than_a_hand() -> void:
 		var before := _bot.yaw
 		for i in 480:
 			await tree.physics_frame
-			if not _bot.down:
+			# What its own shots do to its aim is not its hand.
+			if not _bot.down and _bot._throw.length() < 0.001:
 				most = maxf(most, absf(angle_difference(before, _bot.yaw)))
 			before = _bot.yaw
 		_check(rad_to_deg(most) / TICK <= _bot.skill.turning + 0.1,
@@ -298,17 +299,16 @@ func test_a_better_one_dashes_more() -> void:
 	_check(times[0] <= times[1] and times[1] < times[2] and times[2] >= 3, "the others more: %s in 15 s" % [times])
 
 
-func test_it_looks_where_it_dashes() -> void:
+func test_it_dashes_without_looking_away() -> void:
 	seed(4)
 	await _meet(20.0, Level.HARD, 3)
 	var off: Array[float] = []
 	_bot.happened.connect(func(event: Event, _amount: float) -> void:
 		if event == Event.DASH:
-			var way := _bot.state.velocity * Vector3(1, 0, 1)
-			off.append(rad_to_deg(Vector3.FORWARD.rotated(Vector3.UP, _bot.yaw).angle_to(way))))
+			off.append(rad_to_deg(_bot._look_direction().angle_to(_target.middle() - _bot.eyes()))))
 	await _under_fire(12.0)
-	_check(off.size() >= 3 and off.all(func(degrees: float) -> bool: return degrees < 1.0),
-			"degrees between its look and its dashes: %s" % [off])
+	off.sort()
+	_check(off.size() >= 3 and off[off.size() / 2] < 15.0, "degrees between its look and whoever shoots at it: %s" % [off])
 
 
 func test_it_gets_out_of_the_way_of_rockets() -> void:
