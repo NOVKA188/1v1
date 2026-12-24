@@ -9,11 +9,13 @@
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
 [ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
 [ext_resource type="Script" path="res://scripts/ui/connection.gd" id="connection"]
+[ext_resource type="Script" path="res://scripts/ui/kill_feed.gd" id="kill_feed"]
 [ext_resource type="PackedScene" path="res://scenes/ui/board.tscn" id="board"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="res://audio/hit.wav" id="hit"]
 [ext_resource type="AudioStream" path="res://audio/hit_head.wav" id="hit_head"]
 [ext_resource type="AudioStream" path="res://audio/kill.wav" id="kill"]
+[ext_resource type="AudioStream" path="res://audio/kill_special.wav" id="kill_special"]
 [ext_resource type="AudioStream" path="res://audio/hurt.wav" id="hurt"]
 [ext_resource type="AudioStream" path="res://audio/warn.wav" id="warn"]
 [ext_resource type="AudioStream" path="res://audio/reveal.wav" id="revealed"]
@@ -80,7 +82,11 @@ max_polyphony = 4
 
 [node name="Kill" type="AudioStreamPlayer" parent="Screen/HitMarks"]
 stream = ExtResource("kill")
-volume_db = -8.0
+volume_db = -9.0
+
+[node name="KillSpecial" type="AudioStreamPlayer" parent="Screen/HitMarks"]
+stream = ExtResource("kill_special")
+volume_db = -8.5
 
 [node name="Hurt" type="AudioStreamPlayer" parent="Screen/HitMarks"]
 stream = ExtResource("hurt")
@@ -219,16 +225,32 @@ theme_type_variation = &"HudSmall"
 text = "Rifle"
 horizontal_alignment = 0
 
-[node name="Guns" type="PanelContainer" parent="Screen"]
+[node name="KillFeed" type="Control" parent="Screen"]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -24.0
-offset_top = 48.0
-offset_right = -24.0
-offset_bottom = 48.0
+offset_left = -480.0
+offset_top = 46.0
+offset_right = -20.0
+offset_bottom = 246.0
 grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("kill_feed")
+
+[node name="Guns" type="PanelContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -24.0
+offset_top = -30.0
+offset_right = -24.0
+offset_bottom = -30.0
+grow_horizontal = 0
+grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"HudPanel"
 
