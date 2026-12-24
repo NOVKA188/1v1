@@ -239,6 +239,14 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 	await _wait(0.8)
 
 
+func test_the_rail_gun_has_no_crosshair_without_its_scope() -> void:
+	var crosshair: Control = _game.get_node("Hud/Screen/Crosshair")
+	await _put(Vector3(-15, 0.05, -14))
+	for i in KARAMBIT + 1:
+		await _take_out(i)
+		_check(crosshair.has_dot() == (i != 3), "gun %d: a dot to aim with is %s" % [i + 1, crosshair.has_dot()])
+
+
 func test_you_cannot_zoom_while_your_hands_are_busy() -> void:
 	var view: Variant = _player.get_node("View")
 	await _put(Vector3(-15, 0.05, -14))

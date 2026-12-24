@@ -64,7 +64,7 @@ to swap. Against a friend, new guns come with your next life.
 | Rifle | Steady damage at any range. Headshots count half more |
 | Shotgun | Up close. Kicks you backwards in the air |
 | Rocket launcher | The ground at their feet, and rocket jumps |
-| Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between |
+| Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between. There is no crosshair unless you look through the scope |
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
 
