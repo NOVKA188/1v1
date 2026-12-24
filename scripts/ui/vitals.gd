@@ -6,6 +6,7 @@ const LOW_SHARE := 0.35
 ## While you have more than you started with, and for a moment after healing.
 const HEALED_COLOR := Color("86f0b4")
 const GLOW_SECONDS := 0.7
+const FREE_COLOR := Color("f0b445")
 
 var _glow := 0.0
 
@@ -32,12 +33,15 @@ func _process(delta: float) -> void:
 	var gun := _player.gun()
 	var loaded := _player.guns.loaded[_player.guns.current]
 	%Shots.text = str(loaded)
-	%Shots.modulate = LOW_COLOR if loaded == 0 else Color.WHITE
+	var is_free := _player.fires_for_free() and loaded > 0
+	%Shots.modulate = LOW_COLOR if loaded == 0 else FREE_COLOR if is_free else Color.WHITE
 	%ShotsBar.max_value = gun.shots
-	%ShotsBar.value = loaded
+	%ShotsBar.value = _player.guns.filled(gun) * gun.shots
 	%ShotsBar.modulate = gun.color
-	%GunName.text = gun.title
+	%GunName.text = "Loading" if _player.guns.is_loading else "Free shots" if is_free else gun.title
 	# A blade never runs out.
 	var counts := not gun is Karambit
+	if not counts:
+		%GunName.text = gun.title
 	%Shots.self_modulate.a = 1.0 if counts else 0.0
 	%ShotsBar.self_modulate.a = 1.0 if counts else 0.0

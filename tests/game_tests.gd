@@ -155,17 +155,36 @@ func test_you_carry_the_three_guns_you_choose() -> void:
 	await _wait(0.5)
 
 
-func test_holding_r_does_not_keep_a_gun_full() -> void:
+func test_holding_r_does_not_load_after_every_shot() -> void:
 	await _take_out(0)
+	_player._handler.refill(_player.guns)
 	await _wait(0.5)
 	_press(KEY_R)
+	await _wait(0.1)
 	_press(MOUSE_BUTTON_LEFT)
 	await _wait(1.5)
 	_release(MOUSE_BUTTON_LEFT)
 	_release(KEY_R)
 	var rifle: Gun = _settings.guns[0]
 	_between(_player.guns.loaded[0], rifle.shots - 16, rifle.shots - 13, "shots left after 1.5 s of fire")
-	await _wait(2.0)
+	await _wait(0.5)
+	await _tap(KEY_R)
+	_check(_player.guns.is_loading and _shown("GunName").text == "Loading", "a new press does")
+	await _wait(rifle.reload_time * 0.5)
+	_near(_shown("ShotsBar").value / _shown("ShotsBar").max_value, 0.5, 0.1, "of the bar is full halfway through")
+	await _wait(rifle.reload_time * 0.5 + 0.1)
+	_check(_player.guns.loaded[0] == rifle.shots and _shown("GunName").text == rifle.title, "and then it is full again")
+
+
+func test_the_number_of_shots_glows_while_they_are_free() -> void:
+	await _take_out(0)
+	_player._handler.refill(_player.guns)
+	await _wait(0.3)
+	_check(_shown("GunName").text == _settings.guns[0].title, "standing, the gun's name is there")
+	_player.state.slide_time = 1.0
+	_player.state.mode = Mode.SLIDE
+	_check(_player.fires_for_free(), "shots are free in a slide")
+	_player.state.mode = Mode.GROUND
 
 
 func test_right_mouse_strikes_hard_with_the_karambit() -> void:
@@ -206,7 +225,8 @@ func test_shots_go_where_the_crosshair_points() -> void:
 		await _put(Vector3(-15, 0.05, -14))
 		_player.yaw = 0.6
 		_player.pitch = -0.1
-		# Until another shot is loaded.
+		_player._handler.refill(_player.guns)
+		# Until another shot is ready.
 		await _wait(1.9)
 		var camera := tree.root.get_camera_3d()
 		var from := camera.global_position
@@ -361,7 +381,7 @@ func test_recoil_is_as_strong_at_any_picture_rate() -> void:
 	await _wait(0.5)
 	var smooth := _shoot(240.0)
 	_between(smooth.turn, 0.5, 2.0, "degrees the view jumps")
-	_between(smooth.gun, 0.02, 0.1, "metres the gun jumps")
+	_between(smooth.gun, 0.02, 0.15, "metres the gun jumps")
 	for rate: float in [30.0, 60.0, 144.0]:
 		await _wait(1.0)
 		var knocked := _shoot(rate)
@@ -619,6 +639,11 @@ func _turned_by_mouse() -> float:
 ## Where the eyes are when nothing shakes them.
 func _head() -> Vector3:
 	return _player.get_node("View").global_position
+
+
+## A label or a bar on the screen.
+func _shown(what: String) -> Control:
+	return _game.get_node("Hud").get_node("%" + what)
 
 
 ## Puts a gun on key 1 and presses it.

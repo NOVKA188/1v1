@@ -229,3 +229,133 @@ class Hands:
 		trigger.choose = which
 		wait(0.0)
 		trigger.choose = -1
+
+
+func test_a_gun_at_rest_has_every_part_in_its_place() -> void:
+	for show: Showing in _showings():
+		show.settle()
+		_check(show.moved().is_empty(), "%s: nothing is out of place at rest: %s" % [show.gun.title, show.moved()])
+		_check(show.model.help() < 0.01, "the left hand is free")
+		show.model.free()
+
+
+func test_a_cooldown_and_loading_look_different() -> void:
+	for show: Showing in _showings():
+		show.settle()
+		show.fire()
+		var parts := {}
+		for i in 10:
+			show.hands.wait(0.1 / show.gun.fire_rate)
+			show.look()
+			for part in show.moved():
+				parts[part] = true
+			_check(show.tipped() < 0.01, "%s stays up between two shots" % show.gun.title)
+		_check(not parts.is_empty() or show.gun is PlasmaGun, "while parts of it move: %s" % ", ".join(parts.keys()))
+		show.hands.wait(0.05)
+		show.hands.state.loaded[0] = show.gun.shots
+		show.settle()
+		_check(show.moved().is_empty(), "and is back for the next one: %s" % show.moved())
+
+		show.empty()
+		show.hands.press_reload()
+		var helped := 0.0
+		var tipped := 0.0
+		while show.hands.state.is_loading:
+			show.hands.wait(TICK)
+			show.look()
+			helped = maxf(helped, show.model.help())
+			tipped = maxf(tipped, show.tipped())
+		_check(helped > 0.8 and tipped > 0.3, "loading tips it over, and the left hand helps (%.2f, %.2f)" % [helped, tipped])
+		show.settle()
+		_check(show.moved().is_empty(), "then it is as before: %s" % show.moved())
+		show.model.free()
+
+
+func test_the_slide_stays_back_on_an_empty_desert_eagle() -> void:
+	var show := Showing.new(_guns[EAGLE], stage)
+	show.settle()
+	show.hands.state.loaded[0] = 1
+	show.fire()
+	show.hands.state.loaded[0] = 0
+	show.hands.state.fire_wait[0] = 0.0
+	show.settle()
+	_check(show.moved().has("Slide"), "back without a shot in it")
+	show.hands.state.loaded[0] = 7
+	show.settle()
+	_check(not show.moved().has("Slide"), "ahead again with some")
+	show.model.free()
+
+
+func test_the_rail_gun_is_dark_until_it_is_ready() -> void:
+	var show := Showing.new(_guns[RAIL], stage)
+	show.settle()
+	var core: Node3D = show.model.get_node("Held/Core")
+	show.fire()
+	show.look()
+	_check(not core.visible, "a shot takes all of its light")
+	show.hands.wait(0.5 / show.gun.fire_rate)
+	show.look()
+	_near(core.scale.z, 0.5, 0.02, "of it is back halfway to the next shot")
+	show.empty()
+	show.hands.press_reload()
+	show.hands.wait(show.gun.reload_time * 0.5)
+	show.look()
+	_check(not core.visible, "and it is dark without a cell")
+	show.model.free()
+
+
+func _showings() -> Array[Showing]:
+	var showings: Array[Showing] = []
+	for gun in _guns:
+		if not gun is Karambit:
+			showings.append(Showing.new(gun, stage))
+	return showings
+
+
+## A gun's model together with the hands that work the gun.
+class Showing:
+	var gun: Gun
+	var model: GunModel
+	var hands: Hands
+	var _rest := {}
+
+	func _init(which: Gun, stage: Node) -> void:
+		gun = which
+		hands = Hands.new([which])
+		model = which.model.instantiate()
+		stage.add_child(model)
+		for part: Node3D in model.find_children("*", "Node3D"):
+			_rest[part] = [part.transform, part.visible]
+
+	func fire() -> void:
+		hands.pull(0.0)
+
+	func empty() -> void:
+		hands.state.loaded[0] = 0 if not gun.loads_singly else gun.shots - 1
+		hands.state.fire_wait[0] = 0.0
+
+	func look() -> void:
+		model.step(TICK)
+		model.work(hands.state, gun)
+
+	func settle() -> void:
+		for i in 240:
+			look()
+
+	func tipped() -> float:
+		return model.get_node("Held").basis.get_rotation_quaternion().get_angle()
+
+	## Parts that are not where the scene has them.
+	func moved() -> PackedStringArray:
+		var names := PackedStringArray()
+		for part: Node3D in _rest:
+			# A drum with four chambers looks the same after a quarter turn.
+			var now := part.transform
+			if part.name == "Drum":
+				now.basis = Basis(Vector3.BACK, roundf(now.basis.get_euler().z / (PI * 0.5)) * -PI * 0.5) * now.basis
+			var rest: Transform3D = _rest[part][0]
+			var away := now.origin.distance_to(rest.origin) \
+					+ now.basis.x.distance_to(rest.basis.x) + now.basis.z.distance_to(rest.basis.z)
+			if part.visible != _rest[part][1] or part.visible and away > 0.002:
+				names.append(part.name)
+		return names

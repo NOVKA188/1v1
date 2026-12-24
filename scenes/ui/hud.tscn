@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="crosshair"]
 [ext_resource type="Script" path="res://scripts/ui/hit_marks.gd" id="hit_marks"]
 [ext_resource type="Script" path="res://scripts/ui/scope.gd" id="scope"]
+[ext_resource type="Script" path="res://scripts/ui/gun_sign.gd" id="gun_sign"]
 [ext_resource type="Script" path="res://scripts/ui/reveal.gd" id="reveal"]
 [ext_resource type="Script" path="res://scripts/ui/vitals.gd" id="vitals"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
@@ -48,6 +49,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("crosshair")
+
+[node name="GunSign" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("gun_sign")
 
 [node name="HitMarks" type="Control" parent="Screen"]
 layout_mode = 1

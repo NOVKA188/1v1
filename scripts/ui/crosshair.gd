@@ -15,7 +15,7 @@ const WARNING := Color("ff8a5c")
 const LITTLE := 0.3
 
 ## Guns that stray less than this many degrees just hit the dot.
-const WIDE := 2.0
+const WIDE := 1.0
 ## With a scope in hand, everything else is this far below the middle.
 const OUT_OF_THE_WAY := 192.0
 
@@ -31,17 +31,24 @@ func has_dot() -> bool:
 	return not _player.down and not _player.gun().has_scope
 
 
+## Around here is what you have to know at a glance. Without a dot, it stays away from
+## the middle, so that it does not show where you aim either.
+func center() -> Vector2:
+	var middle := size * 0.5
+	if _player.gun().has_scope and not _player.is_scoped():
+		middle.y += OUT_OF_THE_WAY
+	return middle
+
+
 func _draw() -> void:
 	if _player.down or _player.is_scoped():
 		return
 	var s := _player.state
-	var middle := size * 0.5
+	var middle := center()
 	if has_dot():
 		_spread(middle)
 		draw_circle(middle, 4.0, SHADE, true, -1.0, true)
 		draw_circle(middle, 2.5, Color.WHITE, true, -1.0, true)
-	else:
-		middle.y += OUT_OF_THE_WAY
 
 	var on_wall := s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]
 	if s.stamina < 1.0:
@@ -56,7 +63,7 @@ func _draw() -> void:
 
 
 func _spread(middle: Vector2) -> void:
-	var degrees := _player.gun().spread
+	var degrees := _player.gun().spread_at(_player.zoomed)
 	if degrees < WIDE:
 		return
 	var view := tan(deg_to_rad(get_viewport().get_camera_3d().fov) * 0.5)

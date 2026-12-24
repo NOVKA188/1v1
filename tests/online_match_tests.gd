@@ -9,6 +9,7 @@ const THERE := "203.0.113.2:12662"
 const RIFLE := 0
 const ROCKET := 2
 const GRENADE := 4
+const EAGLE := 6
 const KARAMBIT := 7
 
 var _online: Variant
@@ -352,6 +353,33 @@ func test_what_a_friend_does_shows_here() -> void:
 	_look.mode = Mode.SLIDE
 	await _wait(0.1)
 	_check(friend.gun() is RocketLauncher and friend.state.low, "the gun they hold and how they stand")
+	await _part()
+
+
+func test_you_see_a_friend_load() -> void:
+	await _meet()
+	await _put(Vector3(0, 0, 0))
+	_look.gun = EAGLE
+	await _wait(0.1)
+	var friend: Friend = _game.opponent
+	_link.tell([_say.SHOT, EAGLE, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
+	await _wait(0.1)
+	_check(friend.guns.cooldown(friend.gun()) > 0.3, "their gun has to rest after a shot")
+	_link.tell([_say.LOAD, EAGLE, 0, true])
+	await _wait(0.5)
+	_check(friend.guns.is_loading and friend.guns.loaded[EAGLE] == 0, "they load")
+	_near(friend.guns.loading(friend.gun()) * friend.gun().reload_time, 0.5, 0.15, "s into it")
+	_link.tell([_say.LOAD, EAGLE, 7, false])
+	await _wait(0.1)
+	_check(not friend.guns.is_loading and friend.guns.loaded[EAGLE] == 7, "until it is full")
+
+	await _press("gun_1", 0.1)
+	await _wait(0.4)
+	_heard.clear()
+	_player.guns.loaded[_player.guns.current] = 0
+	await _wait(0.1)
+	var told := _told(_say.LOAD)
+	_check(told.size() == 1 and told[0][3], "and they see you load")
 	await _part()
 
 

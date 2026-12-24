@@ -19,6 +19,10 @@ const DRIFT_LIMIT := 0.03
 ## How far a shot throws the heaviest gun back, and how many degrees up.
 const KICK_BACK := 0.045
 const KICK_UP := 5.4
+## The same for each degree a gun throws your aim up, on top of that.
+const RECOIL_BACK := 0.007
+const RECOIL_LIFT := 0.011
+const RECOIL_UP := 3.6
 ## Where it moves while you zoom in.
 const AIMED := Vector3(-0.09, 0.012, 0.03)
 const LOWERED := Vector3(0.05, -0.32, 0.12)
@@ -26,6 +30,9 @@ const LOWERED_TURN := 55.0
 
 ## Where the arm goes when the hand moves around, seen from where it rests.
 const ELBOW := Vector3(0.16, -0.42, 0.62)
+## The left arm only shows up to help out, and waits out of sight.
+const LEFT_ELBOW := Vector3(-0.62, -0.6, 0.45)
+const LEFT_AWAY := Vector3(-0.45, -0.62, 0.1)
 const ARM_THICK := 0.042
 
 var _model: GunModel
@@ -40,9 +47,11 @@ var _stride := 0.0
 @onready var _camera: Camera3D = get_parent()
 @onready var _arm: MeshInstance3D = $Arm
 @onready var _arm_rest := _arm.transform
+@onready var _left_arm: MeshInstance3D = _arm.duplicate()
 
 
 func _ready() -> void:
+	add_child(_left_arm)
 	_player.fired.connect(_on_fired)
 	_player.swapped.connect(_take_out)
 	_player.spawned.connect(func() -> void: _take_out(_player.gun()))
@@ -80,16 +89,22 @@ func _process(delta: float) -> void:
 
 	var low := ease(_player.guns.raise_left / GunHandler.SWAP_TIME, 0.6)
 	position = REST + (bob + _drift + Vector3(-_lag.x, -_lag.y, 0.0)) * motion
-	position += LOWERED * low + Vector3(0.0, 0.0, KICK_BACK * _kick.value)
+	var recoil := _player.gun().recoil
+	position += LOWERED * low
+	position += Vector3(0.0, RECOIL_LIFT * recoil, KICK_BACK + RECOIL_BACK * recoil) * _kick.value
 	position += AIMED * clampf(inverse_lerp(1.0, maxf(_player.gun().zoom, 1.01), _view.closer), 0.0, 1.0)
 	rotation = Vector3(
-			deg_to_rad(KICK_UP * _kick.value - LOWERED_TURN * low) - _lag.y * motion,
+			deg_to_rad((KICK_UP + RECOIL_UP * recoil) * _kick.value - LOWERED_TURN * low) - _lag.y * motion,
 			_lag.x * motion, 0.0)
 	_model.step(delta)
 	_model.work(_player.guns, _player.gun())
 	_model.show_close_up(_zoom())
-	_arm.transform = _reach(_model.hand()) if _model.hand() else _arm_rest
+	_arm.transform = _reach(_model.hand(), ELBOW) if _model.hand() else _arm_rest
 	_arm.set_instance_shader_parameter(&"close_up", _zoom())
+	_left_arm.visible = _model.help() > 0.01
+	if _left_arm.visible:
+		_left_arm.transform = _reach(LEFT_AWAY.lerp(_model.helping_hand(), _model.help()), LEFT_ELBOW)
+		_left_arm.set_instance_shader_parameter(&"close_up", _zoom())
 
 
 func _take_out(gun: Gun) -> void:
@@ -107,8 +122,8 @@ func _on_fired(gun: Gun) -> void:
 
 
 ## The arm from there back to the elbow, which stays out of sight.
-func _reach(hand: Vector3) -> Transform3D:
-	var up := (hand - ELBOW).normalized()
+func _reach(hand: Vector3, elbow: Vector3) -> Transform3D:
+	var up := (hand - elbow).normalized()
 	var side := up.cross(Vector3.FORWARD).normalized()
 	var length: float = _arm.mesh.height
 	return Transform3D(Basis(side, up, side.cross(up)), hand - up * (length * 0.5 - ARM_THICK))

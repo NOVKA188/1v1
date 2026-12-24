@@ -18,6 +18,8 @@ func _init() -> void:
 	zoom = 1.25
 	shots = 4
 	loads_singly = true
+	loading_sounds = {0.72: SHOT_IN}
+	resting_sounds = {0.4: SNAP}
 	reload_time = 0.75
 	flight_speed = 24.0
 	drop = 25.0
