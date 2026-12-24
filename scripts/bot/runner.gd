@@ -33,6 +33,8 @@ const VIEW := 50.0
 ## Metres it drops at most, and how bad it is to have nothing below.
 const DROP := 12.0
 const ABYSS := 1000.0
+## Seconds it takes to stop.
+const STOPPING := 0.15
 
 
 ## What to do with the keys and the mouse for the next moment.
@@ -165,7 +167,7 @@ var _look := 0.0
 var _thought := 0.0
 var _speeds := 0.0
 var _unseen := 0.0
-## There was nothing below for a moment.
+## There was nothing below for a moment, or it is too fast to stop before the edge.
 var _falls := false
 var _seen := PackedVector3Array()
 var _seen_speed := PackedVector3Array()
@@ -374,6 +376,7 @@ func _judge() -> void:
 	while end == Vector3.INF and room > 0.1:
 		room *= 0.5
 		end = _floor_under(_state.position + on * room)
+		_falls = _falls or room * taste.coast < STOPPING
 	var progress := 0.0
 	if end < Vector3.INF:
 		progress = (_start_far - _far(end)) / (taste.ahead + taste.coast)
