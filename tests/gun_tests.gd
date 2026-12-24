@@ -64,11 +64,13 @@ func test_swapping_guns_takes_a_moment() -> void:
 
 func test_ray_guns_hit_bodies_and_heads() -> void:
 	await _face_off(10.0)
-	for case: Array in [[RIFLE, false, 8.0], [RIFLE, true, 12.0], [RAIL, false, 70.0], [RAIL, true, 105.0]]:
+	for case: Array in [[RIFLE, false], [RIFLE, true], [RAIL, false], [RAIL, true]]:
+		var gun: Gun = _guns[case[0]]
 		var hit := _shoot(case[0], _target.head() if case[1] else _target.middle())
-		_check(hit != null, "%s hits" % _guns[case[0]].title)
+		_check(hit != null, "%s hits" % gun.title)
 		if hit:
-			_near(hit.amount, case[2], 0.01, "%s damage, head: %s" % [_guns[case[0]].title, case[1]])
+			var wanted: float = gun.damage * (gun.head_bonus if case[1] else 1.0)
+			_near(hit.amount, wanted, 0.01, "%s damage, head: %s" % [gun.title, case[1]])
 			_check(hit.head == case[1], "tells heads from bodies")
 	_check(_shoot(RAIL, _target.middle() + Vector3.BACK * 0.6) == null, "a shot beside them misses")
 	_check(_shoot(RAIL, _target.position + Vector3.UP * 2.1) == null, "and one above them")
@@ -95,10 +97,10 @@ func test_walls_stop_shots() -> void:
 
 
 func test_ray_guns_get_weaker_far_away() -> void:
-	for case: Array in [[10.0, 8.0], [20.0, 8.0], [40.0, 4.0]]:
+	for case: Array in [[10.0, 1.0], [20.0, 1.0], [40.0, 0.5]]:
 		await _face_off(case[0])
-		_near(_shoot(RIFLE, _target.middle()).amount, case[1], 0.2, "rifle at %d m" % case[0])
-		_near(_shoot(RAIL, _target.middle()).amount, 70.0, 0.01, "rail gun at %d m" % case[0])
+		_near(_shoot(RIFLE, _target.middle()).amount / _guns[RIFLE].damage, case[1], 0.03, "rifle at %d m" % case[0])
+		_near(_shoot(RAIL, _target.middle()).amount / _guns[RAIL].damage, 1.0, 0.01, "rail gun at %d m" % case[0])
 
 
 func test_the_shotgun_is_one_big_hit_up_close() -> void:

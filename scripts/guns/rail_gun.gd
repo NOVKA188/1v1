@@ -12,9 +12,9 @@ func _init() -> void:
 	heft = 1.0
 	best_from = 18.0
 	best_to = 80.0
-	damage = 70.0
+	damage = 60.0
 	head_bonus = 1.5
-	fire_rate = 0.7
+	fire_rate = 0.6
 	shots = 3
 	reload_pause = 0.6
 	reload_time = 1.2

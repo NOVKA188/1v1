@@ -49,7 +49,7 @@ on your back, so it pays to swap.
 | Rifle | Steady damage at any range. Headshots count half more |
 | Shotgun | Up close. Kicks you backwards in the air |
 | Rocket launcher | The ground at their feet, and rocket jumps |
-| Rail gun | Far away. A headshot kills |
+| Rail gun | Far away. Two hits kill, but it takes its time in between |
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
 
@@ -167,7 +167,7 @@ defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file 
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
 | `tests` | Automatic tests. |
-| `tools` | Makes the sounds and the licence file, and finds the opponent's ways through a map. |
+| `tools` | Makes the sounds and the licence file, compares the guns, and finds the opponent's ways through a map. |
 
 ## Test and build
 
@@ -180,6 +180,16 @@ godot --headless -s tools/write_licenses.gd -- build/Licenses.txt
 ```
 
 Add `-- slide` to the first line to run only the tests with "slide" in their name.
+
+After changing a gun, let the computer fight itself to see how strong it is now:
+
+```
+godot --headless --fixed-fps 120 -s tools/balance.gd -- hard 10
+```
+
+Every gun meets every other one for 10 minutes, and then somebody who carries all
+six. That takes about ten minutes, too. The table shows who got how many of the
+kills. Computers aim and move in other ways than people, so take it as a hint.
 
 After changing a map, let the opponent find its ways through it again:
 

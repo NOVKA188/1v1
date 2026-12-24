@@ -14,14 +14,14 @@ func _init() -> void:
 	best_from = 5.0
 	best_to = 16.0
 	damage = 75.0
-	fire_rate = 1.5
+	fire_rate = 1.9
 	shots = 4
 	reload_pause = 0.6
-	reload_time = 0.8
+	reload_time = 0.6
 	flight_speed = 24.0
 	drop = 25.0
 	fuse = 1.5
 	lift = 5.0
 	blast_damage = 65.0
-	blast_radius = 4.0
+	blast_radius = 4.5
 	blast_push = 10.0

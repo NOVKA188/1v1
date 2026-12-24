@@ -18,7 +18,7 @@ func _init() -> void:
 	shots = 4
 	reload_pause = 0.6
 	reload_time = 0.8
-	flight_speed = 35.0
+	flight_speed = 40.0
 	blast_damage = 55.0
 	blast_radius = 3.5
 	blast_push = 10.5
