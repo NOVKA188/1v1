@@ -1,5 +1,5 @@
 extends Node
-## What others see of a fighter's shots and dashes: lines and marks.
+## What others see of a fighter's shots, dashes and heavy landings: lines, marks and dust.
 
 const CUT := preload("res://audio/cut.wav")
 const SCRAPE := preload("res://audio/scrape.wav")
@@ -7,18 +7,30 @@ const SCRAPE := preload("res://audio/scrape.wav")
 const THICK := 0.07
 const THIN := 0.018
 
-## A dash leaves lines behind at these heights, one piece every so many ticks.
-const TRAILS := [0.35, 0.95, 1.5]
+## A dash leaves lines behind that start here from the feet, one piece every so many ticks.
+const TRAILS := [Vector3(0, 0.35, 0), Vector3(0, 0.95, 0), Vector3(0, 1.5, 0)]
 const TRAIL_TICKS := 5
+## One straight down is over sooner. Its lines go all around the body.
+const DROP_TRAILS := [Vector3(0.36, 1.2, 0), Vector3(-0.36, 1.2, 0), Vector3(0, 1.2, 0.36), Vector3(0, 1.2, -0.36)]
+const DROP_TICKS := 2
 const TRAIL_SECONDS := 0.35
 ## Seconds after the start of a dash in which they may still be on the way.
 const DASHING := 0.3
 ## Slower than this, in m/s, the dash is over.
 const DASH_SPEED := 18.0
 
+## Landings at this speed, in m/s, raise dust. The hardest ones raise a ring this wide.
+const HEAVY_LANDING := 18.0
+const HARDEST_LANDING := 32.0
+const DUST := 2.6
+## A friend's landing is heard of while they still show up to this high above the floor.
+const FLOOR_REACH := 6.0
+
 var _dash_left := 0.0
 var _trail_from := Vector3.ZERO
 var _ticks := 0
+var _trails := TRAILS
+var _trail_ticks := TRAIL_TICKS
 
 @onready var _fighter: Fighter = get_parent()
 
@@ -36,21 +48,40 @@ func _physics_process(delta: float) -> void:
 		return
 	_dash_left -= delta
 	_ticks += 1
-	if _ticks % TRAIL_TICKS:
+	if _ticks % _trail_ticks:
 		return
 	var at := _fighter.position
-	if at.distance_to(_trail_from) > DASH_SPEED * TRAIL_TICKS * delta:
-		for height: float in TRAILS:
-			var up := Vector3.UP * height
-			Effects.streak(_fighter, _trail_from + up, at + up, _fighter.color().lightened(0.35), 0.05, TRAIL_SECONDS)
+	if at.distance_to(_trail_from) > DASH_SPEED * _trail_ticks * delta:
+		for start: Vector3 in _trails:
+			Effects.streak(_fighter, _trail_from + start, at + start, _fighter.color().lightened(0.35), 0.05, TRAIL_SECONDS)
 	_trail_from = at
 
 
-func _on_happened(event: PlayerMover.Event, _amount: float) -> void:
-	if event == PlayerMover.Event.DASH:
-		_dash_left = DASHING
-		_trail_from = _fighter.position
-		_ticks = 0
+func _on_happened(event: PlayerMover.Event, amount: float) -> void:
+	match event:
+		PlayerMover.Event.DASH, PlayerMover.Event.DIVE:
+			var goes_down := event == PlayerMover.Event.DIVE
+			_trails = DROP_TRAILS if goes_down else TRAILS
+			_trail_ticks = DROP_TICKS if goes_down else TRAIL_TICKS
+			_dash_left = DASHING
+			_trail_from = _fighter.position
+			_ticks = 0
+		PlayerMover.Event.LAND:
+			if amount >= HEAVY_LANDING:
+				_raise_dust(amount)
+
+
+func _raise_dust(impact: float) -> void:
+	var at := _fighter.position
+	var below := Trace.line(_fighter, at + Vector3.UP, at + Vector3.DOWN * FLOOR_REACH, _fighter, 0.0, false)
+	if below.normal == Vector3.ZERO:
+		return
+	var color := Color.WHITE
+	if below.block is ArenaBlock:
+		color = below.block.color()
+	var strength := clampf(inverse_lerp(HEAVY_LANDING, HARDEST_LANDING, impact), 0.0, 1.0)
+	Effects.ring(_fighter, below.point, below.normal, DUST * lerpf(0.6, 1.0, strength), color.lightened(0.45))
+	Effects.chips(_fighter, below.point + below.normal * 0.1, below.normal, color.lightened(0.25), 16, 6.0)
 
 
 func _on_shot_landed(gun: Gun, where: Trace) -> void:

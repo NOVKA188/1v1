@@ -327,6 +327,26 @@ def dash():
     )
 
 
+def dive():
+    """The same rush, torn downwards."""
+    rush = whoosh(0.45, 3400, 1500, 380, width=0.8) * envelope(0.45, 0.008, 0.12)
+    return mix(
+        rush * 1.2,
+        np.tanh(tone(0.34, 300, 42, 0.09) * envelope(0.34, 0.002, 0.09) * 2.4) * 0.6,
+        band_noise(0.05, 900, 5200) * envelope(0.05, 0.0005, 0.01) * 0.5,
+    )
+
+
+def slam():
+    """Two feet that hit the floor from high up, and the dust that comes off it."""
+    return mix(
+        boom(0.5, 46, 0.12, 2.6),
+        band_noise(0.3, 130, 1100) * envelope(0.3, 0.001, 0.055) * 2.4,
+        band_noise(0.06, 1500, 5000) * envelope(0.06, 0.0005, 0.012) * 0.7,
+        later(0.04, whoosh(0.5, 1500, 800, 400, width=0.9) * envelope(0.5, 0.03, 0.12) * 0.45),
+    )
+
+
 def ring(seconds, pitch, decay):
     """Thin steel that was struck."""
     total = np.zeros(int(seconds * RATE))
@@ -430,5 +450,6 @@ if __name__ == "__main__":
         pad, tile, rifle, shotgun, rocket, rail, grenade, plasma, explosion, bounce,
         hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back, dash,
         slash, slash_heavy, draw_blade, twirl, cut, scrape, warn, reveal,
+        dive, slam,
     ]:
         save(make.__name__, make())
