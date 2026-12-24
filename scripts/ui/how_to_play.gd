@@ -32,13 +32,13 @@ const CHAPTERS := {
 		["White cross", "Heals you. Its ring fills up until it is back"],
 	],
 	"The match": [
-		["First to {goal}", "One point each time they die, even if they blew themselves up"],
-		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of both"],
+		["First to {goal}", "One point for every kill. With only two of you, also when they blow themselves up"],
+		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of everybody"],
 		["Top right", "Who killed whom, and with what. A gold head, a blade in the back or a crossed out scope tells how"],
 		["Standing around", "{camping}"],
-		["{all respawn}", "Start again, with a new match. Against a friend, only the host can"],
+		["{all respawn}", "Start again, with a new match. With friends, only the host can"],
 		["{all switch_view}", "First or third person"],
-		["Esc", "This menu. Against a friend, the match goes on while it is open"],
+		["Esc", "This menu. With friends, the match goes on while it is open"],
 	],
 }
 const KEY_WIDTH := 190.0

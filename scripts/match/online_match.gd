@@ -1,64 +1,102 @@
 class_name OnlineMatch
 extends Node
-## Keeps one match the same in two games. Each game decides about its own player:
-## where they are, what their shots hit, which packs they take and when they die.
-## The host's game also has the rules, keeps the score and starts every match.
+## Keeps one match the same in up to five games. Each game decides about its own player:
+## where they are, what their shots hit, which packs they take and when they die. The
+## host's game does the same for the computer's fighters. It also has the rules, keeps the
+## score and starts every match.
+##
+## Guests only talk to the host, who passes on what the others have to know. Whatever is
+## about a fighter says so with their seat. A guest can only speak for their own, whatever
+## they say.
 
-enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK, KNIFE, TICKET, WISH, ANSWER, ACCURACY, LOAD }
+enum Say {
+	# The host tells the guests how things are.
+	RULES, SEAT, HERE, GONE, START, SCORE, PINGS, TICKET, ANSWER,
+	# A guest tells the host.
+	NAME, WISH,
+	# Every game tells about its own fighters.
+	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, KNIFE, ACCURACY,
+}
 
-## What has to come with each of these.
-const FORMS := {
+const FROM_THE_HOST := {
 	Say.RULES: [TYPE_DICTIONARY],
-	# Which match this is.
-	Say.START: [TYPE_INT],
-	# Kills, deaths and assists of the host, those of the guest, and whether that was
-	# the end.
-	Say.SCORE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
-	Say.MOVE: [TYPE_INT, TYPE_FLOAT],
-	# Gun, number of the shot, from where, which way, whether it is a heavy strike and
-	# how far they have zoomed in.
-	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT],
-	# Gun, the shots that are in it, and whether more are going in.
-	Say.LOAD: [TYPE_INT, TYPE_INT, TYPE_BOOL],
-	Say.BURST: [TYPE_INT, TYPE_VECTOR3],
-	# In which of your lives, gun, damage, whether it was a special hit and one without the
-	# scope, push, from where.
-	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
-	# In which match and life, whether they did it themselves, gun, push, from where, and
-	# whether it was a special hit and one without the scope.
-	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL],
-	Say.PACK: [TYPE_INT],
-	# Whether they wind up for a heavy strike, or only spin it for show.
-	Say.KNIFE: [TYPE_BOOL],
+	# Where you sit, and which match this is. After that comes who else is there.
+	Say.SEAT: [TYPE_INT, TYPE_INT],
+	# Seat, whether it is a person, and their name.
+	Say.HERE: [TYPE_INT, TYPE_BOOL, TYPE_STRING],
+	Say.GONE: [TYPE_INT],
+	# Which match this is, at which spawn you start, and seconds in which nobody moves.
+	Say.START: [TYPE_INT, TYPE_INT, TYPE_FLOAT],
+	# What each seat has, and whether that was the end.
+	Say.SCORE: [TYPE_PACKED_INT32_ARRAY, TYPE_BOOL],
+	# Milliseconds from each seat to the host and back.
+	Say.PINGS: [TYPE_PACKED_INT32_ARRAY],
 	# How a guest who is the admin changes the host's values. More about it in Wishes.
 	Say.TICKET: [TYPE_PACKED_BYTE_ARRAY],
-	Say.WISH: [TYPE_INT, TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_BYTE_ARRAY],
 	Say.ANSWER: [TYPE_INT],
-	# In which match, how many shots they fired and how many of them hit.
-	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT],
 }
-## A snapshot goes out every so many ticks.
+const FROM_A_GUEST := {
+	Say.NAME: [TYPE_STRING],
+	Say.WISH: [TYPE_INT, TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_BYTE_ARRAY],
+}
+## The first number is always the seat of whom it is about.
+const ABOUT_A_FIGHTER := {
+	Say.MOVE: [TYPE_INT, TYPE_INT, TYPE_FLOAT],
+	# Gun, number of the shot, from where, which way, whether it is a heavy strike and
+	# how far they have zoomed in.
+	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT],
+	# Gun, the shots that are in it, and whether more are going in.
+	Say.LOAD: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
+	Say.BURST: [TYPE_INT, TYPE_INT, TYPE_VECTOR3],
+	# Whom they hit and in which of their lives, gun, damage, whether it was a special hit
+	# and one without the scope, push, from where.
+	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
+	# In which match and life, by whom, gun, push, from where, and whether it was a special
+	# hit and one without the scope.
+	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL],
+	Say.PACK: [TYPE_INT, TYPE_INT],
+	# Whether they wind up for a heavy strike, or only spin it for show.
+	Say.KNIFE: [TYPE_INT, TYPE_BOOL],
+	# In which match, how many shots they fired and how many of them hit.
+	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT],
+}
+## Pictures of everybody go out every so many ticks, and messages as soon as there are any.
 const EVERY := 2
 ## The rules only this often, or moving a slider would send hundreds. The same goes for
 ## how well you aim.
 const RULES_EVERY := 24
+const PINGS_EVERY := 120
+## Pictures of one fighter that the host passes on at once. Packets do not arrive evenly.
+const MOST_PICTURES := 2
 
-var friend: Friend
 
-var _link: Link
+## Another game this one talks to: the host's, or that of a guest.
+class Contact:
+	var seat := 0
+	var link: Link
+	var wishes: Wishes
+	var has_news := false
+	## They have changed values, so they are the admin.
+	var has_wished := false
+
+
 var _player: Player
 var _match: Match
+## By their seats.
+var _contacts: Dictionary[int, Contact] = {}
 var _ticks := 0
-var _has_news := false
 var _sent_rules := {}
-var _sent_accuracy := []
+var _sent_name := ""
+var _sent_accuracy := {}
 ## Counts the matches, so that nothing from the last one counts in this one.
 var _round := 0
-var _wishes: Wishes
+## What guests have sent since the last time, by seat: pictures for all other guests.
+var _pictures := {}
+## Milliseconds from each seat to the host, as the host says.
+var _pings := PackedInt32Array()
 
 
-func _init(link: Link, player: Player) -> void:
-	_link = link
+func _init(player: Player) -> void:
 	_player = player
 	# After everybody has moved, so what is sent is not a tick old.
 	process_physics_priority = 100
@@ -66,161 +104,389 @@ func _init(link: Link, player: Player) -> void:
 
 func _ready() -> void:
 	_match = get_parent()
-	_link.heard.connect(_on_heard)
-	_link.seen.connect(_on_seen)
-	_player.happened.connect(func(event: PlayerMover.Event, amount: float) -> void:
-		_tell([Say.MOVE, event, amount]))
-	_player.fired.connect(func(_gun: Gun) -> void:
-		var guns := _player.guns
-		_tell([Say.SHOT, guns.current, guns.fired, _player.eyes(), _player.aim(), guns.is_heavy, _player.zoomed]))
-	_player.load_changed.connect(func() -> void:
-		var guns := _player.guns
-		_tell([Say.LOAD, guns.current, guns.loaded[guns.current], guns.is_loading]))
-	_player.wound_up.connect(func() -> void: _tell([Say.KNIFE, true]))
-	_player.twirled.connect(func() -> void: _tell([Say.KNIFE, false]))
-	_player.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell([Say.BURST, number, at]))
-	_player.died.connect(func(hit: Hit) -> void:
-		_tell([Say.DEATH, _round, _life(_player), hit.shooter == _player, _number(hit.gun), hit.push, hit.from,
-				hit.is_special, hit.is_unscoped]))
+	_sent_rules = Settings.shared_changes()
+	_sent_name = _own_name()
+	for who in _own_fighters():
+		_speak_for(who)
 	watch_packs()
-	_wishes = Wishes.new(Settings.admin, _link.session)
-	if Online.is_host:
-		tell_rules()
-		_tell([Say.TICKET, _wishes.give_ticket()])
-	elif Settings.admin.is_here():
-		Settings.wished.connect(_wishes.add)
 
 
 func _physics_process(_delta: float) -> void:
 	_ticks += 1
 	if _ticks % RULES_EVERY == 0:
-		if Online.is_host:
-			tell_rules()
-		else:
-			_tell_wishes()
+		tell_rules()
+		_tell_wishes()
+		_tell_name()
 		_tell_accuracy()
-	if _ticks % EVERY == 0 or _has_news:
-		_has_news = false
-		var picture := Snapshot.of(_player, _ticks / Snapshot.TICKS)
-		picture.away = _player.hands_off
-		_link.send(picture.to_bytes())
+	if _ticks % PINGS_EVERY == 0:
+		_tell_pings()
+	_send()
 
 
-## Nobody has the menu open.
-func both_are_here() -> bool:
-	return friend != null and not friend.is_away and not _player.hands_off
+## Somebody is there: a new guest, or the host if you are one.
+func meet(seat: int) -> void:
+	var contact := Contact.new()
+	contact.seat = seat
+	contact.link = Online.links[seat]
+	contact.link.heard.connect(_on_heard.bind(contact))
+	contact.link.seen.connect(_on_seen.bind(contact))
+	contact.wishes = Wishes.new(Settings.admin, contact.link.session)
+	_contacts[seat] = contact
+	if Online.is_host:
+		_tell([Say.RULES, _sent_rules], contact)
+		_tell([Say.SEAT, seat, _round], contact)
+		for who in _match.everybody():
+			_tell(_introduction(who), contact)
+		_tell([Say.TICKET, contact.wishes.give_ticket()], contact)
+	else:
+		_tell([Say.NAME, _sent_name], contact)
+		if Settings.admin.is_here():
+			Settings.wished.connect(contact.wishes.add)
 
 
-## Follows a friend who has just been put into the arena.
-func follow(new_friend: Friend) -> void:
-	friend = new_friend
-	friend.struck.connect(func(hit: Hit) -> void:
-		_tell([Say.HIT, friend.life, _number(hit.gun), hit.amount, hit.is_special, hit.is_unscoped, hit.push, hit.from]))
+## They are gone.
+func forget(seat: int) -> void:
+	if _contacts[seat].has_wished:
+		Settings.give_back()
+	_contacts.erase(seat)
+	_pictures.erase(seat)
+
+
+## Everybody who has the menu open.
+func away() -> Array[Fighter]:
+	return _match.everybody().filter(func(who: Fighter) -> bool:
+		var friend := who as Friend
+		return friend.is_person and friend.is_away if friend else who == _player and _player.hands_off)
+
+
+## Milliseconds between their game and the host's, there and back. In a duel it is the
+## other one who has it. Below 0 if there is nothing to say.
+func ping_of(who: Fighter) -> int:
+	if _match.is_duel():
+		return -1 if who == _player else _ping(_contacts.values()[0])
+	if _contacts.has(who.seat) and Online.is_host:
+		return _ping(_contacts[who.seat])
+	if who == _player and Online.is_guest():
+		return _ping(_contacts[Seat.FIRST])
+	return _pings[who.seat] if who.seat < _pings.size() else -1
+
+
+func _ping(contact: Contact) -> int:
+	return roundi(contact.link.ping * 1000.0)
+
+
+# --- What the match has to say --------------------------------------------
+
+
+## Somebody has just been put into the arena.
+func on_came(who: Fighter) -> void:
+	if who is Friend:
+		who.struck.connect(_on_struck.bind(who))
+	else:
+		_speak_for(who)
+	if Online.is_host:
+		_tell_others(_introduction(who), who.seat)
+
+
+func on_went(who: Fighter) -> void:
+	if Online.is_host:
+		_tell_others([Say.GONE, who.seat], who.seat)
 
 
 ## The packs of an arena that was just put in place.
 func watch_packs() -> void:
 	var packs := _packs()
 	for i in packs.size():
-		packs[i].taken.connect(func(by: Fighter) -> void:
-			if by == _player:
-				_tell([Say.PACK, i]))
+		packs[i].taken.connect(func(by: Fighter) -> void: _tell_all([Say.PACK, by.seat, i]))
 
 
 func tell_rules() -> void:
+	if not Online.is_host:
+		return
 	var rules := Settings.shared_changes()
 	if rules != _sent_rules:
 		_sent_rules = rules
-		_tell([Say.RULES, rules])
+		_tell_all([Say.RULES, rules])
 
 
-func tell_start() -> void:
+func tell_start(held: float) -> void:
 	tell_rules()
 	_round += 1
-	_tell([Say.START, _round])
+	for contact: Contact in _contacts.values():
+		_tell_start(held, contact)
 
 
-func _tell_accuracy() -> void:
-	var accuracy := [_round, _match.yours.shots, _match.yours.hits]
-	if accuracy != _sent_accuracy:
-		_sent_accuracy = accuracy
-		_tell([Say.ACCURACY] + accuracy)
+## For somebody who comes in the middle of a match. They start far away from everybody.
+func tell_how_far(seat: int) -> void:
+	var newcomer := _match.fighters[seat]
+	newcomer.spawn = newcomer.best_spawn()
+	_tell_start(0.0, _contacts[seat])
+	_tell(_score(), _contacts[seat])
+	for who in _match.others():
+		_tell(_accuracy(who), _contacts[seat])
 
 
 func tell_score() -> void:
-	_tell([Say.SCORE] + _match.yours.counts() + _match.theirs.counts() + [_match.is_over()])
+	_tell_all(_score())
 
 
-## What the admin changed since the last time, if this is their PC.
-func _tell_wishes() -> void:
-	var bundle := _wishes.next()
-	if bundle:
-		_tell([Say.WISH] + bundle)
+func _tell_start(held: float, to: Contact) -> void:
+	_tell([Say.START, _round, _match.spawns().find(_match.fighters[to.seat].spawn), held], to)
 
 
-func _tell(message: Array) -> void:
-	_link.tell(message)
-	_has_news = true
+func _score() -> Array:
+	var counts := PackedInt32Array()
+	for tally in _match.tallies:
+		counts.append_array(tally.counts())
+	return [Say.SCORE, counts, _match.is_over()]
 
 
-# --- What the friend's game says ------------------------------------------
+func _introduction(who: Fighter) -> Array:
+	var friend := who as Friend
+	return [Say.HERE, who.seat, not who is Bot, friend.title if friend else _sent_name if who == _player else ""]
 
 
-func _on_seen(bytes: PackedByteArray) -> void:
-	var picture := Snapshot.from_bytes(bytes)
-	if picture and friend:
-		friend.playback.add(picture)
+## Whatever a fighter does that this game decides about.
+func _speak_for(who: Fighter) -> void:
+	who.happened.connect(func(event: PlayerMover.Event, amount: float) -> void:
+		_tell_all([Say.MOVE, who.seat, event, amount]))
+	who.fired.connect(func(_gun: Gun) -> void:
+		var guns := who.guns
+		_tell_all([Say.SHOT, who.seat, guns.current, guns.fired, who.eyes(), who.aim(), guns.is_heavy, who.zoomed]))
+	who.load_changed.connect(func() -> void:
+		var guns := who.guns
+		_tell_all([Say.LOAD, who.seat, guns.current, guns.loaded[guns.current], guns.is_loading]))
+	who.wound_up.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, true]))
+	who.twirled.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, false]))
+	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell_all([Say.BURST, who.seat, number, at]))
+	who.died.connect(func(hit: Hit) -> void:
+		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _number(hit.gun), hit.push, hit.from,
+				hit.is_special, hit.is_unscoped]))
 
 
-func _on_heard(message: Array) -> void:
-	if not _is_complete(message) or (friend == null and message[0] != Say.RULES):
+## A shot from here hit a friend, so their game has to hear about it.
+func _on_struck(hit: Hit, who: Friend) -> void:
+	_tell([Say.HIT, hit.shooter.seat, who.seat, who.life, _number(hit.gun), hit.amount, hit.is_special, hit.is_unscoped,
+			hit.push, hit.from], _contacts[who.seat if Online.is_host else Seat.FIRST])
+
+
+func _tell_name() -> void:
+	if _own_name() == _sent_name:
 		return
+	_sent_name = _own_name()
+	_tell_all(_introduction(_player) if Online.is_host else [Say.NAME, _sent_name])
+
+
+func _tell_accuracy() -> void:
+	for who in _own_fighters():
+		var accuracy := _accuracy(who)
+		if _sent_accuracy.get(who.seat) != accuracy:
+			_sent_accuracy[who.seat] = accuracy
+			_tell_all(accuracy)
+
+
+func _accuracy(who: Fighter) -> Array:
+	var tally := _match.tally_of(who)
+	return [Say.ACCURACY, who.seat, _round, tally.shots, tally.hits]
+
+
+func _tell_pings() -> void:
+	if Online.is_host and not _match.is_duel():
+		var pings := PackedInt32Array()
+		for seat in Seat.MOST:
+			pings.append(_ping(_contacts[seat]) if _contacts.has(seat) else -1)
+		_tell_all([Say.PINGS, pings])
+
+
+## Those that this game decides about: your player, and the computer's if you host.
+func _own_fighters() -> Array[Fighter]:
+	return _match.everybody().filter(func(who: Fighter) -> bool:
+		return who == _player or (Online.is_host and who is Bot))
+
+
+## What the admin changed since the last time, if this is their PC and they are a guest.
+func _tell_wishes() -> void:
+	if Online.is_guest():
+		var contact := _contacts[Seat.FIRST]
+		var bundle := contact.wishes.next()
+		if bundle:
+			_tell([Say.WISH] + bundle, contact)
+
+
+func _tell(message: Array, to: Contact) -> void:
+	to.link.tell(message)
+	to.has_news = true
+
+
+func _tell_all(message: Array) -> void:
+	for contact: Contact in _contacts.values():
+		_tell(message, contact)
+
+
+## Everybody but whoever sits there.
+func _tell_others(message: Array, seat: int) -> void:
+	for contact: Contact in _contacts.values():
+		if contact.seat != seat:
+			_tell(message, contact)
+
+
+# --- Pictures -------------------------------------------------------------
+
+
+## A guest sends pictures of their own player. A host sends each guest one bundle with
+## those of everybody else.
+func _send() -> void:
+	var is_time := _ticks % EVERY == 0
+	if is_time:
+		for who in _own_fighters():
+			var picture := Snapshot.of(who, _ticks / Snapshot.TICKS)
+			picture.away = who == _player and _player.hands_off
+			_pictures[who.seat] = [_framed(who.seat, picture.to_bytes())]
+	for contact: Contact in _contacts.values():
+		if is_time:
+			contact.link.send(_bundle_for(contact))
+		elif contact.has_news:
+			contact.link.send()
+		contact.has_news = false
+	if is_time:
+		_pictures.clear()
+
+
+func _bundle_for(contact: Contact) -> PackedByteArray:
+	var bundle := PackedByteArray()
+	for seat: int in _pictures:
+		if seat != contact.seat:
+			for picture: PackedByteArray in _pictures[seat]:
+				bundle.append_array(picture)
+	return bundle
+
+
+## With the seat in front.
+func _framed(seat: int, picture: PackedByteArray) -> PackedByteArray:
+	return PackedByteArray([seat]) + picture
+
+
+func _on_seen(bundle: PackedByteArray, from: Contact) -> void:
+	for start in range(0, bundle.size() - Snapshot.SIZE, Snapshot.SIZE + 1):
+		var seat := from.seat if Online.is_host else bundle[start]
+		var bytes := bundle.slice(start + 1, start + 1 + Snapshot.SIZE)
+		var picture := Snapshot.from_bytes(bytes)
+		var friend := _friend_at(seat)
+		if picture == null or friend == null:
+			continue
+		friend.playback.add(picture)
+		if Online.is_host:
+			var waiting: Array = _pictures.get_or_add(seat, [])
+			waiting.append(_framed(seat, bytes))
+			if waiting.size() > MOST_PICTURES:
+				waiting.pop_front()
+
+
+# --- What the other games say ---------------------------------------------
+
+
+func _on_heard(message: Array, from: Contact) -> void:
+	if _has_form(message, FROM_THE_HOST) and Online.is_guest():
+		_hear_host(message, from)
+	elif _has_form(message, FROM_A_GUEST) and Online.is_host:
+		_hear_guest(message, from)
+	elif _has_form(message, ABOUT_A_FIGHTER):
+		if Online.is_host:
+			message[1] = from.seat
+		var who := _friend_at(message[1])
+		if who and _hear_about(who, message, from) and Online.is_host:
+			_tell_others(message, from.seat)
+
+
+func _hear_host(message: Array, host: Contact) -> void:
 	match message[0]:
-		Say.RULES when not Online.is_host:
-			Settings.borrow(_wishes.on_top_of(message[1]))
-			if friend == null:
-				_match.play_online()
-		Say.START when not Online.is_host:
+		Say.RULES:
+			Settings.borrow(host.wishes.on_top_of(message[1]))
+		Say.SEAT when message[1] in range(Seat.FIRST + 1, Seat.MOST):
+			_round = message[2]
+			_match.sit_down(message[1])
+		Say.HERE when message[1] in range(Seat.MOST) and message[1] != _player.seat:
+			var title := Seat.clean_name(message[3])
+			if _friend_at(message[1]):
+				_match.rename(_friend_at(message[1]), title)
+			else:
+				_match.bring_friend(message[1], message[2], title)
+		Say.GONE when _friend_at(message[1]):
+			_match.remove_friend(_friend_at(message[1]))
+		Say.START when message[2] in range(_match.spawns().size()):
 			_round = message[1]
-			_match.start(Match.GET_READY)
-		Say.SCORE when not Online.is_host:
-			_match.show_score(message.slice(4, 7), message.slice(1, 4), message[7])
-		Say.MOVE when message[1] in PlayerMover.Event.values():
-			friend.show_move(message[1], message[2])
-		Say.SHOT when _is_gun(message[1]):
-			friend.show_shot(message[1], message[2], message[3], message[4], message[5], clampf(message[6], 0.0, 1.0))
-		Say.LOAD when _is_gun(message[1]):
-			friend.show_loading(message[1], message[2], message[3])
-		Say.BURST:
-			friend.show_burst(message[1], message[2])
-		Say.HIT when _is_gun(message[2]) and message[1] == _life(_player):
-			var hit := _hit(friend, message[2], message[6], message[7])
-			hit.amount = maxf(message[3], 0.0)
-			hit.is_special = message[4]
-			hit.is_unscoped = message[5]
-			_player.take(hit)
-		Say.DEATH when _is_gun(message[4]) and message[1] == _round and message[2] == friend.life:
-			var last := _hit(friend if message[3] else _player, message[4], message[5], message[6])
-			last.is_special = message[7]
-			last.is_unscoped = message[8]
-			friend.die(last)
-		Say.PACK when message[1] in range(_packs().size()):
-			_packs()[message[1]].go_away(_link.ping * 0.5)
-		Say.KNIFE:
-			friend.show_knife(message[1])
-		Say.TICKET when not Online.is_host:
-			_wishes.ticket = message[1]
-		Say.WISH when Online.is_host:
-			var wanted := _wishes.hear(message[1], message[2], message[3])
+			_player.spawn = _match.spawns()[message[2]]
+			_match.start(message[3])
+		Say.SCORE when message[1].size() == Seat.MOST * Tally.COUNTED:
+			_match.show_score(message[1], message[2])
+		Say.PINGS:
+			_pings = message[1]
+		Say.TICKET:
+			host.wishes.ticket = message[1]
+		Say.ANSWER:
+			Settings.borrow(host.wishes.answered(message[1]))
+
+
+func _hear_guest(message: Array, guest: Contact) -> void:
+	match message[0]:
+		Say.NAME:
+			var friend := _friend_at(guest.seat)
+			_match.rename(friend, Seat.clean_name(message[1]))
+			_tell_others(_introduction(friend), guest.seat)
+		Say.WISH:
+			var wanted := guest.wishes.hear(message[1], message[2], message[3])
 			if wanted:
+				guest.has_wished = true
 				Settings.grant(wanted)
 				tell_rules()
-				_tell([Say.ANSWER, message[1]])
-		Say.ACCURACY when message[1] == _round:
-			_match.theirs.shots = message[2]
-			_match.theirs.hits = message[3]
-		Say.ANSWER when not Online.is_host:
-			Settings.borrow(_wishes.answered(message[1]))
+				_tell([Say.ANSWER, message[1]], guest)
+
+
+## Returns whether it is true for everybody.
+func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
+	match message[0]:
+		Say.MOVE when message[2] in PlayerMover.Event.values():
+			who.show_move(message[2], message[3])
+		Say.SHOT when _is_gun(message[2]):
+			who.show_shot(message[2], message[3], message[4], message[5], message[6], clampf(message[7], 0.0, 1.0))
+		Say.LOAD when _is_gun(message[2]):
+			who.show_loading(message[2], message[3], message[4])
+		Say.BURST:
+			who.show_burst(message[2], message[3])
+		Say.HIT when _is_gun(message[4]) and message[2] in range(Seat.MOST):
+			_hear_hit(who, message)
+			return false
+		Say.DEATH when _is_gun(message[5]) and message[2] == _round:
+			var last := _hit(_fighter_at(message[4], who), message[5], message[6], message[7])
+			last.is_special = message[8]
+			last.is_unscoped = message[9]
+			who.die_in(message[3] & 255, last)
+		Say.PACK when message[2] in range(_packs().size()):
+			_packs()[message[2]].go_away(from.link.ping * 0.5)
+		Say.KNIFE:
+			who.show_knife(message[2])
+		Say.ACCURACY when message[2] == _round:
+			_match.tally_of(who).shots = message[3]
+			_match.tally_of(who).hits = message[4]
+		_:
+			return false
+	return true
+
+
+## Only the game that moves them can tell what a hit does to somebody.
+func _hear_hit(shooter: Friend, message: Array) -> void:
+	var target := _match.fighters[message[2]]
+	if target is Friend:
+		if Online.is_host and target != shooter:
+			if message[5] > 0.0:
+				_match.note_wound(target, message[3], shooter)
+			_tell(message, _contacts[target.seat])
+	elif target and message[3] == _life(target):
+		var hit := _hit(shooter, message[4], message[8], message[9])
+		hit.amount = maxf(message[5], 0.0)
+		hit.is_special = message[6]
+		hit.is_unscoped = message[7]
+		target.take(hit)
 
 
 func _hit(shooter: Fighter, gun: int, push: Vector3, from: Vector3) -> Hit:
@@ -232,9 +498,9 @@ func _hit(shooter: Fighter, gun: int, push: Vector3, from: Vector3) -> Hit:
 	return hit
 
 
-func _is_complete(message: Array) -> bool:
-	var form: Array = FORMS.get(message[0], [TYPE_NIL])
-	if message.size() != form.size() + 1:
+func _has_form(message: Array, forms: Dictionary) -> bool:
+	var form: Array = forms.get(message[0], [])
+	if form.is_empty() or message.size() != form.size() + 1:
 		return false
 	for i in form.size():
 		var value: Variant = message[i + 1]
@@ -242,6 +508,16 @@ func _is_complete(message: Array) -> bool:
 				or (value is Vector3 and not value.is_finite()):
 			return false
 	return true
+
+
+## Null unless somebody sits there whose game is another one.
+func _friend_at(seat: int) -> Friend:
+	return _fighter_at(seat, null) as Friend
+
+
+func _fighter_at(seat: int, otherwise: Fighter) -> Fighter:
+	var found := _match.fighters[seat] if seat in range(Seat.MOST) else null
+	return found if found else otherwise
 
 
 func _is_gun(number: int) -> bool:
@@ -259,3 +535,7 @@ func _life(fighter: Fighter) -> int:
 
 func _packs() -> Array[Node]:
 	return get_tree().get_nodes_in_group(HealthPack.GROUP)
+
+
+func _own_name() -> String:
+	return Seat.clean_name(Settings.profile.your_name)

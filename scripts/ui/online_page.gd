@@ -1,14 +1,40 @@
 extends VBoxContainer
-## The page of the menu where you meet a friend. What it shows follows from how far
-## the two games are.
+## The page of the menu where you meet your friends. What it shows follows from how far
+## the games are, and who is there.
 
 ## Two games that can reach each other have found each other long before that.
 const HOPELESS_AFTER := 12.0
+const NAMES_WIDE := 170.0
 
+
+## Somebody who plays with you.
+class Row extends HBoxContainer:
+	var color := ColorRect.new()
+	var title := Label.new()
+	var note := Label.new()
+
+	func _init() -> void:
+		add_theme_constant_override("separation", 12)
+		color.custom_minimum_size = Vector2(16.0, 16.0)
+		color.size_flags_vertical = SIZE_SHRINK_CENTER
+		title.custom_minimum_size.x = NAMES_WIDE
+		note.theme_type_variation = &"Dim"
+		for part: Control in [color, title, note]:
+			add_child(part)
+
+
+var game: Match
+
+var _rows: Array[Row] = []
 var _shown_games := PackedStringArray()
 
 
 func _ready() -> void:
+	for seat in Seat.MOST:
+		_rows.append(Row.new())
+		%Players.add_child(_rows[seat])
+	%YourName.text = Settings.profile.your_name
+	%YourName.text_changed.connect(_on_name_typed)
 	%Host.pressed.connect(Online.host)
 	%Join.pressed.connect(func() -> void: Online.join_by(DisplayServer.clipboard_get()))
 	%Again.pressed.connect(Online.join_again)
@@ -27,19 +53,21 @@ func _process(_delta: float) -> void:
 func _show() -> void:
 	var stage := Online.stage
 	var is_alone := stage == Online.Stage.ALONE
+	var is_open := Online.is_host and not is_alone and Online.has_room() and Online.code_text() != ""
 	%News.text = _news()
 	%News.visible = %News.text != ""
 	%Title.text = _title()
 	%Note.text = _note()
 	%Code.text = Online.code_text()
-	%CodeRow.visible = %Code.text != "" and stage != Online.Stage.PLAYING
+	%CodeRow.visible = is_open or (stage == Online.Stage.CALLING and %Code.text != "")
 	%HostRow.visible = is_alone
 	%JoinRow.visible = is_alone
 	%AgainRow.visible = is_alone and Online.can_join_again()
 	%Nearby.visible = is_alone
-	%ReplyRow.visible = stage == Online.Stage.HOSTING and Online.code_text() != ""
+	%ReplyRow.visible = is_open
 	%Stop.visible = not is_alone
 	%Stop.text = "Leave" if stage == Online.Stage.PLAYING else "Stop"
+	_show_players()
 	_show_games()
 
 
@@ -52,14 +80,15 @@ func _title() -> String:
 		Online.Stage.HOSTING when Online.calling_for() > 0.0:
 			return "Calling your friend back"
 		Online.Stage.HOSTING:
-			return "Send this code to your friend"
+			return "Send this code to your friends"
 		Online.Stage.CALLING when Online.code_text() == "":
 			return "Calling your friend"
 		Online.Stage.CALLING:
 			return "Send this code back to your friend"
 		Online.Stage.PLAYING:
-			return "You are playing against a friend"
-	return "Play against a friend"
+			var friends := game.others().filter(func(who: Fighter) -> bool: return not _is_computer(who)).size()
+			return "You are playing with %s" % ("a friend" if friends < 2 else "%d friends" % friends)
+	return "Play with friends"
 
 
 func _note() -> String:
@@ -73,18 +102,23 @@ func _note() -> String:
 		Online.Stage.HOSTING when Online.is_code_only_for_here():
 			return "It only works on your own network or VPN, because no server could tell your internet address."
 		Online.Stage.HOSTING:
-			return "You can play on until they are here."
+			return "All of them can use the same one. You can play on until they are here."
 		Online.Stage.CALLING when Online.code_text() == "":
 			return "This takes a few seconds."
 		Online.Stage.CALLING:
 			return "Their router does not let you in yet. Once they paste this code on their Online page, you both call each other."
+		Online.Stage.PLAYING when not Online.is_host:
+			return "Your friend's rules, movement and guns count until you leave."
+		Online.Stage.PLAYING when not Online.has_room():
+			return "Your rules, movement and guns count until you leave. There is no room for anybody else."
 		Online.Stage.PLAYING:
-			return "Ping %d ms. %s rules, movement and guns count until you leave." % [
-					roundi(Online.link.ping * 1000.0), "Your" if Online.is_host else "Your friend's"]
-	return "Over the internet or on the same network. You both need the same version of the game."
+			return "Your rules, movement and guns count until you leave. More friends can join with the same code."
+	return "Up to five of you, over the internet or on the same network. You all need the same version of the game."
 
 
 func _news() -> String:
+	# A host can still have others.
+	var one := "One of your friends" if Online.is_playing() else "Your friend"
 	match Online.news:
 		Online.News.NO_NETWORK:
 			return "Your PC did not let the game use the network."
@@ -97,12 +131,57 @@ func _news() -> String:
 					+ "Double-click Update in the game's folder to get the newest.") % [
 					Online.version(), Online.their_version]
 		Online.News.BUSY:
-			return "Your friend is already playing with somebody."
+			return "There is no room left in that game."
 		Online.News.THEY_LEFT:
-			return "Your friend left."
+			return "%s left." % one
 		Online.News.LOST:
-			return "Lost the connection to your friend."
+			return "Lost the connection to %s." % one.to_lower()
 	return ""
+
+
+# --- Who is there ---------------------------------------------------------
+
+
+func _show_players() -> void:
+	%Players.visible = Online.is_playing()
+	for seat in Seat.MOST:
+		var who := game.fighters[seat]
+		var row := _rows[seat]
+		row.visible = who != null
+		if who:
+			row.color.color = who.color()
+			row.title.text = game.name_of(who)
+			row.note.text = _about(who)
+
+
+func _about(who: Fighter) -> String:
+	var words := PackedStringArray()
+	if who.seat == Seat.FIRST:
+		words.append("Host")
+	if _is_computer(who):
+		words.append("Computer")
+	var ping := game.online.ping_of(who) if game.online else -1
+	if ping >= 0:
+		words.append("%d ms" % ping)
+	return ", ".join(words)
+
+
+func _is_computer(who: Fighter) -> bool:
+	var friend := who as Friend
+	return who is Bot or (friend != null and not friend.is_person)
+
+
+## Takes only what everybody can read.
+func _on_name_typed(text: String) -> void:
+	var plain := Seat.clean_name(text)
+	if plain != text.strip_edges():
+		var caret: int = %YourName.caret_column
+		%YourName.text = plain
+		%YourName.caret_column = caret - 1
+	Settings.change(Settings.profile, &"your_name", plain)
+
+
+# --- Codes and games nearby -----------------------------------------------
 
 
 func _show_games() -> void:

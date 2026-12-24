@@ -26,7 +26,7 @@ const HELP := {
 	next_gun = "Take out the next gun",
 	previous_gun = "Take out the one before",
 	last_gun = "Back to the gun you had out last",
-	scores = "Hold it to see the kills, deaths, assists and accuracy of both",
+	scores = "Hold it to see the kills, deaths, assists and accuracy of everybody",
 	switch_view = "Switch between first and third person",
 }
 

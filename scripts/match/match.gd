@@ -1,13 +1,18 @@
 class_name Match
 extends Node3D
-## One match, by the rules set in the menu: puts the arena, you and the opponent in
+## One match, by the rules set in the menu: puts the arena, you and everybody else in
 ## place and keeps the score.
+##
+## With two of you it is a duel: whoever dies gives the other one the point, no matter
+## how. With more it is a free for all, in which only your own kills count.
 
 ## The score changed, or what it is about.
 signal scored
-signal ended(you_won: bool)
+signal ended(winner: Fighter)
 ## Whether it counts or not.
 signal somebody_died(who: Fighter, hit: Hit)
+## A friend who was called that is not there any more.
+signal friend_left(title: String, is_lost: bool)
 
 const MAPS := {
 	MatchRules.Map.FIGURE_EIGHT: "res://scenes/arena/figure_eight",
@@ -16,36 +21,40 @@ const MAPS := {
 }
 const BOT := preload("res://scenes/bot.tscn")
 const FRIEND := preload("res://scenes/friend.tscn")
+## A friend who did not choose a name, while there is only one.
+const NAMELESS := "Friend"
 ## Seconds between the last kill and the next match.
 const LAST_LOOK := 4.0
-## Seconds both of you stand still at the start of an online match.
+## Seconds everybody stands still at the start of an online match.
 const GET_READY := 3.0
+## A free for all waits this long for those who have the menu open. A duel waits for ever.
+const PATIENCE := 10.0
 
-var yours := Tally.new()
-var theirs := Tally.new()
-## The score. Blowing yourself up counts for the other side too.
-var your_kills: int:
-	get:
-		return theirs.deaths
-var their_kills: int:
-	get:
-		return yours.deaths
-## The computer's fighter, a friend, or nobody.
-var opponent: Fighter
+## Whoever has each seat, or null, and what they have done.
+var fighters: Array[Fighter] = []
+var tallies: Array[Tally] = []
 var arena: Node3D
-## Only while you play against a friend.
+## Only while you play with friends.
 var online: OnlineMatch
 
 ## Kills do not count until the next match starts.
 var _is_over := false
-## The life in which each of them was last hurt by the other.
-var _hurt_in := {}
+## Seconds until the next match may start. Below zero it waits for somebody.
 var _start_wait := 0.0
+## The life of the first one in which the second one last hurt them, by their seats.
+var _hurt_in: Dictionary[Vector2i, int] = {}
 ## What is in place right now. The menu may already say something else.
 var _map := MatchRules.Map.FIGURE_EIGHT
-var _opponent_kind := MatchRules.Opponent.NONE
+var _paths: ArenaPaths
+var _bot_kind := MatchRules.Opponent.NONE
 
 @onready var _player: Player = $Player
+
+
+func _init() -> void:
+	fighters.resize(Seat.MOST)
+	for seat in Seat.MOST:
+		tallies.append(Tally.new())
 
 
 ## Runs before the player gets ready, who needs an arena to stand in.
@@ -54,42 +63,164 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	_player.died.connect(_on_died.bind(_player))
-	_player.fired.connect(_on_fired.bind(_player))
-	_player.landed_hit.connect(_on_landed_hit)
+	_take_seat(_player, Seat.FIRST)
+	_watch(_player)
 	Settings.changed.connect(_on_settings_changed)
 	Online.joined.connect(_on_joined)
 	Online.left.connect(_on_left)
-	_bring_opponent()
+	_bring_bots()
+	restart()
 	_use_health_packs()
 	Effects.warm_up(_player)
-	scored.emit()
 
 
 func _physics_process(delta: float) -> void:
-	_start_wait = maxf(_start_wait - delta, 0.0)
+	_start_wait -= delta
 	if Online.is_guest():
 		return
-	var wants_to := Input.is_action_just_pressed("respawn") or (_is_over and _start_wait == 0.0)
-	if wants_to and (online == null or online.both_are_here()):
-		restart()
+	var is_time := _is_over and _start_wait <= 0.0
+	if is_time or Input.is_action_just_pressed("respawn"):
+		if online == null or online.away().is_empty() or (is_time and patience_left() <= 0.0):
+			restart()
+
+
+# --- Who is there ---------------------------------------------------------
+
+
+func everybody() -> Array[Fighter]:
+	return fighters.filter(func(who: Fighter) -> bool: return who != null)
+
+
+func others() -> Array[Fighter]:
+	return fighters.filter(func(who: Fighter) -> bool: return who != null and who != _player)
+
+
+func is_duel() -> bool:
+	return everybody().size() == 2
+
+
+## The best one comes first.
+func ranking() -> Array[Fighter]:
+	var sorted := everybody()
+	sorted.sort_custom(func(a: Fighter, b: Fighter) -> bool:
+		var ones := tally_of(a)
+		var twos := tally_of(b)
+		if ones.points != twos.points:
+			return ones.points > twos.points
+		return ones.deaths < twos.deaths if ones.deaths != twos.deaths else a.seat < b.seat)
+	return sorted
+
+
+## The one you have to beat: the best of the others. Null while you are alone.
+func rival() -> Fighter:
+	for who in ranking():
+		if who != _player:
+			return who
+	return null
+
+
+func tally_of(who: Fighter) -> Tally:
+	return tallies[who.seat]
+
+
+## What to call somebody. As long as there are only two of you, nobody needs a colour.
+func name_of(who: Fighter) -> String:
+	if who == _player:
+		return "You"
+	var friend := who as Friend
+	if friend and friend.title:
+		return friend.title
+	if not is_duel():
+		return Seat.NAMES[who.seat]
+	return NAMELESS if friend else String(MatchRules.Opponent.find_key(_bot_kind)).capitalize()
+
+
+func _take_seat(who: Fighter, seat: int) -> void:
+	if fighters[who.seat] == who:
+		fighters[who.seat] = null
+	if fighters[seat]:
+		_remove(fighters[seat])
+	who.seat = seat
+	fighters[seat] = who
+	tallies[seat] = Tally.new()
+
+
+func _add(who: Fighter, seat: int) -> void:
+	_take_seat(who, seat)
+	who.tuning = Settings.tuning
+	who.rules = Settings.rules
+	who.arsenal = Settings.guns
+	add_child(who)
+	_watch(who)
+	if online:
+		online.on_came(who)
+
+
+func _remove(who: Fighter) -> void:
+	fighters[who.seat] = null
+	for pair: Vector2i in _hurt_in.keys():
+		if who.seat in [pair.x, pair.y]:
+			_hurt_in.erase(pair)
+	if online:
+		online.on_went(who)
+	who.free()
+
+
+func _watch(who: Fighter) -> void:
+	who.died.connect(_on_died.bind(who))
+	who.fired.connect(_on_fired.bind(who))
+	who.landed_hit.connect(_on_landed_hit)
+
+
+## The computer takes as many of the free seats as the rules ask for. Returns whether
+## anybody is new or gone.
+func _bring_bots(all_new := false) -> bool:
+	var kind := Settings.rules.opponent
+	var bots := everybody().filter(func(who: Fighter) -> bool: return who is Bot)
+	var people := everybody().size() - bots.size()
+	var wanted := 0
+	if kind != MatchRules.Opponent.NONE:
+		wanted = clampi(1 + Settings.rules.opponents - people, 0, Seat.MOST - people)
+	var leaving := bots if all_new or kind != _bot_kind else bots.slice(wanted)
+	_bot_kind = kind
+	for bot in leaving:
+		_remove(bot)
+	var missing := wanted - bots.size() + leaving.size()
+	for i in missing:
+		_add(_new_bot(), fighters.find(null))
+	return missing > 0 or not leaving.is_empty()
+
+
+func _new_bot() -> Bot:
+	var bot: Bot = BOT.instantiate()
+	bot.skill = BotSkill.of(_bot_kind)
+	bot.paths = _paths
+	return bot
+
+
+# --- From one match to the next -------------------------------------------
 
 
 func restart() -> void:
+	var places := _places(everybody().size())
+	if not is_duel():
+		places.shuffle()
+	for who in everybody():
+		who.spawn = places.pop_front()
+	var held := GET_READY if online else 0.0
 	if online:
-		online.tell_start()
-	start(GET_READY if online else 0.0)
+		online.tell_start(held)
+	start(held)
 
 
-## Both back to their start, with a clean score. Nobody moves for that long.
+## Everybody back to their start, with a clean score. Nobody moves for that long.
 func start(held := 0.0) -> void:
 	_is_over = false
-	yours = Tally.new()
-	theirs = Tally.new()
 	_hurt_in.clear()
-	for fighter: Fighter in [_player, opponent]:
-		if fighter:
-			fighter.start_over(held)
+	for seat in Seat.MOST:
+		tallies[seat] = Tally.new()
+	for who in everybody():
+		who.start_over(held)
 	for pack: HealthPack in get_tree().get_nodes_in_group(HealthPack.GROUP):
 		pack.renew()
 	scored.emit()
@@ -99,14 +230,37 @@ func is_over() -> bool:
 	return _is_over
 
 
-## What to call whoever you play against.
-func their_name() -> String:
-	return "Friend" if online else String(MatchRules.Opponent.find_key(_opponent_kind)).capitalize()
+## Everybody who still has the menu open while the next match could start.
+func missing() -> Array[Fighter]:
+	var nobody: Array[Fighter] = []
+	return online.away() if online and _is_over and _start_wait <= 0.0 else nobody
 
 
-## The next match could start if your friend closed the menu.
-func waits_for_friend() -> bool:
-	return online != null and _is_over and _start_wait == 0.0 and not online.both_are_here()
+## Seconds until it starts without them.
+func patience_left() -> float:
+	return INF if is_duel() else maxf(PATIENCE + _start_wait, 0.0)
+
+
+## That many spawns to start from. The first two are the sides of the map, which are fair
+## for a duel. Each one after them is as far away as possible from all before it.
+func _places(count: int) -> Array[Marker3D]:
+	var places: Array[Marker3D] = [arena.get_node("SpawnA"), arena.get_node("SpawnB")]
+	while places.size() < count:
+		var best := places[0]
+		var most := 0.0
+		for spot: Marker3D in spawns():
+			var room: float = places.map(func(taken: Marker3D) -> float:
+				return taken.global_position.distance_to(spot.global_position)).min()
+			if room > most:
+				most = room
+				best = spot
+		places.append(best)
+	return places.slice(0, count)
+
+
+## In the same order in every game.
+func spawns() -> Array[Node]:
+	return get_tree().get_nodes_in_group(Fighter.SPAWNS)
 
 
 func _bring_arena() -> void:
@@ -116,46 +270,11 @@ func _bring_arena() -> void:
 	arena = load(MAPS[_map] + ".tscn").instantiate()
 	add_child(arena)
 	move_child(arena, 0)
-	_give_sides()
+	_paths = load(MAPS[_map] + "_paths.res")
+	_paths.prepare()
+	$Player.spawn = arena.get_node("SpawnA")
 	if online:
 		online.watch_packs()
-
-
-## In a friend's game, you have the other side.
-func _give_sides() -> void:
-	var sides := [arena.get_node("SpawnA"), arena.get_node("SpawnB")]
-	$Player.spawn = sides[1 if Online.is_guest() else 0]
-	if opponent:
-		opponent.spawn = sides[0 if Online.is_guest() else 1]
-
-
-func _bring_opponent() -> void:
-	_opponent_kind = Settings.rules.opponent
-	if opponent:
-		opponent.free()
-	opponent = FRIEND.instantiate() if online else _new_bot()
-	if opponent == null:
-		return
-	opponent.tuning = Settings.tuning
-	opponent.rules = Settings.rules
-	opponent.arsenal = Settings.guns
-	_give_sides()
-	add_child(opponent)
-	opponent.died.connect(_on_died.bind(opponent))
-	opponent.fired.connect(_on_fired.bind(opponent))
-	opponent.landed_hit.connect(_on_landed_hit)
-	if online:
-		online.follow(opponent)
-
-
-func _new_bot() -> Bot:
-	if _opponent_kind == MatchRules.Opponent.NONE:
-		return null
-	var bot: Bot = BOT.instantiate()
-	bot.skill = BotSkill.of(_opponent_kind)
-	bot.paths = load(MAPS[_map] + "_paths.res")
-	bot.paths.prepare()
-	return bot
 
 
 func _use_health_packs() -> void:
@@ -164,54 +283,61 @@ func _use_health_packs() -> void:
 
 
 func _on_settings_changed() -> void:
-	var new_map := Settings.rules.map != _map
-	if new_map:
+	var is_new_map := Settings.rules.map != _map
+	if is_new_map:
 		get_tree().call_group(Projectile.GROUP, &"free")
 		_bring_arena()
-	if online == null and (new_map or Settings.rules.opponent != _opponent_kind):
-		_bring_opponent()
-		restart()
-	elif new_map and not Online.is_guest():
-		restart()
+	if not Online.is_guest():
+		var are_new := _bring_bots(is_new_map)
+		if is_new_map or (are_new and online == null):
+			restart()
 	_use_health_packs()
 	scored.emit()
+
+
+# --- The score ------------------------------------------------------------
 
 
 func _on_landed_hit(target: Fighter, hit: Hit) -> void:
 	if hit.amount <= 0.0:
 		return
-	_hurt_in[target] = target.life
+	note_wound(target, target.life, hit.shooter)
 	if _counts_for_accuracy(hit.shooter, hit.gun):
-		_tally_of(hit.shooter).hits += 1
+		tally_of(hit.shooter).hits += 1
+
+
+## Somebody hurt them in that life, so it may be an assist.
+func note_wound(target: Fighter, life: int, by: Fighter) -> void:
+	_hurt_in[Vector2i(target.seat, by.seat)] = life
 
 
 func _on_fired(which: Gun, who: Fighter) -> void:
 	if _counts_for_accuracy(who, which):
-		_tally_of(who).shots += 1
+		tally_of(who).shots += 1
 
 
 ## How well a friend aims, their own game knows best.
 func _counts_for_accuracy(who: Fighter, which: Gun) -> bool:
-	return opponent != null and not _is_over and not which is Karambit and (online == null or who == _player)
-
-
-func _tally_of(who: Fighter) -> Tally:
-	return yours if who == _player else theirs
+	return not (who is Friend or which is Karambit or _is_over or others().is_empty())
 
 
 func _on_died(hit: Hit, who: Fighter) -> void:
 	somebody_died.emit(who, hit)
-	if opponent == null or _is_over or Online.is_guest():
+	if _is_over or Online.is_guest() or others().is_empty():
 		return
-	var own := _tally_of(who)
-	var others := theirs if who == _player else yours
-	own.deaths += 1
+	tally_of(who).deaths += 1
 	if hit.shooter != who:
-		others.kills += 1
-	elif _hurt_in.get(who) == who.life:
-		others.assists += 1
-	if maxi(your_kills, their_kills) >= Settings.rules.kills_to_win:
-		_end()
+		tally_of(hit.shooter).kills += 1
+	for other in everybody():
+		if other != hit.shooter and other != who and _hurt_in.get(Vector2i(who.seat, other.seat)) == who.life:
+			tally_of(other).assists += 1
+	var gets_it := hit.shooter if hit.shooter != who else null
+	if is_duel():
+		gets_it = everybody()[1 - everybody().find(who)]
+	if gets_it:
+		tally_of(gets_it).points += 1
+		if tally_of(gets_it).points >= Settings.rules.kills_to_win:
+			_end()
 	scored.emit()
 	if online:
 		online.tell_score()
@@ -221,44 +347,105 @@ func _on_died(hit: Hit, who: Fighter) -> void:
 func _end() -> void:
 	_is_over = true
 	_start_wait = LAST_LOOK
-	for fighter: Fighter in [_player, opponent]:
-		if fighter.down:
-			fighter.stay_down(INF)
-	ended.emit(your_kills > their_kills)
+	for who in everybody():
+		if who.down:
+			who.stay_down(INF)
+	ended.emit(ranking()[0])
 
 
-# --- Against a friend -----------------------------------------------------
+# --- With friends ---------------------------------------------------------
 
 
-## A guest has to know the host's rules first.
-func _on_joined() -> void:
-	online = OnlineMatch.new(Online.link, _player)
-	add_child(online)
-	if Online.is_host:
-		play_online()
+## The first friend begins a new match, and the others drop into the one that is on. A
+## guest has to know the host's rules before anything else.
+func _on_joined(seat: int) -> void:
+	var is_first := online == null
+	if is_first:
+		online = OnlineMatch.new(_player)
+		add_child(online)
+	if Online.is_guest():
+		online.meet(seat)
+		return
+	if fighters[seat]:
+		_remove(fighters[seat])
+	online.meet(seat)
+	bring_friend(seat)
+	_bring_bots()
+	if is_first:
+		_wait_for_friends()
+	elif _is_over:
+		_start_wait = maxf(_start_wait, 0.0)
+	else:
+		online.tell_how_far(seat)
 
 
-## Nothing counts until both have closed the menu.
-func play_online() -> void:
-	_bring_opponent()
+## Nothing counts until everybody has closed the menu.
+func _wait_for_friends() -> void:
 	start()
 	_is_over = true
 	_start_wait = 0.0
 	scored.emit()
 
 
+func bring_friend(seat: int, is_person := true, title := "") -> void:
+	var friend: Friend = FRIEND.instantiate()
+	friend.is_person = is_person
+	friend.title = title
+	_add(friend, seat)
+	scored.emit()
+
+
+func rename(friend: Friend, title: String) -> void:
+	friend.title = title
+	scored.emit()
+
+
+## The host says that they are gone.
+func remove_friend(friend: Friend) -> void:
+	if friend.is_person:
+		friend_left.emit(name_of(friend), false)
+	_remove(friend)
+	scored.emit()
+
+
+## You are a guest, and the host says where you sit. After that they say who else is there.
+func sit_down(seat: int) -> void:
+	for other in others():
+		_remove(other)
+	_take_seat(_player, seat)
+	_player.spawn = _places(Seat.MOST)[seat]
+	_wait_for_friends()
+
+
 ## The host's game keeps the score.
-func show_score(your_counts: Array, their_counts: Array, is_the_end: bool) -> void:
-	yours.take_counts(your_counts)
-	theirs.take_counts(their_counts)
+func show_score(counts: Array, is_the_end: bool) -> void:
+	for seat in Seat.MOST:
+		tallies[seat].take_counts(counts.slice(seat * Tally.COUNTED))
 	if is_the_end:
 		_end()
 	scored.emit()
 
 
-func _on_left() -> void:
+## Without the host, there is no match for a guest. And if you leave yourself, all of them
+## are gone at once.
+func _on_left(seat: int) -> void:
+	if online == null:
+		return
+	var gone := fighters[seat] as Friend
+	if Online.news != Online.News.NONE:
+		friend_left.emit(name_of(gone) if gone else NAMELESS, Online.news == Online.News.LOST)
+	online.forget(seat)
+	if Online.is_playing():
+		_remove(gone)
+		_bring_bots()
+		scored.emit()
+		return
 	online.free()
 	online = null
+	for other in others():
+		if other is Friend:
+			_remove(other)
+	_take_seat(_player, Seat.FIRST)
 	Settings.give_back()
-	_bring_opponent()
+	_bring_bots()
 	restart()

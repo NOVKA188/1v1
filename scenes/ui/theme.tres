@@ -515,6 +515,38 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_line"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.13333334, 0.16470589, 0.23137255, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22745098, 0.27058825, 0.3764706, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_line_focus"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9411765, 0.7058824, 0.27058825, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [resource]
 default_font = ExtResource("2_v84ch")
 default_font_size = 18
@@ -578,6 +610,12 @@ HudText/constants/outline_size = 8
 Key/base_type = &"Label"
 Key/colors/font_color = Color(0.9411765, 0.7058824, 0.27058825, 1)
 Label/colors/font_color = Color(0.93333334, 0.94509804, 0.96862745, 1)
+LineEdit/colors/caret_color = Color(0.9411765, 0.7058824, 0.27058825, 1)
+LineEdit/colors/font_color = Color(0.93333334, 0.94509804, 0.96862745, 1)
+LineEdit/colors/font_placeholder_color = Color(0.44, 0.48, 0.57, 1)
+LineEdit/colors/selection_color = Color(0.9411765, 0.7058824, 0.27058825, 0.35)
+LineEdit/styles/focus = SubResource("StyleBoxFlat_line_focus")
+LineEdit/styles/normal = SubResource("StyleBoxFlat_line")
 MainButton/base_type = &"Button"
 MainButton/colors/font_color = Color(0.105882354, 0.1254902, 0.1882353, 1)
 MainButton/colors/font_focus_color = Color(0.105882354, 0.1254902, 0.1882353, 1)

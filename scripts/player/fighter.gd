@@ -51,8 +51,15 @@ const THROW_PEAK := 0.733
 ## Sideways it goes at most this far, compared to up.
 const THROW_ASIDE := 0.25
 
-## Where this fighter starts. After that, any spawn will do.
+## Where this fighter starts a match. Without one, any spawn will do.
 @export var spawn: Marker3D
+
+## Their place in the match, which gives them their colour.
+var seat := Seat.FIRST:
+	set(value):
+		seat = value
+		if is_node_ready():
+			_paint()
 
 var tuning: MoveTuning
 var rules: MatchRules
@@ -112,17 +119,18 @@ func _ready() -> void:
 	_handler.twirled.connect(twirled.emit)
 	if carried.is_empty():
 		carry(_all_guns())
-	appear_at(spawn)
+	_paint()
+	appear_at(spawn if spawn else best_spawn())
 
 
 func _physics_process(delta: float) -> void:
 	if down:
 		down_left -= delta
 		if down_left <= 0.0:
-			appear_at(_best_spawn())
+			appear_at(best_spawn())
 		return
 	if state.position.y < FELL_OUT:
-		appear_at(_best_spawn())
+		appear_at(best_spawn())
 		return
 
 	_steady_aim(delta)
@@ -254,7 +262,11 @@ func head() -> Vector3:
 
 
 func color() -> Color:
-	return _body.color
+	return Seat.COLORS[seat]
+
+
+func _paint() -> void:
+	_body.paint(color())
 
 
 ## Draws their shape in front of every wall, as clearly as the colour is solid.
@@ -341,18 +353,19 @@ func _steady_aim(delta: float) -> void:
 
 
 ## The spawn furthest from everybody else, best of all out of their sight.
-func _best_spawn() -> Node3D:
-	var best: Node3D = spawn
+func best_spawn() -> Marker3D:
+	var best := spawn
 	var best_score := -INF
-	for spot: Node3D in get_tree().get_nodes_in_group(SPAWNS):
+	for spot: Marker3D in get_tree().get_nodes_in_group(SPAWNS):
 		var score := randf_range(0.0, 8.0)
+		var room := 40.0
 		for other: Fighter in get_tree().get_nodes_in_group(GROUP):
 			if other == self or other.down:
 				continue
-			score += minf(spot.global_position.distance_to(other.position), 40.0)
+			room = minf(room, spot.global_position.distance_to(other.position))
 			if Trace.is_clear(self, other.eyes(), spot.global_position + Vector3.UP * EYES):
 				score -= 25.0
-		if score > best_score:
-			best_score = score
+		if score + room > best_score:
+			best_score = score + room
 			best = spot
 	return best

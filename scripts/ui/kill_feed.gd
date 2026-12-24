@@ -45,8 +45,8 @@ func _process(delta: float) -> void:
 func _on_somebody_died(who: Fighter, hit: Hit) -> void:
 	var is_own := hit.shooter == who or hit.shooter == null
 	var by := who if is_own else hit.shooter
-	var line := KillLine.new("" if is_own else _name_of(by), by.color(), _pictures.get(hit.gun), hit,
-			_name_of(who), who.color(), by == _player and not is_own)
+	var line := KillLine.new("" if is_own else _game.name_of(by), by.color(), _pictures.get(hit.gun), hit,
+			_game.name_of(who), who.color(), by == _player and not is_own)
 	add_child(line)
 	line.reset_size()
 	line.modulate.a = 0.0
@@ -58,7 +58,3 @@ func _on_somebody_died(who: Fighter, hit: Hit) -> void:
 
 func _place(row: int) -> float:
 	return row * (lines[0].size.y + GAP) if lines else 0.0
-
-
-func _name_of(fighter: Fighter) -> String:
-	return "You" if fighter == _player else _game.their_name()

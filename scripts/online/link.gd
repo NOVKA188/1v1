@@ -8,11 +8,13 @@ extends RefCounted
 signal heard(message: Array)
 ## The latest look at what is going on over there.
 signal seen(picture: PackedByteArray)
+## They left, or nothing has come from over there for too long.
 signal closed(they_left: bool)
 
 const LOST_AFTER := 8.0
-## Bytes of messages in one packet. Larger packets might be split up on the way.
-const PORTION := 900
+## Bytes of messages in one packet. Together with a picture it must not get much larger
+## than 1200, or it might be split up on the way.
+const PORTION := 800
 const LONGEST := 1 << 16
 
 var address: String
@@ -87,13 +89,13 @@ func hear(packet: Wire.Packet) -> void:
 			_read(packet)
 
 
-## Tells them, too.
+## Tells them that you leave, and hears nothing more from them.
 func leave() -> void:
 	var packet := Packets.begin(Packets.Kind.BYE)
 	packet.put_u32(session)
 	for i in 5:
 		_wire.send(address, packet.data_array)
-	_end(true)
+	is_open = false
 
 
 func _read(packet: Wire.Packet) -> void:

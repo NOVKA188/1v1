@@ -19,7 +19,8 @@ script = ExtResource("reveals")
 game = NodePath("..")
 player = NodePath("../Player")
 
-[node name="Menu" parent="." node_paths=PackedStringArray("hud", "player") instance=ExtResource("menu")]
+[node name="Menu" parent="." node_paths=PackedStringArray("game", "hud", "player") instance=ExtResource("menu")]
+game = NodePath("..")
 hud = NodePath("../Hud")
 player = NodePath("../Player")
 

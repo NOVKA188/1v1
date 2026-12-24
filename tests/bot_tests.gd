@@ -62,14 +62,14 @@ func test_it_sees_what_is_in_front_but_not_through_walls() -> void:
 	_bot._find_enemy()
 	for degrees: float in [0.0, 50.0, -50.0]:
 		_bot.yaw = deg_to_rad(degrees - 90.0)
-		_check(_bot._can_see_enemy(), "%d degrees off the middle of its view" % degrees)
+		_check(_bot._can_see(_target), "%d degrees off the middle of its view" % degrees)
 	for degrees: float in [80.0, 180.0]:
 		_bot.yaw = deg_to_rad(degrees - 90.0)
-		_check(not _bot._can_see_enemy(), "not %d degrees off" % degrees)
+		_check(not _bot._can_see(_target), "not %d degrees off" % degrees)
 	_bot.yaw = deg_to_rad(-90.0)
 	_block(Vector3(6, 0, 0), Vector3(0.5, 4, 6))
 	await _settle()
-	_check(not _bot._can_see_enemy(), "not through a wall")
+	_check(not _bot._can_see(_target), "not through a wall")
 
 
 func test_it_notices_you_a_moment_late() -> void:

@@ -44,7 +44,7 @@ static func scatter(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 
 
 ## How hard a hit blows somebody apart: about 0.4 for a light gun and 1.5 for the heaviest.
-## Only what the other PC knows as well counts, so it looks the same on both.
+## Only what the other PCs know as well counts, so it looks the same on all of them.
 static func force_of(hit: Hit) -> float:
 	return lerpf(0.35, 1.1, hit.gun.heft if hit.gun else 0.0) + (0.25 if hit.is_special else 0.0)
 
