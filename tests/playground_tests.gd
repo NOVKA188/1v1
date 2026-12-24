@@ -23,6 +23,10 @@ func test_spawns_are_solid_and_hidden_from_each_other() -> void:
 	_check_the_starts()
 
 
+func test_nobody_can_sit_on_top_of_the_outer_walls() -> void:
+	_check_nobody_can_sit_on_the_walls(HALF_LENGTH, HALF_WIDTH)
+
+
 # --- Routes ---------------------------------------------------------------
 
 

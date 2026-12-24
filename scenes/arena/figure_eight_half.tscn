@@ -164,7 +164,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.8, 3, -1.2)
 script = ExtResource("block")
 shape = 2
 role = 6
-size = Vector3(2, 6, 2)
+size = Vector3(2, 10, 2)
 
 [node name="Stone" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 7)

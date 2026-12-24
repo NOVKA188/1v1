@@ -16,6 +16,18 @@ func _open(scene: String) -> void:
 # --- Checks ---------------------------------------------------------------
 
 
+## Whoever gets above the outer walls slides off again, also in the corners.
+func _check_nobody_can_sit_on_the_walls(half_length: float, half_width: float) -> void:
+	for degrees in range(0, 360, 5):
+		var out := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees))
+		var reach := minf(half_length / maxf(absf(out.x), 0.001), half_width / maxf(absf(out.z), 0.001))
+		var sim := _player(out * (reach - 6.0) + Vector3.UP * 12.0, out * 100.0)
+		sim.s.velocity = out * 14.0
+		sim.forward()
+		sim.run(2.5)
+		_check(sim.s.position.y < 9.9, "somebody sits up at %v" % sim.s.position)
+
+
 ## Everything in the arena has a twin when it is turned by half a circle.
 func _check_both_sides_are_equal(kind: String, values: Array[StringName], least: int) -> void:
 	var things := _arena.find_children("*", kind, true, false)

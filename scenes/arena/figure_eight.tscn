@@ -94,17 +94,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 0)
 shape = SubResource("bounds_top")
 
 [node name="NorthWest" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -30.9142, 30, -16.9142)
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, -30.6107, 30, -16.6107)
 shape = SubResource("bounds_corner")
 
 [node name="SouthEast" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 30.9142, 30, 16.9142)
+transform = Transform3D(0.707107, 0, 0.707107, 0, 1, 0, -0.707107, 0, 0.707107, 30.6107, 30, 16.6107)
 shape = SubResource("bounds_corner")
 
 [node name="NorthEast" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 30.9142, 30, -16.9142)
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 30.6107, 30, -16.6107)
 shape = SubResource("bounds_corner")
 
 [node name="SouthWest" type="CollisionShape3D" parent="Bounds"]
-transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -30.9142, 30, 16.9142)
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -30.6107, 30, 16.6107)
 shape = SubResource("bounds_corner")
