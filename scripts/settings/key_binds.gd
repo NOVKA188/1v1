@@ -12,9 +12,9 @@ const HELP := {
 	move_left = "Run to the left",
 	move_right = "Run to the right",
 	jump = "Hold it to keep hopping. At a wall it kicks off",
-	slide = "Hold it to slide. When you are slow, you crouch",
+	slide = "Hold it to slide. When you are slow, you crouch. Twice in the air dashes straight down",
 	latch = "Hold it to grab a wall",
-	dash = "Dash where you look. In the air it works once until you land",
+	dash = "Dash where your keys for running point. In the air it works once until you land",
 	respawn = "Back to the start, for a new match",
 	fire = "Hold it to keep firing",
 	zoom = "Hold it to look closer. With the karambit it is a heavy strike",
@@ -47,8 +47,8 @@ const MOUSE_BUTTONS := {
 @export var move_right: PackedStringArray = ["D"]
 @export var jump: PackedStringArray = ["Space"]
 @export var slide: PackedStringArray = ["Ctrl", "C"]
-@export var latch: PackedStringArray = ["Shift", "mouse 5"]
-@export var dash: PackedStringArray = ["E", "mouse 4"]
+@export var latch: PackedStringArray = ["E", "mouse 5"]
+@export var dash: PackedStringArray = ["Shift", "mouse 4"]
 @export var respawn: PackedStringArray = ["T"]
 
 @export_group("Guns")

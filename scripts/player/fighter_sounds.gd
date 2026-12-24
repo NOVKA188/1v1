@@ -7,6 +7,9 @@ const Event := PlayerMover.Event
 ## Falls softer than this make no sound.
 const QUIET_LANDING := 2.0
 const HARD_LANDING := 20.0
+## From here on the floor booms, up to the hardest ones.
+const HEAVY_LANDING := 18.0
+const HARDEST_LANDING := 32.0
 const WIND_STARTS := 9.0
 const WIND_FULL := 22.0
 ## Shots carry this much further than footsteps.
@@ -79,6 +82,8 @@ func _on_happened(event: Event, amount: float) -> void:
 				var weight := clampf(amount / HARD_LANDING, 0.2, 1.0)
 				$Land.volume_linear = _land_volume * weight
 				_play($Land, lerpf(1.25, 0.9, weight))
+			if amount >= HEAVY_LANDING:
+				_play($Slam, remap(minf(amount, HARDEST_LANDING), HEAVY_LANDING, HARDEST_LANDING, 1.1, 0.9))
 		Event.BUMP:
 			$Land.volume_linear = _land_volume * clampf(amount / HARD_LANDING, 0.2, 1.0)
 			_play($Land, 1.35)
@@ -96,6 +101,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Tile)
 		Event.DASH:
 			_play($Dash)
+		Event.DIVE:
+			_play($Dive)
 
 
 func _on_fired(gun: Gun) -> void:

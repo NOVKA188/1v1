@@ -29,9 +29,9 @@ folder and run it with Vulkan instead of Direct3D 12:
 | --- | --- |
 | W A S D | Run |
 | Space | Jump. Hold it to keep hopping |
-| Ctrl or C | Slide |
-| Shift or mouse 5 | Hold to grab a wall |
-| E or mouse 4 | Dash where you look |
+| Ctrl or C | Slide. Twice in the air: dash straight down |
+| Shift or mouse 4 | Dash where your keys for running point |
+| E or mouse 5 | Hold to grab a wall |
 | Left mouse | Fire, or slash with the karambit. Hold it to go on |
 | Right mouse | Hold to zoom in. With the karambit: a heavy strike |
 | 1 to 3, mouse wheel | Take out one of your three guns |
@@ -51,7 +51,7 @@ the side. Each action can have two keys, and a key you give to one action is tak
 any other.
 
 If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
-the Windows keyboard settings, or grab walls with mouse 5.
+the Windows keyboard settings, or dash with mouse 4.
 
 ## Guns
 
@@ -71,10 +71,11 @@ to swap. Against a friend, new guns come with your next life.
 You always have the **karambit** with you as well, and it never runs out. It reaches
 2.4 m. A slash takes 30 health, and a heavy strike takes 65 but needs a moment to land.
 Both hurt twice as much from behind, so a heavy strike in the back is nearly always
-deadly.
+deadly. With it in hand you are 15 % faster on your feet, and hops and slides take you
+to a higher speed.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
-the duel map. Your own blasts only do a quarter of the damage to you, but throw you
+both maps. Your own blasts only do a quarter of the damage to you, but throw you
 just as far.
 
 ## The match
@@ -157,7 +158,10 @@ same map turned around, so nobody has the better side.
 - Fast ways for good movers: slide under the low red or teal gate from the alley into
   the middle, or take the pink tile on the balcony into a wall run past the screen.
 
-**Playground** has long ramps, a canyon and towers for trying out every move.
+**Playground** has long ramps, a canyon and towers for trying out every move. The big
+white cross stands on the crate in the middle, in everybody's sight. The small ones wait
+on the lower round stone beside the deck, one leap away from it, and behind the canyon,
+where a flight over the kicker at the end of the slide lane comes down.
 
 ## Moves
 
@@ -167,9 +171,13 @@ same map turned around, so nobody has the better side.
   or D, or only A or D, and turn the mouse the same way.
 - **Slide:** press slide while running for a push. Slopes speed you up.
 - **Slide jump:** jump during a slide to keep the speed and add a little more.
-- **Dash:** goes 5 m where you look, half as far straight up, and leaves you a little
-  faster. It takes half of your stamina, and in the air it works once until you land.
-  Follow it up with a jump, a slide or a wall, or save a jump that is too short with it.
+- **Dash:** goes 5 m where your keys for running point, or straight ahead if you hold
+  none, and leaves you a little faster. It takes half of your stamina, and in the air it
+  works once until you land. Follow it up with a jump, a slide or a wall, or save a jump
+  that is too short with it.
+- **Dash down:** press slide twice in the air, or on a wall, and you shoot straight down
+  and fall on fast until you land. It takes half of your stamina too, but not your dash.
+  Keep holding slide, and the hard landing turns into speed.
 - **Wall latch:** hold grab next to a wall to hang on it, for up to 1.6 seconds.
 - **Wall kick:** jump off a wall in the direction you look. It always carries you up a
   bit. Look at the wall to climb it. You get three kicks before you have to land again.
