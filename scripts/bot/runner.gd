@@ -8,8 +8,10 @@ extends RefCounted
 ## keys and the mouse like you do: it goes where it looks, and it cannot turn faster
 ## than its mouse. While it aims at somebody, only the keys are left to it.
 
-## Thinking takes bigger steps than moving, so it can think further.
+## Thinking takes bigger steps than moving, so it can think further. Even bigger ones
+## will do for the time after the next decision, because then it thinks again.
 const THINK := 1.0 / 60.0
+const THINK_ON := 1.0 / 30.0
 ## Slower than this there is no way to strafe.
 const STRAFING := 5.0
 ## Below this many degrees a second it just holds W.
@@ -19,8 +21,8 @@ const FASTEST_TURN := 400.0
 const KICK_AIM := 0.35
 const KICK_WAIT := 0.07
 ## It writes down where it was this often, for somebody who wants to hit it.
-const TRAIL := 0.05
-const TRAIL_LENGTH := 24
+const TRAIL := 1.0 / 15.0
+const TRAIL_LENGTH := 18
 ## Passing this close to its goal is enough.
 const ARRIVED := 1.0
 ## Seconds without getting closer until it goes the safe way, and for how long.
@@ -228,7 +230,7 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if not _is_ready:
 		_think_from(s, cmd.slide, dt)
 	# The thinking is spread out over the time until the decision.
-	_think(ceili(ideas * taste.ahead / THINK * dt / taste.every))
+	_think(ceili(ideas * (taste.every / THINK + (taste.ahead - taste.every) / THINK_ON) * dt / taste.every))
 	if _time >= _decides_at - dt * 0.5:
 		_think(100000)
 		_trick = _best
@@ -332,9 +334,10 @@ func _think(steps: int) -> void:
 			if trick == null:
 				return
 			_begin(trick)
-		_look = _go_on(_idea, _thought, _state, _look, THINK)
-		_thought += THINK
-		_speeds += _state.lasting(_state.flat_speed()) * THINK
+		var step := THINK if _thought < taste.every - THINK * 0.5 else THINK_ON
+		_look = _go_on(_idea, _thought, _state, _look, step)
+		_thought += step
+		_speeds += _state.lasting(_state.flat_speed()) * step
 		if _thought >= TRAIL * (_seen.size() + 1) - THINK * 0.5:
 			_seen.append(_state.position)
 			_seen_speed.append(_state.velocity * _state.lasting(1.0))
