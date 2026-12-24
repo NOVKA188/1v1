@@ -98,6 +98,7 @@ func _follow(now: Snapshot) -> void:
 	pitch = now.pitch
 	steps = now.steps
 	health = now.health
+	is_revealed = now.revealed
 	position = state.position
 	_hold(now.gun)
 

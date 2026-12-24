@@ -228,6 +228,11 @@ func color() -> Color:
 	return _body.color
 
 
+## Draws their shape in front of every wall, as clearly as the colour is solid.
+func show_through_walls(shape: Color) -> void:
+	_body.show_through_walls(shape)
+
+
 func middle() -> Vector3:
 	return state.position + Vector3.UP * _height() * 0.5
 

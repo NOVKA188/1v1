@@ -572,6 +572,42 @@ func test_health_packs_are_gone_in_both_games() -> void:
 	await _part()
 
 
+func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:
+	await _meet(true)
+	_settings.rules.reveal_after = 1.0
+	_stand(_player.position)
+	_look.velocity = Vector3(20, 0, 0)
+	await _wait(0.5)
+	var friend: Friend = _game.opponent
+	var mark: Label = _game.get_node("Hud/Screen/Reveal/Distance")
+	_check(not friend.is_revealed and not mark.visible, "nothing shows at first")
+	await _wait(1.0)
+	_check(_player.is_revealed and _pictures[-1].revealed, "after a second in one spot their game hears where you are")
+	_check(not friend.is_revealed, "which says nothing about them")
+	_look.velocity = Vector3.ZERO
+	await _wait(1.5)
+	_check(not friend.is_revealed, "about themselves, only their own game knows")
+	_look.revealed = true
+	await _wait(0.3)
+	_check(friend.is_revealed and mark.visible, "and once it says so, you see them")
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	await _wait(0.1)
+	_check(not mark.visible, "but not after they died")
+	_look.revealed = false
+	await _put(Vector3(-5.0, 0.0, 5.0))
+	_check(not friend.is_revealed and not mark.visible, "nor in their next life")
+	_player.state.velocity = Vector3(20, 0, 0)
+	await _wait(0.1)
+	_check(not _player.is_revealed and not _pictures[-1].revealed, "and once you move on, they no longer see you")
+	_look.revealed = true
+	await _wait(0.3)
+	_check(mark.visible, "they camp again")
+	_settings.reset(_settings.rules)
+	_settings.rules.opponent = MatchRules.Opponent.TARGET
+	await _part()
+	_check(_game.opponent != friend and not mark.visible, "and leave: the one who comes instead has no mark")
+
+
 func test_nonsense_does_no_harm() -> void:
 	await _meet()
 	_stand(Vector3(0, 0, 8))
