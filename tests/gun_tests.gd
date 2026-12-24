@@ -34,6 +34,23 @@ func test_an_empty_gun_clicks_and_then_loads_itself() -> void:
 		_check(state.loaded[0] == gun.shots, "%s is full again (%d)" % [gun.title, state.loaded[0]])
 
 
+func test_reloading_by_hand_skips_the_pause_but_not_the_loading() -> void:
+	for gun in _guns:
+		if gun is Karambit:
+			continue
+		var handler := GunHandler.new([gun] as Array[Gun])
+		var state := GunState.new()
+		var trigger := GunCommand.new()
+		handler.refill(state)
+		trigger.reload = true
+		trigger.fire = true
+		handler.step(state, trigger, TICK)
+		_near(state.load_wait[0], gun.reload_pause + gun.reload_time, 0.02, "%s: seconds to the next shot while firing" % gun.title)
+		trigger.fire = false
+		handler.step(state, trigger, TICK)
+		_near(state.load_wait[0], gun.reload_time, 0.02, "%s: seconds once you let go" % gun.title)
+
+
 func test_guns_you_are_not_holding_load_too() -> void:
 	var handler := GunHandler.new(_guns)
 	var state := GunState.new()

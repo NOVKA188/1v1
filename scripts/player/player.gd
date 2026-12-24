@@ -82,8 +82,9 @@ func _decide(_delta: float) -> void:
 
 	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
 	_trigger.second = Input.is_action_pressed("zoom")
-	# Held down, the karambit goes on spinning.
-	_trigger.reload = Input.is_action_pressed("reload")
+	# Held down, it keeps the karambit spinning, but does not keep a gun full.
+	_trigger.reload = Input.is_action_pressed("reload") if gun() is Karambit\
+			else Input.is_action_just_pressed("reload")
 	_trigger.choose = _chosen_gun()
 	if _trigger.fire or gun() is Karambit:
 		_trigger.aim = _aim()
