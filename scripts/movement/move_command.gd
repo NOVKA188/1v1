@@ -15,12 +15,21 @@ var slide := false
 var slide_pressed := false
 var latch := false
 var dash_pressed := false
+## Straight down, for somebody in the air or on a wall.
+var dive_pressed := false
+## They have nothing but the karambit in their hands, which makes them faster.
+var light := false
 
 
 ## Where the player wants to go on the flat, no longer than 1.
 func wish() -> Vector3:
 	var local := Vector3(move.x, 0.0, -move.y).limit_length()
 	return local.rotated(Vector3.UP, yaw)
+
+
+## Where a dash goes: the way of the keys, or straight ahead if none is held.
+func dash_way() -> Vector3:
+	return wish().normalized() if move != Vector2.ZERO else Vector3.FORWARD.rotated(Vector3.UP, yaw)
 
 
 func look() -> Vector3:
