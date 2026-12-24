@@ -212,6 +212,37 @@ func test_a_dash_down_stops_at_a_thin_floor() -> void:
 	_near(sim.s.position.y - _origin().y, 3.1, 0.02, "height of the landing")
 
 
+func test_a_dash_down_past_a_ledge_lands_on_it_or_slips_off() -> void:
+	var sim := await _on_floor()
+	_block(Vector3(0, 0, 0), Vector3(6, 4, 6))
+	await _settle()
+	for i in 12:
+		var side := 2.7 + i * 0.07
+		sim.at(_origin() + Vector3(side, 9, 0))
+		sim.press_dive()
+		sim.run_until(sim.grounded, 2.0)
+		sim.run(0.2)
+		var height := sim.s.position.y - _origin().y
+		_check(sim.grounded() and minf(absf(height), absf(height - 4.0)) < 0.05, "%.2f m from the middle: stands at %.2f m" % [side, height])
+		_check(height > 1.0 or sim.s.position.x - _origin().x > 3.0 + PlayerMover.RADIUS - 0.05, "and not inside the block")
+
+
+func test_dashing_down_on_one_spot_still_counts_as_camping() -> void:
+	var sim := await _on_floor()
+	var watch := CampWatch.new()
+	var rules := MatchRules.new()
+	while sim.time < 9.0:
+		sim.s.stamina = 1.0
+		if sim.grounded():
+			sim.press_jump()
+		elif sim.s.velocity.y < 2.0:
+			sim.press_dive()
+		sim.tick()
+		watch.step(sim.s.position, sim.s.flat_speed(), sim.mover.tuning.run_speed, rules.reveal_circle, 1.0 / sim.hz)
+	_check(sim.count(Event.DIVE) > 10, "%d times" % sim.count(Event.DIVE))
+	_near(watch.stayed, 9.0, 0.1, "seconds in one spot")
+
+
 func test_a_jump_pressed_on_the_way_down_comes_right_after_the_landing() -> void:
 	var sim := await _on_floor()
 	sim.at(_origin() + Vector3.UP * 3.0)

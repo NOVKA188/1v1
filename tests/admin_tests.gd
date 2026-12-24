@@ -96,6 +96,8 @@ func test_words_find_values() -> void:
 			["Sniper scope", 1, "Rail gun zoom is"],
 			["run speed", 4, "Run speed is 9.0 m/s."],
 			["health", 2, "Health is 100."],
+			["dive speed", 1, "Dive speed is 20 m/s."],
+			["blade speed", 1, "Blade speed is 1.15 ×."],
 			["movement", _settings.exported(_settings.tuning).size(), "values"],
 			["changed", 0, "Nothing is changed."],
 			["res", 0, "Words find"],

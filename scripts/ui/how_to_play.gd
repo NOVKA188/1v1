@@ -8,7 +8,7 @@ const CHAPTERS := {
 		["{all jump}", "Jump. Hold it to keep hopping, every hop makes you faster"],
 		["{move_forward}, {move_left} or {move_right} + mouse", "Turn while you hop to gain even more speed"],
 		["{all slide}", "Slide. Jump out of it to keep the speed"],
-		["{all dash}", "Dash where your keys for running point, for half of your stamina. In the air it works once until you land"],
+		["{all dash}", "Dash where {move_forward} {move_left} {move_back} {move_right} point, for half of your stamina. In the air once until you land"],
 		["{slide} twice in the air", "Dash straight down, for half of your stamina too. Keep holding it to slide off faster"],
 		["{all latch}", "Hold it to hang on a wall, as long as your stamina lasts"],
 		["{move_forward} along a wall", "Jump at it at a slant, and you run on it"],

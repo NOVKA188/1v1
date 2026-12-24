@@ -34,6 +34,9 @@ const EYES_LOW := 0.82
 const HEAD_RADIUS := 0.2
 const STEP_LENGTH := 2.4
 const FELL_OUT := -10.0
+## Landings at this speed, in m/s, raise dust and boom. Harder than the hardest does no more.
+const HEAVY_LANDING := 18.0
+const HARDEST_LANDING := 32.0
 const RESPAWN_TIME := 1.6
 
 ## Where this fighter starts. After that, any spawn will do.
