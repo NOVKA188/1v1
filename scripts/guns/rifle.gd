@@ -8,7 +8,7 @@ func _init() -> void:
 	color = Color("ffc53d")
 	model = preload("res://scenes/guns/rifle.tscn")
 	sound = preload("res://audio/rifle.wav")
-	volume_db = -10.0
+	volume_db = -7.0
 	heft = 0.22
 	best_from = 9.0
 	best_to = 26.0

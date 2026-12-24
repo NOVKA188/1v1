@@ -37,8 +37,10 @@ func _ready() -> void:
 	_cross = Node3D.new()
 	_taken.stream = preload("res://audio/heal.wav")
 	_taken.volume_db = -8.0
+	_taken.max_db = _taken.volume_db
 	_back.stream = preload("res://audio/heal_back.wav")
-	_back.volume_db = -10.0
+	_back.volume_db = -14.0
+	_back.max_db = _back.volume_db
 	_back.unit_size = 20.0
 	for part: Node3D in [_ring, _cross, _taken, _back]:
 		add_child(part, false, Node.INTERNAL_MODE_BACK)

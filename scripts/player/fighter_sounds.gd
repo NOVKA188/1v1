@@ -11,6 +11,8 @@ const WIND_STARTS := 9.0
 const WIND_FULL := 22.0
 ## Shots carry this much further than footsteps.
 const LOUD := 3.0
+## Right beside you, others sound this many dB louder than your own moves do.
+const CLOSEST := 4.0
 
 ## Your own sounds are as loud as they come and from no particular side.
 @export var own := false
@@ -110,6 +112,8 @@ func _place(sound: AudioStreamPlayer3D) -> void:
 	if own:
 		sound.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 		sound.panning_strength = 0.0
+	else:
+		sound.max_db = sound.volume_db + CLOSEST
 
 
 ## The same sound twice in a row gets tiring, so each one varies a little.

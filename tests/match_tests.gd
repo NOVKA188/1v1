@@ -118,6 +118,22 @@ func test_health_packs_can_be_switched_off() -> void:
 	_check(packs[0].wait_left == 0.0, "a new match brings all of them back")
 
 
+## Left alone, the engine lets every sound that is close enough grow just as loud.
+func test_nothing_beside_you_gets_painfully_loud() -> void:
+	_check(AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter, "a limiter keeps the mix from distorting")
+	_game.restart()
+	for gun: Gun in _settings.guns:
+		_game.opponent.fired.emit(gun)
+	var at: Vector3 = _player.position
+	Effects.sound(_player, at, preload("res://audio/click.wav"), -20.0)
+	var found := tree.root.find_children("*", "AudioStreamPlayer3D", true, false)
+	var others := found.filter(func(sound: AudioStreamPlayer3D) -> bool:
+			return sound.attenuation_model != AudioStreamPlayer3D.ATTENUATION_DISABLED)
+	_check(others.size() > 20, "%d sounds from others" % others.size())
+	for sound: AudioStreamPlayer3D in others:
+		_check(sound.max_db <= 1.0, "%s stays below %.0f dB" % [sound.name, sound.max_db])
+
+
 func test_a_whole_match_against_a_hard_opponent_ends() -> void:
 	seed(2)
 	_settings.change(_settings.rules, &"opponent", Level.HARD)

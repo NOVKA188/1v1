@@ -104,12 +104,14 @@ static func blast(near: Node, at: Vector3, radius: float, color: Color) -> void:
 		fade.tween_callback(light.queue_free)
 
 
-## A sound that stays where it was made.
+## A sound that stays where it was made. It has its full volume up to a few metres
+## away and fades from there.
 static func sound(near: Node, at: Vector3, stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> void:
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.volume_db = volume_db
-	player.unit_size = 18.0
+	player.max_db = volume_db
+	player.unit_size = 8.0
 	player.pitch_scale = pitch * randf_range(0.94, 1.06)
 	player.finished.connect(player.queue_free)
 	_put(near, player, at)

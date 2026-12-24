@@ -79,7 +79,7 @@ func _burst(at: Vector3, struck: Fighter = null) -> void:
 	gun.burst(at, shooter, struck)
 	var big := gun.blast_radius > 2.0
 	Effects.blast(self, at, gun.blast_radius, gun.color)
-	Effects.sound(self, at, EXPLOSION, 2.0 if big else -20.0, 1.0 if big else 2.4)
+	Effects.sound(self, at, EXPLOSION, 0.0 if big else -14.0, 1.0 if big else 2.4)
 	_leave_trail()
 	queue_free()
 
