@@ -20,13 +20,18 @@ theme_override_constants/separation = 0
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Heading"
-text = "Play against a friend"
+text = "Play with friends"
 
 [node name="Note" type="Label" parent="Status"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Dim"
 autowrap_mode = 3
+
+[node name="Players" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="CodeRow" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
@@ -69,7 +74,7 @@ text = "Host a game"
 [node name="Note" type="Label" parent="HostRow/Words"]
 layout_mode = 2
 theme_type_variation = &"Dim"
-text = "You get a code to send to your friend in any chat."
+text = "You get a code to send to your friends in any chat."
 
 [node name="Host" type="Button" parent="HostRow"]
 unique_name_in_owner = true
@@ -173,6 +178,32 @@ text = "They show up here by themselves. No code needed."
 [node name="Games" type="VBoxContainer" parent="Nearby"]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="NameRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Words" type="VBoxContainer" parent="NameRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = -2
+
+[node name="Title" type="Label" parent="NameRow/Words"]
+layout_mode = 2
+text = "Your name"
+
+[node name="Note" type="Label" parent="NameRow/Words"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Up to 12 letters and digits. Without one, your friends see your colour."
+
+[node name="YourName" type="LineEdit" parent="NameRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_length = 12
+context_menu_enabled = false
 
 [node name="Stop" type="Button" parent="."]
 unique_name_in_owner = true

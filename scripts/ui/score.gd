@@ -1,6 +1,6 @@
 extends Control
-## The score at the top of the screen with how well both of you aim, and in the middle
-## what just happened to you.
+## Your points at the top of the screen next to those of the best other one, and how well
+## both of you aim. In the middle stands what just happened to you.
 
 ## The middle of the screen shows what you wait for, not what happened.
 var _is_waiting := false
@@ -18,14 +18,18 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	%YourAim.text = _aim_of(_game.yours)
-	%TheirAim.text = _aim_of(_game.theirs)
+	%YourAim.text = _aim_of(_player)
+	%TheirAim.text = _aim_of(_game.rival())
+	var missing := _game.missing()
 	var was_waiting := _is_waiting
-	_is_waiting = _player.held_left > 0.0 or _game.waits_for_friend()
+	_is_waiting = _player.held_left > 0.0 or not missing.is_empty()
 	if _player.held_left > 0.0:
 		_announce(str(ceili(_player.held_left)), "Get ready")
-	elif _is_waiting:
+	elif _is_waiting and _game.is_duel():
 		_announce("Waiting for your friend", "They have the menu open")
+	elif _is_waiting:
+		_announce("Waiting for %s" % " and ".join(missing.map(_game.name_of)),
+				"The match starts without them in %d" % ceili(_game.patience_left()))
 	elif was_waiting:
 		%Banner.visible = false
 	elif _player.down and not _game.is_over():
@@ -33,16 +37,22 @@ func _process(_delta: float) -> void:
 
 
 func _show_score() -> void:
-	var opponent := _game.opponent
-	%Score.visible = opponent != null
-	if opponent:
-		%Yours.text = str(_game.your_kills)
-		%Theirs.text = str(_game.their_kills)
-		%TheirName.text = _game.their_name()
+	var rival := _game.rival()
+	%Score.visible = rival != null
+	if rival:
+		_show_points(_player, %Yours)
+		_show_points(rival, %Theirs)
+		%TheirName.text = _game.name_of(rival)
 		%Goal.text = "First to %d" % Settings.rules.kills_to_win
 
 
-func _aim_of(tally: Tally) -> String:
+func _show_points(who: Fighter, label: Label) -> void:
+	label.text = str(_game.tally_of(who).points)
+	label.modulate = Seat.text_color(who.color())
+
+
+func _aim_of(who: Fighter) -> String:
+	var tally := _game.tally_of(who) if who else Tally.new()
 	return "%s hit" % tally.accuracy() if tally.shots > 0 else ""
 
 
@@ -50,12 +60,12 @@ func _on_died(hit: Hit) -> void:
 	if hit.shooter == _player:
 		_announce("You blew yourself up", "")
 	else:
-		_announce("%s got you" % _game.their_name(), "")
+		_announce("%s got you" % _game.name_of(hit.shooter), "")
 
 
-func _on_ended(you_won: bool) -> void:
-	_announce("You win" if you_won else "%s wins" % _game.their_name(),
-			"%d to %d. Next match in a moment" % [_game.your_kills, _game.their_kills])
+func _on_ended(winner: Fighter) -> void:
+	_announce("You win" if winner == _player else "%s wins" % _game.name_of(winner),
+			"%d to %d. Next match in a moment" % [_game.tally_of(_player).points, _game.tally_of(_game.rival()).points])
 
 
 func _announce(title: String, note: String) -> void:

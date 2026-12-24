@@ -1,11 +1,16 @@
 class_name Friend
 extends Fighter
-## Somebody who plays on another PC. The game over there moves them, decides what
-## their shots hit and knows their health. This one shows what it hears of that.
+## Somebody whose game is another one: a friend, or a fighter that the computer moves on
+## a friend's PC. The game over there moves them, decides what their shots hit and knows
+## their health. This one shows what it hears of that.
 
 ## A shot from here hit them. Their game has to take it from their health.
 signal struck(hit: Hit)
 
+## The name they chose. It can be empty.
+var title := ""
+## Otherwise it is one of the computer's.
+var is_person := true
 var playback := Playback.new()
 ## They are not ready to play, or not here yet.
 var is_away := true
@@ -24,13 +29,9 @@ func _physics_process(delta: float) -> void:
 	is_away = now.away
 	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - delta, 0.0)
 	guns.load_left = maxf(guns.load_left - delta, 0.0)
-	if now.life != life:
-		life = now.life
-		_handler.refill(guns)
-		down = false
+	if _is_new(now.life):
 		_follow(now)
-		reset_physics_interpolation()
-		spawned.emit()
+		_begin(now.life)
 	elif not down:
 		_follow(now)
 
@@ -45,6 +46,17 @@ func decides_hits() -> bool:
 
 func start_over(_held := 0.0) -> void:
 	pass
+
+
+## They died in that life of theirs. They are shown a moment late, so it may be one that
+## nobody here has seen yet. After a break in the connection, it may be long over.
+func die_in(which: int, hit: Hit) -> void:
+	if _is_new(which):
+		_begin(which)
+	if which == life:
+		die(hit)
+	else:
+		died.emit(hit)
 
 
 func heal(_amount: float) -> bool:
@@ -98,6 +110,20 @@ func show_move(event: PlayerMover.Event, amount: float) -> void:
 		if pads:
 			pads[0].react()
 	happened.emit(event, amount)
+
+
+## Whether that life comes after the one that is shown. They count up to 255 and then
+## start over.
+func _is_new(which: int) -> bool:
+	return life < 0 or ((which - life) & 255) in range(1, 128)
+
+
+func _begin(which: int) -> void:
+	life = which
+	_handler.refill(guns)
+	down = false
+	reset_physics_interpolation()
+	spawned.emit()
 
 
 func _follow(now: Snapshot) -> void:

@@ -1,5 +1,5 @@
 extends CanvasLayer
-## The admin's console: every value that both sides of a match share. On any other PC
+## The admin's console: every value that all players of a match share. On any other PC
 ## it is gone before it could open, and nothing tells that there is one.
 ##
 ## The line on top finds values and changes them, see ConsoleLine. When a friend
@@ -91,8 +91,9 @@ func _pause_or_not() -> void:
 
 
 ## The match comes first. The menu has already made room for it.
-func _on_joined() -> void:
-	visible = false
+func _on_joined(_seat: int) -> void:
+	if Online.links.size() == 1:
+		visible = false
 
 
 # --- The list -------------------------------------------------------------
@@ -204,9 +205,9 @@ func _changed(group := "") -> Array[ConsoleLine.Entry]:
 
 func _whom_it_concerns() -> String:
 	if Settings.is_led():
-		return "Your friend hosts. What you change counts for both of you until you part."
+		return "Your friend hosts. What you change counts for everybody until you leave."
 	if Online.is_playing():
-		return "What you change counts for both of you right away."
+		return "What you change counts for everybody right away."
 	return "Everything you change here works right away."
 
 

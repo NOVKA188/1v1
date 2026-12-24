@@ -5,8 +5,9 @@ extends Resource
 const HELP := {
 	map = "The Octagon is the smallest. The Playground is for trying out moves",
 	opponent = "A target only runs away. The others shoot back",
+	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
-	health = "Health you both start with",
+	health = "Health everybody starts with",
 	health_packs = "White crosses that heal you. Their ring shows when they are back",
 	self_damage = "How much your own blasts hurt you, compared to others",
 	slide_free_after = "While you slide, shots use up nothing. It starts this long after the slide began",
@@ -18,11 +19,12 @@ enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON }
 enum Opponent { NONE, TARGET, EASY, MEDIUM, HARD, EXTRA_HARD }
 
 ## Everybody can choose these in the menu. The rest is up to the admin.
-const FOR_EVERYBODY := ["map", "opponent", "kills_to_win"]
+const FOR_EVERYBODY := ["map", "opponent", "opponents", "kills_to_win"]
 
 @export_group("Match")
 @export var map := Map.FIGURE_EIGHT
 @export var opponent := Opponent.EASY
+@export_range(1, 4, 1) var opponents := 1
 @export_range(1, 50, 1) var kills_to_win := 10
 @export_range(25.0, 400.0, 25.0) var health := 100.0
 @export var health_packs := true

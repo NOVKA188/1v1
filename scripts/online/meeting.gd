@@ -1,14 +1,16 @@
 class_name Meeting
 extends RefCounted
-## Gets two games in touch without a server in between.
+## Gets two games in touch without a server in between. A host can meet one friend after
+## the other, also while they are playing.
 ##
 ## A home router keeps strangers out, but lets answers in. So the friend calls every
 ## address in the host's code. If the host's router does not let them in, the friend
 ## sends back a code of their own, and the host calls too: calling somebody opens
 ## your own router for them.
 
-## Both can hear each other. From here on, a Link takes over.
-signal met(address: String, session: int)
+## Both can hear each other. From here on, a Link takes over. Somebody who comes back is
+## the same caller as before.
+signal met(address: String, session: int, caller: int)
 signal refused(why: Refusal, their_version: String)
 
 enum Refusal { OTHER_VERSION, BUSY }
@@ -21,12 +23,15 @@ const HOPE := 3.0
 ## A router has this long to answer. After that, the code goes without it, and gets
 ## another address if the router still agrees.
 const PATIENCE := 3.0
+## A call is a number of 32 bits. The first ones say who calls, and these which of their
+## calls it is.
+const CALL_BITS := 12
 
 ## What to send to the other side. Null until it is known.
 var code: JoinCode
-## True while the two are playing.
+## A friend plays with the host already, or the host has no room for another one.
 var busy := false
-## For how long this side has been calling the other.
+## For how long this side has been calling the other. 0 while it only waits.
 var calling_for := 0.0
 var finder: AddressFinder
 
@@ -42,7 +47,8 @@ var _call_wait := 0.0
 var _code_wait := 0.0
 ## A friend picks a number, so the host can tell a new call from an old one.
 var _call_id := 0
-## What the host tells each of these callers to use from then on.
+## What the host tells each of these calls to use from then on. Once they do, the two have
+## met and it is not in here any more.
 var _sessions := {}
 
 
@@ -60,9 +66,10 @@ func host() -> void:
 		_router.open(_wire.port())
 
 
-func join(theirs: JoinCode) -> void:
+## The caller is a number that nobody else has, always the same for this game.
+func join(theirs: JoinCode, caller: int) -> void:
 	_secret = theirs.secret
-	_call_id = _number()
+	_call_id = caller << CALL_BITS | (_number() & ((1 << CALL_BITS) - 1))
 	_addresses = theirs.addresses.duplicate()
 
 
@@ -106,17 +113,19 @@ func hear(packet: Wire.Packet) -> void:
 			_answer(packet.from, data.get_u32(), data.get_u32(), Packets.rest_as_text(data))
 		Packets.Kind.PLAY when _is_host and data.get_available_bytes() >= 4:
 			var session := data.get_u32()
-			if session in _sessions.values() and not busy:
-				_sessions.clear()
-				_addresses.clear()
-				_meet(packet.from, session)
+			var call_id: Variant = _sessions.find_key(session)
+			if call_id != null and not busy:
+				_sessions.erase(call_id)
+				_stop_calling(packet.from)
+				met.emit(packet.from, session, call_id >> CALL_BITS)
 		Packets.Kind.SEEK when _is_host and not busy and _is_near(packet.from):
 			var here := Packets.begin(Packets.Kind.HERE)
 			here.put_u32(_secret)
 			_wire.send(packet.from, here.data_array)
 		Packets.Kind.WELCOME when _is_calling() and data.get_available_bytes() >= 8:
 			if data.get_u32() == _call_id:
-				_meet(packet.from, data.get_u32())
+				busy = true
+				met.emit(packet.from, data.get_u32(), 0)
 		Packets.Kind.REFUSE when _is_calling() and data.get_available_bytes() >= 5:
 			if data.get_u32() == _call_id:
 				refused.emit(data.get_u8(), Packets.rest_as_text(data))
@@ -135,9 +144,12 @@ func _is_calling() -> bool:
 	return not _is_host and not busy
 
 
-func _meet(address: String, session: int) -> void:
-	busy = true
-	met.emit(address, session)
+## The one the host was calling back is there. If it is somebody else, it calls on.
+func _stop_calling(met_at: String) -> void:
+	var ip := _ip(met_at)
+	if Array(_addresses).any(func(address: String) -> bool: return _ip(address) == ip):
+		_addresses.clear()
+		calling_for = 0.0
 
 
 func _call(address: String) -> void:
@@ -187,7 +199,7 @@ func _find_code() -> void:
 	if _is_host:
 		# Somebody may have opened this port in the router by hand.
 		for address in outside:
-			var by_hand := "%s:%d" % [address.rsplit(":", true, 1)[0], _wire.port()]
+			var by_hand := "%s:%d" % [_ip(address), _wire.port()]
 			if by_hand not in at:
 				at.append(by_hand)
 	# A router behind another router only opens the inner door.
@@ -197,6 +209,10 @@ func _find_code() -> void:
 			at.append(_router.address)
 	if code == null or code.addresses != at:
 		code = JoinCode.new(_secret, at)
+
+
+static func _ip(address: String) -> String:
+	return address.rsplit(":", true, 1)[0]
 
 
 ## On the same network, or on one that a VPN makes look like it.

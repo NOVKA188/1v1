@@ -9,7 +9,7 @@ const TICK := 1.0 / 120.0
 var _net: PretendNet
 
 
-## One game at one end of the line.
+## One game at one end of the line. It only has room for one friend.
 class End:
 	var wire: Wire
 	var meeting: Meeting
@@ -18,11 +18,15 @@ class End:
 	var pictures: Array[PackedByteArray] = []
 	var refusals: Array = []
 	var ending := ""
+	## The number of whoever called.
+	var caller := 0
 
 	func _init(on: Wire, version := "1", router: RouterPort = null) -> void:
 		wire = on
 		meeting = Meeting.new(wire, version, router, [PretendNet.SERVER, PretendNet.SERVER_TWO])
-		meeting.met.connect(func(address: String, session: int) -> void:
+		meeting.met.connect(func(address: String, session: int, who_calls: int) -> void:
+			caller = who_calls
+			meeting.busy = true
 			link = Link.new(wire, address, session)
 			link.clock = wire.net.now
 			link.heard.connect(func(message: Array) -> void: heard.append(message))
@@ -175,7 +179,7 @@ func test_friends_on_the_same_network_need_no_internet() -> void:
 			lookout.hear(packet)
 	_check(lookout.games().size() == 1, "%d games found" % lookout.games().size())
 	var guest := End.new(searching)
-	guest.meeting.join(lookout.games()[0])
+	guest.meeting.join(lookout.games()[0], 1)
 	_run([host, guest], 0.5)
 	_check(host.link != null and guest.link != null, "and joined")
 	for i in 500:
@@ -187,9 +191,9 @@ func test_only_the_right_friend_gets_in() -> void:
 	_net = PretendNet.new()
 	var host := _host(_net.pc("203.0.113.1"))
 	var stranger := End.new(_opened(_net.pc("203.0.113.66")))
-	stranger.meeting.join(JoinCode.new(12345, host.meeting.code.addresses))
+	stranger.meeting.join(JoinCode.new(12345, host.meeting.code.addresses), 1)
 	var older := End.new(_opened(_net.pc("203.0.113.2")), "0.9")
-	older.meeting.join(host.meeting.code)
+	older.meeting.join(host.meeting.code, 2)
 	_run([host, stranger, older], 0.5)
 	_check(host.link == null and stranger.link == null, "not without the secret")
 	_check(stranger.refusals.is_empty(), "and nobody tells them why")
@@ -319,7 +323,7 @@ func _host(wire: Wire, port: RouterPort = null, wait := 0.3) -> End:
 
 func _guest(wire: Wire, host: End, port: RouterPort = null) -> End:
 	var side := End.new(_opened(wire), "1", port)
-	side.meeting.join(JoinCode.from_text(host.meeting.code.text()))
+	side.meeting.join(JoinCode.from_text(host.meeting.code.text()), 3)
 	return side
 
 

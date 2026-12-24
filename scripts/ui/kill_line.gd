@@ -55,7 +55,7 @@ func _name(text: String, color: Color) -> Label:
 	label.theme_type_variation = &"HudSmall"
 	label.add_theme_font_size_override("font_size", LETTERS)
 	label.text = text
-	label.modulate = color.lerp(Color.WHITE, 0.3)
+	label.modulate = color if color == GOLD else Seat.text_color(color)
 	return label
 
 

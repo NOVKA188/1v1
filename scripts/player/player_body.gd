@@ -130,12 +130,6 @@ class Pose:
 		return Vector3(point.x + SHOULDER_WIDTH, Vector2(point.y, point.z).length(), angle if angle > -2.2 else angle + TAU)
 
 
-@export var color := Color("e8604c"):
-	set(value):
-		color = value
-		if is_node_ready():
-			_skin.set_shader_parameter(&"color", color)
-
 ## In first person you would look out from inside the head.
 var shadow_only := false:
 	set(value):
@@ -169,6 +163,8 @@ var _help := 0.0
 var _chest := Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, 0.0))
 var _chest_turn := 0.0
 var _flash: Tween
+## Everybody needs one of their own, because they do not all show equally clearly.
+var _shape: ShaderMaterial
 
 @onready var _fighter: Fighter = get_parent()
 @onready var _skin: ShaderMaterial = $Head.material_override
@@ -179,7 +175,6 @@ var _flash: Tween
 
 
 func _ready() -> void:
-	_skin.set_shader_parameter(&"color", color)
 	_fighter.happened.connect(_on_happened)
 	_fighter.fired.connect(func(gun: Gun) -> void: _gun.flash(gun))
 	_fighter.swapped.connect(_hold)
@@ -197,10 +192,16 @@ func muzzle() -> Vector3:
 	return _gun.muzzle()
 
 
+func paint(color: Color) -> void:
+	_skin.set_shader_parameter(&"color", color)
+
+
 ## Draws the shape in front of every wall, as clearly as the colour is solid. At 0 there
 ## is nothing left to draw.
 func show_through_walls(shape: Color) -> void:
-	var wanted: ShaderMaterial = SEEN_THROUGH if shape.a > 0.0 else null
+	if shape.a > 0.0 and _shape == null:
+		_shape = SEEN_THROUGH.duplicate(true)
+	var wanted: ShaderMaterial = _shape if shape.a > 0.0 else null
 	var layer := wanted
 	while layer:
 		layer.set_shader_parameter(&"color", shape)

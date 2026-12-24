@@ -499,9 +499,10 @@ func test_the_menu_lists_every_value_that_everybody_can_change() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
 	var names := rows.map(func(row: Variant) -> StringName: return row._name)
 	# The guns you carry have a page of their own.
-	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.keys).size() + 3
+	var rules := MatchRules.FOR_EVERYBODY
+	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.keys).size() + rules.size()
 	_check(rows.size() == values, "%d rows for %d values" % [rows.size(), values])
-	_check([&"map", &"opponent", &"kills_to_win"].all(func(title: StringName) -> bool: return title in names), "three rules are there")
+	_check(rules.all(func(title: String) -> bool: return StringName(title) in names), "%d rules are there" % rules.size())
 	_check(&"health" not in names and &"damage" not in names and &"run_speed" not in names, "the rest is up to the admin")
 
 

@@ -5,6 +5,3 @@
 
 [node name="Friend" instance=ExtResource("fighter")]
 script = ExtResource("friend")
-
-[node name="Body" parent="." index="0"]
-color = Color(0.184314, 0.654902, 0.627451, 1)
