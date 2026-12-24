@@ -1,7 +1,7 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, six
-guns and a duel map. Play against a friend online, or against the computer.
+guns, a karambit and a duel map. Play against a friend online, or against the computer.
 
 ## Play
 
@@ -30,11 +30,14 @@ folder and run it with Vulkan instead of Direct3D 12:
 | W A S D | Run |
 | Space | Jump. Hold it to keep hopping |
 | Ctrl or C | Slide |
-| Shift or right mouse | Hold to grab a wall |
-| Left mouse | Fire. Hold it to keep firing |
-| 1 to 6, mouse wheel | Take out a gun |
-| Q | Back to the gun you had out last |
-| R | Reload at once |
+| Shift or mouse 5 | Hold to grab a wall |
+| E or mouse 4 | Dash where you look |
+| Left mouse | Fire, or slash with the karambit. Hold it to go on |
+| Right mouse | Hold to zoom in. With the karambit: a heavy strike |
+| 1 to 3, mouse wheel | Take out one of your three guns |
+| 4 or F | Take out the karambit |
+| Q | Back to what you had out last |
+| R | Reload at once, or spin the karambit |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Esc or Tab | The menu: settings, match, online play, keys, movement and guns |
@@ -42,25 +45,32 @@ folder and run it with Vulkan instead of Direct3D 12:
 | F11 or Alt+Enter | Fullscreen on or off |
 
 You can change every key except Esc, F11 and Alt+Enter: open the menu and go to
-the Keys page. Mouse buttons and the wheel work too. Each action can have two keys,
-and a key you give to one action is taken from any other.
+the Keys page. Mouse buttons and the wheel work too: mouse 4 and mouse 5 are the two on
+the side. Each action can have two keys, and a key you give to one action is taken from
+any other.
 
 If Windows asks about Sticky Keys when you use Shift, turn that shortcut off in
-the Windows keyboard settings, or grab walls with the right mouse button.
+the Windows keyboard settings, or grab walls with mouse 5.
 
 ## Guns
 
-You carry all six. They load themselves while you do not fire them, also the ones
-on your back, so it pays to swap.
+You carry three of these at a time. Press Esc and open the Guns page to choose them.
+They load themselves while you do not fire them, also the ones on your back, so it pays
+to swap. Against a friend, new guns come with your next life.
 
 | Gun | Good at |
 | --- | --- |
 | Rifle | Steady damage at any range. Headshots count half more |
 | Shotgun | Up close. Kicks you backwards in the air |
 | Rocket launcher | The ground at their feet, and rocket jumps |
-| Rail gun | Far away. Two hits kill, but it takes its time in between |
+| Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between |
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
+
+You always have the **karambit** with you as well, and it never runs out. It reaches
+2.4 m. A slash takes 30 health, and a heavy strike takes 65 but needs a moment to land.
+Both hurt twice as much from behind, so a heavy strike in the back is nearly always
+deadly.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
 the duel map. Your own blasts only do a quarter of the damage to you, but throw you
@@ -145,13 +155,18 @@ same map turned around, so nobody has the better side.
   or D, or only A or D, and turn the mouse the same way.
 - **Slide:** press slide while running for a push. Slopes speed you up.
 - **Slide jump:** jump during a slide to keep the speed and add a little more.
-- **Wall latch:** hold grab next to a wall to hang on it, for 1.2 seconds in all
-  before you have to land again.
-- **Wall kick:** jump off a wall in the direction you look. Look at the wall to
-  climb it. You get three kicks before you have to land again.
+- **Dash:** goes 5 m where you look, half as far straight up, and leaves you a little
+  faster. It takes half of your stamina, and in the air it works once until you land.
+  Follow it up with a jump, a slide or a wall, or save a jump that is too short with it.
+- **Wall latch:** hold grab next to a wall to hang on it, for up to 1.6 seconds.
+- **Wall kick:** jump off a wall in the direction you look. It always carries you up a
+  bit. Look at the wall to climb it. You get three kicks before you have to land again.
 - **Wall run:** jump at a flat wall at a slant and keep holding W. You run along
-  it for up to 1.6 seconds. Jump to kick off the way you look. The same wall
+  it for up to 3.2 seconds. Jump to kick off the way you look. The same wall
   gives no fresh run until you land or run on another wall.
+- **Stamina:** dashes, wall latches and wall runs share one bar, the ring around the
+  crosshair. An empty one takes 6 seconds to fill up, and it waits while you are on a
+  wall.
 - **Edge boost:** jump right as you leave a ledge, or kick off a wall right at its
   corner. White trim marks the edges where this works. The closer to the edge,
   the bigger the push.

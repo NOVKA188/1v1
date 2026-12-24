@@ -115,6 +115,19 @@ func test_you_carry_the_three_guns_you_choose() -> void:
 	await _wait(0.5)
 
 
+func test_holding_r_does_not_keep_a_gun_full() -> void:
+	await _take_out(0)
+	await _wait(0.5)
+	_press(KEY_R)
+	_press(MOUSE_BUTTON_LEFT)
+	await _wait(1.5)
+	_release(MOUSE_BUTTON_LEFT)
+	_release(KEY_R)
+	var rifle: Gun = _settings.guns[0]
+	_between(_player.guns.loaded[0], rifle.shots - 16, rifle.shots - 13, "shots left after 1.5 s of fire")
+	await _wait(2.0)
+
+
 func test_right_mouse_strikes_hard_with_the_karambit() -> void:
 	await _put(Vector3(-15, 0.05, -14))
 	var strikes: Array[bool] = []

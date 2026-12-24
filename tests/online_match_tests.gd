@@ -9,6 +9,7 @@ const THERE := "203.0.113.2:12662"
 const RIFLE := 0
 const ROCKET := 2
 const GRENADE := 4
+const KARAMBIT := 6
 
 var _online: Variant
 var _settings: Variant
@@ -85,6 +86,7 @@ func _meet(as_host := true, rules := {}, away := false) -> void:
 	_look.mode = Mode.GROUND
 	_look.away = away
 	_moves = Callable()
+	_player.guns.current = RIFLE
 
 	_online._wire = here
 	_online._meeting = Meeting.new(here, "1", null, [])
@@ -174,10 +176,12 @@ func test_a_guest_plays_by_the_hosts_rules_and_gets_their_own_back() -> void:
 	_settings.change(_settings.tuning, &"run_speed", 7.0)
 	_settings.change(_settings.rules, &"kills_to_win", 5)
 	var theirs := {match = {kills_to_win = 3, map = MatchRules.Map.PLAYGROUND},
-			movement = {gravity = 20.0, jump_height = "high", soft_cap = 1e9}, rifle = {damage = 12.0}, shotgun = 4}
+			movement = {gravity = 20.0, jump_height = "high", soft_cap = 1e9}, rifle = {damage = 12.0}, shotgun = 4,
+			karambit = {heavy_damage = 50.0}, loadout = {guns = PackedStringArray(["Shotgun", "Rifle", "Plasma gun"])}}
 	await _meet(false, theirs)
 	_check(_settings.rules.kills_to_win == 3 and _settings.tuning.gravity == 20.0, "the host's values count")
-	_check(_settings.guns[RIFLE].damage == 12.0, "also for the guns")
+	_check(_settings.guns[RIFLE].damage == 12.0 and _settings.guns[KARAMBIT].heavy_damage == 50.0, "also for the guns")
+	_check(_settings.loadout.guns[0] == "Rifle", "but nobody else chooses which ones you carry")
 	_check(_settings.tuning.run_speed == MoveTuning.new().run_speed, "whatever they did not change is as always")
 	_check(_settings.tuning.jump_height == MoveTuning.new().jump_height
 			and _settings.tuning.soft_cap == MoveTuning.new().soft_cap, "nonsense is left out")
@@ -328,7 +332,7 @@ func test_what_a_friend_does_shows_here() -> void:
 	friend.fired.connect(func(gun: Gun) -> void: shots.append(gun))
 	var health: float = _player.health
 	_link.tell([_say.MOVE, Event.SLIDE, 2.0])
-	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK])
+	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false])
 	await _wait(0.1)
 	_check(events.size() == 1 and events[0] == Event.SLIDE, "a slide")
 	_check(shots.size() == 1 and shots[0] is Rifle, "a shot")
@@ -347,7 +351,7 @@ func test_their_rockets_go_off_where_their_game_says() -> void:
 	await _put(Vector3.ZERO)
 	var health: float = _player.health
 	for gun: int in [ROCKET, GRENADE]:
-		_link.tell([_say.SHOT, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK])
+		_link.tell([_say.SHOT, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK, false])
 		await _wait(0.1)
 		var shots := tree.get_nodes_in_group(Projectile.GROUP)
 		_check(shots.size() == 1, "it flies here, too")
@@ -358,6 +362,50 @@ func test_their_rockets_go_off_where_their_game_says() -> void:
 		await _wait(0.1)
 		_check(tree.get_nodes_in_group(Projectile.GROUP).is_empty(), "until it goes off")
 		_check(_player.health == health, "and the damage comes from their game")
+	await _part()
+
+
+func test_the_karambit_moves_the_same_in_both_games() -> void:
+	await _meet()
+	_stand(Vector3(0, 0, 8))
+	await _put(Vector3.ZERO)
+	var friend: Friend = _game.opponent
+	var seen: Array[String] = []
+	friend.wound_up.connect(func() -> void: seen.append("wind up"))
+	friend.twirled.connect(func() -> void: seen.append("twirl"))
+	friend.fired.connect(func(_gun: Gun) -> void: seen.append("strike" if friend.guns.is_heavy else "slash"))
+	_look.gun = KARAMBIT
+	await _wait(0.2)
+	_link.tell([_say.KNIFE, false])
+	_link.tell([_say.SHOT, KARAMBIT, 1, Vector3(0, 1.6, 0), Vector3.BACK, false])
+	_link.tell([_say.KNIFE, true])
+	_link.tell([_say.SHOT, KARAMBIT, 2, Vector3(0, 1.6, 0), Vector3.BACK, true])
+	await _wait(0.1)
+	_check(friend.gun() is Karambit, "they hold it")
+	_check(seen == ["twirl", "slash", "wind up", "strike"], "you see how they use it (%s)" % ", ".join(seen))
+
+	_player.guns.current = KARAMBIT
+	await _press("reload", 0.05)
+	await _press("fire", 0.05)
+	await _wait(1.0)
+	await _press("zoom", 0.05)
+	await _wait(0.5)
+	_check(_told(_say.KNIFE) == [[_say.KNIFE, false], [_say.KNIFE, true]], "they get to know that you spin it and that you wind up")
+	var strikes := _told(_say.SHOT)
+	_check(strikes.size() == 2 and not strikes[0][5] and strikes[1][5], "and which strike is the heavy one")
+	await _part()
+
+
+func test_new_guns_come_with_the_next_life() -> void:
+	await _meet()
+	_stand(Vector3(0, 0, 8))
+	var before: Array = _player.carried.duplicate()
+	_settings.change(_settings.loadout, &"guns", PackedStringArray(["Plasma gun", "Shotgun", "Rifle"]))
+	await _wait(0.1)
+	_check(_player.carried == before, "nobody swaps their guns in the middle of a fight")
+	_stand(Vector3(0, 0, 8))
+	_check(_player.carried == [5, 1, 0, KARAMBIT], "the next life has them (%s)" % [_player.carried])
+	_settings.reset(_settings.loadout)
 	await _part()
 
 
@@ -389,6 +437,24 @@ func test_you_decide_what_you_hit_and_they_decide_when_they_die() -> void:
 	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
 	await _wait(0.1)
 	_check(_game.your_kills == 2 and killed.size() == 1, "blowing themselves up counts, too, but was not your kill")
+	await _part()
+
+
+func test_a_stab_from_behind_hurts_them_twice_as_much() -> void:
+	await _meet()
+	var knife: Karambit = _settings.guns[KARAMBIT]
+	for behind: bool in [true, false]:
+		_heard.clear()
+		_look.yaw = 0.0 if behind else PI
+		await _put(Vector3.ZERO)
+		_stand(Vector3(0, 0, 1.6))
+		_player.guns.current = KARAMBIT
+		await _press("zoom", 0.05)
+		await _wait(0.4)
+		var hits := _told(_say.HIT)
+		var amount := knife.heavy_damage * (knife.behind_bonus if behind else 1.0)
+		_check(hits.size() == 1 and hits[0].slice(1, 5) == [_look.life, KARAMBIT, amount, behind],
+				"%s: %s" % ["from behind" if behind else "from the front", hits])
 	await _part()
 
 
@@ -482,7 +548,7 @@ func test_nonsense_does_no_harm() -> void:
 	random.seed = 9
 	var parts := [0, 1, -1, 5, 1 << 40, 0.5, INF, NAN, true, "text", null, Vector3.ZERO, Vector3(NAN, 0, 0), {}, [], {1: 2}]
 	for i in 3000:
-		var message := [random.randi_range(-1, 10)]
+		var message := [random.randi_range(-1, _say.size())]
 		for j in random.randi_range(0, 7):
 			message.append(parts[random.randi() % parts.size()])
 		_link.tell(message)
