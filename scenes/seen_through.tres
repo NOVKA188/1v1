@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/player/body_seen_through.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="line"]
+render_priority = 2
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.823529, 0.247059, 1)
+shader_parameter/fill = 1.0
+shader_parameter/grown = 0.0045
+
+[resource]
+render_priority = 1
+next_pass = SubResource("line")
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.823529, 0.247059, 1)
+shader_parameter/fill = 0.55
+shader_parameter/grown = 0.0

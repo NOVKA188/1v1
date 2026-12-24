@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="crosshair"]
 [ext_resource type="Script" path="res://scripts/ui/hit_marks.gd" id="hit_marks"]
 [ext_resource type="Script" path="res://scripts/ui/scope.gd" id="scope"]
+[ext_resource type="Script" path="res://scripts/ui/reveal.gd" id="reveal"]
 [ext_resource type="Script" path="res://scripts/ui/vitals.gd" id="vitals"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
 [ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
@@ -13,6 +14,8 @@
 [ext_resource type="AudioStream" path="res://audio/hit_head.wav" id="hit_head"]
 [ext_resource type="AudioStream" path="res://audio/kill.wav" id="kill"]
 [ext_resource type="AudioStream" path="res://audio/hurt.wav" id="hurt"]
+[ext_resource type="AudioStream" path="res://audio/warn.wav" id="warn"]
+[ext_resource type="AudioStream" path="res://audio/reveal.wav" id="revealed"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("hud")
@@ -82,6 +85,50 @@ volume_db = -8.0
 stream = ExtResource("hurt")
 volume_db = -8.0
 max_polyphony = 3
+
+[node name="Reveal" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("reveal")
+
+[node name="Distance" type="Label" parent="Screen/Reveal"]
+visible = false
+layout_mode = 0
+offset_right = 80.0
+offset_bottom = 28.0
+theme_type_variation = &"HudText"
+text = "12 m"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Warning" type="Label" parent="Screen/Reveal"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = 126.0
+offset_right = 300.0
+offset_bottom = 156.0
+grow_horizontal = 2
+theme_type_variation = &"HudText"
+theme_override_font_sizes/font_size = 24
+text = "They can see you"
+horizontal_alignment = 1
+
+[node name="Warn" type="AudioStreamPlayer" parent="Screen/Reveal"]
+stream = ExtResource("warn")
+volume_db = -16.0
+
+[node name="Revealed" type="AudioStreamPlayer" parent="Screen/Reveal"]
+stream = ExtResource("revealed")
+volume_db = -14.0
 
 [node name="Vitals" type="Control" parent="Screen"]
 layout_mode = 1

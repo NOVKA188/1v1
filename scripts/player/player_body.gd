@@ -32,6 +32,8 @@ const LEAN := 0.004
 
 ## Where the hand holds the gun, from the middle of the shoulders.
 const GRIP := Vector3(0.27, -0.09, -0.43)
+## What can be seen of somebody behind a wall. The next pass is the line around it.
+const SEEN_THROUGH := preload("res://scenes/seen_through.tres")
 ## How far the shoulders turn, in radians, for each metre the hand moves aside.
 const SHOULDER_TURN := 1.3
 const FLASH_TIME := 0.14
@@ -116,6 +118,19 @@ func head() -> Vector3:
 
 func muzzle() -> Vector3:
 	return _gun.muzzle()
+
+
+## Draws the shape in front of every wall, as clearly as the colour is solid. At 0 there
+## is nothing left to draw.
+func show_through_walls(shape: Color) -> void:
+	var wanted: ShaderMaterial = SEEN_THROUGH if shape.a > 0.0 else null
+	if wanted:
+		wanted.set_shader_parameter(&"color", shape)
+		wanted.next_pass.set_shader_parameter(&"color", shape)
+	if $Head.material_overlay != wanted:
+		for part: GeometryInstance3D in find_children("*", "GeometryInstance3D"):
+			if not (_gun and _gun.is_ancestor_of(part)):
+				part.material_overlay = wanted
 
 
 func _physics_process(delta: float) -> void:

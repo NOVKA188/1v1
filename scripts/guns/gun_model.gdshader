@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
+// See body_seen_through.gdshader.
+stencil_mode write, 1;
 
 // One plain colour. Sides are darker than tops, so the shapes can be told apart
 // without any lights.
