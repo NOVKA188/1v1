@@ -71,16 +71,6 @@ func addresses() -> PackedStringArray:
 	return found
 
 
-## Some routers use another port for everybody you talk to. Then the one the servers
-## saw is no use to anybody else.
-func is_different_for_everybody() -> bool:
-	var ports := {}
-	for address in addresses():
-		if not ports.get_or_add(address.rsplit(":", true, 1)[0], address) == address:
-			return true
-	return false
-
-
 ## Returns whether this was an answer from one of the servers.
 func hear(packet: Wire.Packet) -> bool:
 	var data := StreamPeerBuffer.new()

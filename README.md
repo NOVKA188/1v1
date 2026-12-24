@@ -83,7 +83,9 @@ you leave. While the host waits, they can go on playing against the computer.
 
 ### If you cannot connect
 
-- Windows may ask whether 1v1 may use the network. Allow it.
+- Windows may ask whether 1v1 may use the network. Allow it. After a no it does not
+  ask again: open Windows Security, go to Firewall & network protection, then to
+  "Allow an app through firewall", and tick 1v1.
 - Some routers and many mobile networks change your address for everybody you talk
   to, so nobody can call you. It is enough if one of you has a router that opens a
   port: turn on UPnP in it, or forward UDP port 12662 to the host's PC.
