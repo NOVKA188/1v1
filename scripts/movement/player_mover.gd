@@ -8,13 +8,13 @@ extends RefCounted
 
 ## Something worth a sound or a callout. The amount is a speed in m/s: the speed
 ## gained, or for LAND the impact, for BUMP the speed lost, for LATCH and WALL_RUN
-## the speed carried in and for JUMP_PAD the upward speed. What a dash itself adds
-## for a moment never counts.
+## the speed carried in, for JUMP_PAD the upward and for DIVE the downward speed. What a
+## dash itself adds for a moment never counts.
 signal happened(event: Event, amount: float)
 
 enum Event {
 	JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK,
-	JUMP_PAD, SPEED_TILE, DASH,
+	JUMP_PAD, SPEED_TILE, DASH, DIVE,
 }
 
 const RADIUS := 0.4
@@ -45,6 +45,8 @@ const LAUNCH_RUNNING := 5.0
 const LAUNCH_SLIDING := 2.0
 
 const STOP_SPEED := 3.0
+## How much the pace of somebody changes in a second once they hold something else.
+const PACE_CHANGE := 0.6
 const STRAFE_ACCEL := 80.0
 ## Turning with W held is easier, and gives this share of the speed.
 const FORWARD_SHARE := 0.6
@@ -55,10 +57,8 @@ const MAX_FALL := 40.0
 ## Losing this much speed at once means you ran into something.
 const BUMP := 3.0
 
-## Looking up at least this steeply, a dash takes you off the ground.
-const DASH_LIFT_OFF := 0.35
-## Upward speed that is left after a dash.
-const DASH_MAX_RISE := 5.0
+## On a wall, a dash needs at least this share of its way free.
+const DASH_LEAST_FREE := 0.2
 ## Grabbing a wall and starting to run on one take at least this much stamina.
 const LEAST_GRIP := 0.1
 
@@ -132,7 +132,8 @@ func _notification(what: int) -> void:
 
 func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_tick_timers(s, cmd, dt)
-	_try_dash(s, cmd, dt)
+	_try_dash(s, dt)
+	_try_dive(s, cmd, dt)
 	if s.dash_left > 0.0:
 		_dash(s, cmd, dt)
 	else:
@@ -205,7 +206,12 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	elif s.dash_left <= 0.0:
 		# A jump pressed during a dash waits for the end of it.
 		s.jump_buffer = maxf(s.jump_buffer - dt, 0.0)
-	s.dash_buffer = maxf(tuning.jump_buffer, dt) if cmd.dash_pressed else maxf(s.dash_buffer - dt, 0.0)
+	if cmd.dash_pressed:
+		s.dash_buffer = maxf(tuning.jump_buffer, dt)
+		s.dash_way = cmd.dash_way()
+	else:
+		s.dash_buffer = maxf(s.dash_buffer - dt, 0.0)
+	s.pace = move_toward(s.pace, tuning.blade_speed if cmd.light else 1.0, PACE_CHANGE * dt)
 	s.coyote = maxf(s.coyote - dt, 0.0)
 	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
 	s.slide_time = s.slide_time + dt if s.mode == MoveState.Mode.SLIDE else 0.0
@@ -227,7 +233,7 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 
 
 func _run(s: MoveState, cmd: MoveCommand, dt: float) -> void:
-	var top := tuning.crouch_speed if s.low else tuning.run_speed
+	var top := (tuning.crouch_speed if s.low else tuning.run_speed) * s.pace
 	var wish := cmd.wish()
 	var speed := s.velocity.length()
 
@@ -272,7 +278,7 @@ func _update_slide(s: MoveState, cmd: MoveCommand) -> void:
 	var gained := 0.0
 	if speed >= tuning.slide_min_speed:
 		if s.slide_cooldown <= 0.0:
-			gained += tuning.slide_boost * tuning.slide_headroom(speed)
+			gained += tuning.slide_boost * tuning.slide_headroom(speed, s.pace)
 			s.slide_cooldown = tuning.slide_cooldown
 		if s.land_time < 0.1:
 			# Only what is left over a plain jump's landing counts as a hard fall.
@@ -386,7 +392,7 @@ func _jump(s: MoveState, cmd: MoveCommand, edge: float, sliding: bool) -> void:
 	var gain := 0.0
 	if sliding:
 		event = Event.SLIDE_JUMP
-		gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed())
+		gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed(), s.pace)
 	elif s.land_time < HOP_GRACE:
 		event = Event.HOP
 		gain = _hop_gain(s, cmd, dir)
@@ -411,7 +417,7 @@ func _hop_gain(s: MoveState, cmd: MoveCommand, dir: Vector3) -> float:
 	if cmd.move == Vector2.ZERO or cmd.wish().dot(dir) < -0.5:
 		return 0.0
 	var full_hop := 2.0 * tuning.jump_speed() / tuning.gravity
-	return tuning.hop_boost * tuning.hop_headroom(s.flat_speed()) * minf(s.air_time / full_hop, 1.0)
+	return tuning.hop_boost * tuning.hop_headroom(s.flat_speed(), s.pace) * minf(s.air_time / full_hop, 1.0)
 
 
 # --- Air ------------------------------------------------------------------
@@ -435,7 +441,8 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	var flat := _flat(s.velocity)
 	var before := flat.length()
 	var along := flat.dot(dir)
-	var fast := before > tuning.run_speed * 0.5
+	var run := tuning.run_speed * s.pace
+	var fast := before > run * 0.5
 
 	if fast and absf(cmd.move.y) < 0.1:
 		# Quake-style strafing. Only the speed along the key you hold is limited,
@@ -447,14 +454,14 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 				# Turning the wrong way only steers. It never costs speed.
 				flat = flat.normalized() * maxf(flat.length(), before)
 	else:
-		var missing := tuning.run_speed * wish.length() - along
+		var missing := run * wish.length() - along
 		if missing > 0.0:
 			var accel := tuning.air_accel * (1.0 if along >= 0.0 else 2.0)
-			flat += dir * minf(missing, accel * tuning.run_speed * dt)
+			flat += dir * minf(missing, accel * run * dt)
 		if cmd.move.y > 0.0:
 			flat = _turn(flat, dir, Vector3.UP, tuning.air_steer * dt)
 		# Pushing keys brings you up to running speed. Only turning takes you past it.
-		var top := maxf(before, tuning.run_speed)
+		var top := maxf(before, run)
 		if fast and cmd.move.y > 0.0 and along > 0.0:
 			var turned := _flat(s.velocity).angle_to(flat)
 			var gain := FORWARD_SHARE * tuning.strafe_gain * tuning.headroom(before) * turned
@@ -469,37 +476,68 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 # --- Dash -----------------------------------------------------------------
 
 
-## A burst straight to where you look.
-func _try_dash(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+## A burst to where the keys pointed when it was asked for, no matter where you look. In
+## the air it keeps its height.
+func _try_dash(s: MoveState, dt: float) -> void:
 	if s.dash_buffer <= 0.0 or s.dash_left > 0.0 or s.stamina < tuning.dash_cost:
 		return
 	if not s.on_ground() and s.dashes_left <= 0:
 		return
 
-	var way := cmd.look()
-	if not s.on_ground() or way.y > DASH_LIFT_OFF:
+	var way := s.dash_way
+	if s.on_ground():
+		way = _bend(way, s.ground_normal)
+	else:
+		if s.mode != MoveState.Mode.AIR and way.dot(s.wall_normal) < 0.0:
+			# Along the wall. Straight into it there is no way to go.
+			way = way.slide(s.wall_normal)
+			if way.length() < DASH_LEAST_FREE:
+				return
+			way = way.normalized()
 		s.latch_lock = LATCH_LOCK
 		s.dashes_left -= 1
 		_go_airborne(s)
-	else:
-		way = _bend(Vector3.FORWARD.rotated(Vector3.UP, cmd.yaw), s.ground_normal)
 
 	var before := maxf(s.flat_speed(), tuning.run_speed)
 	var gained := tuning.dash_boost * tuning.headroom(before)
-	# Whole ticks, so that it goes just as far at any tick rate.
-	var ticks := maxi(roundi(tuning.dash_time / dt), 1)
-	var length := tuning.dash_length * lerpf(1.0, tuning.dash_up, maxf(way.y, 0.0))
-	var speed := maxf(length / (ticks * dt), before + gained)
-
+	var speed := maxf(_dash_speed(dt), before + gained)
 	s.velocity = way * speed
 	s.dash_after = (before + gained) / speed
-	s.dash_left = (ticks - 0.5) * dt
+	s.dash_left = (_dash_ticks(dt) - 0.5) * dt
 	s.dash_buffer = 0.0
 	s.stamina -= tuning.dash_cost
 	happened.emit(Event.DASH, gained)
 
 
-## Straight on, without gravity or steering. Only a wall you grab stops it.
+## A burst straight down. You keep your speed over the ground, and go on falling fast
+## until you land.
+func _try_dive(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	if not cmd.dive_pressed or s.diving or s.on_ground() or s.stamina < tuning.dash_cost:
+		return
+	_end_dash(s)
+	if s.mode != MoveState.Mode.AIR:
+		_go_airborne(s)
+	s.latch_lock = LATCH_LOCK
+	s.coyote = 0.0
+	s.velocity.y = minf(s.velocity.y, -tuning.dive_speed)
+	s.diving = true
+	s.dash_after = 1.0
+	s.dash_left = (_dash_ticks(dt) - 0.5) * dt
+	s.stamina -= tuning.dash_cost
+	happened.emit(Event.DIVE, tuning.dive_speed)
+
+
+## Whole ticks, so that a dash goes just as far at any tick rate.
+func _dash_ticks(dt: float) -> int:
+	return maxi(roundi(tuning.dash_time / dt), 1)
+
+
+func _dash_speed(dt: float) -> float:
+	return tuning.dash_length / (_dash_ticks(dt) * dt)
+
+
+## Straight on, without gravity or steering. Only a wall you grab stops it, and the
+## ground if it goes down.
 func _dash(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if s.mode == MoveState.Mode.AIR:
 		_feel_for_wall(s, dt)
@@ -508,9 +546,15 @@ func _dash(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_hang(s, dt)
 			return
 
-	_move(s, dt)
-	if s.on_ground():
-		_follow_ground(s)
+	if s.diving:
+		_move(s, dt, Vector3.DOWN * maxf(_dash_speed(dt) + s.velocity.y, 0.0))
+		if s.on_ground():
+			_end_dash(s)
+			return
+	else:
+		_move(s, dt)
+		if s.on_ground():
+			_follow_ground(s)
 	s.dash_left -= dt
 	if s.dash_left <= 0.0:
 		s.dash_left = dt
@@ -520,9 +564,9 @@ func _dash(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 ## Takes back the speed that was only for the dash.
 func _end_dash(s: MoveState) -> void:
 	if s.dash_left > 0.0:
-		s.velocity = s.velocity * s.dash_after
-		s.velocity.y = minf(s.velocity.y, DASH_MAX_RISE)
+		s.velocity *= s.dash_after
 		s.dash_left = 0.0
+		s.diving = false
 
 
 func _tire(s: MoveState, share: float) -> void:
@@ -850,10 +894,13 @@ func _corner_timing(s: MoveState) -> float:
 
 ## Moves by velocity, sliding along whatever is in the way, and lands if it
 ## comes down on something walkable.
-func _move(s: MoveState, dt: float) -> void:
+##
+## The burst only takes you further. It is over at the end of the tick and does not make
+## a landing any harder.
+func _move(s: MoveState, dt: float, burst := Vector3.ZERO) -> void:
 	var grounded := s.on_ground()
 	var wanted := s.velocity
-	var motion := wanted * dt
+	var motion := (wanted + burst) * dt
 	var planes: Array[Vector3] = []
 	var floor_normal := Vector3.ZERO
 	var impact := 0.0

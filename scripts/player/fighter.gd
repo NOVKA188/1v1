@@ -127,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	if held_left > 0.0:
 		held_left -= delta
 		_do_nothing()
+	_command.light = gun() is Karambit and guns.raise_left <= 0.0
 	_mover.step(state, _command, delta)
 	position = state.position
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN] and state.dash_left <= 0.0:

@@ -106,6 +106,8 @@ func _wait(seconds: float) -> void:
 func _random_commands(seconds: float, seed_value: int) -> Array[MoveCommand]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	var dives := RandomNumberGenerator.new()
+	dives.seed = seed_value
 	var commands: Array[MoveCommand] = []
 	var last := MoveCommand.new()
 	for i in int(seconds * Sim.HZ):
@@ -127,6 +129,8 @@ func _random_commands(seconds: float, seed_value: int) -> Array[MoveCommand]:
 		next.jump_pressed = next.jump and not last.jump
 		next.slide_pressed = next.slide and not last.slide
 		next.dash_pressed = rng.randf() < 0.02
+		next.dive_pressed = dives.randf() < 0.01
+		next.light = last.light != (dives.randf() < 0.005)
 		commands.append(next)
 		last = next
 	return commands

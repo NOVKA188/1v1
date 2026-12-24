@@ -32,13 +32,20 @@ var land_impact := 0.0
 
 ## What dashes, hanging and wall runs use up, as a share of a full bar.
 var stamina := 1.0
-## Time left on a dash that was pressed early, and on the one going on.
+## Time left on a dash that was pressed early, and where it was meant to go.
 var dash_buffer := 0.0
+var dash_way := Vector3.ZERO
+## Time left on the dash going on, and whether it is one straight down.
 var dash_left := 0.0
+var diving := false
 ## How much of the speed is left when the dash ends.
 var dash_after := 1.0
 ## Dashes left until the next landing.
 var dashes_left := 0
+
+## How many times as fast as usual they run. The karambit in hand changes it, but not
+## from one moment to the next.
+var pace := 1.0
 
 ## Already used the pad under the feet. It works again after leaving it.
 var on_pad := false

@@ -7,6 +7,7 @@ extends Resource
 
 const HELP := {
 	run_speed = "Top speed on foot, with no tricks",
+	blade_speed = "With the karambit in hand you run this many times as fast. Hops and slides add speed up to a higher limit, too",
 	ground_accel = "How quickly you reach top speed",
 	ground_friction = "How quickly you stop when you let go",
 	overspeed_friction = "How fast extra speed bleeds off while running",
@@ -35,11 +36,11 @@ const HELP := {
 	slide_jump_boost = "Push from jumping out of a slide",
 	stamina_refill = "Time an empty stamina bar takes to fill up again. It waits while you are on a wall",
 	dash_cost = "How much of the stamina bar a dash takes",
-	dash_length = "How far a dash takes you",
+	dash_length = "How far a dash takes you, where your keys point or straight down",
 	dash_time = "How long a dash lasts",
 	dash_boost = "Speed a dash adds for good",
-	dash_up = "How far a dash straight up goes, as a share of its length",
-	air_dashes = "Dashes before you must land again",
+	dive_speed = "How fast you go on falling after a dash down. A slide turns part of it into speed",
+	air_dashes = "Dashes before you must land again. The one down does not count",
 	wall_reach = "How close a wall must be to grab or kick it",
 	latch_time = "How long you can hang on walls with a full stamina bar",
 	latch_grip = "How hard you brake when you grab a wall",
@@ -62,6 +63,7 @@ const HELP := {
 
 @export_group("Run")
 @export_range(4.0, 16.0, 0.1, "suffix:m/s") var run_speed := 9.0
+@export_range(1.0, 2.0, 0.05, "suffix:×") var blade_speed := 1.15
 @export_range(4.0, 30.0, 0.5) var ground_accel := 12.0
 @export_range(1.0, 20.0, 0.5) var ground_friction := 9.0
 @export_range(0.0, 10.0, 0.1) var overspeed_friction := 2.5
@@ -101,7 +103,7 @@ const HELP := {
 @export_range(1.0, 15.0, 0.1, "suffix:m") var dash_length := 5.0
 @export_range(0.05, 0.6, 0.01, "suffix:s") var dash_time := 0.16
 @export_range(0.0, 8.0, 0.1, "suffix:m/s") var dash_boost := 2.0
-@export_range(0.0, 1.0, 0.05) var dash_up := 0.5
+@export_range(5.0, 40.0, 1.0, "suffix:m/s") var dive_speed := 20.0
 @export_range(0, 5, 1) var air_dashes := 1
 
 @export_group("Wall")
@@ -142,16 +144,17 @@ func speed_to_reach(height: float) -> float:
 ## How much of a boost still counts: all of it at running speed, fading to none
 ## at the soft cap. Tricks always help, but never add up without limit.
 func headroom(speed: float) -> float:
-	return _room_below(soft_cap, speed)
+	return _room_below(soft_cap, speed, run_speed)
 
 
-func slide_headroom(speed: float) -> float:
-	return _room_below(minf(slide_cap, soft_cap), speed)
+## Slides and hops have a limit of their own. It is higher for somebody who runs faster.
+func slide_headroom(speed: float, pace := 1.0) -> float:
+	return _room_below(minf(slide_cap * pace, soft_cap), speed, run_speed * pace)
 
 
-func hop_headroom(speed: float) -> float:
-	return _room_below(minf(hop_cap, soft_cap), speed)
+func hop_headroom(speed: float, pace := 1.0) -> float:
+	return _room_below(minf(hop_cap * pace, soft_cap), speed, run_speed * pace)
 
 
-func _room_below(cap: float, speed: float) -> float:
-	return clampf((cap - speed) / maxf(cap - run_speed, 0.01), 0.0, 1.0)
+func _room_below(cap: float, speed: float, start: float) -> float:
+	return clampf((cap - speed) / maxf(cap - start, 0.01), 0.0, 1.0)
