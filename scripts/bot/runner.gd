@@ -49,6 +49,9 @@ class Trick:
 	var dash_at := INF
 	var dash_turn := 0.0
 	var dives := false
+	## The keys for that dash, from when it first imagines it. They only point in eight
+	## directions, so looking a hair further to the side could make it 45 degrees more.
+	var dash_keys := Vector2.INF
 	## Goes this way at once, whatever speed that costs: where it would look for that.
 	var bearing := INF
 	## Kicks off a wall it meets, this many degrees away from the way along the wall.
@@ -667,8 +670,10 @@ func _dash(trick: Trick, time: float, s: MoveState, cmd: MoveCommand, dt: float)
 	if trick.dives:
 		cmd.dive_pressed = not s.on_ground()
 		return
-	var heading := atan2(-s.velocity.x, -s.velocity.z) if s.flat_speed() > 0.5 else cmd.yaw
-	cmd.move = _keys_at(angle_difference(cmd.yaw, heading + deg_to_rad(trick.dash_turn)))
+	if trick.dash_keys == Vector2.INF:
+		var heading := atan2(-s.velocity.x, -s.velocity.z) if s.flat_speed() > 0.5 else cmd.yaw
+		trick.dash_keys = _keys_at(angle_difference(cmd.yaw, heading + deg_to_rad(trick.dash_turn)))
+	cmd.move = trick.dash_keys
 	cmd.dash_pressed = true
 
 

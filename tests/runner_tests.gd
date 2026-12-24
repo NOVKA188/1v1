@@ -67,6 +67,25 @@ func test_it_knows_where_its_tricks_end() -> void:
 		_check(run.surprise < 0.01, "%s: %.2f m off" % [title, run.surprise])
 
 
+func test_it_dashes_where_it_thought_it_would() -> void:
+	var runner := Runner.new(tree.root.get_world_3d().space, MoveTuning.new(), ArenaPaths.new())
+	var state := MoveState.new()
+	state.velocity = Vector3(0, 0, -10)
+	var command := MoveCommand.new()
+	for turn in range(-180, 180, 5):
+		var trick := Runner.Trick.new()
+		trick.dash_at = 0.0
+		trick.dash_turn = turn
+		var ways: Array[Vector3] = []
+		# First it imagines the dash, and then it looks a little further to the side.
+		for look: float in [0.0, 0.1]:
+			command.yaw = look
+			runner._dash(trick, 0.0, state, command, TICK)
+			ways.append(command.wish())
+		_check(ways[0].angle_to(ways[1]) < 0.11, "%d degrees to the left: %.0f degrees off" % [
+				turn, rad_to_deg(ways[0].angle_to(ways[1]))])
+
+
 func test_its_mouse_is_no_faster_than_a_hand() -> void:
 	for level in LEVELS:
 		var run := await _one_of("figure_eight", level)
