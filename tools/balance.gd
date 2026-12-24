@@ -1,6 +1,8 @@
 extends SceneTree
 ## Lets two equal opponents fight each other, to find guns that are too strong or too
-## weak. Every gun meets every other one, and then somebody who carries all of them.
+## weak. Every gun meets every other one, with nothing else to use. Then both carry
+## three guns and the karambit, as in a real match: does a gun help whoever has it
+## against somebody who does not?
 ## Run it after changing a gun:
 ##   godot --headless --fixed-fps 120 --path . -s tools/balance.gd -- hard 10
 ## The level is easy, medium or hard. The number is how many minutes each pair fights:
@@ -10,6 +12,10 @@ extends SceneTree
 const ARENA := "res://scenes/arena/figure_eight"
 const SPAWNS := ["SpawnA", "SpawnB"]
 const TICKS := 120
+## Fights with three guns go on for as long as this many pairs.
+const REAL_MATCHES := 10
+## And those of somebody with a karambit against somebody without for this many.
+const BLADE_MATCHES := 4
 
 var _level := MatchRules.Opponent.HARD
 var _minutes := 10.0
@@ -17,6 +23,14 @@ var _paths: ArenaPaths
 var _arena: Node3D
 ## Kills from the red and from the teal half of the map.
 var _halves := [0, 0]
+
+
+## Somebody died: which side it was, with what they were killed, and the names of all
+## that each side had with it.
+class Death:
+	var side := 0
+	var gun: Gun
+	var sets: Array = [[], []]
 
 
 func _initialize() -> void:
@@ -27,71 +41,104 @@ func _initialize() -> void:
 			_minutes = word.to_float()
 		else:
 			_level = MatchRules.Opponent[word.to_upper()]
-	var guns: Array[Gun] = []
+	var everything: Array[Gun] = []
 	for gun: Gun in root.get_node("Settings").guns:
-		guns.append(gun.get_script().new())
+		everything.append(gun.get_script().new())
+	var guns := everything.filter(func(gun: Gun) -> bool: return not gun is Karambit)
 	_arena = load(ARENA + ".tscn").instantiate()
 	root.add_child(_arena)
 	_paths = load(ARENA + "_paths.res")
 	_paths.prepare()
 
-	# How many kills each gun got against each other one. The last place in every row
-	# is for its fight against all of them.
+	# How many kills each gun got against each other one.
 	var kills := []
 	for i in guns.size():
 		kills.append([])
-		kills[i].resize(guns.size() + 1)
+		kills[i].resize(guns.size())
 		kills[i].fill(Vector2i.ZERO)
 	for i in guns.size():
 		for j in range(i + 1, guns.size()):
 			var score := await _compare([guns[i]], [guns[j]])
 			kills[i][j] = score
 			kills[j][i] = Vector2i(score.y, score.x)
-		kills[i][-1] = await _compare([guns[i]], guns)
-	_show(guns, kills)
+	var deaths: Array[Death] = []
+	for part in REAL_MATCHES:
+		printraw(".")
+		deaths += await _fight(everything, everything, _minutes)
+	var armed := Vector2i.ZERO
+	for part in BLADE_MATCHES:
+		armed += await _compare(everything, guns)
+	_show(guns, kills, deaths, armed)
 	_paths = null
 	quit()
 
 
 ## Both fight half the time from each side of the map, so it does not matter.
-func _compare(ours: Array[Gun], theirs: Array[Gun]) -> Vector2i:
+func _compare(ours: Array, theirs: Array) -> Vector2i:
 	printraw(".")
-	var there := await _fight(ours, theirs)
-	var back := await _fight(theirs, ours)
+	var there := _score(await _fight(ours, theirs, _minutes * 0.5))
+	var back := _score(await _fight(theirs, ours, _minutes * 0.5))
 	return Vector2i(there.x + back.y, there.y + back.x)
 
 
-func _fight(red: Array[Gun], teal: Array[Gun]) -> Vector2i:
-	var kills := [0, 0]
+func _fight(red: Array, teal: Array, minutes: float) -> Array[Death]:
+	var deaths: Array[Death] = []
 	var bots: Array[Node] = []
 	for side in 2:
 		var bot: Variant = load("res://scenes/bot.tscn").instantiate()
 		bot.tuning = MoveTuning.new()
 		bot.rules = MatchRules.new()
-		bot.arsenal = [red, teal][side]
+		bot.arsenal.assign([red, teal][side])
 		bot.guns.last = 0
 		bot.skill = BotSkill.of(_level)
 		bot.paths = _paths
 		bot.spawn = _arena.get_node(SPAWNS[side])
-		bot.died.connect(func(_hit: Hit) -> void: kills[1 - side] += 1)
+		bot.died.connect(func(hit: Hit) -> void: deaths.append(_note(side, hit, bots)))
 		root.add_child(bot)
 		bots.append(bot)
-	for tick in int(_minutes * 30.0 * TICKS):
+	for tick in int(minutes * 60.0 * TICKS):
 		await physics_frame
 	for bot in bots:
 		bot.free()
 	call_group(Projectile.GROUP, &"free")
-	_halves[0] += kills[0]
-	_halves[1] += kills[1]
-	return Vector2i(kills[0], kills[1])
+	var score := _score(deaths)
+	_halves[0] += score.x
+	_halves[1] += score.y
+	return deaths
 
 
-func _show(guns: Array[Gun], kills: Array) -> void:
+func _note(side: int, hit: Hit, bots: Array[Node]) -> Death:
+	var death := Death.new()
+	death.side = side
+	death.gun = hit.gun
+	death.sets = bots.map(func(bot: Variant) -> Array:
+		return bot.carried.map(func(i: int) -> String: return bot.arsenal[i].title))
+	return death
+
+
+## The kills of both sides.
+func _score(deaths: Array[Death]) -> Vector2i:
+	var score := Vector2i.ZERO
+	for death in deaths:
+		score[1 - death.side] += 1
+	return score
+
+
+## The kills of whoever had it and of whoever had not, while only one of them had it.
+func _with_and_without(title: String, deaths: Array[Death]) -> Vector2i:
+	var score := Vector2i.ZERO
+	for death in deaths:
+		if (title in death.sets[0]) != (title in death.sets[1]):
+			score[int(title in death.sets[death.side])] += 1
+	return score
+
+
+func _show(guns: Array, kills: Array, deaths: Array[Death], armed: Vector2i) -> void:
 	print("\nPercent of the kills, %s opponents, %s minutes for each pair\n" % [
 			MatchRules.Opponent.find_key(_level).to_lower(), String.num(_minutes)])
 	var words := guns.map(func(gun: Gun) -> String: return gun.title.get_slice(" ", 0))
 	var line := "%-10s" % ""
-	for word: String in words + ["Average", "All guns"]:
+	for word: String in words + ["Average", "In a set"]:
 		line += "%9s" % word
 	print(line)
 	var fewest := INF
@@ -103,9 +150,15 @@ func _show(guns: Array[Gun], kills: Array) -> void:
 			line += "%9s" % ("-" if i == j else _percent(kills[i][j]))
 			sum += _share(kills[i][j]) if i != j else 0.0
 			seen += kills[i][j].x + kills[i][j].y
-		fewest = minf(fewest, seen)
-		print(line, "%9.0f" % (100.0 * sum / (guns.size() - 1)), "%9s" % _percent(kills[i][-1]))
-	print("\nChance alone moves an average by up to %.0f, and a single pair by more." % (98.0 / sqrt(maxf(fewest, 1.0))))
+		var in_a_set := _with_and_without(guns[i].title, deaths)
+		fewest = minf(fewest, minf(seen, in_a_set.x + in_a_set.y))
+		print(line, "%9.0f" % (100.0 * sum / (guns.size() - 1)), "%9s" % _percent(in_a_set))
+	print("\nIn a set: both carry three guns and the karambit, and only one of them has this gun.")
+	print("Chance alone moves these two by up to %.0f, and a single pair by more." % (98.0 / sqrt(maxf(fewest, 1.0))))
+	var cuts := deaths.filter(func(death: Death) -> bool: return death.gun is Karambit).size()
+	print("The karambit made %s percent of the %d kills with sets. With it you get %s percent" % [
+			_percent(Vector2i(cuts, deaths.size() - cuts)), deaths.size(), _percent(armed)])
+	print("of the kills against somebody who has none (%d kills)." % (armed.x + armed.y))
 	print("The red half got %s percent of all %d kills." % [
 			_percent(Vector2i(_halves[0], _halves[1])), _halves[0] + _halves[1]])
 

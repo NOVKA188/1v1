@@ -33,12 +33,16 @@ const PACK_WAIT := 2.0
 
 ## Among the three guns it takes along, one has to be good at each of these distances.
 const DISTANCES: Array[float] = [5.0, 12.0, 24.0]
-## It creeps up on somebody's back from this close, and goes at whoever faces it from
-## this close once its guns are empty. Next to you is closer still.
-const CREEP := 6.0
+## It creeps up on somebody's back from this close, if they have not turned around for
+## this many seconds. It goes at whoever faces it from this close once its guns are
+## empty. Next to you is closer still.
+const CREEP := 5.0
+const NOT_TURNING := 0.1
 const LAST_RESORT := 4.5
 const NEXT_TO_YOU := 2.2
-## The karambit stays out until you are this much further away.
+## The karambit stays out for this many seconds, and until you are this much further
+## away, so that it is not out for nothing.
+const COMMITTED := 0.7
 const STAY_OUT := 1.5
 ## It goes past you, to a place this far behind your back.
 const PAST_YOU := 1.2
@@ -83,6 +87,8 @@ var _swap_left := 0.0
 ## How much it likes each gun right now, so it does not always take the same.
 var _moods: Array[float] = []
 var _likes_blade := false
+var _blade_left := 0.0
+var _behind_for := 0.0
 ## It got you with the karambit and wants to show off with it.
 var _is_proud := false
 
@@ -170,6 +176,7 @@ func _look_out(delta: float) -> void:
 			_known_velocity = Vector3.ZERO
 			_known_flying = false
 			_known_yaw = _enemy.yaw
+	_behind_for = _behind_for + delta if _sees and _is_behind_them() else 0.0
 
 
 func _can_see_enemy() -> bool:
@@ -526,11 +533,13 @@ func _shoot(delta: float) -> void:
 	if _burst_left <= 0.0:
 		_firing = not _firing
 		_burst_left = (skill.burst if _firing else skill.rest) * randf_range(0.6, 1.4)
+	_blade_left -= delta
 	if _blade_pays_off():
 		_is_proud = false
 		if gun() is Karambit:
 			_swing()
 		else:
+			_blade_left = COMMITTED
 			_trigger.choose = carried[-1]
 		return
 	if gun() is Karambit:
@@ -604,12 +613,12 @@ func _is_loaded(i: int) -> bool:
 
 ## At their back, with nothing left to shoot, or right next to them.
 func _blade_pays_off() -> bool:
-	if not skill.shoots or _unseen_for > 0.6 or not arsenal[carried[-1]] is Karambit:
+	if not skill.shoots or _unseen_for > 0.6 or _enemy.down or not arsenal[carried[-1]] is Karambit:
 		return false
 	var far := _known.distance_to(position)
 	if gun() is Karambit:
 		far -= STAY_OUT
-	if far < CREEP and skill.strikes_hard and _is_behind_them():
+	if far < CREEP and (_blade_left > 0.0 or (skill.strikes_hard and _behind_for > NOT_TURNING)):
 		return true
 	var loaded := _carried_guns().filter(_is_loaded)
 	if loaded.is_empty():
