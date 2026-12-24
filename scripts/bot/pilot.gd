@@ -69,6 +69,26 @@ func stop() -> void:
 	_route.clear()
 
 
+## Goes on where another one is.
+func become(other: Pilot) -> void:
+	_route.assign(other._route)
+	_waited = other._waited
+	may_hop = other.may_hop
+
+
+## Where the way leads from here, as far as it goes straight on. Zero in front of a
+## jump, a drop or a pad, and at the end.
+func straight_ahead(at: Vector3) -> Vector3:
+	if has_arrived() or _paths.way(_route[0], _route[1]) != Way.WALK:
+		return Vector3.ZERO
+	return _paths.spots[_route[_farthest_straight(at)]] - at
+
+
+## The next spot is one to jump, drop or fly to.
+func has_leap_ahead() -> bool:
+	return not has_arrived() and _paths.way(_route[0], _route[1]) != Way.WALK
+
+
 ## The same goal, after something moved it off the way.
 func find_again(at: Vector3) -> void:
 	if not has_arrived():
