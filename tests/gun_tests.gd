@@ -296,7 +296,7 @@ func test_showing_off_with_the_karambit_stops_for_a_fight() -> void:
 
 func test_you_can_only_take_out_what_you_carry() -> void:
 	await _face_off(10.0)
-	_check(_shooter.carried == [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, KARAMBIT], "everything, if nobody says otherwise")
+	_check(_shooter.carried == [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT], "everything, if nobody says otherwise")
 	_shooter.take_out(SHOTGUN)
 	await _wait(0.3)
 	_shooter.guns.loaded[RAIL] = 1

@@ -86,6 +86,7 @@ func _process(delta: float) -> void:
 			deg_to_rad(KICK_UP * _kick.value - LOWERED_TURN * low) - _lag.y * motion,
 			_lag.x * motion, 0.0)
 	_model.step(delta)
+	_model.work(_player.guns, _player.gun())
 	_model.show_close_up(_zoom())
 	_arm.transform = _reach(_model.hand()) if _model.hand() else _arm_rest
 	_arm.set_instance_shader_parameter(&"close_up", _zoom())

@@ -5,12 +5,12 @@ const Dummy := preload("res://tests/dummy.gd")
 const FIGHTER := preload("res://scenes/fighter.tscn")
 const TICK := 1.0 / 120.0
 
-enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, KARAMBIT }
+enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT }
 
 var _guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
-	Karambit.new(),
+	DesertEagle.new(), Karambit.new(),
 ]
 
 

@@ -9,7 +9,7 @@ const THERE := "203.0.113.2:12662"
 const RIFLE := 0
 const ROCKET := 2
 const GRENADE := 4
-const KARAMBIT := 6
+const KARAMBIT := 7
 
 var _online: Variant
 var _settings: Variant

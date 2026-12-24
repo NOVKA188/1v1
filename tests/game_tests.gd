@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## shows up here.
 
 const RAIL := 3
-const KARAMBIT := 6
+const KARAMBIT := 7
 
 var _game: Node
 # These two are left untyped. Their scripts use the Settings autoload, which
@@ -101,7 +101,7 @@ func test_left_mouse_fires_and_keys_swap_guns() -> void:
 func test_you_carry_the_three_guns_you_choose() -> void:
 	var list: Node = _game.get_node("Hud").find_children("*", "GridContainer", true, false).filter(
 			func(node: Node) -> bool: return node.get_script() != null and node.get_script().resource_path.ends_with("gun_list.gd"))[0]
-	for i in 6:
+	for i in KARAMBIT:
 		await _take_out(i)
 		_check(_player.guns.current == i, "%s is on key 1" % _settings.guns[i].title)
 		_check(_player.carried.size() == 4 and _player.carried[-1] == KARAMBIT, "with two others and the karambit")
@@ -187,7 +187,7 @@ func test_right_mouse_zooms_in_with_every_gun() -> void:
 	await _put(Vector3(-15, 0.05, -14))
 	await _wait(0.5)
 	var wide := camera.fov
-	for i in 6:
+	for i in KARAMBIT:
 		await _take_out(i)
 		await _wait(0.4)
 		_press(MOUSE_BUTTON_RIGHT)
@@ -223,7 +223,7 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 	for behind: bool in [false, true]:
 		_settings.options.third_person = behind
 		await _put(Vector3(-15, 0.05, -14))
-		for i in 6:
+		for i in KARAMBIT:
 			await _take_out(i)
 			await _wait(0.4)
 			_check(not scope.visible, "nothing in the way before")
@@ -448,7 +448,7 @@ func test_nothing_tells_of_a_console_without_the_key() -> void:
 func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	_settings.reset(_settings.loadout)
 	var cards := _game.get_node("Menu").find_children("*", "GunCard", true, false)
-	_check(cards.size() == 7, "a card for each gun and the karambit (%d)" % cards.size())
+	_check(cards.size() == KARAMBIT + 1, "a card for each gun and the karambit (%d)" % cards.size())
 	var card: Node = cards.filter(func(each: Node) -> bool: return each.gun.title == "Plasma gun")[0]
 	_check(card.places.size() == 3 and not card.places[1].button_pressed, "three places, none of them taken by the plasma gun")
 

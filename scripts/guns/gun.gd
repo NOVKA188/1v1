@@ -49,6 +49,8 @@ var volume_db := -8.0
 var heft := 0.5
 ## Zooming in with this gun covers everything around what you see.
 var has_scope := false
+## Its shots go in one after the other, and not all of them at the end.
+var loads_singly := false
 ## Metres between which this gun beats the others. The opponent chooses by it.
 var best_from := 0.0
 var best_to := 10.0

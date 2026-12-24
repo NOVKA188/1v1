@@ -21,7 +21,7 @@ var rules := MatchRules.new()
 var guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
-	Karambit.new(),
+	DesertEagle.new(), Karambit.new(),
 ]
 
 ## An untouched copy of each kind of values. Exported programs cannot look up

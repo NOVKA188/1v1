@@ -20,3 +20,16 @@ var is_heavy := false
 var strike_wait := 0.0
 ## Time left on showing off with it.
 var twirl_left := 0.0
+## The gun in hand is being loaded.
+var is_loading := false
+
+
+## From 1 right after a shot down to 0 once the gun in hand can fire again.
+func cooldown(gun: Gun) -> float:
+	return clampf(fire_wait[current] * gun.fire_rate, 0.0, 1.0)
+
+
+## From 0 to 1 while the gun in hand is being loaded: all of it, or the next shot if they
+## go in one by one. -1 while nobody loads it.
+func loading(gun: Gun) -> float:
+	return clampf(1.0 - load_wait[current] / gun.reload_time, 0.0, 1.0) if is_loading else -1.0

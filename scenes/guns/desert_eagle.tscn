@@ -1,0 +1,86 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/guns/gun_model.gd" id="model"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.223529, 0.254902, 0.309804, 1)
+
+[sub_resource type="ShaderMaterial" id="mid"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.61, 0.65, 0.72, 1)
+
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.949, 0.89, 0.761, 1)
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+size = Vector3(0.05, 0.062, 0.3)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+size = Vector3(0.044, 0.036, 0.24)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+size = Vector3(0.042, 0.15, 0.066)
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+size = Vector3(0.012, 0.012, 0.08)
+
+[sub_resource type="BoxMesh" id="mesh_5"]
+size = Vector3(0.012, 0.05, 0.012)
+
+[sub_resource type="BoxMesh" id="mesh_6"]
+size = Vector3(0.046, 0.1, 0.046)
+
+[sub_resource type="BoxMesh" id="mesh_7"]
+size = Vector3(0.03, 0.014, 0.014)
+
+[sub_resource type="BoxMesh" id="mesh_8"]
+size = Vector3(0.008, 0.018, 0.014)
+
+[node name="DesertEagle" type="Node3D"]
+script = ExtResource("model")
+
+[node name="Slide" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.062, -0.11)
+material_override = SubResource("mid")
+mesh = SubResource("mesh_1")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.016, -0.08)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_2")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0.03)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_3")
+
+[node name="Guard" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.036, -0.05)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_4")
+
+[node name="GuardFront" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.014, -0.088)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_5")
+
+[node name="Panel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.055, 0.031)
+material_override = SubResource("color")
+mesh = SubResource("mesh_6")
+
+[node name="RearSight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.03)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_7")
+
+[node name="FrontSight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.24)
+material_override = SubResource("color")
+mesh = SubResource("mesh_8")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.066, -0.27)
