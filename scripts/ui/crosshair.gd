@@ -12,7 +12,7 @@ const WARNING := Color("ff8a5c")
 const LITTLE := 0.3
 
 ## Guns that stray less than this many degrees just hit the dot.
-const WIDE := 2.0
+const WIDE := 1.0
 
 @onready var _player: Player = owner.player
 
@@ -43,7 +43,7 @@ func _draw() -> void:
 
 
 func _spread(middle: Vector2) -> void:
-	var degrees := _player.gun().spread
+	var degrees := _player.gun().spread_at(_player.zoomed)
 	if degrees < WIDE:
 		return
 	var view := tan(deg_to_rad(get_viewport().get_camera_3d().fov) * 0.5)

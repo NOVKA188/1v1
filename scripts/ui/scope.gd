@@ -68,7 +68,7 @@ func _lines(middle: Vector2, radius: float) -> void:
 func _ready_arc(middle: Vector2, radius: float) -> void:
 	var gun := _player.gun()
 	var guns := _player.guns
-	var share := 1.0 - clampf(guns.fire_wait[guns.current] * gun.fire_rate, 0.0, 1.0)
+	var share := 1.0 - guns.cooldown(gun)
 	if guns.loaded[guns.current] == 0:
 		share = 0.0
 	var from := PI * 0.75

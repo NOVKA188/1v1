@@ -419,6 +419,58 @@ def wind_loop():
     return low + high * 0.6
 
 
+# Loading a gun, and working it between two shots. All of this is quiet in the game.
+
+
+def load_out():
+    return mix(
+        crack(0.03, 1800, 6500, 0.005) * 0.9,
+        later(0.03, whoosh(0.13, 1700, 700) * envelope(0.13, 0.01, 0.04) * 1.2),
+        later(0.11, crack(0.05, 500, 2400, 0.01) * 0.6),
+    )
+
+
+def load_in():
+    return mix(
+        crack(0.06, 500, 2800, 0.011),
+        tone(0.12, 250, 150, 0.02) * envelope(0.12, 0.001, 0.028) * 0.8,
+        later(0.05, crack(0.03, 1800, 6500, 0.005) * 0.7),
+    )
+
+
+def load_snap():
+    return mix(
+        crack(0.04, 1400, 6000, 0.006) * 0.8,
+        later(0.035, crack(0.06, 700, 4200, 0.012)),
+        later(0.035, tone(0.1, 940, 620, 0.012) * envelope(0.1, 0.001, 0.016) * 0.4),
+    )
+
+
+def pump():
+    back = mix(crack(0.07, 450, 3000, 0.013), tone(0.08, 210, 150, 0.02) * envelope(0.08, 0.001, 0.02) * 0.6)
+    ahead = mix(crack(0.07, 800, 4600, 0.012), tone(0.08, 340, 230, 0.02) * envelope(0.08, 0.001, 0.02) * 0.6)
+    slide_back = whoosh(0.1, 900, 1500) * envelope(0.1, 0.03, 0.04) * 0.5
+    return mix(back, later(0.03, slide_back), later(0.15, ahead * 1.15))
+
+
+def shot_in():
+    return mix(
+        whoosh(0.1, 700, 1400) * envelope(0.1, 0.03, 0.03) * 0.7,
+        later(0.08, crack(0.05, 900, 4600, 0.008)),
+        later(0.08, tone(0.08, 390, 260, 0.02) * envelope(0.08, 0.001, 0.02) * 0.6),
+    )
+
+
+def charge():
+    """Light fills the rail gun again: a hum that climbs, and a click at the end."""
+    t = times(1.55)
+    pitch = 150.0 * 2.0 ** (2.3 * t / t[-1])
+    turn = 2.0 * np.pi * np.cumsum(pitch) / RATE
+    hum = (np.sin(turn) + 0.4 * np.sin(2.0 * turn) + 0.2 * np.sin(3.0 * turn)) * (0.15 + 0.35 * (t / t[-1]) ** 2)
+    hum[-int(0.03 * RATE):] *= np.linspace(1.0, 0.0, int(0.03 * RATE))
+    return mix(hum, later(1.54, tone(0.12, 1480, 1400, 0.02) * envelope(0.12, 0.001, 0.025)), later(1.54, crack(0.04, 1500, 6000, 0.006)))
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -431,4 +483,8 @@ if __name__ == "__main__":
         hit, hit_head, kill, hurt, fall_apart, swap, click, heal, heal_back, dash,
         slash, slash_heavy, draw_blade, twirl, cut, scrape, warn, reveal,
     ]:
+        save(make.__name__, make())
+    # These have a generator of their own, so new sounds above leave them alone.
+    rng = np.random.default_rng(12)
+    for make in [load_out, load_in, load_snap, pump, shot_in, charge]:
         save(make.__name__, make())

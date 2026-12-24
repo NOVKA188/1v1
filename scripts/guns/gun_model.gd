@@ -12,6 +12,7 @@ var _flash: MeshInstance3D
 var _flash_left := 0.0
 
 @onready var _parts: Array[Node] = find_children("*", "MeshInstance3D")
+@onready var _muzzle: Node3D = find_child("Muzzle")
 
 
 func _ready() -> void:
@@ -28,7 +29,7 @@ func _ready() -> void:
 	_flash.material_override = material
 	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flash.visible = false
-	$Muzzle.add_child(_flash)
+	_muzzle.add_child(_flash)
 	_parts.append(_flash)
 
 
@@ -60,15 +61,24 @@ func helping_hand() -> Vector3:
 	return Vector3.INF
 
 
+## How far the left hand has come to help, from 0 to 1.
+func help() -> float:
+	return 0.0
+
+
 ## The space it takes up, for a picture of it.
 func extent() -> AABB:
 	var all := AABB()
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D"):
 		var at := part.transform
 		var above := part.get_parent()
+		var is_shown := part.visible
 		while above != self:
 			at = above.transform * at
+			is_shown = is_shown and above.visible
 			above = above.get_parent()
+		if not is_shown:
+			continue
 		var box := at * part.mesh.get_aabb()
 		all = box if all.size == Vector3.ZERO else all.merge(box)
 	return all
@@ -91,7 +101,7 @@ func flash(gun: Gun) -> void:
 
 ## Where shots come out.
 func muzzle() -> Vector3:
-	return $Muzzle.global_position
+	return _muzzle.global_position
 
 
 ## Draws the gun in front of everything, for your own hands. The zoom makes it

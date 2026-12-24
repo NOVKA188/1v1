@@ -17,6 +17,8 @@ func _init() -> void:
 	zoom = 1.2
 	shots = 6
 	loads_singly = true
+	loading_sounds = {0.6: SHOT_IN}
+	resting_sounds = {0.33: preload("res://audio/pump.wav")}
 	reload_time = 0.55
 	recoil = 1.5
 	spread = 5.0

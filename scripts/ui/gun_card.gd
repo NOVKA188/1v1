@@ -27,15 +27,14 @@ func _init(shown: Gun, with_places := true) -> void:
 	gun = shown
 	theme_type_variation = &"Box"
 	size_flags_horizontal = SIZE_EXPAND_FILL
-	var lines: BoxContainer = VBoxContainer.new() if with_places else HBoxContainer.new()
-	lines.add_theme_constant_override("separation", 4 if with_places else 18)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 4)
 	add_child(lines)
-	lines.add_child(_picture(with_places))
+	lines.add_child(_picture())
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
 	words.size_flags_vertical = SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 0)
-	words.alignment = BoxContainer.ALIGNMENT_BEGIN if with_places else BoxContainer.ALIGNMENT_CENTER
 	lines.add_child(words)
 
 	var title := Label.new()
@@ -64,7 +63,7 @@ func _process(delta: float) -> void:
 
 
 ## The gun in a small world of its own.
-func _picture(is_wide: bool) -> Control:
+func _picture() -> Control:
 	_view.own_world_3d = true
 	_view.transparent_bg = true
 	_view.msaa_3d = Viewport.MSAA_4X
@@ -78,7 +77,7 @@ func _picture(is_wide: bool) -> Control:
 
 	var frame := SubViewportContainer.new()
 	frame.stretch = true
-	frame.custom_minimum_size = PICTURE if is_wide else Vector2(PICTURE.y * 2.0, PICTURE.y)
+	frame.custom_minimum_size = PICTURE
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.resized.connect(func() -> void: _aim_camera(frame.size))
 	frame.add_child(_view)
@@ -134,11 +133,14 @@ func _sum_up() -> String:
 		return Settings.keys.fill_in("Always with you, on {all knife}. %d damage a slash, %d a heavy strike with {zoom}, and %s times that from behind. {reload} spins it." % [
 				blade.damage, blade.heavy_damage, _short(blade.behind_bonus)])
 	var many: int = gun.pellets if gun is RayGun else 1
-	return "%s%d damage, %s/s, %d shots" % ["%d × " % many if many > 1 else "", gun.damage, _short(gun.fire_rate), gun.shots]
+	var head: float = gun.head_bonus if gun is RayGun else 1.0
+	return "%s%d damage%s, %s/s, %d shots, %s s to load%s" % [
+			"%d × " % many if many > 1 else "", gun.damage, ", %d to the head" % (gun.damage * head) if head > 1.0 else "",
+			_short(gun.fire_rate), gun.shots, _short(gun.reload_time), " each" if gun.loads_singly else ""]
 
 
 func _short(number: float) -> String:
-	return ("%.1f" % number).trim_suffix(".0")
+	return ("%.2f" % number).trim_suffix("0").trim_suffix(".0").trim_suffix(".")
 
 
 func _line(text: String) -> Label:

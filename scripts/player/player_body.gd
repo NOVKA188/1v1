@@ -333,7 +333,7 @@ func _place_parts() -> void:
 		if side == 1 and _gun:
 			hand = _gun.transform * _gun.hand()
 		elif side == 0 and _gun and _gun.helping_hand() < Vector3.INF:
-			hand = _gun.transform * _gun.helping_hand()
+			hand = hand.lerp(_gun.transform * _gun.helping_hand(), _gun.help())
 		hand = _within(shoulder, hand, ARM_BONE)
 		var elbow := _joint(shoulder, hand, ARM_BONE, out * 0.35 + back * 0.9 - up * 0.5)
 		_stretch(_upper_arms[side], shoulder, elbow)

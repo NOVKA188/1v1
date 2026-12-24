@@ -1,17 +1,22 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/guns/gun_model.gd" id="model"]
+[ext_resource type="Script" path="res://scripts/guns/plasma_gun_model.gd" id="model"]
 [ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
 
 [sub_resource type="ShaderMaterial" id="dark"]
 shader = ExtResource("shader")
 shader_parameter/color = Color(0.223529, 0.254902, 0.309804, 1)
 
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.207843, 0.827451, 0.917647, 1)
+
 [sub_resource type="ShaderMaterial" id="mid"]
 shader = ExtResource("shader")
 shader_parameter/color = Color(0.356863, 0.396078, 0.466667, 1)
 
-[sub_resource type="ShaderMaterial" id="color"]
+[sub_resource type="ShaderMaterial" id="hot_own"]
+resource_local_to_scene = true
 shader = ExtResource("shader")
 shader_parameter/color = Color(0.207843, 0.827451, 0.917647, 1)
 
@@ -71,55 +76,57 @@ size = Vector3(0.05, 0.07, 0.12)
 [node name="PlasmaGun" type="Node3D"]
 script = ExtResource("model")
 
-[node name="Body" type="MeshInstance3D" parent="."]
+[node name="Held" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, -0.08)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_1")
 
-[node name="Grip" type="MeshInstance3D" parent="."]
+[node name="Grip" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 0.970296, 0.241922, 0, -0.241922, 0.970296, 0, -0.045, 0.02)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_2")
 
-[node name="Tank" type="MeshInstance3D" parent="."]
+[node name="Tank" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
 material_override = SubResource("color")
 mesh = SubResource("mesh_3")
 
-[node name="TankRing" type="MeshInstance3D" parent="."]
+[node name="TankRing" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, -1.7e-05, 0, 1.7e-05, 1, 0, 0.125, 0)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_4")
 
-[node name="Barrel" type="MeshInstance3D" parent="."]
+[node name="Barrel" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.06, -0.35)
 material_override = SubResource("mid")
 mesh = SubResource("mesh_5")
 
-[node name="CoilBack" type="MeshInstance3D" parent="."]
+[node name="CoilBack" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.06, -0.26)
-material_override = SubResource("color")
+material_override = SubResource("hot_own")
 mesh = SubResource("mesh_6")
 
-[node name="CoilMiddle" type="MeshInstance3D" parent="."]
+[node name="CoilMiddle" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.06, -0.34)
-material_override = SubResource("color")
+material_override = SubResource("hot_own")
 mesh = SubResource("mesh_7")
 
-[node name="CoilFront" type="MeshInstance3D" parent="."]
+[node name="CoilFront" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.06, -0.42)
-material_override = SubResource("color")
+material_override = SubResource("hot_own")
 mesh = SubResource("mesh_8")
 
-[node name="Mouth" type="MeshInstance3D" parent="."]
+[node name="Mouth" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.06, -0.495)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_9")
 
-[node name="Stock" type="MeshInstance3D" parent="."]
+[node name="Stock" type="MeshInstance3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0.11)
 material_override = SubResource("dark")
 mesh = SubResource("mesh_10")
 
-[node name="Muzzle" type="Marker3D" parent="."]
+[node name="Muzzle" type="Marker3D" parent="Held"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.52)

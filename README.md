@@ -37,7 +37,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | 1 to 3, mouse wheel | Take out one of your three guns |
 | 4 or F | Take out the karambit |
 | Q | Back to what you had out last |
-| R | Reload at once, or spin the karambit |
+| R | Reload the gun in your hand, or spin the karambit |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Tab | Hold it to see the kills, deaths and assists of both |
@@ -56,8 +56,17 @@ the Windows keyboard settings, or grab walls with mouse 5.
 ## Guns
 
 You carry three of these at a time. Press Esc and open the Guns page to choose them.
-They load themselves while you do not fire them, also the ones on your back, so it pays
-to swap. Against a friend, new guns come with your next life.
+Against a friend, new guns come with your next life.
+
+Press R to load the gun in your hand. It takes two to three seconds in which it cannot
+fire, and whatever was left in the old magazine is gone. The shotgun and both launchers
+take one shot after the other instead, and firing stops that. An empty gun loads by
+itself, but none of them loads on your back, and one you put away too early is still
+empty when you come back. So take out another one, or slide: **while you slide, shots
+use up nothing**.
+
+Shots stray less while you zoom in. A ring around the dot fills up while you reload, and
+two arcs run out until a slow gun can fire again.
 
 | Gun | Good at |
 | --- | --- |
@@ -67,6 +76,7 @@ to swap. Against a friend, new guns come with your next life.
 | Rail gun | Far away, with a 4x scope. Two hits kill, but it takes its time in between |
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
+| Desert Eagle | Kills with one shot to the head, but each shot throws your aim far up |
 
 You always have the **karambit** with you as well, and it never runs out. It reaches
 2.4 m. A slash takes 30 health, and a heavy strike takes 65 but needs a moment to land.

@@ -39,6 +39,11 @@ const HELP := {
 const GOLDEN_TURN := 2.399963
 const SPREAD_STEPS := 12
 
+const OUT := preload("res://audio/load_out.wav")
+const IN := preload("res://audio/load_in.wav")
+const SNAP := preload("res://audio/load_snap.wav")
+const SHOT_IN := preload("res://audio/shot_in.wav")
+
 var title := ""
 var role := ""
 ## The colour of its shots, and of the coloured parts of the gun.
@@ -52,6 +57,10 @@ var heft := 0.5
 var has_scope := false
 ## Its shots go in one after the other, and not all of them at the end.
 var loads_singly := false
+## What you hear while it is being loaded, and between two shots. Each sound comes when
+## that share of the time has passed.
+var loading_sounds := {0.1: OUT, 0.57: IN, 0.92: SNAP}
+var resting_sounds := {}
 ## Metres between which this gun beats the others. The opponent chooses by it.
 var best_from := 0.0
 var best_to := 10.0
