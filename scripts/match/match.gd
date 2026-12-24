@@ -52,6 +52,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_player.died.connect(_on_died.bind(_player))
+	_player.fired.connect(_on_fired.bind(_player))
 	_player.landed_hit.connect(_on_landed_hit)
 	Settings.changed.connect(_on_settings_changed)
 	Online.joined.connect(_on_joined)
@@ -137,6 +138,7 @@ func _bring_opponent() -> void:
 	_give_sides()
 	add_child(opponent)
 	opponent.died.connect(_on_died.bind(opponent))
+	opponent.fired.connect(_on_fired.bind(opponent))
 	opponent.landed_hit.connect(_on_landed_hit)
 	if online:
 		online.follow(opponent)
@@ -172,14 +174,31 @@ func _on_settings_changed() -> void:
 
 
 func _on_landed_hit(target: Fighter, hit: Hit) -> void:
-	if hit.amount > 0.0:
-		_hurt_in[target] = target.life
+	if hit.amount <= 0.0:
+		return
+	_hurt_in[target] = target.life
+	if _counts_for_accuracy(hit.shooter, hit.gun):
+		_tally_of(hit.shooter).hits += 1
+
+
+func _on_fired(which: Gun, who: Fighter) -> void:
+	if _counts_for_accuracy(who, which):
+		_tally_of(who).shots += 1
+
+
+## How well a friend aims, their own game knows best.
+func _counts_for_accuracy(who: Fighter, which: Gun) -> bool:
+	return opponent != null and not _is_over and not which is Karambit and (online == null or who == _player)
+
+
+func _tally_of(who: Fighter) -> Tally:
+	return yours if who == _player else theirs
 
 
 func _on_died(hit: Hit, who: Fighter) -> void:
 	if opponent == null or _is_over or Online.is_guest():
 		return
-	var own := yours if who == _player else theirs
+	var own := _tally_of(who)
 	var others := theirs if who == _player else yours
 	own.deaths += 1
 	if hit.shooter != who:
@@ -224,9 +243,9 @@ func play_online() -> void:
 
 
 ## The host's game keeps the score.
-func show_score(your_tally: Tally, their_tally: Tally, is_the_end: bool) -> void:
-	yours = your_tally
-	theirs = their_tally
+func show_score(your_counts: Array, their_counts: Array, is_the_end: bool) -> void:
+	yours.take_counts(your_counts)
+	theirs.take_counts(their_counts)
 	if is_the_end:
 		_end()
 	scored.emit()

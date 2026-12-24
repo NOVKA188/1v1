@@ -1,15 +1,15 @@
 extends PanelContainer
-## Kills, deaths and assists of both sides. It shows while you hold its key, and after
-## the last kill until the next match starts.
+## Kills, deaths, assists and accuracy of both sides. It shows while you hold its key, and
+## after the last kill until the next match starts.
 
 const YOUR_COLOR := Color(1.0, 0.55, 0.47)
 const THEIR_COLOR := Color(0.45, 0.88, 0.85)
-const NOTE := "A: they blew themselves up after you had hurt them"
+const NOTE := "A: they blew themselves up after you had hurt them. Accuracy: how many shots hit, without the karambit"
 const ALONE := "Nobody to fight. Press Esc and choose an opponent on the page Match"
-const NUMBER_WIDTH := 84.0
+const NUMBER_WIDTHS: Array[float] = [72.0, 72.0, 72.0, 116.0]
 const EDGE := 14
 
-## The labels of the first line, and those of both sides: a name and three words each.
+## The labels of the first line, and those of both sides: a name and four words each.
 var _head: Array[Label] = []
 var _lines: Array[Array] = []
 var _boxes: Array[Control] = []
@@ -37,9 +37,9 @@ func _show() -> void:
 	for box in _boxes:
 		box.visible = not is_alone
 	%Note.text = ALONE if is_alone else NOTE
-	_fill(_head, "First to %d" % Settings.rules.kills_to_win, ["K", "D", "A"])
-	_fill(_lines[0], "You", _game.yours.counts())
-	_fill(_lines[1], _game.their_name(), _game.theirs.counts())
+	_fill(_head, "First to %d" % Settings.rules.kills_to_win, ["K", "D", "A", "Accuracy"])
+	_fill(_lines[0], "You", _game.yours.counts() + [_game.yours.accuracy()])
+	_fill(_lines[1], _game.their_name(), _game.theirs.counts() + [_game.theirs.accuracy()])
 	_ping.visible = _game.online != null
 	if _ping.visible:
 		_ping.text = "%d ms" % roundi(Online.link.ping * 1000.0)
@@ -71,9 +71,9 @@ func _add_line(kind: StringName, color: Color) -> Array[Label]:
 	row.add_child(names)
 	var line: Array[Label] = [_label(kind)]
 	names.add_child(line[0])
-	for i in 3:
+	for width in NUMBER_WIDTHS:
 		var word := _label(kind)
-		word.custom_minimum_size.x = NUMBER_WIDTH
+		word.custom_minimum_size.x = width
 		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(word)
 		line.append(word)

@@ -40,7 +40,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | R | Reload at once, or spin the karambit |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
-| Tab | Hold it to see the kills, deaths and assists of both |
+| Tab | Hold it to see the kills, deaths, assists and accuracy of both |
 | Esc | The menu: settings, match, guns, online play, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
@@ -88,6 +88,8 @@ from behind with the karambit.
 
 Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
 died, and **A** the times they blew themselves up after you had hurt them in that life.
+**Accuracy** is how many of your shots hit, which also stands under the score: a shotgun's
+pellets are one shot, and the karambit does not count.
 The score at the top is how often the other one died, so blowing yourself up gives them
 the point. After the last kill, the board stays until the next match starts.
 

@@ -1,5 +1,6 @@
 extends Control
-## The score at the top of the screen, and in the middle what just happened to you.
+## The score at the top of the screen with how well both of you aim, and in the middle
+## what just happened to you.
 
 ## The middle of the screen shows what you wait for, not what happened.
 var _is_waiting := false
@@ -17,6 +18,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	%YourAim.text = _aim_of(_game.yours)
+	%TheirAim.text = _aim_of(_game.theirs)
 	var was_waiting := _is_waiting
 	_is_waiting = _player.held_left > 0.0 or _game.waits_for_friend()
 	if _player.held_left > 0.0:
@@ -37,6 +40,10 @@ func _show_score() -> void:
 		%Theirs.text = str(_game.their_kills)
 		%TheirName.text = _game.their_name()
 		%Goal.text = "First to %d" % Settings.rules.kills_to_win
+
+
+func _aim_of(tally: Tally) -> String:
+	return "%s hit" % tally.accuracy() if tally.shots > 0 else ""
 
 
 func _on_died(hit: Hit) -> void:
