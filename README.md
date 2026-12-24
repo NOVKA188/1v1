@@ -96,8 +96,8 @@ just as far.
 
 The first to ten kills wins, and then the next match starts. Press Esc and open the
 Match page to choose the opponent: nobody, a target that only runs away, or an
-easy, medium, hard or extra hard one. Each of them beats the one before it about seven
-times out of ten. All of them play by your rules. They move with the same moves, only
+easy, medium, hard or extra hard one. Each of them beats the one before it about two
+times out of three. All of them play by your rules. They move with the same moves, only
 know what they can see or hear, and need a moment to react. They have trained to stay
 fast without going straight on for long, so lead your shots and watch for the next turn.
 The easy one takes it slower. They take three other guns in each life. The better ones
