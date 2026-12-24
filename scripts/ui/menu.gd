@@ -1,7 +1,6 @@
 extends CanvasLayer
-## Pauses the game, unless you play against a friend. Holds the settings, the rules,
-## the way to a friend and the keys, and a slider for every number behind the
-## movement and the guns, so all of it can be adjusted while playing.
+## Pauses the game, unless you play against a friend. Holds the settings, the rules that
+## everybody can choose, your guns, the way to a friend, the keys and how to play.
 
 const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
 const GunsPage := preload("res://scripts/ui/guns_page.gd")
@@ -19,7 +18,6 @@ var _targets := {}
 var _before_reset := {}
 
 @onready var _pages: TabContainer = %Pages
-@onready var _copy: Button = %Copy
 @onready var _reset: Button = %Reset
 
 
@@ -33,16 +31,11 @@ func _ready() -> void:
 	_pages.add_child(ONLINE_PAGE.instantiate())
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
 	_pages.add_child(HowToPlay.new())
-	_add_tab("Movement", Settings.tuning, MoveTuning.HELP)
-	var guns := _add_sub_tabs("Gun values")
-	for gun in Settings.guns:
-		_fill(_add_page(guns, gun.title, gun, gun.role), Settings.exported(gun), Gun.HELP)
 
 	%Version.text = "Version %s" % Online.version()
 	_pages.tab_changed.connect(func(_tab: int) -> void: _show_buttons())
 	%Resume.pressed.connect(_set_open.bind(false))
 	%Quit.pressed.connect(get_tree().quit)
-	_copy.pressed.connect(_copy_values)
 	_reset.pressed.connect(_reset_values)
 	Settings.changed.connect(_show_buttons)
 	Online.changed.connect(_pause_or_not)
@@ -53,14 +46,23 @@ func _ready() -> void:
 
 ## Runs ahead of the buttons, so Esc closes the menu whatever has the focus.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("menu"):
+	if event.is_action_pressed("menu") and not _is_console_open():
 		_set_open(not visible)
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not _is_console_open():
 		_set_open(true)
+
+
+func close() -> void:
+	_set_open(false)
+
+
+## Then your hands are off the keys, but not because of this menu.
+func _is_console_open() -> bool:
+	return player.hands_off and not visible
 
 
 func _set_open(open: bool) -> void:
@@ -96,7 +98,8 @@ func _on_joined() -> void:
 func _add_tab(title: String, target: Resource, help: Dictionary, hint := "") -> void:
 	var groups := {}
 	for property in Settings.exported(target):
-		groups.get_or_add(property.group, []).append(property)
+		if Settings.is_for_everybody(property):
+			groups.get_or_add(property.group, []).append(property)
 	if groups.size() == 1:
 		_fill(_add_page(_pages, title, target, hint), groups.values()[0], help)
 		return
@@ -155,29 +158,13 @@ func _target() -> Resource:
 	return _targets.get(page.get_current_tab_control() if page is TabContainer else page)
 
 
-## Movement and guns can be copied as text, to send to somebody.
-func _copyable() -> Array[Resource]:
-	match _tab().name:
-		&"Movement":
-			return [Settings.tuning]
-		&"Gun values":
-			var guns: Array[Resource] = []
-			guns.assign(Settings.guns)
-			return guns
-	return []
-
-
-func _copy_values() -> void:
-	var lines := ["My 1v1 %s:" % _what()]
-	for target in _copyable():
-		var values := Settings.changes(target)
-		for property: String in values:
-			var title := "%s %s" % [target.title, property] if target is Gun else property
-			lines.append("%s = %s (was %s)" % [title, values[property], Settings.default_of(target, property)])
-	DisplayServer.clipboard_set("\n".join(lines))
-	_copy.text = "Copied"
-	await get_tree().create_timer(1.5).timeout
-	_show_buttons()
+## What you changed on this page. The admin may have changed more in the console.
+func _changes(target: Resource) -> Dictionary:
+	var found := Settings.changes(target)
+	for property in Settings.exported(target):
+		if not Settings.is_for_everybody(property):
+			found.erase(property.name)
+	return found
 
 
 func _reset_values() -> void:
@@ -187,8 +174,8 @@ func _reset_values() -> void:
 		_before_reset.erase(target)
 		Settings.change_all(target, before)
 	else:
-		_before_reset[target] = Settings.changes(target)
-		Settings.reset(target)
+		_before_reset[target] = _changes(target)
+		Settings.reset(target, _before_reset[target].keys())
 
 
 func _show_buttons() -> void:
@@ -197,22 +184,11 @@ func _show_buttons() -> void:
 	%Subtitle.text = "Your friend's values. Yours come back when you leave." if is_borrowed\
 			else "Everything you change here works right away."
 	_reset.visible = target != null
-	_copy.visible = false
 	if target == null:
 		return
 
-	var untouched := Settings.changes(target).is_empty()
+	var untouched := _changes(target).is_empty()
 	if not untouched:
 		_before_reset.erase(target)
 	_reset.disabled = is_borrowed or (untouched and not _before_reset.has(target))
-	_reset.text = "Undo reset" if _before_reset.has(target) else "Reset %s" % (
-			target.title if target is Gun else String(_tab().name)).to_lower()
-
-	var copyable := _copyable()
-	_copy.visible = not copyable.is_empty()
-	_copy.disabled = copyable.all(func(each: Resource) -> bool: return Settings.changes(each).is_empty())
-	_copy.text = "Copy my %s" % _what()
-
-
-func _what() -> String:
-	return "gun values" if _tab().name == &"Gun values" else "movement values"
+	_reset.text = "Undo reset" if _before_reset.has(target) else "Reset %s" % _tab().name.to_lower()

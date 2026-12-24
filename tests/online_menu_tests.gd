@@ -196,7 +196,7 @@ func test_a_guest_cannot_change_the_rules() -> void:
 	_check(_settings.is_borrowed(_settings.rules), "the friend's rules are here")
 	var pages: TabContainer = _menu.get_node("%Pages")
 	_menu._set_open(true)
-	for title: String in ["Settings", "Match", "Keys", "Movement"]:
+	for title: String in ["Settings", "Match", "Keys"]:
 		var page: Control = pages.get_node(title)
 		pages.current_tab = pages.get_tab_idx_from_control(page)
 		var is_open: bool = title in ["Settings", "Keys"]
@@ -205,7 +205,7 @@ func test_a_guest_cannot_change_the_rules() -> void:
 		_check(("friend" in _menu.get_node("%Subtitle").text) != is_open, "the menu says why")
 	_online.stop()
 	await _wait(0.1)
-	var slider: Control = pages.get_node("Movement").find_children("*", "HSlider", true, false)[0]
+	var slider: Control = pages.get_node("Match").find_children("*", "HSlider", true, false)[0]
 	_check(slider.mouse_filter == Control.MOUSE_FILTER_STOP, "afterwards everything is yours again")
 	pages.current_tab = pages.get_tab_idx_from_control(_page)
 	_menu._set_open(false)

@@ -4,6 +4,16 @@ extends "res://tests/test_case.gd"
 const SettingsStore := preload("res://scripts/settings/settings.gd")
 const FILE := "user://settings_test.cfg"
 
+## Whether the next start is on the admin's PC.
+var _is_admin := false
+
+
+class Somebody extends Admin:
+	var has_key := false
+
+	func is_here() -> bool:
+		return has_key
+
 
 ## An earlier run may have left its values behind.
 func prepare() -> void:
@@ -51,6 +61,7 @@ func test_movement_values_are_sorted_into_pages() -> void:
 
 
 func test_changes_survive_a_restart() -> void:
+	_is_admin = true
 	var before := _start()
 	before.change(before.tuning, &"run_speed", 11.0)
 	before.change(before.tuning, &"wall_kicks", 5)
@@ -67,6 +78,27 @@ func test_changes_survive_a_restart() -> void:
 	after.free()
 
 	_check(_start().changes(MoveTuning.new()).is_empty(), "a reset is remembered too")
+	_is_admin = false
+
+
+func test_only_the_admins_changes_to_the_game_count() -> void:
+	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	file.store_string("[movement]\nrun_speed=12.0\n[rail gun]\ndamage=100.0\n[match]\nhealth=300.0\nkills_to_win=5\n")
+	file.close()
+	var settings := _start()
+	_check(settings.changes(settings.tuning).is_empty() and settings.changes(settings.guns[3]).is_empty(),
+			"movement and guns are normal, whatever the file says")
+	_check(settings.changes(settings.rules) == {kills_to_win = 5}, "everybody can choose only a few rules")
+	settings.change(settings.rules, &"kills_to_win", 7)
+	settings.free()
+
+	_is_admin = true
+	settings = _start()
+	_is_admin = false
+	_check(settings.tuning.run_speed == 12.0 and settings.guns[3].damage == 100.0 and settings.rules.health == 300.0,
+			"but they stay in the file, for a PC with the key")
+	_check(settings.rules.kills_to_win == 7, "next to what changed since then")
+	settings.free()
 
 
 func test_you_carry_three_different_guns_whatever_the_file_says() -> void:
@@ -164,7 +196,9 @@ func test_a_damaged_file_changes_nothing() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	file.store_string("[movement]\nrun_speed=\"fast\"\ngone=3.0\nedge_boost=7.5\n[keys]\njump=3\n")
 	file.close()
+	_is_admin = true
 	var settings := _start()
+	_is_admin = false
 	_check(settings.changes(settings.tuning) == {edge_boost = 7.5}, "only the sound value is used")
 	_check(settings.changes(settings.keys).is_empty(), "the keys stay as they are")
 
@@ -172,5 +206,7 @@ func test_a_damaged_file_changes_nothing() -> void:
 func _start() -> SettingsStore:
 	var settings := SettingsStore.new()
 	settings.path = FILE
+	settings.admin = Somebody.new()
+	settings.admin.has_key = _is_admin
 	stage.add_child(settings)
 	return settings

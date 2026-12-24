@@ -16,6 +16,9 @@ const HELP := {
 enum Map { FIGURE_EIGHT, PLAYGROUND }
 enum Opponent { NONE, TARGET, EASY, MEDIUM, HARD }
 
+## Everybody can choose these in the menu. The rest is up to the admin.
+const FOR_EVERYBODY := ["map", "opponent", "kills_to_win"]
+
 @export_group("Match")
 @export var map := Map.FIGURE_EIGHT
 @export var opponent := Opponent.EASY
