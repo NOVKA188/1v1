@@ -430,13 +430,36 @@ func test_you_decide_what_you_hit_and_they_decide_when_they_die() -> void:
 	await _wait(0.1)
 	_check(_game.opponent.down and killed.size() == 1, "now it was a kill")
 	_check(_game.your_kills == 1, "which counts")
-	_check(_told(_say.SCORE) == [[_say.SCORE, 1, 0, false]], "and they get to know the score")
+	_check(_told(_say.SCORE) == [[_say.SCORE, 1, 0, 0, 0, 1, 0, false]], "and they get to know the score")
 	_look.life += 1
 	await _wait(0.1)
 	_check(not _game.opponent.down, "then they are back")
 	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
 	await _wait(0.1)
 	_check(_game.your_kills == 2 and killed.size() == 1, "blowing themselves up counts, too, but was not your kill")
+	await _part()
+
+
+func test_the_host_counts_for_both() -> void:
+	await _meet()
+	_stand(Vector3(0, 0, 8))
+	await _put(Vector3(0, 0, 0))
+	await _press("fire", 0.05)
+	await _wait(0.1)
+	_check(_told(_say.HIT).size() == 1, "you hurt them")
+	_link.tell([_say.DEATH, 1, _look.life, true, ROCKET, Vector3.ZERO, Vector3.ZERO])
+	await _wait(0.1)
+	_check(_told(_say.SCORE)[-1] == [_say.SCORE, 0, 0, 1, 0, 1, 0, false], "then they blow themselves up: your assist")
+
+	_link.tell([_say.HIT, _player.life, RIFLE, 8.0, false, Vector3.ZERO, Vector3.ZERO])
+	await _wait(0.05)
+	var own := Hit.new()
+	own.amount = 10000.0
+	own.shooter = _player
+	own.gun = _settings.guns[ROCKET]
+	_player.take(own)
+	await _wait(0.1)
+	_check(_told(_say.SCORE)[-1] == [_say.SCORE, 0, 1, 1, 0, 1, 1, false], "and the other way around")
 	await _part()
 
 
@@ -512,10 +535,18 @@ func test_a_guest_sees_the_hosts_score() -> void:
 	_link.tell([_say.DEATH, 1, _look.life, false, RIFLE, Vector3.ZERO, Vector3.ZERO])
 	await _wait(0.1)
 	_check(_game.your_kills == 0, "a guest does not count")
-	_link.tell([_say.SCORE, 2, 1, false])
+	_link.tell([_say.SCORE, 1, 1, 0, 1, 2, 1, false])
 	await _wait(0.1)
 	_check(_game.your_kills == 1 and _game.their_kills == 2, "but is told")
-	_link.tell([_say.SCORE, 2, 10, true])
+	_check(_game.yours.counts() == [1, 2, 1] and _game.theirs.counts() == [1, 1, 0], "all of it, from their own side")
+	Input.action_press("scores")
+	await _wait(0.1)
+	var board: Control = _game.get_node("Hud").get_node("%Board")
+	var words := board.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	_check(board.visible and "Friend" in words and "%d ms" % roundi(_online.link.ping * 1000.0) in words,
+			"the board knows who they are and the ping (%s)" % [words])
+	Input.action_release("scores")
+	_link.tell([_say.SCORE, 2, 10, 0, 10, 2, 0, true])
 	await _wait(0.1)
 	_check(_game.is_over() and _game.your_kills == 10, "also when it is over")
 	await _wait(_game.LAST_LOOK + 1.0)
