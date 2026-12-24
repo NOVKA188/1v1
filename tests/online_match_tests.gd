@@ -528,6 +528,25 @@ func test_what_happened_in_the_last_match_does_not_count() -> void:
 	await _part()
 
 
+func test_each_game_tells_how_well_its_own_player_aims() -> void:
+	await _meet()
+	_stand(Vector3(0, 0.05, 0))
+	_player._trigger.aim = Vector3.UP
+	_player._on_fired(_settings.guns[RIFLE], 1)
+	await _wait(0.3)
+	_check(_told(_say.ACCURACY)[-1] == [_say.ACCURACY, 1, 1, 0], "one shot, no hit: %s" % [_told(_say.ACCURACY)])
+	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.UP, false])
+	_link.tell([_say.ACCURACY, 1, 8, 6])
+	_link.tell([_say.ACCURACY, 0, 99, 99])
+	await _wait(0.1)
+	_check(_game.theirs.accuracy() == "75 %" and _game.yours.accuracy() == "0 %", "they know best themselves (%s)" % _game.theirs.accuracy())
+	await _press("respawn", 0.03)
+	_check(_game.theirs.accuracy() == "-", "and it starts over with a new match")
+	await _wait(0.3)
+	_check(_told(_say.ACCURACY)[-1] == [_say.ACCURACY, 2, 0, 0], "there too")
+	await _part()
+
+
 func test_a_guest_sees_the_hosts_score() -> void:
 	await _meet(false)
 	_check(not _game.is_over(), "the match is on")
