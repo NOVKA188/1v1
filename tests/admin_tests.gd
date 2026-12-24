@@ -243,7 +243,10 @@ func test_every_reset_can_be_taken_back() -> void:
 
 func test_your_changes_go_to_a_guest_while_you_type() -> void:
 	_settings.admin = _somebody_with(_private)
+	await _tap(KEY_F1)
 	await _match._meet()
+	_check(not _console.visible and not _match._player.hands_off and _match._game.get_node("Hud").visible,
+			"the console makes room when the match begins")
 	var gun: int = _match._player.guns.current
 	var is_third_person: bool = _settings.options.third_person
 	await _tap(KEY_F1)
