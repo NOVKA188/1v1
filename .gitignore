@@ -4,3 +4,6 @@
 
 # Exported programs
 /build/
+
+# Whoever has this file can open the admin console
+admin*.key*
