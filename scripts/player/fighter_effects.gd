@@ -68,10 +68,10 @@ func _on_fired(gun: Gun) -> void:
 		return
 	var at := _fighter.muzzle()
 	var way := Vector3.FORWARD.rotated(Vector3.RIGHT, _fighter.pitch).rotated(Vector3.UP, _fighter.yaw)
-	Effects.glow(_fighter, at, gun.color.lerp(Color.WHITE, 0.4), 3.5 * gun.heft, 7.0, 0.12)
+	Effects.glow(_fighter, at, gun.color.lerp(Color.WHITE, 0.4), 2.2 * gun.heft, 7.0, 0.12)
 	Effects.sparks(_fighter, at, way, gun.color, 12, 17.0, 14.0, 0.18)
 	if gun is RailGun:
-		Effects.ring(_fighter, at, way, gun.color.lerp(Color.WHITE, 0.4), 0.8, 0.18)
+		Effects.ring(_fighter, at, way, gun.color.lerp(Color.WHITE, 0.4), 0.38, 0.14)
 
 
 ## Not in your own face, though. You should see who got you.
@@ -127,7 +127,7 @@ func _on_rail(gun: Gun, where: Trace) -> void:
 	else:
 		var color := _color_at(where)
 		Effects.chips(_fighter, at, out, color.lightened(0.25), 14, 9.0, 2.0)
-		Effects.burn(_fighter, at, out, gun.color, color.darkened(0.55), 2.8)
+		Effects.burn(_fighter, at, out, gun.color, color.darkened(0.55), 4.5)
 
 
 ## Out of the wall, or back to the shooter if it met somebody.
