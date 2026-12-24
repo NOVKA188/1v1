@@ -414,14 +414,22 @@ func test_f11_switches_fullscreen() -> void:
 	_check(_settings.options.fullscreen == before, "switches back")
 
 
-func test_menu_lists_every_value() -> void:
+func test_the_menu_lists_every_value_that_everybody_can_change() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
-	var values := 0
-	for target: Resource in _settings._sections().values():
-		# The guns you carry have a page of their own.
-		if not target is Loadout:
-			values += _settings.exported(target).size()
+	var names := rows.map(func(row: Variant) -> StringName: return row._name)
+	# The guns you carry have a page of their own.
+	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.keys).size() + 3
 	_check(rows.size() == values, "%d rows for %d values" % [rows.size(), values])
+	_check([&"map", &"opponent", &"kills_to_win"].all(func(title: StringName) -> bool: return title in names), "three rules are there")
+	_check(&"health" not in names and &"damage" not in names and &"run_speed" not in names, "the rest is up to the admin")
+
+
+func test_nothing_tells_of_a_console_without_the_key() -> void:
+	_check(not _game.has_node("Console"), "it is not even there")
+	for key: Key in [KEY_F1, KEY_QUOTELEFT]:
+		await _tap(key)
+		_check(not tree.paused and not _player.hands_off and _game.get_node("Hud").visible,
+				"%s does nothing" % OS.get_keycode_string(key))
 
 
 func test_the_guns_page_puts_a_gun_on_a_key() -> void:

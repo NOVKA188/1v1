@@ -546,7 +546,8 @@ func test_nonsense_does_no_harm() -> void:
 	_stand(Vector3(0, 0, 8))
 	var random := RandomNumberGenerator.new()
 	random.seed = 9
-	var parts := [0, 1, -1, 5, 1 << 40, 0.5, INF, NAN, true, "text", null, Vector3.ZERO, Vector3(NAN, 0, 0), {}, [], {1: 2}]
+	var parts := [0, 1, -1, 5, 1 << 40, 0.5, INF, NAN, true, "text", null, Vector3.ZERO, Vector3(NAN, 0, 0), {}, [], {1: 2},
+			PackedByteArray([1, 2, 3])]
 	for i in 3000:
 		var message := [random.randi_range(-1, _say.size())]
 		for j in random.randi_range(0, 7):

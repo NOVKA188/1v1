@@ -36,6 +36,8 @@ func _init(target: Resource, property: Dictionary, help: String) -> void:
 	words.add_theme_constant_override("separation", -2)
 	words.add_child(title)
 	_explanation.theme_type_variation = &"Dim"
+	# Or the longest one would decide how wide the page is.
+	_explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(_explanation)
 	add_child(words)
 
