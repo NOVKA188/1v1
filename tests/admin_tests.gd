@@ -94,7 +94,7 @@ func test_words_find_values() -> void:
 			["", _all(), "Words find"],
 			["rail damage", 1, "Rail gun damage is 60. It can be 1 to 150."],
 			["Sniper scope", 1, "Rail gun zoom is"],
-			["run speed", 3, "Run speed is 9.0 m/s."],
+			["run speed", 4, "Run speed is 9.0 m/s."],
 			["health", 2, "Health is 100."],
 			["movement", _settings.exported(_settings.tuning).size(), "values"],
 			["changed", 0, "Nothing is changed."],
