@@ -8,6 +8,11 @@ extends RefCounted
 ## connection and one that goes up. So a bundle that somebody recorded is worth nothing,
 ## neither in this match nor in another one. The host tells every guest the same, and
 ## never finds out who the admin is before the first wish.
+##
+## One way around it is left. Somebody with a changed program who hosts the admin's match
+## and is a guest in another one at the same time could pass the ticket of that one to the
+## admin and get their wishes into it, word for word. But only what the admin wants right
+## then, nothing of their own.
 
 ## Only one connection ever uses this one.
 var ticket := PackedByteArray()

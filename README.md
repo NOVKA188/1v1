@@ -43,8 +43,9 @@ folder and run it with Vulkan instead of Direct3D 12:
 | Tab | Hold it to see the kills, deaths and assists of both |
 | Esc | The menu: settings, match, guns, online play, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
+| F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
 
-You can change every key except Esc, F11 and Alt+Enter: open the menu and go to
+You can change every key except the last three in this table: open the menu and go to
 the Keys page. Mouse buttons and the wheel work too: mouse 4 and mouse 5 are the two on
 the side. Each action can have two keys, and a key you give to one action is taken from
 any other.
@@ -111,8 +112,8 @@ A match starts once you have both closed the menu. If you start the game twice o
 PC to try it alone, the two connect, but the match keeps waiting: only one window can
 be in front, and the other one opens its menu.
 
-The host's map, rules, movement and guns count for both of you. Yours come back when
-you leave. While the host waits, they can go on playing against the computer.
+The host's map and rules count for both of you. Yours come back when you leave. While
+the host waits, they can go on playing against the computer.
 
 ### If you cannot connect
 
@@ -189,10 +190,37 @@ running away.
 
 ## Change how it feels
 
-Press Esc. The numbers behind the movement and every gun have sliders, and changes
-work at once. The Copy button copies the ones you changed. To make them the new
-defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file in
-`scripts/guns`.
+The numbers behind the movement, the guns and the rules can be changed while playing,
+but only on the admin's PC. That is the one with the file `admin.key`. Put it next to
+`1v1.exe` and start the game. It moves the key to the folder with your settings, so you
+can pass the game's folder on. Never give the key itself to anybody.
+
+Press F1, or the key left of 1, for the console. Every value has a slider, a switch or
+a few choices there, and the line on top is the quick way:
+
+| Type | What it does |
+| --- | --- |
+| `rail damage` | Finds values. Every word makes the list shorter |
+| `rail damage 80`, then Enter | Changes one |
+| `reset rail damage`, `reset rail` or `reset`, then Enter | Puts one value, a whole gun or everything back |
+| `changed` | Shows what you have changed |
+
+Online, this works whoever hosts, and counts for both players at once. What you change
+in a friend's match ends with it. Their game only takes it because it is signed with
+your key. But somebody who changes the program itself can still cheat, because each
+game decides about its own player.
+
+**Copy changes** copies what you changed. To make it the default for everybody, put it
+into `scripts/movement/move_tuning.gd`, `scripts/match/match_rules.gd` or the gun's own
+file in `scripts/guns`.
+
+If you lose the key, make a new pair, put the public half into
+`scripts/settings/admin.gd` and publish a new version:
+
+```
+openssl genrsa -out admin.key 3072
+openssl rsa -in admin.key -pubout
+```
 
 ## How the code is laid out
 
@@ -205,10 +233,10 @@ defaults, put them into `scripts/movement/move_tuning.gd` or the gun's own file 
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
-| `scripts/settings`, `scripts/ui` | The saved settings, the speed display and the menu. |
+| `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |
 | `release` | What players load: the whole game, the small part that changes with each version, and the update file that gets it. |
-| `tools` | Makes the sounds and the licence file, compares the guns, and finds the opponent's ways through a map. |
+| `tools` | Makes the sounds, the shapes of the karambit and the licence file, compares the guns, and finds the opponent's ways through a map. |
 
 ## Test and build
 
