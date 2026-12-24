@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.352941, 0.270588, 1)
+
+[sub_resource type="ShaderMaterial" id="light"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 1, 1, 1)
+
+[sub_resource type="CylinderMesh" id="body"]
+top_radius = 0.045
+bottom_radius = 0.045
+height = 0.24
+radial_segments = 16
+rings = 0
+
+[sub_resource type="CylinderMesh" id="nose"]
+top_radius = 0.0
+bottom_radius = 0.055
+height = 0.12
+radial_segments = 16
+rings = 0
+
+[sub_resource type="Curve" id="shrink"]
+_data = [Vector2(0, 1), 0.0, -1.0, 0, 0, Vector2(1, 0), -1.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="StandardMaterial3D" id="smoke"]
+shading_mode = 0
+
+[sub_resource type="SphereMesh" id="puff"]
+material = SubResource("smoke")
+radius = 0.07
+height = 0.14
+radial_segments = 10
+rings = 5
+
+[node name="Rocket" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+material_override = SubResource("light")
+mesh = SubResource("body")
+
+[node name="Nose" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.18)
+material_override = SubResource("color")
+mesh = SubResource("nose")
+
+[node name="Trail" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.16)
+cast_shadow = 0
+amount = 40
+lifetime = 0.4
+mesh = SubResource("puff")
+spread = 180.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 0.1
+initial_velocity_max = 0.5
+scale_amount_min = 0.7
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("shrink")

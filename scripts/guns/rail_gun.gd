@@ -1,0 +1,20 @@
+class_name RailGun
+extends RayGun
+
+
+func _init() -> void:
+	title = "Rail gun"
+	role = "Long range. One exact shot, then a long wait."
+	color = Color("c57bff")
+	model = preload("res://scenes/guns/rail_gun.tscn")
+	sound = preload("res://audio/rail.wav")
+	volume_db = -6.0
+	heft = 1.0
+	damage = 70.0
+	head_bonus = 1.5
+	fire_rate = 0.7
+	shots = 3
+	reload_pause = 0.6
+	reload_time = 1.2
+	push = 6.0
+	kickback = 3.0

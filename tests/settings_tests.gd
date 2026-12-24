@@ -12,19 +12,35 @@ func prepare() -> void:
 
 
 func test_every_value_is_explained_and_starts_on_its_slider() -> void:
-	for target: Resource in [GameOptions.new(), MoveTuning.new()]:
+	for target: Resource in [GameOptions.new(), MatchRules.new(), MoveTuning.new()]:
 		var help: Dictionary = target.get_script().get_script_constant_map().HELP
-		var values := _start().exported(target)
-		_check(values.size() > 5, "found the values")
-		_check(help.size() == values.size(), "one explanation per value")
-		for value in values:
-			_check(help.has(value.name), "%s is explained" % value.name)
-			if value.type == TYPE_BOOL:
-				continue
-			var parts: PackedStringArray = value.hint_string.split(",")
-			var first: float = target.get(value.name)
-			_between(first, parts[0].to_float(), parts[1].to_float(), value.name)
-			_near(snappedf(first, parts[2].to_float()), first, 0.00001, "%s on its step" % value.name)
+		_check(help.size() == _check_values(target, help), "one explanation per value")
+
+
+func test_every_value_of_a_gun_is_explained_and_starts_on_its_slider() -> void:
+	var settings := _start()
+	var used := {}
+	for gun in settings.guns:
+		_check(_check_values(gun, Gun.HELP) > 8, "%s has values" % gun.title)
+		_check(gun.title != "" and gun.role != "", "%s has a role" % gun.title)
+		_check(gun.model != null and gun.sound != null, "%s can be seen and heard" % gun.title)
+		for value in settings.exported(gun):
+			used[value.name] = true
+	_check(used.size() == Gun.HELP.size(), "no explanation is left over")
+
+
+## Returns how many values there were.
+func _check_values(target: Resource, help: Dictionary) -> int:
+	var values := _start().exported(target)
+	for value in values:
+		_check(help.has(value.name), "%s is explained" % value.name)
+		if value.type == TYPE_BOOL or value.hint == PROPERTY_HINT_ENUM:
+			continue
+		var parts: PackedStringArray = value.hint_string.split(",")
+		var first: float = target.get(value.name)
+		_between(first, parts[0].to_float(), parts[1].to_float(), value.name)
+		_near(snappedf(first, parts[2].to_float()), first, 0.00001, "%s on its step" % value.name)
+	return values.size()
 
 
 func test_movement_values_are_sorted_into_pages() -> void:
@@ -39,11 +55,14 @@ func test_changes_survive_a_restart() -> void:
 	before.change(before.tuning, &"run_speed", 11.0)
 	before.change(before.tuning, &"wall_kicks", 5)
 	before.change(before.options, &"show_controls", false)
+	before.change(before.guns[2], &"flight_speed", 50.0)
 	before.free()
 
 	var after := _start()
 	_check(after.changes(after.tuning) == {run_speed = 11.0, wall_kicks = 5}, "movement values are back")
 	_check(after.changes(after.options).has("show_controls"), "options are back")
+	_check(after.changes(after.guns[2]) == {flight_speed = 50.0}, "gun values are back")
+	_check(after.changes(after.guns[4]).is_empty(), "other guns are as they were")
 	after.reset(after.tuning)
 	after.free()
 

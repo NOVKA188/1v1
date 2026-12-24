@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.560784, 0.862745, 0.290196, 1)
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.223529, 0.254902, 0.309804, 1)
+
+[sub_resource type="SphereMesh" id="ball"]
+radius = 0.085
+height = 0.17
+radial_segments = 24
+rings = 12
+
+[sub_resource type="CylinderMesh" id="band"]
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.045
+radial_segments = 24
+rings = 0
+
+[node name="Grenade" type="Node3D"]
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+material_override = SubResource("color")
+mesh = SubResource("ball")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+material_override = SubResource("dark")
+mesh = SubResource("band")

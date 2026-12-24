@@ -132,10 +132,10 @@ size = Vector3(1, 1.2, 3.4)
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 team_color = Color(0.184314, 0.654902, 0.627451, 1)
 
-[node name="SpawnA" type="Marker3D" parent="."]
+[node name="SpawnA" type="Marker3D" parent="." groups=["spawns"]]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -27, 5, -17.5)
 
-[node name="SpawnB" type="Marker3D" parent="."]
+[node name="SpawnB" type="Marker3D" parent="." groups=["spawns"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 27, 5, 17.5)
 
 [node name="Bounds" type="StaticBody3D" parent="."]

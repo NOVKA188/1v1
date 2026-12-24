@@ -1,33 +1,23 @@
 class_name Player
-extends Node3D
-## One player: reads the controls, runs the movement step and moves the body.
-
-signal happened(event: PlayerMover.Event, amount: float)
-signal spawned
+extends Fighter
+## You. Reads the keys and the mouse.
 
 ## Degrees turned per mouse count at sensitivity 1.
 const DEGREES_PER_COUNT := 0.022
 const MAX_PITCH := deg_to_rad(89.0)
-const STEP_LENGTH := 2.4
-const FELL_OUT := -10.0
+## Closer than this, aiming from the eyes at what is under the crosshair would
+## bend the shot too far.
+const NEAREST_AIM := 1.0
 
-@export var spawn: Marker3D
-
-var state := MoveState.new()
-var yaw := 0.0
-var pitch := 0.0
-## How far the feet have run, counted in steps.
-var steps := 0.0
-
-var _mover: PlayerMover
-var _command := MoveCommand.new()
+@onready var _view: PlayerView = $View
 
 
 func _ready() -> void:
 	Input.use_accumulated_input = false
-	_mover = PlayerMover.new(get_world_3d().space, Settings.tuning)
-	_mover.happened.connect(_on_happened)
-	respawn()
+	tuning = Settings.tuning
+	rules = Settings.rules
+	arsenal = Settings.guns
+	super()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -39,34 +29,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed("respawn") or state.position.y < FELL_OUT:
-		respawn()
+	if Input.is_action_just_pressed("respawn"):
+		appear_at(spawn)
 		return
-
-	_read_controls()
-	_mover.step(state, _command, delta)
-	position = state.position
-	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN]:
-		steps += state.flat_speed() * delta / STEP_LENGTH
+	super(delta)
 
 
-func respawn() -> void:
-	# A little above the floor, so the first tick can find it.
-	_mover.place(state, spawn.global_position + Vector3.UP * 0.05)
-	position = state.position
-	yaw = spawn.global_rotation.y
-	pitch = 0.0
-	reset_physics_interpolation()
-	spawned.emit()
+func muzzle() -> Vector3:
+	return super() if _view.is_behind() else _view.muzzle()
 
 
-func _on_happened(event: PlayerMover.Event, amount: float) -> void:
-	if event in [PlayerMover.Event.JUMP_PAD, PlayerMover.Event.SPEED_TILE]:
-		_mover.last_pad.react()
-	happened.emit(event, amount)
-
-
-func _read_controls() -> void:
+func _decide(_delta: float) -> void:
 	_command.move = Input.get_vector("move_left", "move_right", "move_back", "move_forward")
 	_command.yaw = yaw
 	_command.pitch = pitch
@@ -75,3 +48,32 @@ func _read_controls() -> void:
 	_command.slide = Input.is_action_pressed("slide")
 	_command.slide_pressed = Input.is_action_just_pressed("slide")
 	_command.latch = Input.is_action_pressed("latch")
+
+	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
+	_trigger.choose = _chosen_gun()
+	if _trigger.fire:
+		_trigger.aim = _aim()
+
+
+func _chosen_gun() -> int:
+	for i in arsenal.size():
+		if Input.is_action_just_pressed("gun_%d" % (i + 1)):
+			return i
+	if Input.is_action_just_pressed("next_gun"):
+		return (guns.current + 1) % arsenal.size()
+	if Input.is_action_just_pressed("previous_gun"):
+		return posmod(guns.current - 1, arsenal.size())
+	if Input.is_action_just_pressed("last_gun"):
+		return guns.last
+	return -1
+
+
+## From the eyes to whatever is under the crosshair, also in third person.
+func _aim() -> Vector3:
+	var sight := _view.sight()
+	var ahead := -sight.basis.z
+	# In third person, nothing between the camera and you counts.
+	var start := sight.origin + ahead * maxf((eyes() - sight.origin).dot(ahead), 0.0)
+	var target := Trace.line(self, start, start + ahead * RayGun.REACH, self).point
+	var way := target - eyes()
+	return way.normalized() if way.dot(ahead) > NEAREST_AIM else ahead

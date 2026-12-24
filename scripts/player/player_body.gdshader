@@ -6,8 +6,10 @@ render_mode unshaded;
 
 uniform vec3 color : source_color = vec3(1.0);
 uniform float rim = 0.68;
+// 1 right after a hit, then back to 0.
+uniform float flash = 0.0;
 
 void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	ALBEDO = color * mix(rim, 1.0, smoothstep(0.1, 0.6, facing));
+	ALBEDO = mix(color * mix(rim, 1.0, smoothstep(0.1, 0.6, facing)), vec3(1.0), flash);
 }

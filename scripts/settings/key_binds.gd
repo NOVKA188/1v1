@@ -15,6 +15,16 @@ const HELP := {
 	slide = "Hold it to slide. When you are slow, you crouch",
 	latch = "Hold it to grab a wall",
 	respawn = "Go back to the start",
+	fire = "Hold it to keep firing",
+	gun_1 = "Take out the rifle",
+	gun_2 = "Take out the shotgun",
+	gun_3 = "Take out the rocket launcher",
+	gun_4 = "Take out the rail gun",
+	gun_5 = "Take out the grenade launcher",
+	gun_6 = "Take out the plasma gun",
+	next_gun = "Take out the next gun",
+	previous_gun = "Take out the one before",
+	last_gun = "Back to the gun you had out last",
 	switch_view = "Switch between first and third person",
 	key_list = "Show or hide the list of keys",
 	menu = "Open or close this menu. Esc always does this too",
@@ -30,7 +40,7 @@ const MOUSE_BUTTONS := {
 	"mouse 5": MOUSE_BUTTON_XBUTTON2,
 }
 
-@export_group("Keys")
+@export_group("Moving")
 @export var move_forward: PackedStringArray = ["W"]
 @export var move_back: PackedStringArray = ["S"]
 @export var move_left: PackedStringArray = ["A"]
@@ -39,6 +49,20 @@ const MOUSE_BUTTONS := {
 @export var slide: PackedStringArray = ["Ctrl", "C"]
 @export var latch: PackedStringArray = ["Shift", "right mouse"]
 @export var respawn: PackedStringArray = ["R"]
+
+@export_group("Guns")
+@export var fire: PackedStringArray = ["left mouse"]
+@export var gun_1: PackedStringArray = ["1"]
+@export var gun_2: PackedStringArray = ["2"]
+@export var gun_3: PackedStringArray = ["3"]
+@export var gun_4: PackedStringArray = ["4"]
+@export var gun_5: PackedStringArray = ["5"]
+@export var gun_6: PackedStringArray = ["6"]
+@export var next_gun: PackedStringArray = ["wheel down"]
+@export var previous_gun: PackedStringArray = ["wheel up"]
+@export var last_gun: PackedStringArray = ["Q"]
+
+@export_group("Other")
 @export var switch_view: PackedStringArray = ["V"]
 @export var key_list: PackedStringArray = ["H"]
 @export var menu: PackedStringArray = ["Tab"]

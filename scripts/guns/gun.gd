@@ -1,0 +1,65 @@
+@abstract
+class_name Gun
+extends Resource
+## What one gun does, in numbers. Every type of gun is a script that fills them
+## in, so a number changed in the menu can always find its way back.
+##
+## Each gun has one job, written down as its role. It should be the best choice
+## there and nowhere else.
+
+const HELP := {
+	damage = "Health a hit takes. You start with 100",
+	head_bonus = "A hit on the head does this many times as much",
+	fire_rate = "Shots per second while you hold the button",
+	shots = "Shots it holds when full",
+	reload_pause = "It starts to reload this long after your last shot",
+	reload_time = "Then one shot comes back each time this has passed",
+	spread = "How far shots stray from where you aim",
+	push = "How hard a hit pushes whoever it hits",
+	kickback = "How hard a shot pushes you back while you are in the air",
+	pellets = "Pellets in one shot. Each does this damage",
+	full_range = "Up to here a hit does full damage. At twice that, half",
+	flight_speed = "How fast the shot flies",
+	drop = "How hard it is pulled down",
+	fuse = "It bounces, and goes off after this long. 0 goes off on touch",
+	blast_damage = "Health taken right next to the blast. A direct hit does the damage above",
+	blast_radius = "How far the blast reaches. It gets weaker on the way",
+	blast_push = "How hard the blast throws you and them",
+}
+
+## How far a turn of one step goes around in the spread. Shots placed like this
+## never line up.
+const GOLDEN_TURN := 2.399963
+const SPREAD_STEPS := 12
+
+var title := ""
+var role := ""
+## The colour of its shots, and of the coloured parts of the gun.
+var color := Color.WHITE
+var model: PackedScene
+var sound: AudioStream
+var volume_db := -8.0
+## How much a shot shakes your hands and your view, from 0 to 1.
+var heft := 0.5
+
+@export_range(1.0, 150.0, 1.0) var damage := 10.0
+@export_range(0.2, 20.0, 0.05, "suffix:/s") var fire_rate := 1.0
+@export_range(1, 60, 1) var shots := 10
+@export_range(0.0, 3.0, 0.05, "suffix:s") var reload_pause := 0.5
+@export_range(0.02, 3.0, 0.02, "suffix:s") var reload_time := 0.5
+@export_range(0.0, 15.0, 0.1, "suffix:°") var spread := 0.0
+@export_range(0.0, 20.0, 0.5, "suffix:m/s") var kickback := 0.0
+
+
+## Fires one shot from the shooter's eyes. The number counts their shots.
+@abstract func shoot(shooter: Fighter, aim: Vector3, number: int) -> void
+
+
+## Where one shot of many goes. They fill the spread evenly and in a fixed order,
+## so there is no luck in it.
+func _strayed(aim: Vector3, index: int, count: int) -> Vector3:
+	if spread <= 0.0:
+		return aim
+	var out := tan(deg_to_rad(spread)) * sqrt((index % count + 0.5) / count)
+	var side := aim.cross(Vector3.UP if absf(aim.y) < 0.99 else Vector3.RIGHT).normalized()
+	return (aim + side.rotated(aim, index * GOLDEN_TURN) * out).normalized()

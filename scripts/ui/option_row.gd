@@ -1,7 +1,7 @@
 class_name OptionRow
 extends HBoxContainer
-## One line of the menu: a value's name and explanation, a slider, a switch or two
-## keys to change it, and a button to undo the change.
+## One line of the menu: a value's name and explanation, something to change it
+## with (a slider, a switch, a few choices or two keys), and a button to undo that.
 
 const ACCENT := Color("f0b445")
 const SLIDER_WIDTH := 210.0
@@ -16,6 +16,7 @@ var _suffix := ""
 
 var _slider: HSlider
 var _switch: CheckButton
+var _choices: Array[Button] = []
 var _keys: Array[KeyButton] = []
 var _value: Label
 var _explanation := Label.new()
@@ -38,15 +39,16 @@ func _init(target: Resource, property: Dictionary, help: String) -> void:
 	words.add_child(_explanation)
 	add_child(words)
 
-	match property.type:
-		TYPE_BOOL:
-			_add_switch()
-			_add_value()
-		TYPE_PACKED_STRING_ARRAY:
-			_add_keys()
-		_:
-			_add_slider(property.hint_string)
-			_add_value()
+	if property.type == TYPE_BOOL:
+		_add_switch()
+		_add_value()
+	elif property.type == TYPE_PACKED_STRING_ARRAY:
+		_add_keys()
+	elif property.hint == PROPERTY_HINT_ENUM:
+		_add_choices(property.hint_string)
+	else:
+		_add_slider(property.hint_string)
+		_add_value()
 
 	_undo.theme_type_variation = &"TextButton"
 	_undo.text = "Undo"
@@ -66,10 +68,30 @@ func _add_switch() -> void:
 	add_child(_switch)
 
 
+## Written as "First:0,Second:1".
+func _add_choices(names: String) -> void:
+	var group := ButtonGroup.new()
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = SIZE_SHRINK_CENTER
+	row.add_theme_constant_override("separation", 4)
+	for text in names.split(","):
+		var button := Button.new()
+		button.theme_type_variation = &"Choice"
+		button.text = text.get_slice(":", 0)
+		button.toggle_mode = true
+		button.button_group = group
+		button.pressed.connect(_change.bind(_choices.size()))
+		row.add_child(button)
+		_choices.append(button)
+	add_child(row)
+
+
 ## The range is written as "lowest,highest,step,suffix:unit".
 func _add_slider(range_text: String) -> void:
 	var parts := range_text.split(",")
 	_slider = HSlider.new()
+	# Or scrolling down the page would turn every slider on the way.
+	_slider.scrollable = false
 	_slider.min_value = parts[0].to_float()
 	_slider.max_value = parts[1].to_float()
 	_slider.step = parts[2].to_float()
@@ -119,6 +141,8 @@ func _show_value() -> void:
 	if _keys:
 		for place in _keys.size():
 			_keys[place].show_key(value[place] if place < value.size() else "")
+	elif _choices:
+		_choices[value].set_pressed_no_signal(true)
 	elif _switch:
 		_switch.set_pressed_no_signal(value)
 		_value.text = "On" if value else "Off"
@@ -127,7 +151,7 @@ func _show_value() -> void:
 		var gap := "" if _suffix in ["", "%", "°"] else " "
 		_value.text = "%.*f%s%s" % [_decimals, value, gap, _suffix]
 
-	_explanation.text = Settings.keys.fill_in(_help)
+	_explanation.text = Settings.keys.fill_in(_help) if "{" in _help else _help
 	var untouched := Settings.is_default(_target, _name)
 	var color := Color.WHITE if untouched else ACCENT
 	if _value:

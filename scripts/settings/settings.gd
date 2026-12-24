@@ -10,6 +10,12 @@ var path := "user://settings.cfg"
 var options := GameOptions.new()
 var keys := KeyBinds.new()
 var tuning := MoveTuning.new()
+var rules := MatchRules.new()
+## In the order of their keys.
+var guns: Array[Gun] = [
+	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
+	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
+]
 
 ## An untouched copy of each kind of values. Exported programs cannot look up
 ## what a script's defaults were.
@@ -18,9 +24,9 @@ var _untouched := {}
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	_load("options", options)
-	_load("keys", keys)
-	_load("movement", tuning)
+	var sections := _sections()
+	for section: String in sections:
+		_load(section, sections[section])
 	_apply()
 	_apply_keys()
 
@@ -86,7 +92,7 @@ func changes(target: Resource) -> Dictionary:
 
 
 ## The values of a resource that can be changed, in the order they are written.
-## Each one also names the export group it belongs to.
+## Each one also knows its export group and the resource it belongs to.
 func exported(target: Resource) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var group := ""
@@ -95,16 +101,25 @@ func exported(target: Resource) -> Array[Dictionary]:
 			group = property.name
 		elif property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and property.usage & PROPERTY_USAGE_EDITOR:
 			property.group = group
+			property.target = target
 			found.append(property)
 	return found
 
 
 func save() -> void:
 	var file := ConfigFile.new()
-	_store(file, "options", options)
-	_store(file, "keys", keys)
-	_store(file, "movement", tuning)
+	var sections := _sections()
+	for section: String in sections:
+		_store(file, section, sections[section])
 	file.save(path)
+
+
+## What goes where in the file.
+func _sections() -> Dictionary:
+	var sections := {"options": options, "keys": keys, "movement": tuning, "match": rules}
+	for gun in guns:
+		sections[gun.title.to_lower()] = gun
+	return sections
 
 
 func _store(file: ConfigFile, section: String, target: Resource) -> void:

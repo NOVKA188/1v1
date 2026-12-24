@@ -1,0 +1,22 @@
+class_name RocketLauncher
+extends Launcher
+
+
+func _init() -> void:
+	title = "Rocket launcher"
+	role = "Close to middle range. Aim at their feet, or at your own to fly."
+	color = Color("ff5a45")
+	model = preload("res://scenes/guns/rocket_launcher.tscn")
+	shot_model = preload("res://scenes/guns/rocket.tscn")
+	sound = preload("res://audio/rocket.wav")
+	volume_db = -6.0
+	heft = 0.9
+	damage = 75.0
+	fire_rate = 1.25
+	shots = 4
+	reload_pause = 0.6
+	reload_time = 0.8
+	flight_speed = 35.0
+	blast_damage = 55.0
+	blast_radius = 3.5
+	blast_push = 10.5

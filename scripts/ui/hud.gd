@@ -42,10 +42,9 @@ var _key_texts := {}
 
 
 func _ready() -> void:
-	%Crosshair.player = player
 	player.happened.connect(_on_happened)
 	player.spawned.connect(_on_spawned)
-	for label: Label in _controls.find_children("Key*", "Label"):
+	for label: Label in _controls.find_children("*", "Label"):
 		_key_texts[label] = label.text
 	Settings.changed.connect(_on_settings_changed)
 	_on_settings_changed()

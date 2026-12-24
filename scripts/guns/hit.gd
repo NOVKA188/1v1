@@ -1,0 +1,11 @@
+class_name Hit
+extends RefCounted
+## One hit on somebody: how much it hurts, where it pushes and who did it.
+
+var amount := 0.0
+var push := Vector3.ZERO
+var head := false
+var shooter: Fighter
+var gun: Gun
+## Where it came from.
+var from := Vector3.ZERO

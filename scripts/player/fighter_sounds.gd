@@ -1,5 +1,6 @@
-extends Node
-## A sound for every move, plus slide and wind noise that follow your speed.
+extends Node3D
+## A sound for every move and every shot, plus slide and wind noise that follow
+## the fighter's speed.
 
 const Event := PlayerMover.Event
 
@@ -8,8 +9,15 @@ const QUIET_LANDING := 2.0
 const HARD_LANDING := 20.0
 const WIND_STARTS := 9.0
 const WIND_FULL := 22.0
+## Shots carry this much further than footsteps.
+const LOUD := 3.0
 
-@onready var _player: Player = get_parent()
+## Your own sounds are as loud as they come and from no particular side.
+@export var own := false
+
+var _shots := {}
+
+@onready var _fighter: Fighter = get_parent()
 @onready var _steps_heard := 0
 @onready var _loudest_scrape: float = $SlideLoop.volume_linear
 @onready var _loudest_wind: float = $Wind.volume_linear
@@ -17,14 +25,20 @@ const WIND_FULL := 22.0
 
 
 func _ready() -> void:
-	_player.happened.connect(_on_happened)
-	for loop: AudioStreamPlayer in [$SlideLoop, $Wind]:
+	_fighter.happened.connect(_on_happened)
+	_fighter.fired.connect(func(gun: Gun) -> void: _play(_shot(gun)))
+	_fighter.swapped.connect(func(_gun: Gun) -> void: _play($Swap))
+	_fighter.clicked.connect(func() -> void: _play($Click))
+	_fighter.died.connect(func(_hit: Hit) -> void: _play($FallApart))
+	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
+		_place(sound)
+	for loop: AudioStreamPlayer3D in [$SlideLoop, $Wind]:
 		loop.volume_linear = 0.0
 		loop.play()
 
 
 func _process(delta: float) -> void:
-	var s := _player.state
+	var s := _fighter.state
 	var speed := s.velocity.length()
 
 	var scrape := 0.0
@@ -37,8 +51,8 @@ func _process(delta: float) -> void:
 	$Wind.pitch_scale = lerpf(0.9, 1.3, wind)
 	_fade($Wind, wind * _loudest_wind, delta * 3.0 * _loudest_wind)
 
-	if int(_player.steps) != _steps_heard:
-		_steps_heard = int(_player.steps)
+	if int(_fighter.steps) != _steps_heard:
+		_steps_heard = int(_fighter.steps)
 		if not s.low:
 			$Step.play()
 
@@ -49,7 +63,7 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Jump)
 		Event.HOP:
 			# Every hop of a good chain sounds a little higher than the last.
-			_play($Jump, remap(clampf(_player.state.flat_speed(), 9.0, 20.0), 9.0, 20.0, 1.0, 1.4))
+			_play($Jump, remap(clampf(_fighter.state.flat_speed(), 9.0, 20.0), 9.0, 20.0, 1.0, 1.4))
 		Event.SLIDE_JUMP:
 			_play($Jump, 1.15)
 		Event.EDGE:
@@ -78,11 +92,31 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Tile)
 
 
+## Every gun has a player of its own, so swapping does not cut off the last shot.
+func _shot(gun: Gun) -> AudioStreamPlayer3D:
+	if not _shots.has(gun):
+		var sound := AudioStreamPlayer3D.new()
+		sound.stream = gun.sound
+		sound.volume_db = gun.volume_db
+		sound.max_polyphony = 4
+		sound.unit_size *= LOUD
+		add_child(sound)
+		_place(sound)
+		_shots[gun] = sound
+	return _shots[gun]
+
+
+func _place(sound: AudioStreamPlayer3D) -> void:
+	if own:
+		sound.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		sound.panning_strength = 0.0
+
+
 ## The same sound twice in a row gets tiring, so each one varies a little.
-func _play(sound: AudioStreamPlayer, pitch := 1.0) -> void:
+func _play(sound: AudioStreamPlayer3D, pitch := 1.0) -> void:
 	sound.pitch_scale = pitch * randf_range(0.96, 1.04)
 	sound.play()
 
 
-func _fade(sound: AudioStreamPlayer, goal: float, step: float) -> void:
+func _fade(sound: AudioStreamPlayer3D, goal: float, step: float) -> void:
 	sound.volume_linear = move_toward(sound.volume_linear, goal, step)

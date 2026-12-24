@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player_body.tscn" id="body"]
+[ext_resource type="Script" path="res://scripts/player/fighter_sounds.gd" id="sounds"]
+[ext_resource type="Script" path="res://scripts/player/fighter_effects.gd" id="effects"]
+[ext_resource type="AudioStream" path="res://audio/jump.wav" id="jump"]
+[ext_resource type="AudioStream" path="res://audio/land.wav" id="land"]
+[ext_resource type="AudioStream" path="res://audio/slide.wav" id="slide"]
+[ext_resource type="AudioStream" path="res://audio/slide_loop.wav" id="slide_loop"]
+[ext_resource type="AudioStream" path="res://audio/latch.wav" id="latch"]
+[ext_resource type="AudioStream" path="res://audio/kick.wav" id="kick"]
+[ext_resource type="AudioStream" path="res://audio/edge.wav" id="edge"]
+[ext_resource type="AudioStream" path="res://audio/edge_perfect.wav" id="edge_perfect"]
+[ext_resource type="AudioStream" path="res://audio/pad.wav" id="pad"]
+[ext_resource type="AudioStream" path="res://audio/tile.wav" id="tile"]
+[ext_resource type="AudioStream" path="res://audio/wind_loop.wav" id="wind_loop"]
+[ext_resource type="AudioStream" path="res://audio/step_1.wav" id="step_1"]
+[ext_resource type="AudioStream" path="res://audio/step_2.wav" id="step_2"]
+[ext_resource type="AudioStream" path="res://audio/step_3.wav" id="step_3"]
+[ext_resource type="AudioStream" path="res://audio/step_4.wav" id="step_4"]
+[ext_resource type="AudioStream" path="res://audio/swap.wav" id="swap"]
+[ext_resource type="AudioStream" path="res://audio/click.wav" id="click"]
+[ext_resource type="AudioStream" path="res://audio/fall_apart.wav" id="fall_apart"]
+
+[sub_resource type="AudioStreamRandomizer" id="steps"]
+random_pitch = 1.1
+random_volume_offset_db = 1.5
+streams_count = 4
+stream_0/stream = ExtResource("step_1")
+stream_1/stream = ExtResource("step_2")
+stream_2/stream = ExtResource("step_3")
+stream_3/stream = ExtResource("step_4")
+
+[node name="Fighter" type="Node3D"]
+
+[node name="Body" parent="." instance=ExtResource("body")]
+
+[node name="Effects" type="Node" parent="."]
+script = ExtResource("effects")
+
+[node name="Sounds" type="Node3D" parent="."]
+script = ExtResource("sounds")
+
+[node name="Jump" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("jump")
+volume_db = -13.0
+max_polyphony = 3
+
+[node name="Land" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("land")
+volume_db = -3.0
+max_polyphony = 2
+
+[node name="Slide" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("slide")
+volume_db = -15.0
+max_polyphony = 2
+
+[node name="SlideLoop" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("slide_loop")
+volume_db = -19.0
+
+[node name="Latch" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("latch")
+volume_db = -7.0
+max_polyphony = 2
+
+[node name="Kick" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("kick")
+volume_db = -5.0
+max_polyphony = 2
+
+[node name="Edge" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("edge")
+volume_db = -13.0
+max_polyphony = 2
+
+[node name="PerfectEdge" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("edge_perfect")
+volume_db = -10.0
+max_polyphony = 2
+
+[node name="Pad" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("pad")
+volume_db = -8.0
+max_polyphony = 2
+
+[node name="Tile" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("tile")
+volume_db = -8.0
+max_polyphony = 2
+
+[node name="Wind" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("wind_loop")
+volume_db = -12.0
+
+[node name="Step" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = SubResource("steps")
+volume_db = -16.0
+max_polyphony = 2
+
+[node name="Swap" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("swap")
+volume_db = -16.0
+
+[node name="Click" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("click")
+volume_db = -14.0
+
+[node name="FallApart" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("fall_apart")
+volume_db = -4.0

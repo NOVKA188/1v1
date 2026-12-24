@@ -1,12 +1,14 @@
 extends SceneTree
 ## Runs all tests. From the project folder:
-##   godot --headless -s tests/run_tests.gd
+##   godot --headless --fixed-fps 120 -s tests/run_tests.gd
+## Without the fixed frame rate everything takes as long as it would in the game.
 ## Add "-- jump" to run only the tests with "jump" in their name, or
 ## "-- arena_tests" for one whole file.
 
 const SUITES: Array[GDScript] = [
 	preload("res://tests/movement_tests.gd"),
 	preload("res://tests/arena_tests.gd"),
+	preload("res://tests/gun_tests.gd"),
 	preload("res://tests/settings_tests.gd"),
 	preload("res://tests/game_tests.gd"),
 ]

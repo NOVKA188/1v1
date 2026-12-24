@@ -1,0 +1,28 @@
+extends Control
+## Your health on the left, and what is left in the gun you hold on the right.
+
+const LOW_COLOR := Color("ff6a50")
+const LOW_SHARE := 0.35
+
+@onready var _player: Player = owner.player
+
+
+func _process(_delta: float) -> void:
+	var most := _player.rules.health
+	var left := maxf(_player.health, 0.0)
+	# The last sliver of health is still health.
+	%Health.text = str(ceili(left))
+	%HealthBar.max_value = most
+	%HealthBar.value = left
+	var color := LOW_COLOR if left < most * LOW_SHARE else Color.WHITE
+	%Health.modulate = color
+	%HealthBar.modulate = color
+
+	var gun := _player.gun()
+	var loaded := _player.guns.loaded[_player.guns.current]
+	%Shots.text = str(loaded)
+	%Shots.modulate = LOW_COLOR if loaded == 0 else Color.WHITE
+	%ShotsBar.max_value = gun.shots
+	%ShotsBar.value = loaded
+	%ShotsBar.modulate = gun.color
+	%GunName.text = gun.title

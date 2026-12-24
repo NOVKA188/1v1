@@ -167,6 +167,138 @@ def tile():
     )
 
 
+def boom(seconds, pitch, decay, drive=3.0):
+    """The low thump under every shot and blast."""
+    return np.tanh(tone(seconds, pitch * 3.5, pitch, 0.03) * envelope(seconds, 0.001, decay) * drive)
+
+
+def crack(seconds, low, high, decay):
+    """The sharp part of a shot."""
+    return band_noise(seconds, low, high) * envelope(seconds, 0.0005, decay) * 3.0
+
+
+def rifle():
+    return mix(
+        crack(0.16, 900, 7000, 0.016),
+        crack(0.22, 250, 1600, 0.035) * 0.8,
+        boom(0.16, 75, 0.035) * 0.7,
+    )
+
+
+def shotgun():
+    slide_back = crack(0.06, 1500, 5500, 0.01)
+    return mix(
+        np.tanh(crack(0.5, 180, 4200, 0.075) * 1.5),
+        boom(0.45, 48, 0.11, 4.0),
+        later(0.34, slide_back * 0.22), later(0.44, slide_back * 0.28),
+    )
+
+
+def rocket():
+    return mix(
+        boom(0.35, 62, 0.08) * 0.9,
+        whoosh(0.7, 500, 2600, 900) * envelope(0.7, 0.03, 0.2) * 1.4,
+        crack(0.2, 200, 1800, 0.045) * 0.7,
+    )
+
+
+def rail():
+    zap = tone(0.5, 3400, 240, 0.045) + tone(0.5, 5100, 365, 0.04) * 0.5
+    hum = tone(0.8, 118, 96, 0.3) * (1.0 + 0.6 * np.sin(2.0 * np.pi * 47.0 * times(0.8)))
+    return mix(
+        np.tanh(zap * envelope(0.5, 0.0005, 0.09) * 2.5) * 0.7,
+        crack(0.3, 1800, 9000, 0.03) * 0.7,
+        boom(0.3, 58, 0.08) * 0.8,
+        hum * envelope(0.8, 0.01, 0.22) * 0.35,
+    )
+
+
+def grenade():
+    return mix(
+        np.tanh(tone(0.25, 420, 115, 0.04) * envelope(0.25, 0.001, 0.05) * 2.5) * 0.9,
+        crack(0.12, 300, 2200, 0.025) * 0.6,
+    )
+
+
+def plasma():
+    bolt = tone(0.18, 1500, 330, 0.035) + tone(0.18, 2260, 500, 0.03) * 0.4
+    return mix(
+        np.tanh(bolt * envelope(0.18, 0.001, 0.04) * 2.0) * 0.7,
+        crack(0.06, 2000, 8000, 0.01) * 0.35,
+    )
+
+
+def explosion():
+    rumble = band_noise(1.1, 45, 420) * envelope(1.1, 0.004, 0.26) * 5.0
+    return mix(
+        np.tanh(rumble) * 0.9,
+        boom(0.8, 34, 0.2, 4.0),
+        np.tanh(crack(0.5, 500, 5000, 0.06)) * 0.6,
+    )
+
+
+def bounce():
+    return mix(
+        tone(0.1, 1250, 1180, 0.02) * envelope(0.1, 0.0005, 0.016),
+        crack(0.05, 700, 3000, 0.008) * 0.5,
+    )
+
+
+def hit():
+    """Tells you that you hit somebody."""
+    return mix(
+        tone(0.09, 1700, 1500, 0.02) * envelope(0.09, 0.0005, 0.018),
+        crack(0.03, 2500, 8000, 0.004) * 0.4,
+    )
+
+
+def hit_head():
+    return mix(
+        tone(0.2, 2350, 2300, 0.02) * envelope(0.2, 0.0005, 0.04),
+        tone(0.2, 3525, 3450, 0.02) * envelope(0.2, 0.0005, 0.03) * 0.5,
+        crack(0.03, 2500, 9000, 0.004) * 0.5,
+    )
+
+
+def kill():
+    """Two rising notes over a thud."""
+    note = lambda pitch: tone(0.5, pitch, pitch) * envelope(0.5, 0.002, 0.12)
+    return mix(
+        note(880.0) + note(1760.0) * 0.3,
+        later(0.075, note(1318.5) + note(2637.0) * 0.3),
+        boom(0.25, 70, 0.06) * 0.5,
+    )
+
+
+def hurt():
+    return mix(
+        np.tanh(tone(0.2, 210, 88, 0.04) * envelope(0.2, 0.001, 0.05) * 2.0),
+        crack(0.08, 300, 1500, 0.018) * 0.5,
+    )
+
+
+def fall_apart():
+    """A handful of tubes hitting the floor."""
+    pieces = []
+    for i in range(9):
+        pitch = rng.uniform(240, 640)
+        clonk = tone(0.14, pitch * 1.1, pitch, 0.01) * envelope(0.14, 0.0005, rng.uniform(0.018, 0.04))
+        pieces.append(later(0.02 + 0.075 * i * rng.uniform(0.7, 1.3), clonk * rng.uniform(0.35, 1.0)))
+    return mix(boom(0.3, 62, 0.07) * 0.9, crack(0.15, 300, 2500, 0.03) * 0.6, *pieces)
+
+
+def swap():
+    return mix(
+        crack(0.05, 1200, 4500, 0.008) * 0.6,
+        later(0.09, crack(0.06, 900, 5000, 0.01)),
+        later(0.09, tone(0.08, 420, 300, 0.02) * envelope(0.08, 0.001, 0.016) * 0.5),
+    )
+
+
+def click():
+    return crack(0.04, 1800, 6000, 0.005)
+
+
 def wind_loop():
     low = band_noise(4.0, 110, 420) * flutter(4.0, 1.5, 0.5)
     high = band_noise(4.0, 420, 1300) * flutter(4.0, 2.5, 0.7)
@@ -180,5 +312,8 @@ if __name__ == "__main__":
     for number in range(1, 5):
         save(f"step_{number}", step())
     # New sounds go last, so the ones above stay exactly as they were.
-    for make in [pad, tile]:
+    for make in [
+        pad, tile, rifle, shotgun, rocket, rail, grenade, plasma, explosion, bounce,
+        hit, hit_head, kill, hurt, fall_apart, swap, click,
+    ]:
         save(make.__name__, make())

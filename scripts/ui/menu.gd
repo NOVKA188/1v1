@@ -1,13 +1,17 @@
 extends CanvasLayer
-## Pauses the game. Holds the settings, the keys, and a slider for every number in
-## MoveTuning so movement can be adjusted while playing.
+## Pauses the game. Holds the settings, the rules and the keys, and a slider for
+## every number behind the movement and the guns, so all of it can be adjusted
+## while playing.
 
 const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
+const SPACE := 9
 
 ## Hidden while the menu is open.
 @export var hud: CanvasLayer
 
-## The movement values a reset just threw away, so it can be taken back.
+## The values that each page changes.
+var _targets := {}
+## The changes a reset just threw away, so it can be taken back.
 var _before_reset := {}
 
 @onready var _pages: TabContainer = %Pages
@@ -16,16 +20,21 @@ var _before_reset := {}
 
 
 func _ready() -> void:
-	_add_pages(Settings.options, GameOptions.HELP)
-	_add_pages(Settings.keys, KeyBinds.HELP)
-	_add_pages(Settings.tuning, MoveTuning.HELP)
-	_add_keys_hint()
+	_add_tab("Settings", Settings.options, GameOptions.HELP)
+	_add_tab("Match", Settings.rules, MatchRules.HELP)
+	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
+	_add_tab("Movement", Settings.tuning, MoveTuning.HELP)
+	var guns := _add_sub_tabs("Guns")
+	for gun in Settings.guns:
+		_fill(_add_page(guns, gun.title, gun, gun.role), Settings.exported(gun), Gun.HELP)
+
+	_pages.tab_changed.connect(func(_tab: int) -> void: _show_buttons())
 	%Resume.pressed.connect(_set_open.bind(false))
 	%Quit.pressed.connect(get_tree().quit)
-	_copy.pressed.connect(_copy_movement)
-	_reset.pressed.connect(_reset_movement)
-	Settings.changed.connect(_on_settings_changed)
-	_on_settings_changed()
+	_copy.pressed.connect(_copy_values)
+	_reset.pressed.connect(_reset_values)
+	Settings.changed.connect(_show_buttons)
+	_show_buttons()
 	_set_open(false)
 
 
@@ -52,54 +61,121 @@ func _set_open(open: bool) -> void:
 		Settings.save()
 
 
-## One page per export group.
-func _add_pages(target: Resource, help: Dictionary) -> void:
-	var page: VBoxContainer = null
+# --- Pages ----------------------------------------------------------------
+
+
+## One page, or one for each export group if there are more.
+func _add_tab(title: String, target: Resource, help: Dictionary, hint := "") -> void:
+	var groups := {}
 	for property in Settings.exported(target):
-		if page == null or page.name != property.group:
-			page = VBoxContainer.new()
-			page.name = property.group
-			page.add_theme_constant_override("separation", 9)
-			_pages.add_child(page)
-		page.add_child(OptionRow.new(target, property, help.get(property.name, "")))
+		groups.get_or_add(property.group, []).append(property)
+	if groups.size() == 1:
+		_fill(_add_page(_pages, title, target, hint), groups.values()[0], help)
+		return
+	var tabs := _add_sub_tabs(title)
+	for group: String in groups:
+		_fill(_add_page(tabs, group, target, hint), groups[group], help)
 
 
-func _add_keys_hint() -> void:
-	var hint := Label.new()
-	hint.text = KEYS_HINT
-	hint.theme_type_variation = &"Dim"
-	var page := _pages.get_node("Keys")
-	page.add_child(hint)
-	page.move_child(hint, 0)
+func _add_sub_tabs(title: String) -> TabContainer:
+	var tabs := TabContainer.new()
+	tabs.name = title
+	tabs.theme_type_variation = &"SubTabs"
+	tabs.tab_changed.connect(func(_tab: int) -> void: _show_buttons())
+	_pages.add_child(tabs)
+	return tabs
 
 
-func _copy_movement() -> void:
-	var lines := ["My 1v1 movement values:"]
-	var values := Settings.changes(Settings.tuning)
-	for property: String in values:
-		var before: Variant = Settings.default_of(Settings.tuning, property)
-		lines.append("%s = %s (was %s)" % [property, values[property], before])
+## Returns the list to put the rows in.
+func _add_page(tabs: TabContainer, title: String, target: Resource, hint: String) -> VBoxContainer:
+	var page := ScrollContainer.new()
+	page.name = title
+	page.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.follow_focus = true
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", SPACE)
+	if hint:
+		var line := Label.new()
+		line.text = hint
+		line.theme_type_variation = &"Dim"
+		list.add_child(line)
+	page.add_child(list)
+	tabs.add_child(page)
+	_targets[page] = target
+	return list
+
+
+## The rows come in the order of the explanations.
+func _fill(list: VBoxContainer, properties: Array, help: Dictionary) -> void:
+	for title: String in help:
+		for property: Dictionary in properties:
+			if property.name == title:
+				list.add_child(OptionRow.new(property.target, property, help[title]))
+
+
+# --- Buttons for the page you see -----------------------------------------
+
+
+func _tab() -> Control:
+	return _pages.get_current_tab_control()
+
+
+func _target() -> Resource:
+	var page := _tab()
+	return _targets[page.get_current_tab_control() if page is TabContainer else page]
+
+
+## Movement and guns can be copied as text, to send to somebody.
+func _copyable() -> Array[Resource]:
+	match _tab().name:
+		&"Movement":
+			return [Settings.tuning]
+		&"Guns":
+			var guns: Array[Resource] = []
+			guns.assign(Settings.guns)
+			return guns
+	return []
+
+
+func _copy_values() -> void:
+	var lines := ["My 1v1 %s:" % _what()]
+	for target in _copyable():
+		var values := Settings.changes(target)
+		for property: String in values:
+			var title := "%s %s" % [target.title, property] if target is Gun else property
+			lines.append("%s = %s (was %s)" % [title, values[property], Settings.default_of(target, property)])
 	DisplayServer.clipboard_set("\n".join(lines))
-
-	# Keep the width, or the reset button would slide under the mouse.
-	_copy.custom_minimum_size.x = _copy.size.x
 	_copy.text = "Copied"
 	await get_tree().create_timer(1.5).timeout
-	_copy.text = "Copy my movement values"
+	_show_buttons()
 
 
-func _reset_movement() -> void:
-	if _before_reset:
-		Settings.change_all(Settings.tuning, _before_reset)
+func _reset_values() -> void:
+	var target := _target()
+	if _before_reset.has(target):
+		var before: Dictionary = _before_reset[target]
+		_before_reset.erase(target)
+		Settings.change_all(target, before)
 	else:
-		_before_reset = Settings.changes(Settings.tuning)
-		Settings.reset(Settings.tuning)
+		_before_reset[target] = Settings.changes(target)
+		Settings.reset(target)
 
 
-func _on_settings_changed() -> void:
-	var untouched := Settings.changes(Settings.tuning).is_empty()
+func _show_buttons() -> void:
+	var target := _target()
+	var untouched := Settings.changes(target).is_empty()
 	if not untouched:
-		_before_reset = {}
-	_copy.disabled = untouched
-	_reset.disabled = untouched and _before_reset.is_empty()
-	_reset.text = "Undo reset" if _before_reset else "Reset movement"
+		_before_reset.erase(target)
+	_reset.disabled = untouched and not _before_reset.has(target)
+	_reset.text = "Undo reset" if _before_reset.has(target) else "Reset %s" % (
+			target.title if target is Gun else String(_tab().name)).to_lower()
+
+	var copyable := _copyable()
+	_copy.visible = not copyable.is_empty()
+	_copy.disabled = copyable.all(func(each: Resource) -> bool: return Settings.changes(each).is_empty())
+	_copy.text = "Copy my %s" % _what()
+
+
+func _what() -> String:
+	return "gun values" if _tab().name == &"Guns" else "movement values"

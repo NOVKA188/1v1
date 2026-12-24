@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="light"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.917647, 0.988235, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="glow"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.207843, 0.827451, 0.917647, 0.55)
+
+[sub_resource type="SphereMesh" id="ball"]
+radius = 0.06
+height = 0.12
+radial_segments = 16
+rings = 8
+
+[node name="Bolt" type="Node3D"]
+
+[node name="Core" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 2.4, 0, 0, 0)
+material_override = SubResource("light")
+cast_shadow = 0
+mesh = SubResource("ball")
+
+[node name="Glow" type="MeshInstance3D" parent="."]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 3.6, 0, 0, 0)
+material_override = SubResource("glow")
+cast_shadow = 0
+mesh = SubResource("ball")

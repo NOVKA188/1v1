@@ -1,0 +1,200 @@
+@abstract
+class_name Fighter
+extends Node3D
+## Somebody in the arena: moves, carries guns and can be hurt.
+##
+## What they do is up to the scripts built on this one. Player reads the keys and
+## Bot makes up its own mind, but both play by exactly the same rules.
+
+signal happened(event: PlayerMover.Event, amount: float)
+signal spawned
+signal fired(gun: Gun)
+signal swapped(gun: Gun)
+signal clicked
+## A shot that arrives at once met something, or nothing.
+signal shot_landed(gun: Gun, where: Trace)
+signal was_hit(hit: Hit)
+## Somebody else took a hit from this fighter.
+signal landed_hit(target: Fighter, hit: Hit)
+signal died(hit: Hit)
+
+const GROUP := &"fighters"
+const SPAWNS := &"spawns"
+
+const EYES := 1.62
+const EYES_LOW := 0.82
+## A bit more than what you see, so close calls count.
+const HEAD_RADIUS := 0.2
+const STEP_LENGTH := 2.4
+const FELL_OUT := -10.0
+const RESPAWN_TIME := 1.6
+
+## Where this fighter starts. After that, any spawn will do.
+@export var spawn: Marker3D
+
+var tuning: MoveTuning
+var rules: MatchRules
+var arsenal: Array[Gun] = []
+
+var state := MoveState.new()
+var guns := GunState.new()
+var yaw := 0.0
+var pitch := 0.0
+var health := 0.0
+## Dead, until the next spawn.
+var down := false
+## How far the feet have run, counted in steps.
+var steps := 0.0
+
+var _mover: PlayerMover
+var _handler: GunHandler
+var _command := MoveCommand.new()
+var _trigger := GunCommand.new()
+var _down_left := 0.0
+
+@onready var _body: PlayerBody = $Body
+
+
+## Fills in the commands for this tick.
+@abstract func _decide(delta: float) -> void
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	_mover = PlayerMover.new(get_world_3d().space, tuning)
+	_mover.happened.connect(_on_happened)
+	_handler = GunHandler.new(arsenal)
+	_handler.fired.connect(_on_fired)
+	_handler.swapped.connect(swapped.emit)
+	_handler.clicked.connect(clicked.emit)
+	appear_at(spawn)
+
+
+func _physics_process(delta: float) -> void:
+	if down:
+		_down_left -= delta
+		if _down_left <= 0.0:
+			appear_at(_best_spawn())
+		return
+	if state.position.y < FELL_OUT:
+		appear_at(_best_spawn())
+		return
+
+	_decide(delta)
+	_mover.step(state, _command, delta)
+	position = state.position
+	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN]:
+		steps += state.flat_speed() * delta / STEP_LENGTH
+	_handler.step(guns, _trigger, delta)
+
+
+func appear_at(spot: Node3D) -> void:
+	# A little above the floor, so the first tick can find it.
+	_mover.place(state, spot.global_position + Vector3.UP * 0.05)
+	position = state.position
+	yaw = spot.global_rotation.y
+	pitch = 0.0
+	health = rules.health
+	down = false
+	_handler.refill(guns)
+	reset_physics_interpolation()
+	spawned.emit()
+
+
+func gun() -> Gun:
+	return arsenal[guns.current]
+
+
+## Takes the damage and the push of a hit.
+func take(hit: Hit) -> void:
+	if down:
+		return
+	if hit.shooter == self:
+		hit.amount *= rules.self_damage / 100.0
+	health -= hit.amount
+	_mover.shove(state, hit.push)
+	was_hit.emit(hit)
+	if hit.shooter != self:
+		hit.shooter.landed_hit.emit(self, hit)
+	if health <= 0.0:
+		down = true
+		_down_left = RESPAWN_TIME
+		died.emit(hit)
+		_mover.place(state, state.position)
+
+
+# --- Where the body is ----------------------------------------------------
+
+
+func eyes() -> Vector3:
+	return state.position + Vector3.UP * (EYES_LOW if state.low else EYES)
+
+
+func head() -> Vector3:
+	return _body.head()
+
+
+func middle() -> Vector3:
+	return state.position + Vector3.UP * _height() * 0.5
+
+
+## The line down the middle of the body. All of it within PlayerMover.RADIUS of
+## this line can be hit.
+func spine() -> Array[Vector3]:
+	return [
+		state.position + Vector3.UP * PlayerMover.RADIUS,
+		state.position + Vector3.UP * (_height() - PlayerMover.RADIUS),
+	]
+
+
+func nearest_point(to: Vector3) -> Vector3:
+	var line := spine()
+	var inside := Geometry3D.get_closest_point_to_segment(to, line[0], line[1])
+	return inside + (to - inside).limit_length(PlayerMover.RADIUS)
+
+
+func distance_to(point: Vector3) -> float:
+	return nearest_point(point).distance_to(point)
+
+
+## Where shots seem to come from. They really leave from the eyes.
+func muzzle() -> Vector3:
+	return _body.muzzle()
+
+
+func _height() -> float:
+	return PlayerMover.LOW_HEIGHT if state.low else PlayerMover.STAND_HEIGHT
+
+
+# --- Events ---------------------------------------------------------------
+
+
+func _on_happened(event: PlayerMover.Event, amount: float) -> void:
+	if event in [PlayerMover.Event.JUMP_PAD, PlayerMover.Event.SPEED_TILE]:
+		_mover.last_pad.react()
+	happened.emit(event, amount)
+
+
+func _on_fired(which: Gun, number: int) -> void:
+	which.shoot(self, _trigger.aim, number)
+	if state.mode == MoveState.Mode.AIR:
+		_mover.shove(state, -_trigger.aim * which.kickback)
+	fired.emit(which)
+
+
+## The spawn furthest from everybody else, best of all out of their sight.
+func _best_spawn() -> Node3D:
+	var best: Node3D = spawn
+	var best_score := -INF
+	for spot: Node3D in get_tree().get_nodes_in_group(SPAWNS):
+		var score := randf_range(0.0, 8.0)
+		for other: Fighter in get_tree().get_nodes_in_group(GROUP):
+			if other == self or other.down:
+				continue
+			score += minf(spot.global_position.distance_to(other.position), 40.0)
+			if Trace.is_clear(self, other.eyes(), spot.global_position + Vector3.UP * EYES):
+				score -= 25.0
+		if score > best_score:
+			best_score = score
+			best = spot
+	return best

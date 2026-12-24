@@ -1,15 +1,15 @@
 class_name PlayerBody
 extends Node3D
-## The figure you see in third person. In first person only its shadow is left.
+## The figure of a fighter. Of your own, only the shadow is left in first person.
 ##
 ## It looks like the sign on a men's restroom: one flat colour, a round head that
 ## floats above the body, and plain tubes for arms and legs.
 ##
-## It has no animation files. Every pose is a few
-## points that follow from what the player is doing: hips, neck, feet and hands.
-## Knees and elbows are worked out from those.
+## It has no animation files. Every pose is a few points that follow from what the
+## fighter is doing: hips, neck, feet and the free left hand. The right hand always
+## holds the gun. Knees and elbows are worked out from those.
 ##
-## Points are measured from the player's feet, with -z the way they look.
+## Points are measured from the fighter's feet, with -z the way they look.
 
 const Event := PlayerMover.Event
 
@@ -30,6 +30,10 @@ const REACH := 0.52
 ## Metres the neck moves for each m/s² of speeding up, braking or turning.
 const LEAN := 0.004
 
+## Where the hand holds the gun, from the middle of the shoulders.
+const GRIP := Vector3(0.27, -0.09, -0.43)
+const FLASH_TIME := 0.14
+
 ## Landings push the body down on a spring.
 const SPRING := 160.0
 const DAMPING := 15.0
@@ -43,21 +47,27 @@ class Pose:
 	## The middle of the line between the shoulders.
 	var neck := Vector3(0.0, 1.4, 0.0)
 	var feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-	var hands: Array[Vector3] = [Vector3.UP, Vector3.UP]
+	var hand := Vector3.UP
 	## The way each knee points.
 	var knees: Array[Vector3] = [Vector3.FORWARD, Vector3.FORWARD]
 
 	func move_towards(goal: Pose, share: float) -> void:
 		hips = hips.lerp(goal.hips, share)
 		neck = neck.lerp(goal.neck, share)
+		hand = hand.lerp(goal.hand, share)
 		for side in 2:
 			feet[side] = feet[side].lerp(goal.feet[side], share)
-			hands[side] = hands[side].lerp(goal.hands[side], share)
 			knees[side] = knees[side].lerp(goal.knees[side], share)
 
 
+@export var color := Color("e8604c"):
+	set(value):
+		color = value
+		if is_node_ready():
+			_skin.set_shader_parameter(&"color", color)
+
 ## In first person you would look out from inside the head.
-var shadow_only := true:
+var shadow_only := false:
 	set(value):
 		if value != shadow_only:
 			shadow_only = value
@@ -75,8 +85,11 @@ var _sink_speed := 0.0
 var _last_velocity := Vector3.ZERO
 ## The leg in front changes with every jump.
 var _front := 0
+var _gun: GunModel
+var _flash: Tween
 
-@onready var _player: Player = get_parent()
+@onready var _fighter: Fighter = get_parent()
+@onready var _skin: ShaderMaterial = $Head.material_override
 @onready var _thighs: Array[Node3D] = [$ThighL, $ThighR]
 @onready var _shins: Array[Node3D] = [$ShinL, $ShinR]
 @onready var _upper_arms: Array[Node3D] = [$UpperArmL, $UpperArmR]
@@ -84,13 +97,29 @@ var _front := 0
 
 
 func _ready() -> void:
-	_player.happened.connect(_on_happened)
+	_skin.set_shader_parameter(&"color", color)
+	_fighter.happened.connect(_on_happened)
+	_fighter.fired.connect(func(gun: Gun) -> void: _gun.flash(gun))
+	_fighter.swapped.connect(_hold)
+	_fighter.spawned.connect(_on_spawned)
+	_fighter.was_hit.connect(_on_was_hit)
+	_fighter.died.connect(_on_died)
 	_show_parts()
 
 
+func head() -> Vector3:
+	return $Head.global_position
+
+
+func muzzle() -> Vector3:
+	return _gun.muzzle()
+
+
 func _physics_process(delta: float) -> void:
-	var s := _player.state
-	rotation.y = _player.yaw
+	if _fighter.down:
+		return
+	var s := _fighter.state
+	rotation.y = _fighter.yaw
 	_follow_movement(s, delta)
 
 	var goal := Pose.new()
@@ -140,7 +169,7 @@ func _follow_movement(s: MoveState, delta: float) -> void:
 func _run(goal: Pose, s: MoveState) -> void:
 	var pace := _stride.length()
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, _twist)
-	var bounce := 0.06 * pace * absf(sin(PI * _player.steps))
+	var bounce := 0.06 * pace * absf(sin(PI * _fighter.steps))
 
 	goal.hips = Vector3.UP * (lerpf(0.5, 0.94, _height) - 0.04 * pace - bounce)
 	goal.hips.y += _floor_height(Vector3.ZERO, s)
@@ -148,19 +177,19 @@ func _run(goal: Pose, s: MoveState) -> void:
 	goal.neck += _stride * 0.13 + Vector3.FORWARD * 0.22 * (1.0 - _height)
 	for side in 2:
 		var out := _outward(side, _twist)
-		var turn := PI * (_player.steps + side)
+		var turn := PI * (_fighter.steps + side)
 		var lift := maxf(-sin(turn), 0.0) * pace
 		var foot := out * lerpf(lerpf(0.17, 0.1, _height), 0.08, minf(pace, 1.0)) + _stride * cos(turn) * REACH
 		foot.y = _floor_height(foot, s) + ANKLE + lift * (0.3 - 0.16 * cos(turn))
 		goal.feet[side] = foot
 		goal.knees[side] = ahead + out * 0.15
 
-		# Standing, the arms hang straight down. Running bends and swings them.
-		var effort := minf(pace, 1.0)
-		var swing := -cos(turn) * effort
-		goal.hands[side] = goal.neck + _outward(side) * lerpf(0.33, 0.3, effort)
-		goal.hands[side] += Vector3.UP * (lerpf(-0.6, -0.36, effort) + 0.14 * maxf(swing, 0.0))
-		goal.hands[side] += Vector3.FORWARD * (0.12 * effort + 0.32 * swing)
+	# Standing, the arm hangs straight down. Running bends and swings it.
+	var effort := minf(pace, 1.0)
+	var swing := -cos(PI * _fighter.steps) * effort
+	goal.hand = goal.neck + _outward(0) * lerpf(0.33, 0.3, effort)
+	goal.hand += Vector3.UP * (lerpf(-0.6, -0.36, effort) + 0.14 * maxf(swing, 0.0))
+	goal.hand += Vector3.FORWARD * (0.12 * effort + 0.32 * swing)
 
 
 ## One knee up on the way up, legs reaching for the floor on the way down.
@@ -172,16 +201,14 @@ func _fly(goal: Pose, s: MoveState) -> void:
 	goal.neck = goal.hips + Vector3.UP * TORSO + _stride * 0.12
 	for side in 2:
 		var out := _outward(side, _twist) * 0.11
-		var in_front := side == _front
-		if in_front:
+		if side == _front:
 			goal.feet[side] = out + ahead * lerpf(0.2, 0.34, rise) + Vector3.UP * lerpf(0.14, 0.5, rise)
 		else:
 			goal.feet[side] = out - ahead * lerpf(0.14, 0.46, rise) + Vector3.UP * lerpf(0.2, 0.32, rise)
 		goal.knees[side] = ahead + out
-
-		goal.hands[side] = goal.neck + _outward(side) * lerpf(0.72, 0.46, rise)
-		goal.hands[side] += Vector3.UP * lerpf(0.04, -0.2, rise)
-		goal.hands[side] += Vector3.FORWARD * (-0.12 if in_front else 0.28)
+	goal.hand = goal.neck + _outward(0) * lerpf(0.72, 0.46, rise)
+	goal.hand += Vector3.UP * lerpf(0.04, -0.2, rise)
+	goal.hand += Vector3.FORWARD * (-0.12 if _front == 0 else 0.28)
 
 
 ## Leaning back with one leg out in front.
@@ -193,18 +220,18 @@ func _slide(goal: Pose, s: MoveState) -> void:
 	goal.neck = goal.hips + Vector3.UP * 0.4 - ahead * 0.24
 	goal.feet = [ahead * 0.34 - right * 0.14 + Vector3.UP * 0.12, ahead * 0.76 + right * 0.1 + Vector3.UP * 0.1]
 	goal.knees = [Vector3.UP - right * 0.5, Vector3.UP]
-	goal.hands = [goal.neck - right * 0.42 - ahead * 0.16 - Vector3.UP * 0.5, goal.neck + right * 0.5 + ahead * 0.3]
+	goal.hand = goal.neck - right * 0.42 - ahead * 0.16 - Vector3.UP * 0.5
 
 	# Tilt with the slope.
 	goal.hips.y += _floor_height(goal.hips, s)
 	goal.neck.y += _floor_height(goal.neck, s)
+	goal.hand.y += _floor_height(goal.hand, s)
 	for side in 2:
 		goal.feet[side].y += _floor_height(goal.feet[side], s)
-		goal.hands[side].y += _floor_height(goal.hands[side], s)
 
 
-## Both feet against the wall. Facing it the hands hold on, facing away they
-## rest against it, ready to push off.
+## Both feet against the wall. Facing it the hand holds on, facing away it rests
+## against it, ready to push off.
 func _hang(goal: Pose, s: MoveState) -> void:
 	var away := _turned(s.wall_normal)
 	var along := Vector3.UP.cross(away)
@@ -218,28 +245,27 @@ func _hang(goal: Pose, s: MoveState) -> void:
 		var out := along * (side * 2 - 1)
 		goal.feet[side] = -away * 0.31 + out * 0.17 + Vector3.UP * (0.5 if side == _front else 0.26)
 		goal.knees[side] = (away + Vector3.UP * 0.3).lerp(out + Vector3.UP * 0.4, facing)
-		goal.hands[side] = -away * 0.34 + out * 0.3
-		goal.hands[side].y = lerpf(0.95, 1.7 if side == _front else 1.5, facing)
+	goal.hand = -away * 0.34 - along * 0.3 + Vector3.UP * lerpf(0.95, 1.7, facing)
 
 
-## Feet on the wall, body tilted away from it, one hand feeling along.
+## Feet on the wall, body tilted away from it. A wall on the left has the hand
+## feeling along it.
 func _run_on_wall(goal: Pose, s: MoveState) -> void:
 	var away := _turned(s.wall_normal)
 	var ahead := _stride.normalized()
-	var near := 0 if away.x > 0.0 else 1
 
 	goal.hips = Vector3.UP * 0.84 + away * 0.06
 	goal.neck = goal.hips + Vector3.UP * 0.46 + away * 0.2 + ahead * 0.1
 	for side in 2:
-		var turn := PI * (_player.steps + side)
+		var turn := PI * (_fighter.steps + side)
 		var lift := maxf(-sin(turn), 0.0)
 		goal.feet[side] = -away * (0.31 - 0.28 * lift) + ahead * cos(turn) * REACH
 		goal.feet[side].y = 0.3 + 0.12 * lift
 		goal.knees[side] = ahead + away * 0.6
-		if side == near:
-			goal.hands[side] = -away * 0.34 + ahead * 0.22 + Vector3.UP * 1.3
-		else:
-			goal.hands[side] = goal.neck + away * 0.42 - ahead * cos(turn) * 0.2 - Vector3.UP * 0.1
+	if away.x > 0.0:
+		goal.hand = -away * 0.34 + ahead * 0.22 + Vector3.UP * 1.3
+	else:
+		goal.hand = goal.neck + away * 0.42 - ahead * cos(PI * _fighter.steps) * 0.2 - Vector3.UP * 0.1
 
 
 # --- Shapes ---------------------------------------------------------------
@@ -253,6 +279,9 @@ func _place_parts() -> void:
 	var right := up.cross(back)
 	$Torso.transform = Transform3D(Basis(right, up, back), neck)
 	$Head.position = neck + up.lerp(Vector3.UP, 0.5).normalized() * HEAD_ABOVE
+	if _gun:
+		var aim := Basis(Vector3.RIGHT, _fighter.pitch)
+		_gun.transform = Transform3D(aim, neck + aim * GRIP)
 
 	for side in 2:
 		var hip := hips + _outward(side, _twist) * HIP_WIDTH
@@ -263,7 +292,10 @@ func _place_parts() -> void:
 
 		var out := right * (side * 2 - 1)
 		var shoulder := neck + out * SHOULDER_WIDTH
-		var hand := _within(shoulder, _pose.hands[side] + Vector3.UP * _sink, ARM_BONE)
+		var hand := _pose.hand + Vector3.UP * _sink
+		if side == 1 and _gun:
+			hand = _gun.position
+		hand = _within(shoulder, hand, ARM_BONE)
 		var elbow := _joint(shoulder, hand, ARM_BONE, out * 0.35 + back * 0.9 - up * 0.5)
 		_stretch(_upper_arms[side], shoulder, elbow)
 		_stretch(_forearms[side], elbow, hand)
@@ -274,6 +306,18 @@ func _show_parts() -> void:
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D"):
 		part.cast_shadow = shadows
+	if _gun:
+		_gun.cast_shadows(shadows)
+		_gun.can_flash = not shadow_only
+
+
+func _hold(gun: Gun) -> void:
+	if _gun:
+		_gun.free()
+	_gun = gun.model.instantiate()
+	add_child(_gun)
+	_show_parts()
+	_place_parts()
 
 
 func _on_happened(event: Event, amount: float) -> void:
@@ -284,12 +328,35 @@ func _on_happened(event: Event, amount: float) -> void:
 			_front = 1 - _front
 
 
+func _on_spawned() -> void:
+	visible = true
+	_last_velocity = Vector3.ZERO
+	_lean = Vector3.ZERO
+	_hold(_fighter.gun())
+
+
+func _on_was_hit(_hit: Hit) -> void:
+	if _flash:
+		_flash.kill()
+	_flash = create_tween()
+	_flash.tween_method(_show_flash, 1.0, 0.0, FLASH_TIME)
+
+
+func _show_flash(strength: float) -> void:
+	_skin.set_shader_parameter(&"flash", strength)
+
+
+func _on_died(hit: Hit) -> void:
+	Remains.scatter(self, _fighter.state.velocity, hit)
+	visible = false
+
+
 # --- Helpers --------------------------------------------------------------
 
 
-## From the world into the way the player looks.
+## From the world into the way the fighter looks.
 func _turned(v: Vector3) -> Vector3:
-	return v.rotated(Vector3.UP, -_player.yaw)
+	return v.rotated(Vector3.UP, -_fighter.yaw)
 
 
 ## To the left for side 0, to the right for side 1.

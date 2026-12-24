@@ -76,6 +76,11 @@ const WALL_RUN_SINK := 2.0
 ## A pad also catches you while your feet are this far above it.
 const PAD_CATCH := 0.5
 
+## A shove upwards faster than this lifts you off the floor. One this hard in any
+## direction tears you off a wall.
+const LIFTING_SHOVE := 2.0
+const TEARING_SHOVE := 4.0
+
 ## Slower than this there is no meaningful edge timing.
 const EDGE_MIN_SPEED := 4.0
 const EDGE_WORST := 0.35
@@ -151,6 +156,18 @@ func place(s: MoveState, position: Vector3) -> void:
 	fresh.position = position
 	_refresh_wall_moves(fresh)
 	s.become(fresh)
+
+
+## Pushes a player from outside, as a blast does.
+func shove(s: MoveState, push: Vector3) -> void:
+	s.velocity += push
+	if s.on_ground():
+		if push.y > LIFTING_SHOVE:
+			_go_airborne(s)
+		else:
+			s.velocity = s.velocity.slide(s.ground_normal)
+	elif s.mode != MoveState.Mode.AIR and push.length() > TEARING_SHOVE:
+		_let_go(s)
 
 
 func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:

@@ -1,0 +1,22 @@
+class_name Shotgun
+extends RayGun
+
+
+func _init() -> void:
+	title = "Shotgun"
+	role = "Right next to them. One big blast, then a pause."
+	color = Color("ff8a3d")
+	model = preload("res://scenes/guns/shotgun.tscn")
+	sound = preload("res://audio/shotgun.wav")
+	volume_db = -5.0
+	heft = 1.0
+	damage = 6.0
+	fire_rate = 1.1
+	shots = 6
+	reload_pause = 0.5
+	reload_time = 0.36
+	spread = 5.0
+	push = 0.5
+	kickback = 6.0
+	pellets = 14
+	full_range = 8.0

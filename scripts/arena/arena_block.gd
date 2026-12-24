@@ -61,6 +61,10 @@ func _ready() -> void:
 	_rebuild()
 
 
+func color() -> Color:
+	return team_color if role == Role.TEAM else COLORS[role]
+
+
 func _rebuild() -> void:
 	if _mesh == null:
 		return
@@ -110,7 +114,7 @@ func _ramp_points() -> PackedVector3Array:
 func _material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
-	material.set_shader_parameter("color", team_color if role == Role.TEAM else COLORS[role])
+	material.set_shader_parameter("color", color())
 	material.set_shader_parameter("trim", TRIM)
 	material.set_shader_parameter("half_size", size * 0.5)
 	material.set_shader_parameter("shape", shape)

@@ -3,15 +3,16 @@ extends Node3D
 ## The player's eyes, and everything that lets you feel speed and impacts. All of
 ## it is only for the eye and never changes how the player moves.
 ##
-## Zoom, leaning and dips leave the crosshair where you aim. Only hard hits
-## knock it aside, and only for a moment.
+## Zoom, leaning and dips leave the crosshair where you aim. Only hard hits and
+## heavy guns knock it aside, and only for a moment.
 ##
-## In third person the camera hangs behind the right shoulder instead.
+## In third person the camera hangs behind the right shoulder instead. It also
+## goes there while you are down.
 
 const Event := PlayerMover.Event
 
-const EYE_STANDING := 1.62
-const EYE_LOW := 0.82
+const EYE_STANDING := Fighter.EYES
+const EYE_LOW := Fighter.EYES_LOW
 const HEAD_ROOM := 0.12
 const LOWEST_EYE := 0.4
 
@@ -75,6 +76,11 @@ const SHAKE_SHIFT := 0.09
 ## Degrees the hardest hit nods the view, and narrows it.
 const NOD := 4.0
 const SQUEEZE := 9.0
+## The same for the heaviest gun.
+const GUN_NOD := 1.3
+const GUN_SQUEEZE := 3.0
+## A hit that takes this much health shakes the view as hard as it gets.
+const WORST_HIT := 80.0
 
 ## Third person: how far right of the head, above and behind it the camera is.
 const SHOULDER := Vector3(0.6, 0.2, 2.8)
@@ -105,16 +111,22 @@ var _nod := 0.0
 var _nod_speed := 0.0
 var _noise := FastNoiseLite.new()
 
+## How far the view is knocked away from where you aim, up and to the left.
+var _off := Vector2.ZERO
+
 ## 0 is in the head, 1 is behind the shoulder.
 var _behind := 0.0
 ## Metres from the head.
 var _distance := 0.0
 var _trail := Vector3.ZERO
+## Where the camera is, seen from the eyes.
+var _camera_offset := Vector3.ZERO
 var _sweep := PhysicsShapeQueryParameters3D.new()
 
 @onready var _player: Player = get_parent()
 @onready var _body: PlayerBody = $"../Body"
 @onready var _camera: Camera3D = $Camera
+@onready var _gun: GunView = $Camera/Gun
 
 
 func _ready() -> void:
@@ -126,12 +138,30 @@ func _ready() -> void:
 	_behind = 1.0 if Settings.options.third_person else 0.0
 	_player.happened.connect(_on_happened)
 	_player.spawned.connect(_on_spawned)
+	_player.fired.connect(_on_fired)
+	_player.was_hit.connect(_on_was_hit)
 	Settings.changed.connect(_on_settings_changed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("switch_view"):
 		Settings.change(Settings.options, &"third_person", not Settings.options.third_person)
+
+
+func is_behind() -> bool:
+	return _behind > 0.0
+
+
+## Where the end of the barrel in your hands appears to be.
+func muzzle() -> Vector3:
+	return _gun.muzzle()
+
+
+## The line you aim along. It already has the mouse movement that the picture will
+## only show in the next frame.
+func sight() -> Transform3D:
+	var aim := Basis.from_euler(Vector3(_player.pitch + _off.x, _player.yaw + _off.y, 0.0))
+	return Transform3D(aim, _player.eyes() + aim * _camera_offset)
 
 
 ## Heights change on physics ticks, so they are smoothed along with the body.
@@ -185,19 +215,23 @@ func _process(delta: float) -> void:
 			_nod + _wobble(0) * shake * SHAKE_TURN,
 			_wobble(1) * shake * SHAKE_TURN,
 			(_lean + _bank) * lerpf(1.0, LEAN_BEHIND, _behind) + _wobble(2) * rattle * SHAKE_ROLL) * motion
-	_camera.rotation = Vector3(_player.pitch, _player.yaw, 0.0)\
-			+ Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), deg_to_rad(turn.z))
+	_off = Vector2(deg_to_rad(turn.x), deg_to_rad(turn.y))
+	_camera.rotation = Vector3(_player.pitch + _off.x, _player.yaw + _off.y, deg_to_rad(turn.z))
 	var shift := _camera.basis * Vector3(_wobble(3), _wobble(4), 0.0) * rattle * SHAKE_SHIFT * motion
-	_camera.position = _reach(_step_back(get_global_transform_interpolated().origin, delta), shift)
+	var head := get_global_transform_interpolated().origin
+	var spot := _step_back(head, delta)
+	_camera.position = _reach(spot, shift)
+	_camera_offset = _camera.basis.inverse() * (spot - head)
 	_camera.fov = _vertical(Settings.options.field_of_view + (_zoom + _zoom_kick) * motion)
 
 
 ## Where the camera goes: in the head, or as far behind the shoulder as walls allow.
 func _step_back(head: Vector3, delta: float) -> Vector3:
-	var goal := 1.0 if Settings.options.third_person else 0.0
+	var goal := 1.0 if Settings.options.third_person or _player.down else 0.0
 	_behind = move_toward(lerpf(_behind, goal, _ease(9.0, delta)), goal, delta * 0.2)
 	_trail = _trail.lerp(-_player.state.velocity * TRAIL * _motion(), _ease(7.0, delta))
 	_body.shadow_only = true
+	_gun.visible = _behind == 0.0
 	if _behind == 0.0:
 		return head
 
@@ -251,6 +285,17 @@ func _on_happened(event: Event, amount: float) -> void:
 			_hit(clampf(amount / 40.0, 0.0, 0.5))
 
 
+func _on_fired(gun: Gun) -> void:
+	_zoom_kick -= gun.heft * GUN_SQUEEZE
+	_nod_speed += gun.heft * GUN_NOD * 28.0
+	if gun.heft > 0.5:
+		_knock(gun.heft * 0.2)
+
+
+func _on_was_hit(hit: Hit) -> void:
+	_hit(clampf(hit.amount / WORST_HIT, 0.0, 1.0))
+
+
 ## How hard you are turning, in m/s². Positive is to the left.
 func _sideways_pull(s: MoveState, delta: float) -> float:
 	var before := Vector2(_last_velocity.x, _last_velocity.z)
@@ -275,6 +320,7 @@ func _knock(strength: float) -> void:
 
 
 func _on_spawned() -> void:
+	_behind = 1.0 if Settings.options.third_person else 0.0
 	_last_height = _player.state.position.y
 	_last_velocity = Vector3.ZERO
 	_eye = EYE_STANDING

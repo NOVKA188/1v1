@@ -54,6 +54,53 @@ func test_r_starts_again() -> void:
 	_near(_player.state.position.distance_to(_player.spawn.global_position), 0.0, 0.05, "distance to spawn")
 
 
+func test_left_mouse_fires_and_keys_swap_guns() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	await _wait(0.3)
+	var shots: Array[Gun] = []
+	var keep := func(gun: Gun) -> void: shots.append(gun)
+	_player.fired.connect(keep)
+	for i in 6:
+		await _tap(KEY_1 + i)
+		_check(_player.guns.current == i, "key %d takes out gun %d" % [i + 1, i + 1])
+		await _wait(0.25)
+		await _tap(MOUSE_BUTTON_LEFT)
+		_check(shots.size() == i + 1 and shots[-1] == _settings.guns[i], "and it fires")
+	_player.fired.disconnect(keep)
+
+	await _tap(MOUSE_BUTTON_WHEEL_DOWN)
+	_check(_player.guns.current == 0, "the wheel goes on from the last gun to the first")
+	await _tap(MOUSE_BUTTON_WHEEL_UP)
+	_check(_player.guns.current == 5, "and back")
+	await _tap(KEY_3)
+	await _tap(KEY_Q)
+	_check(_player.guns.current == 5, "Q takes out the gun before")
+	await _wait(1.0)
+
+
+func test_shots_go_where_the_crosshair_points() -> void:
+	var landed: Array[Trace] = []
+	var keep := func(_gun: Gun, where: Trace) -> void: landed.append(where)
+	_player.shot_landed.connect(keep)
+	await _tap(KEY_4)
+	for behind: bool in [false, true]:
+		_settings.options.third_person = behind
+		await _put(Vector3(-15, 0.05, -14))
+		_player.yaw = 0.6
+		_player.pitch = -0.1
+		await _wait(1.6)
+		var camera := tree.root.get_camera_3d()
+		var from := camera.global_position
+		var sight := Trace.line(_player, from, from - camera.global_basis.z * 100.0, _player)
+		landed.clear()
+		await _tap(MOUSE_BUTTON_LEFT)
+		_check(landed.size() == 1, "one shot")
+		_near(landed[0].point.distance_to(sight.point), 0.0, 0.1, "metres from the crosshair, third person: %s" % behind)
+	_settings.options.third_person = false
+	_player.shot_landed.disconnect(keep)
+	await _wait(1.0)
+
+
 func test_camera_shows_speed_and_impacts_then_settles() -> void:
 	var camera := tree.root.get_camera_3d()
 	await _put(Vector3(-15, 0.05, -14))
@@ -155,7 +202,7 @@ func test_f11_switches_fullscreen() -> void:
 func test_menu_lists_every_value() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
 	var values := 0
-	for target: Resource in [_settings.options, _settings.keys, _settings.tuning]:
+	for target: Resource in _settings._sections().values():
 		values += _settings.exported(target).size()
 	_check(rows.size() == values, "%d rows for %d values" % [rows.size(), values])
 
