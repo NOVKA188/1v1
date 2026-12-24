@@ -4,9 +4,9 @@ extends SceneTree
 ##     godot --headless --fixed-fps 120 -s tools/train_bot.gd -- running 30
 ##
 ## It starts out from the numbers in Runner, tries out many that are a little different,
-## keeps what the best ones have in common, and goes on from there, 30 times over. In the
-## end it prints the numbers to put into Runner. This is what makes one better than
-## another:
+## keeps what the best ones have in common, and goes on from there, 30 times over. After
+## each round it prints the numbers to put into Runner. This is what makes one better
+## than another:
 ##
 ## - how much of the time it stays above a certain speed. Once they can hold it, the bar
 ##   goes up,
@@ -107,8 +107,9 @@ func _train(kind: String, rounds: int) -> void:
 			width[number] = maxf(lerpf(width[number], sqrt(spread), 0.4), 0.03)
 		if above >= HELD and bar < LAST_BAR:
 			bar += 1.0
-	for number: String in ranges:
-		print("\t%s = %s" % [number, snappedf(lerpf(ranges[number][0], ranges[number][1], middle[number]), 0.01)])
+		# After every round, so that it can be stopped at any time.
+		print("            %s" % ", ".join(ranges.keys().map(func(number: String) -> String:
+			return "%s = %s" % [number, snappedf(lerpf(ranges[number][0], ranges[number][1], middle[number]), 0.01)])))
 
 
 func _taste_for(kind: String) -> Runner.Taste:
