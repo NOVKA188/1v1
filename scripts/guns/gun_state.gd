@@ -9,19 +9,25 @@ var last := 1
 ## Time until the gun in hand is up and can fire.
 var raise_left := 0.0
 var loaded: Array[int] = []
-## Time until each gun can fire again, and until its next shot is loaded.
+## Time until each gun can fire again.
 var fire_wait: Array[float] = []
-var load_wait: Array[float] = []
 ## Shots fired so far.
 var fired := 0
+## The gun in hand is being loaded, and the time that takes yet: for all of its shots,
+## or for the next one if they go in one by one.
+var is_loading := false
+var load_left := 0.0
+## Asked for while the gun was busy. It loads, or fires, as soon as it can.
+var wants_load := false
+var wants_fire := false
+## The trigger was already down in the last tick.
+var was_pulled := false
 ## Whether the last strike with the karambit was a heavy one, and the time until it
 ## lands.
 var is_heavy := false
 var strike_wait := 0.0
 ## Time left on showing off with it.
 var twirl_left := 0.0
-## The gun in hand is being loaded.
-var is_loading := false
 
 
 ## From 1 right after a shot down to 0 once the gun in hand can fire again.
@@ -32,4 +38,19 @@ func cooldown(gun: Gun) -> float:
 ## From 0 to 1 while the gun in hand is being loaded: all of it, or the next shot if they
 ## go in one by one. -1 while nobody loads it.
 func loading(gun: Gun) -> float:
-	return clampf(1.0 - load_wait[current] / gun.reload_time, 0.0, 1.0) if is_loading else -1.0
+	return clampf(1.0 - load_left / gun.reload_time, 0.0, 1.0) if is_loading else -1.0
+
+
+## Like that, but with the shots that are already in it.
+func filled(gun: Gun) -> float:
+	if not is_loading:
+		return float(loaded[current]) / gun.shots
+	return (loaded[current] + loading(gun)) / gun.shots if gun.loads_singly else loading(gun)
+
+
+## Leaves the gun in hand as it is.
+func stop_loading() -> void:
+	is_loading = false
+	load_left = 0.0
+	wants_load = false
+	wants_fire = false

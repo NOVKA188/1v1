@@ -17,8 +17,8 @@ func _init() -> void:
 	fire_rate = 1.9
 	zoom = 1.25
 	shots = 4
-	reload_pause = 0.6
-	reload_time = 0.6
+	loads_singly = true
+	reload_time = 0.75
 	flight_speed = 24.0
 	drop = 25.0
 	fuse = 1.2

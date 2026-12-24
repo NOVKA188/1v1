@@ -4,7 +4,7 @@ extends Node
 ## where they are, what their shots hit, which packs they take and when they die.
 ## The host's game also has the rules, keeps the score and starts every match.
 
-enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK, KNIFE, TICKET, WISH, ANSWER }
+enum Say { RULES, START, SCORE, MOVE, SHOT, BURST, HIT, DEATH, PACK, KNIFE, TICKET, WISH, ANSWER, LOAD }
 
 ## What has to come with each of these.
 const FORMS := {
@@ -15,8 +15,11 @@ const FORMS := {
 	# the end.
 	Say.SCORE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
 	Say.MOVE: [TYPE_INT, TYPE_FLOAT],
-	# Gun, number of the shot, from where, which way and whether it is a heavy strike.
-	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL],
+	# Gun, number of the shot, from where, which way, whether it is a heavy strike and
+	# how far they have zoomed in.
+	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT],
+	# Gun, the shots that are in it, and whether more are going in.
+	Say.LOAD: [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	Say.BURST: [TYPE_INT, TYPE_VECTOR3],
 	# In which of your lives, gun, damage, whether it was a special hit, push, from where.
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
@@ -63,7 +66,10 @@ func _ready() -> void:
 		_tell([Say.MOVE, event, amount]))
 	_player.fired.connect(func(_gun: Gun) -> void:
 		var guns := _player.guns
-		_tell([Say.SHOT, guns.current, guns.fired, _player.eyes(), _player.aim(), guns.is_heavy]))
+		_tell([Say.SHOT, guns.current, guns.fired, _player.eyes(), _player.aim(), guns.is_heavy, _player.zoomed]))
+	_player.load_changed.connect(func() -> void:
+		var guns := _player.guns
+		_tell([Say.LOAD, guns.current, guns.loaded[guns.current], guns.is_loading]))
 	_player.wound_up.connect(func() -> void: _tell([Say.KNIFE, true]))
 	_player.twirled.connect(func() -> void: _tell([Say.KNIFE, false]))
 	_player.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell([Say.BURST, number, at]))
@@ -168,7 +174,9 @@ func _on_heard(message: Array) -> void:
 		Say.MOVE when message[1] in PlayerMover.Event.values():
 			friend.show_move(message[1], message[2])
 		Say.SHOT when _is_gun(message[1]):
-			friend.show_shot(message[1], message[2], message[3], message[4], message[5])
+			friend.show_shot(message[1], message[2], message[3], message[4], message[5], clampf(message[6], 0.0, 1.0))
+		Say.LOAD when _is_gun(message[1]):
+			friend.show_loading(message[1], message[2], message[3])
 		Say.BURST:
 			friend.show_burst(message[1], message[2])
 		Say.HIT when _is_gun(message[2]) and message[1] == _life(_player):

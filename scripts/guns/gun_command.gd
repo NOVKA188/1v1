@@ -6,8 +6,10 @@ var fire := false
 ## The right mouse button. Guns zoom in with it, which only changes what you see. The
 ## karambit strikes hard.
 var second := false
-## Load the gun in hand without waiting, or show off with the karambit.
+## Load the gun in hand, or show off with the karambit.
 var reload := false
+## A shot uses up nothing.
+var is_free := false
 ## The gun to take out, or -1 to keep the one in hand.
 var choose := -1
 ## The way a shot leaves the eyes.

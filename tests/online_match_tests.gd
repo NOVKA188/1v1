@@ -333,7 +333,7 @@ func test_what_a_friend_does_shows_here() -> void:
 	friend.fired.connect(func(gun: Gun) -> void: shots.append(gun))
 	var health: float = _player.health
 	_link.tell([_say.MOVE, Event.SLIDE, 2.0])
-	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false])
+	_link.tell([_say.SHOT, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
 	await _wait(0.1)
 	_check(events.size() == 1 and events[0] == Event.SLIDE, "a slide")
 	_check(shots.size() == 1 and shots[0] is Rifle, "a shot")
@@ -352,7 +352,7 @@ func test_their_rockets_go_off_where_their_game_says() -> void:
 	await _put(Vector3.ZERO)
 	var health: float = _player.health
 	for gun: int in [ROCKET, GRENADE]:
-		_link.tell([_say.SHOT, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK, false])
+		_link.tell([_say.SHOT, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
 		await _wait(0.1)
 		var shots := tree.get_nodes_in_group(Projectile.GROUP)
 		_check(shots.size() == 1, "it flies here, too")
@@ -378,9 +378,9 @@ func test_the_karambit_moves_the_same_in_both_games() -> void:
 	_look.gun = KARAMBIT
 	await _wait(0.2)
 	_link.tell([_say.KNIFE, false])
-	_link.tell([_say.SHOT, KARAMBIT, 1, Vector3(0, 1.6, 0), Vector3.BACK, false])
+	_link.tell([_say.SHOT, KARAMBIT, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
 	_link.tell([_say.KNIFE, true])
-	_link.tell([_say.SHOT, KARAMBIT, 2, Vector3(0, 1.6, 0), Vector3.BACK, true])
+	_link.tell([_say.SHOT, KARAMBIT, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0])
 	await _wait(0.1)
 	_check(friend.gun() is Karambit, "they hold it")
 	_check(seen == ["twirl", "slash", "wind up", "strike"], "you see how they use it (%s)" % ", ".join(seen))

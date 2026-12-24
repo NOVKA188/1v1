@@ -11,6 +11,8 @@ signal spawned
 signal fired(gun: Gun)
 signal swapped(gun: Gun)
 signal clicked
+## Loading the gun in hand began or ended, or one more shot is in.
+signal load_changed
 ## A heavy strike with the karambit has begun, or it spins just for show.
 signal wound_up
 signal twirled
@@ -35,6 +37,16 @@ const HEAD_RADIUS := 0.2
 const STEP_LENGTH := 2.4
 const FELL_OUT := -10.0
 const RESPAWN_TIME := 1.6
+## You cannot look further up or down than this.
+const MAX_PITCH := deg_to_rad(89.0)
+
+## A shot throws the aim up in an instant, and then it sinks back, at these rates per
+## second. At the highest, this share of the throw is there at the same time.
+const THROW_UP := 45.0
+const SINK_BACK := 6.0
+const THROW_PEAK := 0.733
+## Sideways it goes at most this far, compared to up.
+const THROW_ASIDE := 0.25
 
 ## Where this fighter starts. After that, any spawn will do.
 @export var spawn: Marker3D
@@ -51,6 +63,8 @@ var state := MoveState.new()
 var guns := GunState.new()
 var yaw := 0.0
 var pitch := 0.0
+## How far they have zoomed in, from 0 to 1. Shots stray less then.
+var zoomed := 0.0
 var health := 0.0
 ## Dead, until the next spawn.
 var down := false
@@ -69,6 +83,11 @@ var _mover: PlayerMover
 var _handler: GunHandler
 var _command := MoveCommand.new()
 var _trigger := GunCommand.new()
+## To the left and up, in radians: what shots will still throw the aim off, how far it is
+## off because of them, and where it was a tick ago.
+var _throw := Vector2.ZERO
+var _thrown := Vector2.ZERO
+var _looked := Vector2.ZERO
 
 @onready var _body: PlayerBody = $Body
 
@@ -85,6 +104,7 @@ func _ready() -> void:
 	_handler.fired.connect(_on_fired)
 	_handler.swapped.connect(swapped.emit)
 	_handler.clicked.connect(clicked.emit)
+	_handler.load_changed.connect(load_changed.emit)
 	_handler.wound_up.connect(wound_up.emit)
 	_handler.twirled.connect(twirled.emit)
 	if carried.is_empty():
@@ -102,6 +122,7 @@ func _physics_process(delta: float) -> void:
 		appear_at(_best_spawn())
 		return
 
+	_steady_aim(delta)
 	_decide(delta)
 	if held_left > 0.0:
 		held_left -= delta
@@ -110,6 +131,7 @@ func _physics_process(delta: float) -> void:
 	position = state.position
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN] and state.dash_left <= 0.0:
 		steps += state.flat_speed() * delta / STEP_LENGTH
+	_trigger.is_free = fires_for_free()
 	_handler.step(guns, _trigger, delta)
 
 
@@ -119,6 +141,9 @@ func appear_at(spot: Node3D) -> void:
 	position = state.position
 	yaw = spot.global_rotation.y
 	pitch = 0.0
+	_throw = Vector2.ZERO
+	_thrown = Vector2.ZERO
+	_looked = Vector2(yaw, pitch)
 	health = rules.health
 	down = false
 	life += 1
@@ -256,6 +281,11 @@ func distance_to(point: Vector3) -> float:
 	return nearest_point(point).distance_to(point)
 
 
+## Whether a shot uses up nothing right now, because they slide.
+func fires_for_free() -> bool:
+	return state.mode == MoveState.Mode.SLIDE and state.slide_time >= rules.slide_free_after
+
+
 ## The way the last shot went.
 func aim() -> Vector3:
 	return _trigger.aim
@@ -283,7 +313,27 @@ func _on_fired(which: Gun, number: int) -> void:
 	which.shoot(self, eyes(), _trigger.aim, number)
 	if state.mode == MoveState.Mode.AIR:
 		_mover.shove(state, -_trigger.aim * which.kickback)
+	# To one side and the other, but always in the same order.
+	var up := deg_to_rad(which.recoil) / THROW_PEAK
+	_throw += Vector2(sin(number * Gun.GOLDEN_TURN) * THROW_ASIDE, 1.0) * up
 	fired.emit(which)
+
+
+## Moves the aim by what shots did to it, and back again. Whatever they have pulled back
+## themselves does not come back a second time.
+func _steady_aim(delta: float) -> void:
+	var pulled := Vector2(angle_difference(_looked.x, yaw), pitch - _looked.y)
+	for axis in 2:
+		if pulled[axis] * _thrown[axis] < 0.0:
+			_thrown[axis] = move_toward(_thrown[axis], 0.0, absf(pulled[axis]))
+	var up := _throw * (1.0 - exp(-THROW_UP * delta))
+	var back := _thrown * (1.0 - exp(-SINK_BACK * delta))
+	_throw -= up
+	var before := pitch
+	yaw = wrapf(yaw + up.x - back.x, -PI, PI)
+	pitch = clampf(pitch + up.y - back.y, -MAX_PITCH, MAX_PITCH)
+	_thrown += Vector2(up.x - back.x, pitch - before)
+	_looked = Vector2(yaw, pitch)
 
 
 ## The spawn furthest from everybody else, best of all out of their sight.

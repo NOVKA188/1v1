@@ -2,13 +2,17 @@ class_name GunHandler
 extends RefCounted
 ## Works a fighter's guns for one tick: step(state, command, dt).
 ##
-## All guns reload by themselves while you do not fire them, also the ones you
-## are not holding, so swapping guns pays off.
+## Only the gun in hand can be loaded, and it cannot fire meanwhile. Most guns get a new
+## magazine: whatever was left in the old one is gone, and whoever puts the gun away
+## too early comes back to an empty one. Others take their shots one by one, and firing
+## stops that. So it pays off to swap guns, and to load while nobody is around.
 
 signal fired(gun: Gun, number: int)
 signal swapped(gun: Gun)
-## The trigger was pulled, but nothing is loaded.
+## The trigger was pulled, but the gun is being loaded.
 signal clicked
+## Loading began or ended, or one more shot is in.
+signal load_changed
 ## A heavy strike has begun and lands in a moment.
 signal wound_up
 ## The karambit spins around the finger, just for show.
@@ -16,8 +20,6 @@ signal twirled
 
 const SWAP_TIME := 0.22
 const TWIRL_TIME := 1.6
-## Time between clicks of an empty gun.
-const CLICK_TIME := 0.3
 
 var guns: Array[Gun]
 
@@ -30,20 +32,19 @@ func _init(all_guns: Array[Gun]) -> void:
 func refill(s: GunState) -> void:
 	s.loaded.clear()
 	s.fire_wait.clear()
-	s.load_wait.clear()
 	s.raise_left = 0.0
 	s.strike_wait = 0.0
 	s.twirl_left = 0.0
+	s.stop_loading()
 	for gun in guns:
 		s.loaded.append(gun.shots)
 		s.fire_wait.append(0.0)
-		s.load_wait.append(0.0)
 
 
 func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 	for i in guns.size():
 		s.fire_wait[i] = maxf(s.fire_wait[i] - dt, 0.0)
-		_load(s, i, dt)
+		s.loaded[i] = mini(s.loaded[i], guns[i].shots)
 	s.raise_left = maxf(s.raise_left - dt, 0.0)
 	s.twirl_left = maxf(s.twirl_left - dt, 0.0)
 
@@ -53,40 +54,92 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 		s.raise_left = SWAP_TIME
 		s.strike_wait = 0.0
 		s.twirl_left = 0.0
+		s.stop_loading()
 		swapped.emit(guns[s.current])
-
-	var knife := guns[s.current] as Karambit
-	if cmd.reload and knife == null and not cmd.fire:
-		s.load_wait[s.current] = minf(s.load_wait[s.current], guns[s.current].reload_time)
 
 	# Half a tick early is closer to the right moment than half a tick late.
 	var is_ready := s.raise_left <= 0.0 and s.fire_wait[s.current] <= dt * 0.5
+	var knife := guns[s.current] as Karambit
+	if knife:
+		_handle_knife(s, knife, cmd, is_ready, dt)
+	else:
+		_handle_gun(s, guns[s.current], cmd, is_ready, dt)
+	s.was_pulled = cmd.fire
+
+
+# --- Guns -----------------------------------------------------------------
+
+
+func _handle_gun(s: GunState, gun: Gun, cmd: GunCommand, is_ready: bool, dt: float) -> void:
+	if s.is_loading:
+		if cmd.fire and not s.was_pulled:
+			s.wants_fire = gun.loads_singly
+			clicked.emit()
+		_load(s, gun, dt)
+		return
+	if cmd.reload and s.loaded[s.current] < gun.shots:
+		s.wants_load = true
+	if not is_ready:
+		return
+	if s.wants_load or s.loaded[s.current] == 0:
+		_start_loading(s, gun)
+	elif cmd.fire or s.wants_fire:
+		_pull_trigger(s, gun, cmd.is_free)
+
+
+func _pull_trigger(s: GunState, gun: Gun, is_free: bool) -> void:
+	if not is_free:
+		s.loaded[s.current] -= 1
+	s.wants_fire = false
+	s.is_heavy = false
+	s.fire_wait[s.current] = 1.0 / gun.fire_rate
+	_fire(s)
+
+
+func _start_loading(s: GunState, gun: Gun) -> void:
+	s.stop_loading()
+	s.is_loading = true
+	s.load_left = gun.reload_time
+	if not gun.loads_singly:
+		s.loaded[s.current] = 0
+	load_changed.emit()
+
+
+func _load(s: GunState, gun: Gun, dt: float) -> void:
+	s.load_left -= dt
+	if s.load_left > dt * 0.5:
+		return
+	s.loaded[s.current] = s.loaded[s.current] + 1 if gun.loads_singly else gun.shots
+	if s.loaded[s.current] >= gun.shots or s.wants_fire:
+		s.is_loading = false
+		s.load_left = 0.0
+	else:
+		s.load_left += gun.reload_time
+	load_changed.emit()
+
+
+func _fire(s: GunState) -> void:
+	s.fired += 1
+	s.twirl_left = 0.0
+	fired.emit(guns[s.current], s.fired)
+
+
+# --- The karambit ---------------------------------------------------------
+
+
+func _handle_knife(s: GunState, knife: Karambit, cmd: GunCommand, is_ready: bool, dt: float) -> void:
 	if s.strike_wait > 0.0:
 		s.strike_wait -= dt
 		if s.strike_wait <= dt * 0.5:
 			s.strike_wait = 0.0
 			_fire(s)
 	elif is_ready and cmd.fire:
-		_pull_trigger(s)
-	elif is_ready and cmd.second and knife:
+		_pull_trigger(s, knife, true)
+	elif is_ready and cmd.second:
 		_wind_up(s, knife)
-	elif is_ready and cmd.reload and knife and s.twirl_left == 0.0:
+	elif is_ready and cmd.reload and s.twirl_left == 0.0:
 		s.twirl_left = TWIRL_TIME
 		twirled.emit()
-
-
-func _pull_trigger(s: GunState) -> void:
-	var gun := guns[s.current]
-	if s.loaded[s.current] <= 0:
-		s.fire_wait[s.current] = CLICK_TIME
-		clicked.emit()
-		return
-	if not gun is Karambit:
-		s.loaded[s.current] -= 1
-		s.load_wait[s.current] = gun.reload_pause + gun.reload_time
-	s.is_heavy = false
-	s.fire_wait[s.current] = 1.0 / gun.fire_rate
-	_fire(s)
 
 
 ## A heavy strike lands after a moment.
@@ -98,20 +151,3 @@ func _wind_up(s: GunState, knife: Karambit) -> void:
 	wound_up.emit()
 	if s.strike_wait == 0.0:
 		_fire(s)
-
-
-func _fire(s: GunState) -> void:
-	s.fired += 1
-	s.twirl_left = 0.0
-	fired.emit(guns[s.current], s.fired)
-
-
-func _load(s: GunState, i: int, dt: float) -> void:
-	var gun := guns[i]
-	if s.loaded[i] >= gun.shots:
-		s.loaded[i] = gun.shots
-		return
-	s.load_wait[i] -= dt
-	while s.load_wait[i] <= 0.0 and s.loaded[i] < gun.shots:
-		s.loaded[i] += 1
-		s.load_wait[i] += gun.reload_time
