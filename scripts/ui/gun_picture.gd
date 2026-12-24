@@ -30,7 +30,7 @@ func _init(gun: Gun) -> void:
 	add_child(_model)
 
 
-## Guns from their right side, and a blade lying on its back.
+## Guns from their right side, and a blade with its ring on the right.
 func _ready() -> void:
 	var light := StandardMaterial3D.new()
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -39,7 +39,7 @@ func _ready() -> void:
 
 	var box := _model.extent()
 	var is_blade := _gun is Karambit
-	var area := Vector2(box.size.y, box.size.x) if is_blade else Vector2(box.size.z, box.size.y)
+	var area := Vector2(box.size.x if is_blade else box.size.z, box.size.y)
 	area = area.max(Vector2(0.01, 0.01))
 	var pixels := minf(clampf(area.x * PER_METRE, SHORTEST, LONGEST) / area.x, TALLEST / area.y)
 	shown = (area * pixels * MARGIN).ceil()
@@ -50,7 +50,4 @@ func _ready() -> void:
 	camera.near = 0.01
 	add_child(camera)
 	var middle := box.get_center()
-	if is_blade:
-		camera.look_at_from_position(middle + Vector3.BACK * 4.0, middle, Vector3.RIGHT)
-	else:
-		camera.look_at_from_position(middle + Vector3.RIGHT * 4.0, middle)
+	camera.look_at_from_position(middle + (Vector3.BACK if is_blade else Vector3.RIGHT) * 4.0, middle)

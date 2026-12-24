@@ -12,7 +12,7 @@
 
 [sub_resource type="ShaderMaterial" id="dark"]
 shader = ExtResource("shader")
-shader_parameter/color = Color(0.2, 0.225, 0.28, 1)
+shader_parameter/color = Color(0.3, 0.335, 0.41, 1)
 
 [sub_resource type="ShaderMaterial" id="color"]
 shader = ExtResource("shader")

@@ -42,11 +42,14 @@ func test_long_parts_break_in_two() -> void:
 func test_a_head_shot_knocks_the_head_off() -> void:
 	await _empty_floor()
 	for gun: int in [RAIL, KARAMBIT]:
-		var pieces := _burst(gun, true)
-		var heads := pieces.filter(_is_head)
-		var rest := pieces.filter(func(piece: Node3D) -> bool: return not _is_head(piece))
-		_check(heads.size() == 1, "one head")
-		var up: float = heads[0].linear_velocity.y - _average(rest).y
+		# Every piece also flies a bit by chance, so one time says little.
+		var up := 0.0
+		for i in 8:
+			var pieces := _burst(gun, true)
+			var heads := pieces.filter(_is_head)
+			var rest := pieces.filter(func(piece: Node3D) -> bool: return not _is_head(piece))
+			_check(heads.size() == 1, "one head")
+			up += (heads[0].linear_velocity.y - _average(rest).y) / 8.0
 		if gun == RAIL:
 			_check(up > 3.0, "which flies up on its own")
 		else:

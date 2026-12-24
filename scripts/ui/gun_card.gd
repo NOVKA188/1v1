@@ -130,7 +130,7 @@ func _show() -> void:
 func _sum_up() -> String:
 	var blade := gun as Karambit
 	if blade:
-		return _faster() + Settings.keys.fill_in("Always with you, on {all knife}. %d damage a slash, %s times that from behind. %d a heavy strike with {zoom}, which always kills from behind. {reload} spins it." % [
+		return _faster() + Settings.keys.fill_in("Always with you, on {all knife}. %d damage a slash, %s times that from behind, and %d a heavy strike with {zoom}. {reload} spins it." % [
 				blade.damage, _short(blade.behind_bonus), blade.heavy_damage])
 	var many: int = gun.pellets if gun is RayGun else 1
 	var head: float = gun.head_bonus if gun is RayGun else 1.0
