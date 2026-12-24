@@ -56,8 +56,9 @@ func take(hit: Hit) -> void:
 	hit.shooter.landed_hit.emit(self, hit)
 
 
-func show_shot(which: int, number: int, from: Vector3, way: Vector3) -> void:
+func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: bool) -> void:
 	_hold(which)
+	guns.is_heavy = is_heavy
 	arsenal[which].shoot(self, from, way, number)
 	fired.emit(arsenal[which])
 
@@ -66,6 +67,14 @@ func show_burst(number: int, at: Vector3) -> void:
 	for shot: Projectile in get_tree().get_nodes_in_group(Projectile.GROUP):
 		if shot.shooter == self and shot.number == number and not shot.is_queued_for_deletion():
 			shot.go_off(at)
+
+
+func show_knife(is_wind_up: bool) -> void:
+	_hold(arsenal.find_custom(func(each: Gun) -> bool: return each is Karambit))
+	if is_wind_up:
+		wound_up.emit()
+	else:
+		twirled.emit()
 
 
 func show_move(event: PlayerMover.Event, amount: float) -> void:
