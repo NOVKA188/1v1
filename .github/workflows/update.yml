@@ -1,0 +1,20 @@
+# Tries the update file on a real Windows whenever it changes.
+name: Update file
+
+on:
+  push:
+    paths:
+      - release/Update.bat
+      - tests/update_tests.py
+      - .github/workflows/update.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python tests/update_tests.py -v
