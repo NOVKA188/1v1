@@ -100,6 +100,7 @@ func _fill() -> void:
 		if not _headings.has(entry.group):
 			_add_heading(entry)
 		var row := OptionRow.new(entry.target, entry.property, ConsoleLine.help_of(entry.target)[entry.property.name])
+		row.wrap()
 		%List.add_child(row)
 		_rows[entry] = row
 	var titles := ["Match", "Movement"] + Settings.guns.map(func(gun: Gun) -> String: return gun.title)
