@@ -26,7 +26,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | 1 to 6, mouse wheel | Take out a gun |
 | Q | Back to the gun you had out last |
 | R | Reload at once |
-| T | Back to the start, for a new match |
+| T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Esc or Tab | Settings, keys and movement sliders |
 | H | Show or hide the list of keys |
@@ -77,6 +77,10 @@ code, too, after a few seconds. They send it back, the host copies it and clicks
 **Paste their code**, and the two games find each other.
 
 On the same network you need no code: the host's game shows up on the Online page.
+
+A match starts once you have both closed the menu. If you start the game twice on one
+PC to try it alone, the two connect, but the match keeps waiting: only one window can
+be in front, and the other one opens its menu.
 
 The host's map, rules, movement and guns count for both of you. Yours come back when
 you leave. While the host waits, they can go on playing against the computer.
