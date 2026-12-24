@@ -2,12 +2,22 @@
 
 [ext_resource type="Shader" path="res://scripts/player/body_seen_through.gdshader" id="shader"]
 
+[sub_resource type="ShaderMaterial" id="dark_line"]
+render_priority = 3
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.823529, 0.247059, 1)
+shader_parameter/fill = 0.85
+shader_parameter/grown = 0.0105
+shader_parameter/is_dark = true
+
 [sub_resource type="ShaderMaterial" id="line"]
 render_priority = 2
+next_pass = SubResource("dark_line")
 shader = ExtResource("shader")
 shader_parameter/color = Color(1, 0.823529, 0.247059, 1)
 shader_parameter/fill = 1.0
-shader_parameter/grown = 0.0045
+shader_parameter/grown = 0.0065
+shader_parameter/is_dark = false
 
 [resource]
 render_priority = 1
@@ -16,3 +26,4 @@ shader = ExtResource("shader")
 shader_parameter/color = Color(1, 0.823529, 0.247059, 1)
 shader_parameter/fill = 0.55
 shader_parameter/grown = 0.0
+shader_parameter/is_dark = false

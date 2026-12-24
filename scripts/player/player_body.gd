@@ -124,9 +124,10 @@ func muzzle() -> Vector3:
 ## is nothing left to draw.
 func show_through_walls(shape: Color) -> void:
 	var wanted: ShaderMaterial = SEEN_THROUGH if shape.a > 0.0 else null
-	if wanted:
-		wanted.set_shader_parameter(&"color", shape)
-		wanted.next_pass.set_shader_parameter(&"color", shape)
+	var layer := wanted
+	while layer:
+		layer.set_shader_parameter(&"color", shape)
+		layer = layer.next_pass
 	if $Head.material_overlay != wanted:
 		for part: GeometryInstance3D in find_children("*", "GeometryInstance3D"):
 			if not (_gun and _gun.is_ancestor_of(part)):

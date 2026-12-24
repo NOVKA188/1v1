@@ -21,7 +21,8 @@ var _places: Array[Vector2] = []
 var _since: Array[float] = []
 var _now := 0.0
 var _next_look := 0.0
-## Which of a fighter's lives this is about.
+## Who this is about, and which of their lives.
+var _who := 0
 var _life := -1
 
 
@@ -32,9 +33,11 @@ func start_over() -> void:
 	_next_look = _now
 
 
-## Moves on by one tick with somebody in the arena. A new life starts over.
+## Moves on by one tick with somebody in the arena. A new life starts over, and so does
+## somebody else.
 func follow(fighter: Fighter, delta: float) -> void:
-	if fighter.life != _life:
+	if fighter.life != _life or fighter.get_instance_id() != _who:
+		_who = fighter.get_instance_id()
 		_life = fighter.life
 		start_over()
 	var s := fighter.state
