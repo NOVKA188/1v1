@@ -19,6 +19,8 @@ const DRIFT_LIMIT := 0.03
 ## How far a shot throws the heaviest gun back, and how many degrees up.
 const KICK_BACK := 0.045
 const KICK_UP := 5.4
+## Where it moves while you zoom in.
+const AIMED := Vector3(-0.09, 0.012, 0.03)
 const LOWERED := Vector3(0.05, -0.32, 0.12)
 const LOWERED_TURN := 55.0
 
@@ -30,6 +32,7 @@ var _last_look := Vector2.ZERO
 var _stride := 0.0
 
 @onready var _player: Player = owner
+@onready var _view: PlayerView = owner.get_node("View")
 @onready var _camera: Camera3D = get_parent()
 @onready var _arm: MeshInstance3D = $Arm
 
@@ -43,7 +46,8 @@ func _ready() -> void:
 ## Where the end of the barrel appears to be in the arena.
 func muzzle() -> Vector3:
 	var at := _camera.global_transform.affine_inverse() * _model.muzzle()
-	var zoom := _zoom()
+	# Through a scope you do not see the gun, so shots come from outside the picture.
+	var zoom := _zoom() * (_view.closer if _view.is_scoped() else 1.0)
 	return _camera.global_transform * Vector3(at.x * zoom, at.y * zoom, at.z)
 
 
@@ -72,6 +76,7 @@ func _process(delta: float) -> void:
 	var low := ease(_player.guns.raise_left / GunHandler.SWAP_TIME, 0.6)
 	position = REST + (bob + _drift + Vector3(-_lag.x, -_lag.y, 0.0)) * motion
 	position += LOWERED * low + Vector3(0.0, 0.0, KICK_BACK * _kick.value)
+	position += AIMED * clampf(inverse_lerp(1.0, maxf(_player.gun().zoom, 1.01), _view.closer), 0.0, 1.0)
 	rotation = Vector3(
 			deg_to_rad(KICK_UP * _kick.value - LOWERED_TURN * low) - _lag.y * motion,
 			_lag.x * motion, 0.0)

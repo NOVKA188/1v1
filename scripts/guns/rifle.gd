@@ -15,6 +15,7 @@ func _init() -> void:
 	damage = 8.0
 	head_bonus = 1.5
 	fire_rate = 10.0
+	zoom = 1.6
 	shots = 30
 	reload_pause = 0.5
 	reload_time = 0.04

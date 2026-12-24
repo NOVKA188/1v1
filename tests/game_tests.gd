@@ -97,21 +97,124 @@ func test_shots_go_where_the_crosshair_points() -> void:
 	var keep := func(_gun: Gun, where: Trace) -> void: landed.append(where)
 	_player.shot_landed.connect(keep)
 	await _tap(KEY_4)
-	for behind: bool in [false, true]:
+	for way in 4:
+		var behind := way % 2 == 1
 		_settings.options.third_person = behind
+		_press(MOUSE_BUTTON_RIGHT, way > 1)
 		await _put(Vector3(-15, 0.05, -14))
 		_player.yaw = 0.6
 		_player.pitch = -0.1
-		await _wait(1.6)
+		# Until another shot is loaded.
+		await _wait(1.9)
 		var camera := tree.root.get_camera_3d()
 		var from := camera.global_position
 		var sight := Trace.line(_player, from, from - camera.global_basis.z * 100.0, _player)
 		landed.clear()
 		await _tap(MOUSE_BUTTON_LEFT)
 		_check(landed.size() == 1, "one shot")
-		_near(landed[0].point.distance_to(sight.point), 0.0, 0.1, "metres from the crosshair, third person: %s" % behind)
+		_near(landed[0].point.distance_to(sight.point), 0.0, 0.1,
+				"metres from the crosshair, third person: %s, zoomed in: %s" % [behind, way > 1])
+	_release(MOUSE_BUTTON_RIGHT)
 	_settings.options.third_person = false
 	_player.shot_landed.disconnect(keep)
+	await _wait(1.0)
+
+
+func test_right_mouse_zooms_in_with_every_gun() -> void:
+	var camera := tree.root.get_camera_3d()
+	await _put(Vector3(-15, 0.05, -14))
+	await _wait(0.5)
+	var wide := camera.fov
+	for i in 6:
+		await _tap(KEY_1 + i)
+		await _wait(0.4)
+		_press(MOUSE_BUTTON_RIGHT)
+		await _wait(0.4)
+		var zoom: float = _settings.guns[i].zoom
+		_check(zoom > 1.1, "%s has a zoom" % _settings.guns[i].title)
+		_near(_times_closer(wide, camera.fov), zoom, 0.01, "times closer with it")
+		_release(MOUSE_BUTTON_RIGHT)
+		await _wait(0.4)
+		_near(camera.fov, wide, 0.05, "field of view after letting go")
+
+
+## So that you can follow somebody just as well through a scope.
+func test_the_mouse_turns_you_slower_while_you_zoom() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	await _tap(KEY_4)
+	await _wait(0.4)
+	var plain := _turned_by_mouse()
+	_press(MOUSE_BUTTON_RIGHT)
+	await _wait(0.4)
+	_near(plain / _turned_by_mouse(), _settings.guns[3].zoom, 0.01, "times slower")
+	_settings.options.zoom_sensitivity = 0.5
+	_near(plain / _turned_by_mouse(), _settings.guns[3].zoom * 2.0, 0.01, "times slower with half the zoom sensitivity")
+	_settings.options.zoom_sensitivity = 1.0
+	_release(MOUSE_BUTTON_RIGHT)
+	await _wait(0.4)
+	_near(_turned_by_mouse(), plain, 0.0001, "radians again after letting go")
+
+
+func test_only_the_rail_gun_has_a_scope() -> void:
+	var camera := tree.root.get_camera_3d()
+	var scope: Control = _game.get_node("Hud/Screen/Scope")
+	for behind: bool in [false, true]:
+		_settings.options.third_person = behind
+		await _put(Vector3(-15, 0.05, -14))
+		for i in 6:
+			await _tap(KEY_1 + i)
+			await _wait(0.4)
+			_check(not scope.visible, "nothing in the way before")
+			_press(MOUSE_BUTTON_RIGHT)
+			await _wait(0.4)
+			_check(scope.visible == (i == 3), "gun %d: a scope is %s" % [i + 1, scope.visible])
+			if scope.visible:
+				_check(not camera.get_node("Gun").visible, "the gun is out of the way")
+				_near(camera.global_position.distance_to(_head()), 0.0, 0.01, "metres from your eyes")
+			_release(MOUSE_BUTTON_RIGHT)
+			await _wait(0.4)
+	_settings.options.third_person = false
+	await _wait(0.8)
+
+
+func test_you_cannot_zoom_while_your_hands_are_busy() -> void:
+	var view: Variant = _player.get_node("View")
+	await _put(Vector3(-15, 0.05, -14))
+	await _tap(KEY_1)
+	await _wait(0.4)
+	_press(MOUSE_BUTTON_RIGHT)
+	await _wait(0.4)
+	_check(view.closer > 1.5, "zoomed in")
+	_player.hands_off = true
+	await _wait(0.4)
+	_near(view.closer, 1.0, 0.001, "times closer with the menu open")
+	_player.hands_off = false
+	await _wait(0.4)
+	_check(view.closer > 1.5, "zoomed in again")
+	_player.held_left = 0.3
+	await _wait(0.2)
+	_check(view.closer < 1.2, "not before the match starts (%.2f)" % view.closer)
+	await _wait(0.5)
+	_player.down = true
+	_player.down_left = 5.0
+	await _wait(0.4)
+	_near(view.closer, 1.0, 0.001, "times closer while you are down")
+	_player.appear_at(_player.spawn)
+	_release(MOUSE_BUTTON_RIGHT)
+	await _wait(0.4)
+
+
+## Through a scope everything looks bigger, also how much the view is knocked about.
+func test_shakes_look_no_worse_through_a_scope() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	await _tap(KEY_4)
+	await _wait(0.5)
+	var plain := _shoot(120.0)
+	await _wait(1.0)
+	_press(MOUSE_BUTTON_RIGHT)
+	await _wait(0.5)
+	_near(plain.turn / _shoot(120.0).turn, _settings.guns[3].zoom, 0.8, "times less than without")
+	_release(MOUSE_BUTTON_RIGHT)
 	await _wait(1.0)
 
 
@@ -326,6 +429,17 @@ func _shoot(rate: float) -> Dictionary:
 		knocked.turn = maxf(knocked.turn, rad_to_deg(camera.rotation.length()))
 		knocked.gun = maxf(knocked.gun, gun.position.distance_to(rest))
 	return knocked
+
+
+func _times_closer(wide: float, narrow: float) -> float:
+	return tan(deg_to_rad(wide) * 0.5) / tan(deg_to_rad(narrow) * 0.5)
+
+
+## How far a hundred counts of the mouse turn the player, in radians.
+func _turned_by_mouse() -> float:
+	var before: float = _player.yaw
+	_player.look_around(Vector2(-100, 0))
+	return angle_difference(before, _player.yaw)
 
 
 ## Where the eyes are when nothing shakes them.

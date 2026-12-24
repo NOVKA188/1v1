@@ -83,6 +83,9 @@ const GUN_SQUEEZE := 3.0
 ## A hit that takes this much health shakes the view as hard as it gets.
 const WORST_HIT := 80.0
 
+## How quickly the picture comes closer when you zoom in.
+const ZOOM_PACE := 30.0
+
 ## Third person: how far right of the head, above and behind it the camera is.
 const SHOULDER := Vector3(0.6, 0.2, 2.8)
 ## It trails this many seconds behind, so you pull ahead of it when you are fast.
@@ -92,6 +95,9 @@ const LEAN_BEHIND := 0.4
 ## Closer than this your own body would block the view.
 const TOO_CLOSE := 0.9
 const CAMERA_SIZE := 0.1
+
+## How many times closer things look because you zoom in.
+var closer := 1.0
 
 var _eye := EYE_STANDING
 ## Height of a step the view still has to climb.
@@ -151,6 +157,11 @@ func is_behind() -> bool:
 	return _behind > 0.0
 
 
+func is_scoped() -> bool:
+	var gun := _player.gun()
+	return gun.has_scope and closer > lerpf(1.0, gun.zoom, 0.6)
+
+
 ## Where the end of the barrel in your hands appears to be.
 func muzzle() -> Vector3:
 	return _gun.muzzle()
@@ -207,10 +218,16 @@ func _process(delta: float) -> void:
 	if s.mode == MoveState.Mode.SLIDE:
 		rattle = maxf(rattle, RATTLE * minf(speed / 18.0, 1.0))
 
+	var wanted := _player.wanted_zoom()
+	closer = lerpf(closer, wanted, _ease(ZOOM_PACE, delta))
+	if absf(closer - wanted) < 0.005:
+		closer = wanted
+
 	var motion := _motion()
+	# What you see from closer by also jumps about more, so it is knocked less.
 	var turn := Vector3(
-			_nod.value + _wobble(0) * shake * SHAKE_TURN,
-			_wobble(1) * shake * SHAKE_TURN,
+			(_nod.value + _wobble(0) * shake * SHAKE_TURN) / closer,
+			_wobble(1) * shake * SHAKE_TURN / closer,
 			(_lean + _bank) * lerpf(1.0, LEAN_BEHIND, _behind) + _wobble(2) * rattle * SHAKE_ROLL) * motion
 	_off = Vector2(deg_to_rad(turn.x), deg_to_rad(turn.y))
 	_camera.rotation = Vector3(_player.pitch + _off.x, _player.yaw + _off.y, deg_to_rad(turn.z))
@@ -219,7 +236,8 @@ func _process(delta: float) -> void:
 	var spot := _step_back(head, delta)
 	_camera.position = _reach(spot, shift)
 	_camera_offset = _camera.basis.inverse() * (spot - head)
-	_camera.fov = _vertical(Settings.options.field_of_view + (_zoom + _zoom_kick) * motion)
+	var field := _vertical(Settings.options.field_of_view + (_zoom + _zoom_kick) * motion / closer)
+	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(field) * 0.5) / closer))
 
 
 ## Where the camera goes: in the head, or as far behind the shoulder as walls allow.
@@ -227,8 +245,10 @@ func _step_back(head: Vector3, delta: float) -> Vector3:
 	var goal := 1.0 if Settings.options.third_person or _player.down else 0.0
 	_behind = move_toward(lerpf(_behind, goal, _ease(9.0, delta)), goal, delta * 0.2)
 	_trail = _trail.lerp(-_player.state.velocity * TRAIL * _motion(), _ease(7.0, delta))
+	if is_scoped():
+		_behind = 0.0
 	_body.shadow_only = true
-	_gun.visible = _behind == 0.0
+	_gun.visible = _behind == 0.0 and not is_scoped()
 	if _behind == 0.0:
 		return head
 
@@ -326,6 +346,7 @@ func _on_spawned() -> void:
 	_shake = 0.0
 	_trail = Vector3.ZERO
 	_distance = SHOULDER.length()
+	closer = 1.0
 	# Right away, as the menu may stop the game before the next frame.
 	_process(0.0)
 	_gun._process(0.0)

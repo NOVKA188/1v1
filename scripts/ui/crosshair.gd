@@ -22,7 +22,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	if _player.down:
+	if _player.down or _player.is_scoped():
 		return
 	var s := _player.state
 	var middle := size * 0.5

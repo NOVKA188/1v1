@@ -17,6 +17,7 @@ const HELP := {
 	dash = "Dash where you look. In the air it works once until you land",
 	respawn = "Back to the start, for a new match",
 	fire = "Hold it to keep firing",
+	zoom = "Hold it to look closer. The rail gun has a scope",
 	reload = "Load right away. Guns also do it by themselves after a pause",
 	gun_1 = "Take out the rifle",
 	gun_2 = "Take out the shotgun",
@@ -55,6 +56,7 @@ const MOUSE_BUTTONS := {
 
 @export_group("Guns")
 @export var fire: PackedStringArray = ["left mouse"]
+@export var zoom: PackedStringArray = ["right mouse"]
 @export var reload: PackedStringArray = ["R"]
 @export var gun_1: PackedStringArray = ["1"]
 @export var gun_2: PackedStringArray = ["2"]

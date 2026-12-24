@@ -5,6 +5,7 @@ extends Resource
 
 const HELP := {
 	mouse_sensitivity = "Same scale as Counter-Strike 2, so you can copy your value",
+	zoom_sensitivity = "While you zoom in. At 1 the picture moves as fast as without a zoom",
 	field_of_view = "Side to side, on a 16:9 screen",
 	third_person = "See your player from behind. {switch_view} also switches this",
 	camera_motion = "Zoom, leaning, dips, shakes and wind lines. 0 keeps the view steady",
@@ -18,6 +19,7 @@ const HELP := {
 
 @export_group("Settings")
 @export_range(0.05, 8.0, 0.05) var mouse_sensitivity := 1.5
+@export_range(0.1, 3.0, 0.05) var zoom_sensitivity := 1.0
 @export_range(70.0, 120.0, 1.0, "suffix:°") var field_of_view := 103.0
 @export var third_person := false
 @export_range(0.0, 200.0, 5.0, "suffix:%") var camera_motion := 100.0

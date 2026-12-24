@@ -25,10 +25,28 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var degrees := Settings.options.mouse_sensitivity * DEGREES_PER_COUNT
-		var turn: Vector2 = event.screen_relative * deg_to_rad(degrees)
-		yaw = wrapf(yaw - turn.x, -PI, PI)
-		pitch = clampf(pitch - turn.y, -MAX_PITCH, MAX_PITCH)
+		look_around(event.screen_relative)
+
+
+## Turns you by that many counts of the mouse.
+func look_around(counts: Vector2) -> void:
+	var degrees := Settings.options.mouse_sensitivity * DEGREES_PER_COUNT
+	if _view.closer > 1.0:
+		degrees *= Settings.options.zoom_sensitivity / _view.closer
+	var turn := counts * deg_to_rad(degrees)
+	yaw = wrapf(yaw - turn.x, -PI, PI)
+	pitch = clampf(pitch - turn.y, -MAX_PITCH, MAX_PITCH)
+
+
+## How many times closer you want to see things right now.
+func wanted_zoom() -> float:
+	var hands_free := not (hands_off or down) and held_left <= 0.0 and guns.raise_left <= 0.0
+	return gun().zoom if hands_free and Input.is_action_pressed("zoom") else 1.0
+
+
+## Whether you look through a scope, which covers the rest of the picture.
+func is_scoped() -> bool:
+	return _view.is_scoped()
 
 
 func muzzle() -> Vector3:

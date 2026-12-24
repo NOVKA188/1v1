@@ -11,6 +11,7 @@ const HELP := {
 	damage = "Health a hit takes. You start with 100",
 	head_bonus = "A hit on the head does this many times as much",
 	fire_rate = "Shots per second while you hold the button",
+	zoom = "How many times closer things look while you hold {zoom}",
 	shots = "Shots it holds when full",
 	reload_pause = "It starts to reload this long after your last shot",
 	reload_time = "Then one shot comes back each time this has passed",
@@ -41,12 +42,15 @@ var sound: AudioStream
 var volume_db := -8.0
 ## How much a shot shakes your hands and your view, from 0 to 1.
 var heft := 0.5
+## Zooming in with this gun covers everything around what you see.
+var has_scope := false
 ## Metres between which this gun beats the others. The opponent chooses by it.
 var best_from := 0.0
 var best_to := 10.0
 
 @export_range(1.0, 150.0, 1.0) var damage := 10.0
 @export_range(0.2, 20.0, 0.05, "suffix:/s") var fire_rate := 1.0
+@export_range(1.0, 10.0, 0.05, "suffix:×") var zoom := 1.0
 @export_range(1, 60, 1) var shots := 10
 @export_range(0.0, 3.0, 0.05, "suffix:s") var reload_pause := 0.5
 @export_range(0.02, 3.0, 0.02, "suffix:s") var reload_time := 0.5

@@ -15,6 +15,7 @@ func _init() -> void:
 	best_to = 15.0
 	damage = 12.0
 	fire_rate = 10.0
+	zoom = 1.4
 	shots = 40
 	reload_pause = 0.5
 	reload_time = 0.04
