@@ -80,6 +80,7 @@ func _initialize() -> void:
 		your_kills = _game.your_kills,
 		their_kills = _game.their_kills,
 		board = [_game.yours.counts(), _game.theirs.counts()],
+		accuracy = [_game.yours.accuracy(), _game.theirs.accuracy()],
 		your_health = _player.health,
 		their_health = _game.opponent.health,
 		rules = settings.shared_changes(),
@@ -193,6 +194,9 @@ func _compare(here: Dictionary, there: Variant) -> Array[String]:
 	print("Kills, deaths and assists: %s and %s" % here.board)
 	if here.board != [there.board[1], there.board[0]]:
 		problems.append("They do not agree on the board: %s and %s" % there.board)
+	print("Accuracy: %s and %s" % here.accuracy)
+	if here.accuracy != [there.accuracy[1], there.accuracy[0]]:
+		problems.append("They do not agree on their accuracy: %s and %s" % there.accuracy)
 	if here.your_kills + here.their_kills == 0:
 		problems.append("Nobody got killed")
 	var off := maxf(here.friend.distance_to(there.you), there.friend.distance_to(here.you))
