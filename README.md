@@ -45,7 +45,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
 
-You can change every key except the last four in this table: open the menu and go to
+You can change every key except the last three in this table: open the menu and go to
 the Keys page. Mouse buttons and the wheel work too: mouse 4 and mouse 5 are the two on
 the side. Each action can have two keys, and a key you give to one action is taken from
 any other.
