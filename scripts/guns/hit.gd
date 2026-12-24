@@ -8,6 +8,9 @@ var push := Vector3.ZERO
 var is_special := false
 ## With a gun that has a scope, but without looking through it.
 var is_unscoped := false
+## No shot killed them, but a place like this. The shooter is then whoever had hit them
+## right before, or themselves if nobody had, and there may be no gun.
+var place := DeadlyPlace.Kind.NONE
 var shooter: Fighter
 var gun: Gun
 ## Where it came from.

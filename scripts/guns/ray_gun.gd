@@ -8,7 +8,7 @@ const REACH := 200.0
 @export_range(1.0, 10.0, 0.1, "suffix:×") var head_bonus := 1.0
 @export_range(1, 24, 1) var pellets := 1
 @export_range(5.0, 200.0, 1.0, "suffix:m") var full_range := 200.0
-@export_range(0.0, 20.0, 0.5, "suffix:m/s") var push := 0.0
+@export_range(0.0, 20.0, 0.1, "suffix:m/s") var push := 0.0
 
 
 func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
