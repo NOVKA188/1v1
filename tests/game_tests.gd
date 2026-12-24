@@ -17,7 +17,6 @@ func prepare() -> void:
 	_settings = tree.root.get_node("Settings")
 	_settings.rules.opponent = MatchRules.Opponent.NONE
 	_settings.rules.map = MatchRules.Map.PLAYGROUND
-	_settings.reset(_settings.loadout)
 	_game = load("res://scenes/main.tscn").instantiate()
 	stage.add_child(_game)
 	_player = _game.get_node("Player")
@@ -413,6 +412,7 @@ func test_menu_lists_every_value() -> void:
 
 
 func test_the_guns_page_puts_a_gun_on_a_key() -> void:
+	_settings.reset(_settings.loadout)
 	var cards := _game.get_node("Menu").find_children("*", "GunCard", true, false)
 	_check(cards.size() == 7, "a card for each gun and the karambit (%d)" % cards.size())
 	var card: Node = cards.filter(func(each: Node) -> bool: return each.gun.title == "Plasma gun")[0]
