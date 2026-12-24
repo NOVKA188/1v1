@@ -21,7 +21,7 @@ func _init() -> void:
 	reload_time = 0.6
 	flight_speed = 24.0
 	drop = 25.0
-	fuse = 1.25
+	fuse = 1.2
 	lift = 5.0
 	blast_damage = 75.0
 	blast_radius = 4.5
