@@ -1,6 +1,6 @@
 # 1v1
 
-A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, six
+A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
 guns, a karambit and a duel map. Play against a friend online, or against the computer.
 
 ## Play
@@ -81,8 +81,8 @@ two arcs run out until a slow gun can fire again.
 You always have the **karambit** with you as well, and it never runs out. It reaches
 2.4 m. A slash takes 30 health, or twice that from behind. A heavy strike with the right
 mouse button takes 65 but needs a moment to land, and in the back it always kills,
-however much health they have. With it in hand you are 15 % faster on your feet, and hops and slides take you
-to a higher speed.
+however much health they have. With it in hand you are 15 % faster on your feet, and hops
+and slides take you to a higher speed.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
 both maps. Your own blasts only do a quarter of the damage to you, but throw you
