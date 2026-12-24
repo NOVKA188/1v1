@@ -16,17 +16,14 @@ const LAG_LIMIT := 0.05
 const DRIFT := 0.0016
 const DRIFT_LIMIT := 0.03
 
-const SPRING := 260.0
-const DAMPING := 22.0
-## How far a shot throws the gun back, and how many degrees up.
-const KICK_BACK := 0.075
-const KICK_UP := 9.0
+## How far a shot throws the heaviest gun back, and how many degrees up.
+const KICK_BACK := 0.045
+const KICK_UP := 5.4
 const LOWERED := Vector3(0.05, -0.32, 0.12)
 const LOWERED_TURN := 55.0
 
 var _model: GunModel
-var _kick := 0.0
-var _kick_speed := 0.0
+var _kick := Spring.new(260.0, 22.0)
 var _lag := Vector2.ZERO
 var _drift := Vector3.ZERO
 var _last_look := Vector2.ZERO
@@ -70,14 +67,13 @@ func _process(delta: float) -> void:
 	var step := _player.steps * PI
 	var bob := Vector3(sin(step), -absf(cos(step)), 0.0) * BOB * _stride
 
-	_kick_speed -= (_kick * SPRING + _kick_speed * DAMPING) * delta
-	_kick += _kick_speed * delta
+	_kick.step(delta)
 
 	var low := ease(_player.guns.raise_left / GunHandler.SWAP_TIME, 0.6)
 	position = REST + (bob + _drift + Vector3(-_lag.x, -_lag.y, 0.0)) * motion
-	position += LOWERED * low + Vector3(0.0, 0.0, KICK_BACK * _kick)
+	position += LOWERED * low + Vector3(0.0, 0.0, KICK_BACK * _kick.value)
 	rotation = Vector3(
-			deg_to_rad(KICK_UP * _kick - LOWERED_TURN * low) - _lag.y * motion,
+			deg_to_rad(KICK_UP * _kick.value - LOWERED_TURN * low) - _lag.y * motion,
 			_lag.x * motion, 0.0)
 	_model.show_close_up(_zoom())
 	_arm.set_instance_shader_parameter(&"close_up", _zoom())
@@ -88,13 +84,11 @@ func _take_out(gun: Gun) -> void:
 		_model.free()
 	_model = gun.model.instantiate()
 	add_child(_model)
-	_kick = 0.0
-	_kick_speed = 0.0
+	_kick.rest()
 
 
 func _on_fired(gun: Gun) -> void:
-	# The spring turns a push into about 1/27 of its size.
-	_kick_speed += gun.heft * 27.0
+	_kick.push(gun.heft)
 	_model.flash(gun)
 
 

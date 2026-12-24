@@ -34,11 +34,10 @@ const LEAN := 0.004
 const GRIP := Vector3(0.27, -0.09, -0.43)
 const FLASH_TIME := 0.14
 
-## Landings push the body down on a spring.
-const SPRING := 160.0
-const DAMPING := 15.0
-const SINK := 0.32
-const SINK_LIMIT := 7.0
+## Landings push the body down on a spring. Metres for each m/s, and the most one
+## landing can do.
+const SINK := 0.011
+const SINK_LIMIT := 0.25
 
 
 ## Where the main joints are. Lists hold the left side, then the right.
@@ -80,8 +79,7 @@ var _stride := Vector3.ZERO
 var _twist := 0.0
 var _lean := Vector3.ZERO
 var _height := 1.0
-var _sink := 0.0
-var _sink_speed := 0.0
+var _sink := Spring.new(160.0, 15.0)
 var _last_velocity := Vector3.ZERO
 ## The leg in front changes with every jump.
 var _front := 0
@@ -158,8 +156,7 @@ func _follow_movement(s: MoveState, delta: float) -> void:
 	_last_velocity = s.velocity
 
 	_height = lerpf(_height, 0.0 if s.low else 1.0, _ease(16.0, delta))
-	_sink_speed -= (_sink * SPRING + _sink_speed * DAMPING) * delta
-	_sink += _sink_speed * delta
+	_sink.step(delta)
 
 
 # --- Poses ----------------------------------------------------------------
@@ -272,8 +269,8 @@ func _run_on_wall(goal: Pose, s: MoveState) -> void:
 
 
 func _place_parts() -> void:
-	var hips := _pose.hips + Vector3.UP * _sink
-	var neck := _pose.neck + Vector3.UP * _sink * 1.2 + _lean
+	var hips := _pose.hips + Vector3.UP * _sink.value
+	var neck := _pose.neck + Vector3.UP * _sink.value * 1.2 + _lean
 	var up := (neck - hips).normalized()
 	var back := Vector3.RIGHT.rotated(Vector3.UP, _twist * 0.3).cross(up).normalized()
 	var right := up.cross(back)
@@ -292,7 +289,7 @@ func _place_parts() -> void:
 
 		var out := right * (side * 2 - 1)
 		var shoulder := neck + out * SHOULDER_WIDTH
-		var hand := _pose.hand + Vector3.UP * _sink
+		var hand := _pose.hand + Vector3.UP * _sink.value
 		if side == 1 and _gun:
 			hand = _gun.position
 		hand = _within(shoulder, hand, ARM_BONE)
@@ -323,7 +320,7 @@ func _hold(gun: Gun) -> void:
 func _on_happened(event: Event, amount: float) -> void:
 	match event:
 		Event.LAND:
-			_sink_speed -= minf(amount * SINK, SINK_LIMIT)
+			_sink.push(-minf(amount * SINK, SINK_LIMIT))
 		Event.JUMP, Event.HOP, Event.SLIDE_JUMP, Event.KICK, Event.JUMP_PAD:
 			_front = 1 - _front
 

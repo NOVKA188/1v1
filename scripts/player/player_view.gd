@@ -16,14 +16,13 @@ const EYE_LOW := Fighter.EYES_LOW
 const HEAD_ROOM := 0.12
 const LOWEST_EYE := 0.4
 
-## The head sits on a spring, and landings push it down.
-const SPRING := 180.0
-const DAMPING := 17.0
-const DIP_PER_IMPACT := 0.3
-const DIP_WHEN_HARD := 0.5
-const DIP_LIMIT := 9.0
+## The head sits on a spring, and landings push it down. Metres for each m/s, and
+## the most one landing can do.
+const DIP_PER_IMPACT := 0.0095
+const DIP_WHEN_HARD := 0.016
+const DIP_LIMIT := 0.28
 ## A jump pad starts so fast that the head is left behind for a moment.
-const DIP_ON_PAD := 4.5
+const DIP_ON_PAD := 0.14
 
 ## Metres the head moves with each step, and degrees it rolls.
 const BOB := 0.035
@@ -74,10 +73,10 @@ const SHAKE_ROLL := 5.0
 const SHAKE_TURN := 2.2
 const SHAKE_SHIFT := 0.09
 ## Degrees the hardest hit nods the view, and narrows it.
-const NOD := 4.0
+const NOD := 3.4
 const SQUEEZE := 9.0
 ## The same for the heaviest gun.
-const GUN_NOD := 1.3
+const GUN_NOD := 1.1
 const GUN_SQUEEZE := 3.0
 ## A hit that takes this much health shakes the view as hard as it gets.
 const WORST_HIT := 80.0
@@ -97,8 +96,7 @@ var _eye := EYE_STANDING
 var _step := 0.0
 var _last_height := 0.0
 var _last_velocity := Vector3.ZERO
-var _dip := 0.0
-var _dip_speed := 0.0
+var _dip := Spring.new(180.0, 17.0)
 
 var _lean := 0.0
 var _bank := 0.0
@@ -107,8 +105,7 @@ var _zoom := 0.0
 var _zoom_kick := 0.0
 var _shake := 0.0
 var _shake_time := 0.0
-var _nod := 0.0
-var _nod_speed := 0.0
+var _nod := Spring.new(180.0, 17.0)
 var _noise := FastNoiseLite.new()
 
 ## How far the view is knocked away from where you aim, up and to the left.
@@ -177,14 +174,13 @@ func _physics_process(delta: float) -> void:
 	_step = lerpf(_step, 0.0, _ease(16.0, delta))
 	_last_height = s.position.y
 
-	_dip_speed -= (_dip * SPRING + _dip_speed * DAMPING) * delta
-	_dip += _dip_speed * delta
+	_dip.step(delta)
 	_turning = _sideways_pull(s, delta)
 	_last_velocity = s.velocity
 
 	var stride := _stride(s)
 	var bob := -absf(sin(_player.steps * PI)) * BOB * stride
-	var height := _eye + _step + (_dip + bob) * _motion()
+	var height := _eye + _step + (_dip.value + bob) * _motion()
 	position = _right() * sin(_player.steps * PI) * SWAY * stride * _motion()
 	position.y = minf(maxf(height, LOWEST_EYE), _room_above(s))
 
@@ -200,8 +196,7 @@ func _process(delta: float) -> void:
 	_zoom = lerpf(_zoom, goal, _ease(8.0 if goal > _zoom else 4.0, delta))
 	_zoom_kick = lerpf(_zoom_kick, 0.0, _ease(5.0, delta))
 
-	_nod_speed -= (_nod * SPRING + _nod_speed * DAMPING) * delta
-	_nod += _nod_speed * delta
+	_nod.step(delta)
 	_shake = move_toward(_shake, 0.0, SHAKE_FADE * delta)
 	_shake_time += delta * SHAKE_RATE
 	# Squared, so small knocks stay small and big ones stand out.
@@ -212,7 +207,7 @@ func _process(delta: float) -> void:
 
 	var motion := _motion()
 	var turn := Vector3(
-			_nod + _wobble(0) * shake * SHAKE_TURN,
+			_nod.value + _wobble(0) * shake * SHAKE_TURN,
 			_wobble(1) * shake * SHAKE_TURN,
 			(_lean + _bank) * lerpf(1.0, LEAN_BEHIND, _behind) + _wobble(2) * rattle * SHAKE_ROLL) * motion
 	_off = Vector2(deg_to_rad(turn.x), deg_to_rad(turn.y))
@@ -275,10 +270,10 @@ func _on_happened(event: Event, amount: float) -> void:
 	match event:
 		Event.LAND:
 			var dip := amount * DIP_PER_IMPACT + maxf(amount - HARD_LANDING, 0.0) * DIP_WHEN_HARD
-			_dip_speed -= minf(dip, DIP_LIMIT)
+			_dip.push(-minf(dip, DIP_LIMIT))
 			_hit(clampf(inverse_lerp(HARD_LANDING, HARDEST_LANDING, amount), 0.0, 1.0))
 		Event.JUMP_PAD:
-			_dip_speed -= DIP_ON_PAD
+			_dip.push(-DIP_ON_PAD)
 		Event.BUMP:
 			_hit(clampf(amount / 18.0, 0.0, 0.9))
 		Event.LATCH:
@@ -287,7 +282,7 @@ func _on_happened(event: Event, amount: float) -> void:
 
 func _on_fired(gun: Gun) -> void:
 	_zoom_kick -= gun.heft * GUN_SQUEEZE
-	_nod_speed += gun.heft * GUN_NOD * 28.0
+	_nod.push(gun.heft * GUN_NOD)
 	if gun.heft > 0.5:
 		_knock(gun.heft * 0.2)
 
@@ -310,8 +305,7 @@ func _hit(strength: float) -> void:
 	if strength <= 0.0:
 		return
 	_knock(0.25 + strength * 0.75)
-	# The spring turns a push into about 1/28 of its size.
-	_nod_speed -= strength * NOD * 28.0
+	_nod.push(-strength * NOD)
 	_zoom_kick -= strength * SQUEEZE
 
 
@@ -325,10 +319,8 @@ func _on_spawned() -> void:
 	_last_velocity = Vector3.ZERO
 	_eye = EYE_STANDING
 	_step = 0.0
-	_dip = 0.0
-	_dip_speed = 0.0
-	_nod = 0.0
-	_nod_speed = 0.0
+	_dip.rest()
+	_nod.rest()
 	_shake = 0.0
 	_trail = Vector3.ZERO
 	_distance = SHOULDER.length()

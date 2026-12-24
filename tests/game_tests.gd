@@ -121,6 +121,29 @@ func test_camera_shows_speed_and_impacts_then_settles() -> void:
 	_near(camera.fov, calm, 0.1, "field of view")
 
 
+## One picture can take very long, for example when something is drawn for the
+## first time.
+func test_a_stutter_never_throws_the_view_or_the_gun_aside() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	await _wait(0.5)
+	var knocked := _shoot(4.0)
+	_between(knocked.turn, 0.0, 2.0, "degrees the view is off")
+	_between(knocked.gun, 0.0, 0.1, "metres the gun is off")
+
+
+func test_recoil_is_as_strong_at_any_picture_rate() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	await _wait(0.5)
+	var smooth := _shoot(240.0)
+	_between(smooth.turn, 0.5, 2.0, "degrees the view jumps")
+	_between(smooth.gun, 0.02, 0.1, "metres the gun jumps")
+	for rate: float in [30.0, 60.0, 144.0]:
+		await _wait(1.0)
+		var knocked := _shoot(rate)
+		_near(knocked.turn / smooth.turn, 1.0, 0.1, "view at %.0f a second" % rate)
+		_near(knocked.gun / smooth.gun, 1.0, 0.1, "gun at %.0f a second" % rate)
+
+
 func test_camera_motion_off_keeps_the_view_steady() -> void:
 	var before: float = _settings.options.camera_motion
 	_settings.options.camera_motion = 0.0
@@ -267,6 +290,23 @@ func _fall() -> Dictionary:
 		await tree.process_frame
 		knocked.dip = maxf(knocked.dip, 1.62 - camera.global_position.y)
 		knocked.turn = maxf(knocked.turn, rad_to_deg(camera.rotation.length()))
+	return knocked
+
+
+## Fires the rail gun and draws a second and a half at this many pictures a
+## second. Returns how far that moves the view and the gun.
+func _shoot(rate: float) -> Dictionary:
+	var camera := tree.root.get_camera_3d()
+	var view: Variant = _player.get_node("View")
+	var gun: Variant = camera.get_node("Gun")
+	var rest: Vector3 = gun.position
+	_player.fired.emit(_settings.guns[3])
+	var knocked := {turn = 0.0, gun = 0.0}
+	for i in roundi(rate * 1.5):
+		view._process(1.0 / rate)
+		gun._process(1.0 / rate)
+		knocked.turn = maxf(knocked.turn, rad_to_deg(camera.rotation.length()))
+		knocked.gun = maxf(knocked.gun, gun.position.distance_to(rest))
 	return knocked
 
 
