@@ -6,6 +6,8 @@ on:
     paths:
       - release/Version.txt
       - .github/workflows/new_version.yml
+  # Or by hand, on the Actions page.
+  workflow_dispatch:
 
 permissions:
   contents: read

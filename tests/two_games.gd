@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --headless -s tests/two_games.gd
 ## It takes over a minute, because both have to run at the speed they have for people.
 
-const Mistakes := preload("res://tests/run_tests.gd").Mistakes
+const Tests := preload("res://tests/run_tests.gd")
 const RESULT := "user://two_games.txt"
 const FIGHT := 60 * 120
 ## Long enough for the last grenade to go off, and for whoever it hits to be back.
@@ -22,7 +22,7 @@ const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 
 var _game: Variant
 var _player: Variant
 var _online: Variant
-var _mistakes := Mistakes.new()
+var _mistakes := Tests.Mistakes.new()
 var _random := RandomNumberGenerator.new()
 var _aside := 0
 var _aim_error := Vector3.ZERO
@@ -35,7 +35,7 @@ func _initialize() -> void:
 	var is_host := code == ""
 	await process_frame
 	var settings: Variant = root.get_node("Settings")
-	settings.path = "user://two_games.cfg"
+	Tests.use_other_settings(settings, "user://two_games.cfg")
 	settings.admin = _admin(is_host)
 	change_scene_to_file("res://scenes/main.tscn")
 	await process_frame
