@@ -589,6 +589,30 @@ def charge():
     return mix(hum, later(1.54, tone(0.12, 1480, 1400, 0.02) * envelope(0.12, 0.001, 0.025)), later(1.54, crack(0.04, 1500, 6000, 0.006)))
 
 
+def gate():
+    """Through a gate: a breath in, a soft clang and the air on the other side."""
+    bell = sum(
+        tone(0.9, pitch * 1.02, pitch, 0.02) * envelope(0.9, 0.003, decay) * loud
+        for pitch, decay, loud in [(392.0, 0.16, 1.0), (588.0, 0.13, 0.7), (1046.0, 0.09, 0.4), (1568.0, 0.06, 0.25)]
+    )
+    return mix(
+        whoosh(0.16, 500, 4200, width=0.7) * envelope(0.16, 0.12, 0.03) * 0.9,
+        later(0.08, bell * 0.55),
+        later(0.08, whoosh(0.6, 5200, 1400, 500) * envelope(0.6, 0.01, 0.15) * 1.1),
+        later(0.08, tone(0.3, 190, 62, 0.05) * envelope(0.3, 0.002, 0.08) * 0.9),
+    )
+
+
+def launch():
+    """One blow on the biggest drum there is, and whoever stood on it is gone."""
+    skin = np.tanh((tone(1.0, 150, 58, 0.05) + tone(1.0, 236, 97, 0.04) * 0.5) * envelope(1.0, 0.002, 0.2) * 2.6)
+    return mix(
+        skin,
+        band_noise(0.08, 300, 2600) * envelope(0.08, 0.0005, 0.016) * 2.4,
+        later(0.02, whoosh(0.8, 700, 3800, 900) * envelope(0.8, 0.05, 0.2) * 0.9),
+    )
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -611,5 +635,6 @@ if __name__ == "__main__":
     for seed, make in enumerate([
         shotgun, rail, desert_eagle, kill, kill_special, rail_hit,
         load_out, load_in, load_snap, pump, shot_in, charge,
+        gate, launch,
     ]):
         save_changed(make, seed)

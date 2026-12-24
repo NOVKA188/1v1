@@ -46,6 +46,12 @@ const TRIM := Color("ffffff")
 	set(value):
 		joined = value
 		_rebuild()
+## A colour of its own, for arenas that look like a place. Fully see-through means the
+## colour of its job.
+@export var paint := Color.TRANSPARENT:
+	set(value):
+		paint = value
+		_rebuild()
 ## Colour for TEAM blocks, set by the half of the arena they belong to.
 var team_color: Color = COLORS[Role.TEAM]:
 	set(value):
@@ -67,6 +73,8 @@ func _ready() -> void:
 
 
 func color() -> Color:
+	if paint.a > 0.0:
+		return paint
 	return team_color if role == Role.TEAM else COLORS[role]
 
 

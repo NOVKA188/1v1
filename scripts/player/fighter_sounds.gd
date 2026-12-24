@@ -104,6 +104,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Pad)
 		Event.SPEED_TILE:
 			_play($Tile)
+		Event.LAUNCH:
+			_play($Launch)
 		Event.DASH:
 			_play($Dash)
 		Event.DIVE:

@@ -184,6 +184,8 @@ func _ready() -> void:
 	_fighter.fired.connect(func(gun: Gun) -> void: _gun.flash(gun))
 	_fighter.swapped.connect(_hold)
 	_fighter.spawned.connect(_on_spawned)
+	_fighter.passed_gate.connect(func(turn: float) -> void:
+		_last_velocity = _last_velocity.rotated(Vector3.UP, turn))
 	_fighter.was_hit.connect(_on_was_hit)
 	_fighter.died.connect(_on_died)
 	_show_parts()

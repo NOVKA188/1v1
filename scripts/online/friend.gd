@@ -10,6 +10,8 @@ var playback := Playback.new()
 ## They are not ready to play, or not here yet.
 var is_away := true
 
+var _is_beyond := false
+
 
 func _ready() -> void:
 	super()
@@ -32,7 +34,12 @@ func _physics_process(delta: float) -> void:
 		reset_physics_interpolation()
 		spawned.emit()
 	elif not down:
+		var looked := yaw
+		var was_beyond := _is_beyond
 		_follow(now)
+		if _is_beyond != was_beyond:
+			reset_physics_interpolation()
+			passed_gate.emit(angle_difference(looked, yaw))
 
 
 func _decide(_delta: float) -> void:
@@ -91,13 +98,26 @@ func show_knife(is_wind_up: bool) -> void:
 
 
 func show_move(event: PlayerMover.Event, amount: float) -> void:
-	if event in [PlayerMover.Event.JUMP_PAD, PlayerMover.Event.SPEED_TILE]:
+	if event in PlayerMover.PAD_EVENTS:
 		var pads := get_tree().get_nodes_in_group(ArenaPad.GROUP)
 		pads.sort_custom(func(a: ArenaPad, b: ArenaPad) -> bool:
 			return a.global_position.distance_to(position) < b.global_position.distance_to(position))
 		if pads:
 			pads[0].react()
+	elif event == PlayerMover.Event.GATE:
+		var gate := _nearest_gate()
+		if gate:
+			gate.react()
 	happened.emit(event, amount)
+
+
+func _nearest_gate() -> ArenaGate:
+	var nearest: ArenaGate = null
+	for gate in ArenaGate.in_space(get_world_3d().space):
+		if nearest == null or (gate.global_position.distance_to(position)
+				< nearest.global_position.distance_to(position)):
+			nearest = gate
+	return nearest
 
 
 func _follow(now: Snapshot) -> void:
@@ -113,6 +133,7 @@ func _follow(now: Snapshot) -> void:
 	health = now.health
 	is_revealed = now.revealed
 	position = state.position
+	_is_beyond = now.is_beyond
 	_hold(now.gun)
 
 

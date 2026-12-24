@@ -54,6 +54,8 @@ class Trick:
 	var dash_keys := Vector2.INF
 	## Goes this way at once, whatever speed that costs: where it would look for that.
 	var bearing := INF
+	## How far gates had turned it when it set that bearing.
+	var turned := 0.0
 	## Kicks off a wall it meets, this many degrees away from the way along the wall.
 	## Below zero it does not kick.
 	var kick_turn := -1.0
@@ -360,8 +362,9 @@ func _go_on(trick: Trick, time: float, s: MoveState, from_look: float, dt: float
 		_press(trick, _ghost, time, s, to_look, _command, dt)
 	else:
 		to_look = _drive(trick, _ghost, time, s, from_look, most, _command, dt)
+	var turned := s.turned
 	_mover.step(s, _command, dt)
-	return to_look
+	return to_look + angle_difference(turned, s.turned)
 
 
 func _towards_them(at: Vector3) -> float:
@@ -412,10 +415,10 @@ func _judge() -> void:
 	# Then it goes straight on, up to the next wall, or down to the floor.
 	var on := Vector3(_state.velocity.x, 0.0, _state.velocity.z).limit_length(speed) * taste.coast
 	var room := _room(_state.position, on)
-	var end := _floor_under(_state.position + on * room)
+	var end := _floor_after(_state.position, on * room)
 	while end == Vector3.INF and room > 0.1:
 		room *= 0.5
-		end = _floor_under(_state.position + on * room)
+		end = _floor_after(_state.position, on * room)
 		_falls = _falls or room * taste.coast < STOPPING
 	var progress := 0.0
 	if end < Vector3.INF:
@@ -476,6 +479,10 @@ func _room(at: Vector3, way: Vector3) -> float:
 	_ray.to = _ray.from + way * (1.0 + PlayerMover.RADIUS / length)
 	var hit := _space.intersect_ray(_ray)
 	return maxf(_ray.from.distance_to(hit.position) - PlayerMover.RADIUS, 0.0) / length if hit else 1.0
+
+
+func _floor_after(at: Vector3, way: Vector3) -> Vector3:
+	return _floor_under(_mover.beyond_gates(at, at + way))
 
 
 func _floor_under(at: Vector3) -> Vector3:
@@ -556,6 +563,7 @@ func _safe() -> Trick:
 func _turn_back() -> Trick:
 	var trick := Trick.new()
 	trick.bearing = atan2(_start.velocity.x, _start.velocity.z)
+	trick.turned = _start.turned
 	trick.hops = false
 	return trick
 
@@ -583,6 +591,7 @@ func _copy(other: Trick) -> Trick:
 	trick.dash_turn = other.dash_turn
 	trick.dives = other.dives
 	trick.bearing = other.bearing
+	trick.turned = other.turned
 	trick.kick_turn = other.kick_turn
 	trick.keys = other.keys
 	trick.keys_after = other.keys_after
@@ -629,6 +638,7 @@ func _choose_turns(trick: Trick) -> void:
 	if randf() < taste.darts:
 		var there := atan2(-_way.x, -_way.z) if _way.length() > 0.5 else randf_range(-PI, PI)
 		trick.bearing = there + deg_to_rad(randfn(0.0, taste.stray))
+		trick.turned = _start.turned
 
 
 func _choose_keys(trick: Trick) -> void:
@@ -672,10 +682,14 @@ func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float
 		return
 	cmd.move = trick.keys if time < trick.until else trick.keys_after
 	if trick.bearing < INF:
-		cmd.move = _keys_at(angle_difference(facing, trick.bearing))
+		cmd.move = _keys_at(angle_difference(facing, _bearing(trick, s)))
 	cmd.jump_pressed = trick.kick_turn >= 0.0 and _can_kick(s)
 	_hold(trick, s, cmd)
 	_dash(trick, time, s, cmd, dt)
+
+
+func _bearing(trick: Trick, s: MoveState) -> float:
+	return trick.bearing + angle_difference(trick.turned, s.turned)
 
 
 ## The keys only have to point there for the moment in which it dashes.
@@ -730,7 +744,7 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 		return cmd.yaw
 
 	if trick.bearing < INF:
-		cmd.yaw = trick.bearing
+		cmd.yaw = _bearing(trick, s)
 		cmd.move = Vector2(0.0, 1.0)
 		_turn_to(cmd, from_look, most)
 		_hold(trick, s, cmd)

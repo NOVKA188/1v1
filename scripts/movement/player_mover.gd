@@ -8,14 +8,17 @@ extends RefCounted
 
 ## Something worth a sound or a callout. The amount is a speed in m/s: the speed
 ## gained, or for LAND the impact, for BUMP the speed lost, for LATCH and WALL_RUN
-## the speed carried in, for JUMP_PAD the upward and for DIVE the downward speed. What a
-## dash itself adds for a moment never counts.
+## the speed carried in, for JUMP_PAD the upward and for DIVE the downward speed, for GATE
+## the speed kept and for LAUNCH all of it. What a dash itself adds for a moment never
+## counts.
 signal happened(event: Event, amount: float)
 
 enum Event {
 	JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK,
-	JUMP_PAD, SPEED_TILE, DASH, DIVE,
+	JUMP_PAD, SPEED_TILE, DASH, DIVE, GATE, LAUNCH,
 }
+
+const PAD_EVENTS := [Event.JUMP_PAD, Event.SPEED_TILE, Event.LAUNCH]
 
 const RADIUS := 0.4
 const STAND_HEIGHT := 1.8
@@ -99,8 +102,9 @@ const EDGE_MIN_SPEED := 4.0
 const EDGE_WORST := 0.35
 
 var tuning: MoveTuning
-## The pad that was used last.
+## The pad that was used last, and the gate they went into last.
 var last_pad: ArenaPad
+var last_gate: ArenaGate
 
 var _space: PhysicsDirectSpaceState3D
 var _stand_probe: RID
@@ -112,10 +116,12 @@ var _ray_params := PhysicsRayQueryParameters3D.new()
 ## As far as a wall can be grabbed, all around the chest.
 var _reach := SphereShape3D.new()
 var _reach_params := PhysicsShapeQueryParameters3D.new()
+var _gates: Array[ArenaGate]
 
 
 func _init(space: RID, move_tuning: MoveTuning) -> void:
 	tuning = move_tuning
+	_gates = ArenaGate.in_space(space)
 	_space = PhysicsServer3D.space_get_direct_state(space)
 	_stand_probe = _make_probe(space, STAND_HEIGHT)
 	_low_probe = _make_probe(space, LOW_HEIGHT)
@@ -134,11 +140,13 @@ func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_tick_timers(s, cmd, dt)
 	_try_dash(s, dt)
 	_try_dive(s, cmd, dt)
+	var before := s.position
 	if s.dash_left > 0.0:
 		_dash(s, cmd, dt)
 	else:
 		_change_mode(s, cmd, dt)
 		_move_on(s, cmd, dt)
+	_pass_gate(s, before)
 	_touch_pad(s, cmd)
 	s.diving = s.diving and s.mode == MoveState.Mode.AIR and s.velocity.y < 0.0
 	_update_hull(s, cmd)
@@ -780,6 +788,41 @@ func _about_to_land(s: MoveState) -> bool:
 			and _face_normal(0).y >= WALKABLE)
 
 
+# --- Gates ----------------------------------------------------------------
+
+
+## Whoever goes through a gate goes on from its partner, turned the way that one is. The
+## keys they hold mean the same as before if they turn their look by as much.
+func _pass_gate(s: MoveState, before: Vector3) -> void:
+	for gate in _gates:
+		if not gate.is_crossed(before, s.position):
+			continue
+		var turn := gate.way_through().basis
+		s.position = gate.far_side(s.position)
+		s.velocity = turn * s.velocity
+		s.dash_way = turn * s.dash_way
+		s.ground_normal = turn * s.ground_normal
+		if s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+			_go_airborne(s)
+		# Whatever wall there was is far away now.
+		s.wall_time = 1.0
+		s.carried_speed = 0.0
+		s.run_wall = Plane()
+		s.gates += 1
+		s.turned = wrapf(s.turned + turn.get_euler().y, -PI, PI)
+		last_gate = gate
+		happened.emit(Event.GATE, s.lasting(s.flat_speed()))
+		return
+
+
+## Where somebody really is after a way that goes straight on, with any gate on it.
+func beyond_gates(from: Vector3, to: Vector3) -> Vector3:
+	for gate in _gates:
+		if gate.is_crossed(from, to):
+			return gate.far_side(to)
+	return to
+
+
 # --- Pads -----------------------------------------------------------------
 
 
@@ -791,10 +834,13 @@ func _touch_pad(s: MoveState, cmd: MoveCommand) -> void:
 	elif not s.on_pad and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
 		last_pad = found.collider
 		_end_dash(s)
-		if last_pad.kind == ArenaPad.Kind.JUMP:
-			_throw_up(s, found.position.y)
-		else:
-			_speed_up(s, cmd)
+		match last_pad.kind:
+			ArenaPad.Kind.JUMP:
+				_throw_up(s, found.position.y)
+			ArenaPad.Kind.SPEED:
+				_speed_up(s, cmd)
+			ArenaPad.Kind.LAUNCH:
+				_launch(s)
 
 
 func _throw_up(s: MoveState, pad_height: float) -> void:
@@ -802,11 +848,24 @@ func _throw_up(s: MoveState, pad_height: float) -> void:
 	# The top of the flight is the same wherever you were caught.
 	var rise := pad_height + tuning.pad_height - s.position.y
 	s.velocity.y = maxf(s.velocity.y, tuning.speed_to_reach(rise))
+	_take_off(s)
+	happened.emit(Event.JUMP_PAD, s.velocity.y)
+
+
+## Off to where the pad points, whichever way and however fast they came.
+func _launch(s: MoveState) -> void:
+	s.on_pad = true
+	var time := last_pad.flight
+	s.velocity = (last_pad.landing() - s.position) / time + Vector3.UP * tuning.gravity * time * 0.5
+	_take_off(s)
+	happened.emit(Event.LAUNCH, s.velocity.length())
+
+
+func _take_off(s: MoveState) -> void:
 	s.jump_buffer = 0.0
 	s.coyote = 0.0
 	_refresh_air_moves(s)
 	_go_airborne(s)
-	happened.emit(Event.JUMP_PAD, s.velocity.y)
 
 
 func _speed_up(s: MoveState, cmd: MoveCommand) -> void:

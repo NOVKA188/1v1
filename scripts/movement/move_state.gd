@@ -48,6 +48,10 @@ var dashes_left := 0
 ## from one moment to the next.
 var pace := 1.0
 
+## Gates they have gone through, and how far around those have turned them, in radians.
+var gates := 0
+var turned := 0.0
+
 ## Already used the pad under the feet. It works again after leaving it.
 var on_pad := false
 ## Time left in which the ground takes no speed away.

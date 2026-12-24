@@ -4,6 +4,7 @@ extends RefCounted
 ## this, and so does the tool that finds out which jumps work, so the two agree.
 
 const Way := ArenaPaths.Way
+const ON_FOOT := [Way.WALK, Way.GATE]
 
 ## Close enough to a spot to go on to the next one.
 const ARRIVED := 0.6
@@ -79,14 +80,16 @@ func become(other: Pilot) -> void:
 ## Where the way leads from here, as far as it goes straight on. Zero in front of a
 ## jump, a drop or a pad, and at the end.
 func straight_ahead(at: Vector3) -> Vector3:
-	if has_arrived() or _paths.way(_route[0], _route[1]) != Way.WALK:
+	if has_arrived() or has_leap_ahead():
 		return Vector3.ZERO
+	if _next_way() == Way.GATE:
+		return _paths.aim(_route[0], _route[1]) - at
 	return _paths.spots[_route[_farthest_straight(at)]] - at
 
 
 ## The next spot is one to jump, drop or fly to.
 func has_leap_ahead() -> bool:
-	return not has_arrived() and _paths.way(_route[0], _route[1]) != Way.WALK
+	return not has_arrived() and _next_way() not in ON_FOOT
 
 
 ## The same goal, after something moved it off the way.
@@ -102,8 +105,7 @@ func has_arrived() -> bool:
 func is_stuck() -> bool:
 	if has_arrived():
 		return false
-	var walking := _paths.way(_route[0], _route[1]) == Way.WALK
-	return _waited > (PATIENCE if walking else FLIGHT_PATIENCE)
+	return _waited > (FLIGHT_PATIENCE if has_leap_ahead() else PATIENCE)
 
 
 ## Fills in one tick of the way. Leaves the command alone once it has arrived.
@@ -115,7 +117,10 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		_waited = 0.0
 	if has_arrived():
 		return
-	var way := _paths.way(_route[0], _route[1])
+	var way := _next_way()
+	if way == Way.GATE or (way == Way.LAUNCH and s.on_ground()):
+		steer(s, cmd, _paths.aim(_route[0], _route[1]), Way.WALK)
+		return
 	# Jumps start from their own spot, and pads only work where they are.
 	if way != Way.WALK and s.on_ground() and not _passed(s, _paths.spots[_route[0]]) and _waited < 0.5:
 		steer(s, cmd, _paths.spots[_route[0]], Way.WALK)
@@ -125,6 +130,10 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if way == Way.WALK:
 		heading = _paths.spots[_route[ahead]] - s.position
 		cmd.jump = may_hop and heading.length() > HOP_ROOM and s.flat_speed() > 7.0
+
+
+func _next_way() -> Way:
+	return _paths.way(_route[0], _route[1])
 
 
 ## The number of the farthest spot it can walk to in a straight line.
@@ -145,7 +154,7 @@ func _farthest_straight(at: Vector3) -> int:
 
 ## Hops may pass over a spot. A jump or a flight has to land on it first.
 func _is_at_next(s: MoveState) -> bool:
-	return ((s.on_ground() or _paths.way(_route[0], _route[1]) == Way.WALK)
+	return ((s.on_ground() or not has_leap_ahead())
 			and _passed(s, _paths.spots[_route[1]]))
 
 
@@ -220,7 +229,7 @@ func is_open(from: Vector3, to: Vector3) -> bool:
 ## In the middle of a jump that falls short: the way a dash has to go. Zero if it gets
 ## there anyway, or if nothing can help.
 func way_to_save(s: MoveState, gravity: float) -> Vector3:
-	if has_arrived() or s.on_ground() or s.velocity.y > 0.0 or _paths.way(_route[0], _route[1]) == Way.WALK:
+	if s.on_ground() or s.velocity.y > 0.0 or not has_leap_ahead():
 		return Vector3.ZERO
 	var to := _paths.spots[_route[1]] - s.position
 	var far := Vector2(to.x, to.z).length()

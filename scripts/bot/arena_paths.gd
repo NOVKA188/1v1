@@ -5,32 +5,65 @@ extends Resource
 ## Made by tools/write_paths.gd, which tries out every single jump. Run it again
 ## after changing an arena.
 
-## Walking works both ways. A jump, a drop and a flight off a pad only lead one way.
-enum Way { WALK, DROP, JUMP, PAD }
+## Walking works both ways. All others lead only one way: a jump, a drop, a flight off a
+## jump pad, a gate and a flight off a launch pad.
+enum Way { WALK, DROP, JUMP, PAD, GATE, LAUNCH }
+
+## A gate takes no longer than so many metres on foot, and a launch pad only this share of
+## the way.
+const GATE_LENGTH := 1.0
+const LAUNCH_SHARE := 0.45
+## Links longer than this are gates and launch pads.
+const FAR := 15.0
+## The search for a way expects every goal to be as far as it is in a straight line. Where
+## there are gates, it had better expect less, or it would never look at them. This is by
+## how much. More finds the shortest way more often, and takes longer.
+const CAUTION := 4.0
 
 @export var spots := PackedVector3Array()
 ## Three numbers for each link: from, to and which way it is.
 @export var links := PackedInt32Array()
+## For each gate and each launch pad, in the same order: what to head for to take it. That
+## is a place right behind the gate, or the pad.
+@export var aims := PackedVector3Array()
 ## What the arena looked like when this was made.
 @export var made_for := 0
 
 var _map := AStar3D.new()
 var _ways := {}
+var _aims := {}
+## How long the far links are for somebody on foot, by the place they lead to.
+var _shortened := {}
 
 
 ## Has to be called once, after the lists are filled.
 func prepare() -> void:
 	_map.clear()
 	_map.reserve_space(maxi(spots.size(), 8))
+	_ways.clear()
+	_aims.clear()
+	_shortened.clear()
 	for i in spots.size():
-		_map.add_point(i, spots[i])
+		_map.add_point(i, spots[i], 1.0 if aims.is_empty() else CAUTION)
+	var next_aim := 0
 	for i in range(0, links.size(), 3):
-		_connect_spots(links[i], links[i + 1], links[i + 2] as Way)
+		var way := links[i + 2] as Way
+		_connect_spots(links[i], links[i + 1], way)
+		if needs_aim(way):
+			_aim_at(links[i], links[i + 1], way, aims[next_aim])
+			next_aim += 1
 
 
-func add_link(from: int, to: int, way: Way) -> void:
+func add_link(from: int, to: int, way: Way, aim := Vector3.ZERO) -> void:
 	links.append_array([from, to, way])
 	_connect_spots(from, to, way)
+	if needs_aim(way):
+		aims.append(aim)
+		_aim_at(from, to, way, aim)
+
+
+static func needs_aim(way: Way) -> bool:
+	return way == Way.GATE or way == Way.LAUNCH
 
 
 func nearest(at: Vector3) -> int:
@@ -51,6 +84,8 @@ func wander(from: int, steps: int) -> int:
 		var best := at
 		var best_turn := PI * 0.6
 		for next: int in _map.get_point_connections(at):
+			if needs_aim(way(at, next)):
+				continue
 			var to := spots[next] - spots[at]
 			var turn := absf(angle_difference(atan2(to.z, to.x), heading)) + randf_range(0.0, 0.3)
 			if turn < best_turn:
@@ -66,23 +101,33 @@ func way(from: int, to: int) -> Way:
 	return _ways.get(Vector2i(from, to), Way.WALK)
 
 
+## Where to head for on the way from one spot to the next.
+func aim(from: int, to: int) -> Vector3:
+	return _aims.get(Vector2i(from, to), spots[to])
+
+
 func length(from: int, to: int) -> float:
 	var path := _map.get_point_path(from, to)
 	if path.is_empty():
 		return INF
 	var total := 0.0
 	for i in path.size() - 1:
-		total += path[i].distance_to(path[i + 1])
+		var step := path[i].distance_to(path[i + 1])
+		total += step if step < FAR else _shortened.get(path[i + 1], step)
 	return total
 
 
-## Changes whenever something solid in the arena does.
+## Changes whenever something solid in the arena does, or something that moves you.
 static func fingerprint(arena: Node3D) -> int:
 	var parts: Array[String] = []
 	for block: ArenaBlock in arena.find_children("*", "ArenaBlock", true, false):
 		parts.append("%d %v %s" % [block.shape, block.size, block.global_transform])
 	for pad: ArenaPad in arena.find_children("*", "ArenaPad", true, false):
 		parts.append("%d %v %s" % [pad.kind, pad.size, pad.global_transform])
+		if pad.kind == ArenaPad.Kind.LAUNCH:
+			parts.append("%v %.3f" % [pad.landing(), pad.flight])
+	for gate: ArenaGate in arena.find_children("*", "ArenaGate", true, false):
+		parts.append("%v %s %s" % [gate.size, gate.global_transform, gate.partner.name])
 	parts.sort()
 	return "\n".join(parts).hash()
 
@@ -91,3 +136,11 @@ func _connect_spots(from: int, to: int, way_there: Way) -> void:
 	_map.connect_points(from, to, way_there == Way.WALK)
 	if way_there != Way.WALK:
 		_ways[Vector2i(from, to)] = way_there
+
+
+func _aim_at(from: int, to: int, way_there: Way, aim_there: Vector3) -> void:
+	_aims[Vector2i(from, to)] = aim_there
+	var far := maxf(spots[from].distance_to(spots[to]), GATE_LENGTH)
+	var on_foot := GATE_LENGTH if way_there == Way.GATE else far * LAUNCH_SHARE
+	_shortened[spots[to]] = on_foot
+	_map.set_point_weight_scale(to, CAUTION * on_foot / far)
