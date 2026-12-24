@@ -1,0 +1,54 @@
+# Gets each new version the way a player does, on a real Windows, and lets it run.
+name: New version
+
+on:
+  push:
+    paths:
+      - release/Version.txt
+      - .github/workflows/new_version.yml
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Double-click the update file in an empty folder
+        run: |
+          mkdir game
+          copy release/Update.bat game
+          start "$pwd/game/Update.bat"
+          foreach ($second in 1..120) {
+            if (Get-Process 1v1 -ErrorAction Ignore) { break }
+            sleep 1
+          }
+          sleep 60
+
+      - name: Take a picture
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$pwd/picture.png")
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: picture.png
+
+      - name: Check that the new version runs
+        run: |
+          dir game
+          cat $env:APPDATA/Godot/app_userdata/1v1/logs/godot.log
+          if (-not (Get-Process 1v1).Responding) { throw "The game hangs" }
+          if ((cat game/Version.txt) -ne (cat release/Version.txt)) { throw "This is another version" }
+
+      - name: Ask the virus scanner of Windows
+        run: |
+          $scanner = "$env:ProgramFiles/Windows Defender/MpCmdRun.exe"
+          & $scanner -SignatureUpdate
+          & $scanner -Scan -ScanType 3 -File "$pwd/game" -DisableRemediation
