@@ -139,6 +139,9 @@ func _play_randomly(seed_value: int, seconds: float, start := Vector3.INF) -> vo
 
 	for command in _random_commands(seconds, seed_value):
 		sim.cmd = command
+		if rng.randf() < 0.004:
+			sim.mover.blink(sim.s, sim.cmd.dash_way(), 9.0)
+			_check(not _is_in_something(sim), "%s: jumped into something at %v" % [label, sim.s.position])
 		sim.mover.step(sim.s, sim.cmd, 1.0 / Sim.HZ)
 		var at := sim.s.position
 		if not _is_inside(at) or sim.s.velocity.length() > 60.0:
@@ -160,6 +163,19 @@ func _play_randomly(seed_value: int, seconds: float, start := Vector3.INF) -> vo
 			sim.tick()
 			farthest = maxf(farthest, sim.s.position.distance_to(end))
 	_check(farthest > 2.0, "%s: stuck at %v" % [label, end])
+
+
+## Does the body reach into something solid by more than a finger's width?
+func _is_in_something(sim: Sim) -> bool:
+	var body := CylinderShape3D.new()
+	var height := PlayerMover.LOW_HEIGHT if sim.s.low else PlayerMover.STAND_HEIGHT
+	body.radius = PlayerMover.RADIUS - 0.02
+	body.height = height - 0.04
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.transform.origin = sim.s.position + Vector3.UP * height * 0.5
+	query.collision_mask = PlayerMover.WORLD_LAYER
+	return not tree.root.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## Within the walls of this arena?

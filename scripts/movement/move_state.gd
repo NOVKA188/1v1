@@ -45,9 +45,11 @@ var dash_after := 1.0
 ## Dashes left until the next landing.
 var dashes_left := 0
 
-## How many times as fast as usual they run. A blade in hand changes it, but not
-## from one moment to the next.
+## How many times as fast as usual they run. A blade in hand changes it, and so does haste,
+## but not from one moment to the next.
 var pace := 1.0
+## How many times as high as usual the limit for all of their boosts is.
+var haste := 1.0
 
 ## Gates they have gone through, and how far around those have turned them, in radians.
 var gates := 0

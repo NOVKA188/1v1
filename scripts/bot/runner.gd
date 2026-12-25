@@ -370,6 +370,7 @@ func _think_from(s: MoveState, cmd: MoveCommand) -> void:
 	_start_time = _time
 	_command.slide = cmd.slide
 	_command.light = cmd.light
+	_command.haste = cmd.haste
 	_ghost.become(_pilot)
 	_aims_at = aims_in
 	_them = them
@@ -895,7 +896,7 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 		# A or D push to the side while the mouse turns along. The closer it looks to
 		# where it is going, the harder they push.
 		var side := signf(turn)
-		var limit := _tuning.strafe_gain * _tuning.headroom(speed)
+		var limit := _tuning.strafe_gain * _tuning.headroom(speed, s.haste)
 		var push := deg_to_rad(absf(turn)) * speed * dt
 		wanted = heading - side * asin(clampf((limit - push) / speed, 0.0, 1.0))
 		cmd.move = Vector2(-side, 0.0)
