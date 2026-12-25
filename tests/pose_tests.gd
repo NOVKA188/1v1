@@ -153,7 +153,7 @@ func _go_through_everything() -> void:
 				_move(way, [-60.0, 0.0, 60.0][visit % 3])
 				var what := "with the %s, " % _guns[which].title.to_lower()
 				for tick in VISIT:
-					if which >= KARAMBIT and tick % 20 == BUSY:
+					if _guns[which] is Blade and tick % 20 == BUSY:
 						what = _play_with_it(visit + tick / 20)
 					_doing = "%s%s after %s, looking %d" % [what, way[0], ways[((i - 1) * stride + ways.size() * stride) % ways.size()][0],
 							rad_to_deg(_looking)]
@@ -175,7 +175,7 @@ func _play_with_it(turn: int) -> String:
 			return "taking the %s out, " % it.gun().title.to_lower()
 		1, 2:
 			it.fired.emit(it.gun())
-			return "one %s of the %s, " % [it.gun().attack, it.gun().title.to_lower()]
+			return "an attack with the %s, " % it.gun().title.to_lower()
 		3:
 			it.wound_up.emit()
 			it.guns.is_heavy = true
