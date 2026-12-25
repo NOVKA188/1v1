@@ -28,7 +28,7 @@ var _writing := -1
 
 func _init(of_match: Match) -> void:
 	_match = of_match
-	_match.scored.connect(_note_score)
+	_match.scored.connect(_note_standing)
 	# After everybody has moved, and the news of the others are in.
 	process_physics_priority = 110
 
@@ -137,9 +137,15 @@ func _until(who: Fighter, time: float) -> int:
 	return ticks if absi(ticks) < FAR_OFF else 0
 
 
-func _note_score() -> void:
-	if is_running() and recording.score(INF) != _match.counts():
+## The score, and whether there are health packs, as soon as it is not what it was.
+func _note_standing() -> void:
+	if not is_running():
+		return
+	if recording.score(INF) != _match.counts():
 		recording.note([recording.length, What.SCORE, -1, _match.counts()])
+	var last := recording.last_of(What.PACKS, INF)
+	if last.is_empty() or last[3] != Settings.rules.health_packs:
+		recording.note([recording.length, What.PACKS, -1, Settings.rules.health_packs])
 
 
 func _give_role(who: Fighter) -> void:

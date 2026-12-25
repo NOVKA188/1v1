@@ -27,11 +27,16 @@ const KEPT := "user://admin.key"
 const PURPOSE := "1v1 admin: change these values"
 ## Bytes in a ticket, which are never used twice. More about them in Wishes.
 const TICKET_SIZE := 32
+## No key takes more bytes than this. Longer files with such a name are something else.
+const LONGEST := 20000
 
 ## A key in the game's folder that could not be moved out of it. Somebody who gets a
 ## copy of the folder would have it, too.
 var left_behind := ""
 
+## Where the key may lie next to the program, and where it is kept.
+var _folder := ""
+var _kept := KEPT
 var _crypto := Crypto.new()
 var _public := CryptoKey.new()
 ## Null on every other PC.
@@ -47,12 +52,11 @@ func _init(public_key := PUBLIC_KEY) -> void:
 ## where it is kept, so the game's folder can be passed on. The first copy is only
 ## removed once the second one is known to work.
 func look_for_key(folder: String, kept := KEPT) -> void:
+	_folder = folder
+	_kept = kept
 	_private = _key_in(kept)
-	for file in DirAccess.get_files_at(folder):
-		var path := folder.path_join(file)
-		if not _is_named_like_a_key(file) or path == ProjectSettings.globalize_path(kept):
-			continue
-		var found := _key_in(path)
+	for path in _named_like_a_key(folder):
+		var found := _key_in(path) if path != ProjectSettings.globalize_path(kept) else null
 		if found == null:
 			continue
 		_private = found
@@ -64,6 +68,19 @@ func look_for_key(folder: String, kept := KEPT) -> void:
 				_keep(text, kept)
 		if FileAccess.file_exists(path):
 			left_behind = path
+
+
+## Looks once more, for a key that came later. It may also be in these other folders, where
+## downloads end up. The game has no business there, so somebody has to ask for it, and
+## what it finds there stays there.
+func look_again(others: PackedStringArray) -> void:
+	look_for_key(_folder, _kept)
+	for folder in others:
+		for path in _named_like_a_key(folder):
+			if not is_here():
+				_private = _key_in(path)
+				if is_here():
+					_keep(FileAccess.get_file_as_string(path), _kept)
 
 
 func is_here() -> bool:
@@ -99,14 +116,20 @@ static func _digest(ticket: PackedByteArray, session: int, number: int, content:
 	return context.finish()
 
 
-## Loading the same file twice makes "admin (1).key" of it.
-static func _is_named_like_a_key(file: String) -> bool:
-	return file.to_lower().begins_with("admin") and ".key" in file.to_lower()
+## The files in there that may be one. Whatever downloads a file likes to change its name a
+## little, and loading it twice makes "admin (1).key" of it.
+static func _named_like_a_key(folder: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	for file in DirAccess.get_files_at(folder) if DirAccess.dir_exists_absolute(folder) else PackedStringArray():
+		if "admin" in file.to_lower() and "key" in file.to_lower():
+			found.append(folder.path_join(file))
+	return found
 
 
 ## Null unless it is the private half of the public key.
 func _key_in(path: String) -> CryptoKey:
-	var text := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	var file := FileAccess.open(path, FileAccess.READ) if FileAccess.file_exists(path) else null
+	var text := file.get_as_text() if file and file.get_length() <= LONGEST else ""
 	var key := CryptoKey.new()
 	if "PRIVATE KEY-----" not in text or key.load_from_string(text) != OK:
 		return null

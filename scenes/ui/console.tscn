@@ -106,3 +106,28 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "Use my values"
+
+[node name="Note" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+layer = 11
+visible = false
+
+[node name="Panel" type="PanelContainer" parent="Note"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_top = 0.2
+anchor_right = 0.5
+anchor_bottom = 0.2
+grow_horizontal = 2
+theme = ExtResource("theme")
+
+[node name="Text" type="Label" parent="Note/Panel"]
+layout_mode = 2
+text = "The console only opens with the file admin.key.
+Download it or put it next to 1v1.exe, then press F1 again."
+horizontal_alignment = 1
+
+[node name="NoteTime" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 7.0
+one_shot = true

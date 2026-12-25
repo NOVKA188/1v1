@@ -7,7 +7,7 @@
 [ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_side.res" id="side"]
 [ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_edge.res" id="edge"]
 [ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_handle.res" id="handle"]
-[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_holes.res" id="holes"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_inlays.res" id="inlays"]
 [ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_pins.res" id="pins"]
 [ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_latch.res" id="latch"]
 
@@ -63,10 +63,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0064, 0, 0)
 material_override = SubResource("dark")
 mesh = ExtResource("handle")
 
-[node name="Holes" type="MeshInstance3D" parent="Hand/Blade"]
+[node name="Inlays" type="MeshInstance3D" parent="Hand/Blade"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0064, 0, 0)
 material_override = SubResource("inlay")
-mesh = ExtResource("holes")
+mesh = ExtResource("inlays")
 
 [node name="Steel" type="Node3D" parent="Hand/Blade"]
 
@@ -92,9 +92,9 @@ mesh = ExtResource("pins")
 material_override = SubResource("dark")
 mesh = ExtResource("handle")
 
-[node name="Holes" type="MeshInstance3D" parent="Hand/Blade/Steel/Loose"]
+[node name="Inlays" type="MeshInstance3D" parent="Hand/Blade/Steel/Loose"]
 material_override = SubResource("inlay")
-mesh = ExtResource("holes")
+mesh = ExtResource("inlays")
 
 [node name="Latch" type="MeshInstance3D" parent="Hand/Blade/Steel/Loose"]
 material_override = SubResource("gold")

@@ -73,7 +73,11 @@ func _watch(who: Fighter, delta: float) -> void:
 		who.is_revealed = false
 
 
-## Only in a fight, and only if they could move.
+## Only in a fight, and only if they could move. With nothing but dummies around it is none.
 func _counts(who: Fighter) -> bool:
-	return who.rules.reveal_after > 0.0 and not _match.others().is_empty() and not _match.is_over()\
-			and not who.down and who.held_left <= 0.0
+	return who.rules.reveal_after > 0.0 and not _match.others().all(_is_dummy) and not _match.is_over()\
+			and not who.down and who.held_left <= 0.0 and not _is_dummy(who)
+
+
+func _is_dummy(who: Fighter) -> bool:
+	return who is Bot and not who.skill.moves

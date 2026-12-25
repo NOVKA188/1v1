@@ -70,6 +70,32 @@ func test_the_key_moves_out_of_the_games_folder() -> void:
 	_check(_look().is_here(), "and it still works after a restart")
 
 
+## Downloads end up somewhere else, and with other names.
+func test_a_key_that_comes_later_is_found_too() -> void:
+	const DOWNLOADS := "user://admin_test_downloads"
+	DirAccess.make_dir_recursive_absolute(DOWNLOADS)
+	var admin := _somebody_with("")
+	admin.look_again([DOWNLOADS, "user://no_such_folder", ""])
+	_check(not admin.is_here(), "there is none yet")
+	var files := {"admin.key": _strange_private, "3f2a-admin.key.txt": _private, "admin key notes.txt": "hello",
+			"big admin.key": _private + "x".repeat(50000)}
+	for file: String in files:
+		FileAccess.open(DOWNLOADS.path_join(file), FileAccess.WRITE).store_string(files[file])
+	admin.look_again([])
+	_check(not admin.is_here(), "and nobody looks there by accident")
+	admin.look_again([DOWNLOADS])
+	_check(admin.is_here() and _look().is_here(), "it is found, also after a restart")
+	_check(DirAccess.get_files_at(DOWNLOADS).size() == files.size(), "all of your downloads are still there")
+	for file: String in files:
+		DirAccess.remove_absolute(DOWNLOADS.path_join(file))
+	DirAccess.remove_absolute(DOWNLOADS)
+
+	admin = _somebody_with("")
+	_put({"admin.key": _private})
+	admin.look_again([])
+	_check(admin.is_here() and _left().is_empty(), "next to the game, too, and that one moves away")
+
+
 func test_the_key_is_never_lost() -> void:
 	_put({"admin.key": _private})
 	var admin := _look("user://no_such_folder/admin.key")
@@ -113,12 +139,17 @@ func test_words_and_a_value_change_something() -> void:
 			["set rail_damage = 80", "Rail gun damage", 80.0, "from 60 to 80"],
 			["^rail damage 80", "Rail gun damage", 80.0, "from 60 to 80"],
 			["karambit damage 999", "Karambit damage", 150.0, "the highest it goes"],
-			["sword damage 60", "Katana damage", 60.0, "from 50 to 60"],
-			["knife damage 25", "Butterfly knife damage", 25.0, "from 20 to 25"],
+			["sword damage 60", "Katana damage", 60.0, "from 45 to 60"],
+			["knife damage 35", "Butterfly knife damage", 35.0, "from 25 to 35"],
 			["kills -3", "Kills to win", 1.0, "the lowest it goes"],
 			["run speed 12,34 m/s", "Run speed", 12.3, "to 12.3 m/s"],
 			["packs off", "Health packs", false, "from On to Off"],
-			["map play", "Map", MatchRules.Map.PLAYGROUND, "to Playground"]]:
+			["heal packs off", "Health packs", false, "from On to Off"],
+			["turn heal packs off", "Health packs", false, "from On to Off"],
+			["turn off health packs", "Health packs", false, "from On to Off"],
+			["map play", "Map", MatchRules.Map.PLAYGROUND, "to Playground"],
+			["opponent dummy", "Opponent", MatchRules.Opponent.DUMMY, "to Dummy"],
+			["opponent hard", "Opponent", MatchRules.Opponent.HARD, "to Hard"]]:
 		var read: Variant = _read(case[0])
 		_check(read.orders.size() == 1 and case[3] in read.answer, "\"%s\": %s" % [case[0], read.answer])
 		for entry: Variant in read.orders:
@@ -139,7 +170,7 @@ func test_every_value_can_be_typed() -> void:
 		if entry.property.type == TYPE_BOOL:
 			others = [false, true]
 		elif entry.property.hint == PROPERTY_HINT_ENUM:
-			others = [0, 1]
+			others = _settings.choice_numbers(entry.property)
 		var wanted: Variant = others[0] if entry.value() != others[0] else others[1]
 		var line := "%s %s" % [entry.title, entry.written(wanted)]
 		var read: Variant = _read(line)
@@ -172,6 +203,29 @@ func test_two_keys_open_it() -> void:
 	await _tap(KEY_F1)
 	_check(not _console.visible and menu.is_watching(), "but nobody needs it during a replay")
 	menu._set_open(false)
+
+
+func test_f1_opens_it_as_soon_as_the_key_is_there() -> void:
+	var admin: Admin = _settings.admin
+	_settings.admin = _somebody_with("")
+	var late: Variant = load("res://scenes/ui/console.tscn").instantiate()
+	for part: String in ["hud", "menu", "player"]:
+		late.set(part, _console.get(part))
+	_console.set_process_input(false)
+	stage.add_child(late)
+	await _tap(KEY_F1)
+	_check(not late.visible and late.get_node("%Note").visible, "without it, you hear what is missing")
+	_put({"admin.key": _private})
+	await _tap(KEY_QUOTELEFT, "`")
+	_check(not late.visible, "only F1 looks for it")
+	await _tap(KEY_F1)
+	_check(late.visible and not late.get_node("%Note").visible and tree.paused, "with it, the console opens")
+	_check(late._values.size() == _all() and late.get_node("%Line").has_focus(), "with everything in it")
+	await _tap(KEY_F1)
+	_check(not late.visible and not tree.paused, "and closes as always")
+	late.free()
+	_console.set_process_input(true)
+	_settings.admin = admin
 
 
 func test_a_typed_line_changes_the_game() -> void:
@@ -282,8 +336,9 @@ func test_the_admin_can_change_your_match() -> void:
 	_settings.admin = _somebody_with("")
 	await _match._meet()
 	var admin := _somebody_with(_private)
-	await _wish(1, {"rail gun": {damage = 85.0}, "movement": {run_speed = 12.0}}, admin)
+	await _wish(1, {"rail gun": {damage = 85.0}, "movement": {run_speed = 12.0}, "match": {health_packs = false}}, admin)
 	_check(rail.damage == 85.0 and _settings.tuning.run_speed == 12.0, "their wish is in use here")
+	_check(not Nearby.all(HealthPack.GROUP, _match._game)[0].visible, "and shows at once")
 	_check(_told("RULES")[-1][1] == _settings.shared_changes(), "and they get to know that")
 	_check(_told("ANSWER") == [[_match._say.ANSWER, 1]], "with an answer (%s)" % [_told("ANSWER")])
 

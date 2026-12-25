@@ -163,8 +163,7 @@ func meet(seat: int) -> void:
 			contact.paint.post(painter, _paints[painter])
 	else:
 		_tell([Say.NAME, _sent_name], contact)
-		if Settings.admin.is_here():
-			Settings.wished.connect(contact.wishes.add)
+		Settings.wished.connect(contact.wishes.add)
 	if _own_paint:
 		contact.paint.post(_player.seat, _own_paint)
 

@@ -102,23 +102,53 @@ func test_a_blade_never_runs_out() -> void:
 		_near(_fire_for(_guns[which], 10.0), 10.0 * _guns[which].fire_rate + 1.0, 1.0, "%s in ten seconds" % _guns[which].title)
 
 
-func test_showing_off_stops_for_a_fight() -> void:
+func test_showing_off_waits_for_the_blade_and_stops_for_a_fight() -> void:
 	for which in BLADES:
+		var blade := _guns[which]
 		var handler := GunHandler.new(_guns)
 		var state := GunState.new()
 		var trigger := GunCommand.new()
 		var shows := [0]
+		var tap := func() -> void:
+			trigger.show_off = true
+			_run(handler, state, trigger, TICK)
+			trigger.show_off = false
 		handler.twirled.connect(func() -> void: shows[0] += 1)
 		handler.refill(state)
 		trigger.choose = which
-		trigger.reload = true
-		_run(handler, state, trigger, GunHandler.SWAP_TIME + _guns[which].trick_time * 2.0 + 0.1)
-		_check(shows[0] == 3, "%s: it goes on as long as you hold the key (%d)" % [_guns[which].title, shows[0]])
-		_check(state.twirl_left > 0.0, "the third time")
-		trigger.reload = false
+		_run(handler, state, trigger, TICK)
+		trigger.choose = -1
+		tap.call()
+		_check(shows[0] == 0, "%s: not while it is still coming up" % blade.title)
+		_run(handler, state, trigger, GunHandler.SWAP_TIME)
+		_check(shows[0] == 1, "but right after that")
+		tap.call()
+		_run(handler, state, trigger, blade.trick_time + 0.1)
+		_check(shows[0] == 1, "once is enough (%d)" % shows[0])
+
+		tap.call()
+		_check(shows[0] == 2 and state.twirl_left > 0.0, "the next time you ask for it")
 		trigger.fire = true
 		_run(handler, state, trigger, TICK)
 		_check(state.fired == 1 and state.twirl_left == 0.0, "an attack comes right away")
+		trigger.fire = false
+		tap.call()
+		_run(handler, state, trigger, 1.0 / blade.fire_rate)
+		_check(shows[0] == 3, "after it, it is shown off as soon as the blade is ready")
+
+		trigger.second = true
+		_run(handler, state, trigger, TICK)
+		trigger.second = false
+		tap.call()
+		trigger.choose = RIFLE
+		_run(handler, state, trigger, 3.0)
+		trigger.choose = which
+		_run(handler, state, trigger, 1.0)
+		_check(shows[0] == 3, "nobody remembers it after another gun")
+
+		trigger.reload = true
+		_run(handler, state, trigger, 1.0)
+		_check(shows[0] == 3, "and the key for loading does nothing with a blade")
 
 
 # --- How they move --------------------------------------------------------
@@ -159,7 +189,7 @@ func test_a_blade_never_jumps_from_one_place_to_another() -> void:
 			if i % 10 == 0:
 				trigger.fire = rng.randf() < 0.2
 				trigger.second = rng.randf() < 0.1
-				trigger.reload = rng.randf() < 0.1
+				trigger.show_off = rng.randf() < 0.1
 			handler.step(state, trigger, TICK)
 			motion.step(TICK)
 			var now := motion.pose()

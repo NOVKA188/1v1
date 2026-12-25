@@ -531,6 +531,7 @@ func test_blades_move_the_same_in_both_games() -> void:
 	await _put(Vector3.ZERO)
 	var friend: Friend = _game.rival()
 	var seen: Array[String] = []
+	var blade_before: int = _player.carried[-1]
 	friend.wound_up.connect(func() -> void: seen.append("wind up"))
 	friend.twirled.connect(func() -> void: seen.append("show off"))
 	friend.fired.connect(func(_gun: Gun) -> void: seen.append("strike" if friend.guns.is_heavy else "attack"))
@@ -548,8 +549,9 @@ func test_blades_move_the_same_in_both_games() -> void:
 		_check(seen == ["show off", "attack", "wind up", "strike"], "you see how they use it (%s)" % ", ".join(seen))
 
 		_heard.clear()
+		_player.carried[-1] = which
 		_player.guns.current = which
-		await _press("reload", 0.05)
+		await _press("knife", 0.05)
 		await _press("fire", 0.05)
 		await _wait(1.0)
 		await _press("zoom", 0.05)
@@ -559,6 +561,7 @@ func test_blades_move_the_same_in_both_games() -> void:
 		var strikes := _told(_say.SHOT)
 		_check(strikes.size() == 2 and not strikes[0][6] and strikes[1][6], "and which strike is the heavy one")
 		await _wait(1.0)
+	_player.carried[-1] = blade_before
 	await _part()
 
 
@@ -852,7 +855,7 @@ func test_a_guest_sees_the_hosts_score() -> void:
 
 func test_health_packs_are_gone_in_both_games() -> void:
 	await _meet()
-	var packs := tree.get_nodes_in_group(HealthPack.GROUP)
+	var packs := Nearby.all(HealthPack.GROUP, _game)
 	_link.tell([_say.PACK, _there, 1])
 	await _wait(0.1)
 	_check(packs[1].wait_left > packs[1].back_after - 0.5 and packs[0].wait_left == 0.0, "theirs")
@@ -862,7 +865,15 @@ func test_health_packs_are_gone_in_both_games() -> void:
 	_check(_told(_say.PACK) == [[_say.PACK, _here, 0]] and _player.health > 40.0, "and yours")
 	await _put(packs[2].global_position)
 	_check(packs[2].wait_left == 0.0, "but a friend only takes one if their game says so")
+	_settings.change(_settings.rules, &"health_packs", false)
+	await _wait(0.3)
+	_check(_told(_say.RULES)[-1][1]["match"].get(&"health_packs") == false and not packs[2].visible, "switching them off goes to both")
+	_settings.change(_settings.rules, &"health_packs", true)
 	await _part()
+	await _meet(false, {"match": {health_packs = false}})
+	_check(packs.all(func(pack: HealthPack) -> bool: return not pack.visible), "and yours are gone if they have none")
+	await _part()
+	_check(packs.all(func(pack: HealthPack) -> bool: return pack.visible), "until you leave")
 
 
 func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:

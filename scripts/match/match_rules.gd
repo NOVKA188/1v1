@@ -4,7 +4,7 @@ extends Resource
 
 const HELP := {
 	map = "The Octagon is the smallest. Temple Town is the biggest, for up to five of you. The Playground is for trying out moves",
-	opponent = "A target only runs away. The others shoot back",
+	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
 	health = "Health everybody starts with",
@@ -17,7 +17,9 @@ const HELP := {
 }
 
 enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN }
-enum Opponent { NONE, TARGET, EASY, MEDIUM, HARD, EXTRA_HARD }
+## In the order of the menu. Settings and replays hold these numbers, so they never change,
+## and a new one gets the next that is free.
+enum Opponent { NONE = 0, DUMMY = 6, TARGET = 1, EASY = 2, MEDIUM = 3, HARD = 4, EXTRA_HARD = 5 }
 
 ## Everybody can choose these in the menu. The rest is up to the admin.
 const FOR_EVERYBODY := ["map", "opponent", "opponents", "kills_to_win"]

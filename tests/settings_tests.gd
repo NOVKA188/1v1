@@ -14,6 +14,9 @@ class Somebody extends Admin:
 	func is_here() -> bool:
 		return has_key
 
+	func look_again(_others: PackedStringArray) -> void:
+		has_key = true
+
 
 ## An earlier run may have left its values behind.
 func prepare() -> void:
@@ -118,6 +121,36 @@ func test_only_the_admins_changes_to_the_game_count() -> void:
 	_check(settings.tuning.run_speed == 12.0 and settings.guns[3].damage == 100.0 and settings.rules.health == 300.0,
 			"but they stay in the file, for a PC with the key")
 	_check(settings.rules.kills_to_win == 7, "next to what changed since then")
+	settings.free()
+
+
+func test_they_count_as_soon_as_the_key_is_there() -> void:
+	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	file.store_string("[movement]\nrun_speed=12.0\nwall_kicks=900\n[match]\nhealth=300.0\n")
+	file.close()
+	var settings := _start()
+	var told := [0]
+	settings.changed.connect(func() -> void: told[0] += 1)
+	_check(settings.find_admin() and told[0] == 1, "the key has turned up")
+	_check(settings.changes(settings.tuning) == {run_speed = 12.0} and settings.rules.health == 300.0,
+			"what the file says is in use, but nothing impossible")
+	settings.change(settings.tuning, &"run_speed", 10.0)
+	settings.save()
+	var saved := ConfigFile.new()
+	saved.load(FILE)
+	_check(saved.get_value("movement", "run_speed") == 10.0, "and what you change now is what gets saved")
+	settings.free()
+
+	# While a friend's values are in use, yours wait together with the others.
+	file = FileAccess.open(FILE, FileAccess.WRITE)
+	file.store_string("[movement]\nrun_speed=12.0\n")
+	file.close()
+	settings = _start()
+	settings.borrow({"movement": {"run_speed": 7.0}})
+	settings.find_admin()
+	_check(settings.tuning.run_speed == 7.0, "a friend's match goes on as it was")
+	settings.give_back()
+	_check(settings.tuning.run_speed == 12.0, "and yours are there after it")
 	settings.free()
 
 

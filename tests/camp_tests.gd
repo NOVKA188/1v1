@@ -182,6 +182,19 @@ func test_only_a_fight_counts() -> void:
 	_settings.change(_settings.rules, &"opponent", MatchRules.Opponent.TARGET)
 
 
+## It has to stand there, and you have to stand next to it to try things out.
+func test_nobody_minds_who_stands_around_with_dummies() -> void:
+	_settings.rules.reveal_after = 1.0
+	_settings.change(_settings.rules, &"opponent", MatchRules.Opponent.DUMMY)
+	var dummy: Fighter = _game.rival()
+	await _wait(1.5)
+	_check(not dummy.is_revealed and not _shines(dummy) and not _mark().visible, "a dummy is not given away")
+	_check(not _player.is_revealed and not _warning().visible, "and it has no use for knowing where you are")
+	_settings.reset(_settings.rules)
+	_settings.rules.map = MatchRules.Map.PLAYGROUND
+	_settings.change(_settings.rules, &"opponent", MatchRules.Opponent.TARGET)
+
+
 func test_you_see_the_other_one_through_walls_until_they_move() -> void:
 	_settings.rules.reveal_after = 1.0
 	_game.restart()

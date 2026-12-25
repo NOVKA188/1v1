@@ -178,6 +178,28 @@ func give_back() -> void:
 		_use(own)
 
 
+## Looks for the admin's key again, see Admin. Once it is there, what the file says about
+## values that only the admin can change counts, too.
+func find_admin() -> bool:
+	admin.look_again([OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)])
+	if not admin.is_here():
+		return false
+	for section: String in _unused:
+		var target: Resource = _sections()[section]
+		for property in exported(target):
+			var value: Variant = _unused[section].get(property.name)
+			if not _fits(property, value):
+				continue
+			if _put_aside:
+				_put_aside[section][property.name] = value
+			else:
+				target.set(property.name, value)
+	_unused.clear()
+	_apply()
+	changed.emit()
+	return true
+
+
 ## The admin's own values, for a match that a friend hosts.
 func use_own() -> void:
 	for section: String in _put_aside:
@@ -348,12 +370,17 @@ func _load_news_read() -> void:
 		news_read = ProjectSettings.get_setting("application/config/version")
 
 
+## What each choice stands for. They are written as "First:0,Second:1".
+static func choice_numbers(property: Dictionary) -> Array:
+	return Array(property.hint_string.split(",")).map(func(text: String) -> int: return text.get_slice(":", 1).to_int())
+
+
 ## Whether the menu could have set this value.
 func _fits(property: Dictionary, value: Variant) -> bool:
 	if typeof(value) != property.type:
 		return false
 	if property.hint == PROPERTY_HINT_ENUM:
-		return value in range(property.hint_string.split(",").size())
+		return value in choice_numbers(property)
 	if property.hint == PROPERTY_HINT_RANGE:
 		var limits: PackedStringArray = property.hint_string.split(",")
 		return value >= limits[0].to_float() - 0.0001 and value <= limits[1].to_float() + 0.0001
@@ -386,11 +413,12 @@ func _free_chosen_keys() -> void:
 				keys.set(other.name, _without(keys.get(other.name), chosen[action]))
 	for action: String in KEYS_BEFORE:
 		var key: String = KEYS_BEFORE[action]
-		if not chosen.has(action) and default_of(keys, action)[0] not in keys.get(action) and _is_free(key):
+		if not chosen.has(action) and default_of(keys, action)[0] not in keys.get(action) and is_free(key):
 			keys.set(action, PackedStringArray([key]) + keys.get(action))
 
 
-func _is_free(key: String) -> bool:
+## Whether nothing that you do is on this key.
+func is_free(key: String) -> bool:
 	return exported(keys).all(func(action: Dictionary) -> bool: return key not in keys.get(action.name))
 
 
