@@ -8,9 +8,10 @@ extends SceneTree
 const Tests := preload("res://tests/run_tests.gd")
 ## What each game saw goes into one of these.
 const RESULT := "user://real_game_%d.txt"
-const FIGHT := 60 * 120
+## Seconds. All games go by the same clock, because a busy PC may run one of them slower.
+const FIGHT := 60.0
 ## Long enough for the last grenade to go off, and for whoever it hits to be back.
-const CALM := 7 * 120
+const CALM := 7.0
 ## Between them they carry everything.
 const GUNS := [
 	["Rifle", "Rocket launcher", "Grenade launcher"],
@@ -24,7 +25,7 @@ const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
 ## The first guest is the admin. Everybody gets a pair of keys that only exists for this
 ## test, and in the middle of the fight that guest opens the console and types this.
 const KEY_FILE := "user://real_games.key"
-const ORDERS := {1200: "rail damage 45", 1800: "run speed 10.5", 2400: "reset rail", 3000: "rocket damage 60"}
+const ORDERS := {10.0: "rail damage 45", 15.0: "run speed 10.5", 20.0: "reset rail", 25.0: "rocket damage 60"}
 const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 10.5}}
 
 ## 0 is the host.
@@ -80,16 +81,24 @@ func _initialize() -> void:
 
 	_game.get_node("Menu")._set_open(false)
 	var silence := 0.0
-	for tick in FIGHT + CALM:
-		if tick < FIGHT:
-			_fight(tick)
-			if _number == 1 and ORDERS.has(tick):
-				_order(ORDERS[tick])
-		elif tick == FIGHT:
+	var orders := ORDERS.duplicate() if _number == 1 else {}
+	var began := Time.get_ticks_msec()
+	var seconds := 0.0
+	var ticks := 0
+	while seconds < FIGHT + CALM:
+		if seconds < FIGHT:
+			_fight(ticks)
+			if orders and seconds > orders.keys()[0]:
+				var next: float = orders.keys()[0]
+				_order(orders[next])
+				orders.erase(next)
+		else:
 			_let_go()
 		await physics_frame
+		ticks += 1
+		seconds = (Time.get_ticks_msec() - began) / 1000.0
 		if not _online.is_playing() or _game.others().size() < count - 1:
-			print("They lost touch after %.1f s" % (tick / 120.0))
+			print("They lost touch after %.1f s, at %.0f %% of the speed" % [seconds, ticks / seconds / 1.2])
 			quit(1)
 			return
 		silence = maxf(silence, _slowest(func(link: Link) -> float: return link.silence))
@@ -99,6 +108,7 @@ func _initialize() -> void:
 		rules = settings.shared_changes(),
 		ping = _slowest(func(link: Link) -> float: return link.ping),
 		silence = silence,
+		speed = ticks / seconds / 120.0,
 		misses = _misses_in_replay(),
 		mistakes = _mistakes.take(),
 	}
@@ -118,7 +128,7 @@ func _initialize() -> void:
 		file.store_string(var_to_str(seen))
 		file.close()
 		DirAccess.rename_absolute(RESULT % _number + ".new", RESULT % _number)
-		await create_timer(3.0).timeout
+		await _until(func() -> bool: return not _online.is_playing())
 		quit()
 
 
@@ -288,6 +298,7 @@ func _compare(all: Array) -> Array[String]:
 	var ping: float = all.map(func(seen: Dictionary) -> float: return seen.ping).max()
 	var silence: float = all.map(func(seen: Dictionary) -> float: return seen.silence).max()
 	print("Ping %.0f ms, and never silent for longer than %.0f ms" % [ping * 1000.0, silence * 1000.0])
+	print("The slowest game ran at %.0f %% of the speed" % (all.map(func(seen: Dictionary) -> float: return seen.speed).min() * 100.0))
 	if silence > 1.0:
 		problems.append("They were out of touch for a while")
 	return problems
