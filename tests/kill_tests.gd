@@ -1,7 +1,6 @@
 extends "res://tests/fight_case.gd"
-## What a kill does: the body bursts, the feed tells of it, and you feel it.
-
-const Pieces := preload("res://scripts/effects/remains.gd")
+## What a kill does: sparks fly, the feed tells of it, and you feel it. What is left of
+## them is up to body_tests.gd.
 
 # These are left untyped. Their scripts use the Settings autoload, which does not exist
 # yet while this file is being compiled.
@@ -14,46 +13,7 @@ func prepare() -> void:
 	_settings = tree.root.get_node("Settings")
 
 
-# --- The body -------------------------------------------------------------
-
-
-func test_pieces_fly_the_way_the_shot_went() -> void:
-	await _empty_floor()
-	var light := _average(_burst(RIFLE))
-	var heavy := _average(_burst(RAIL))
-	_check(light.z < -3.5, "away from the shot, even after a light one")
-	_check(heavy.z < light.z - 3.0, "a heavy gun throws them further")
-	_between(absf(light.x), 0.0, 2.5, "and not to one side")
-
-
-func test_long_parts_break_in_two() -> void:
-	await _empty_floor()
-	var parts := _fighter(Vector3(5, 0, 0)).get_node("Body").find_children("*", "MeshInstance3D")
-	var long := parts.filter(func(part: MeshInstance3D) -> bool: return part.mesh is CapsuleMesh and part.mesh.height > Pieces.LONG)
-	var pieces := _burst(RIFLE)
-	_check(long.size() >= 4, "arms, legs and what is between them")
-	_check(pieces.size() == parts.size() + long.size(), "%d pieces" % pieces.size())
-	await _wait(0.5)
-	_check(pieces.all(func(piece: Node3D) -> bool: return piece.global_position.y > -0.1), "which stay above the floor")
-	await _wait(6.0)
-	_check(pieces.all(func(piece: Variant) -> bool: return not is_instance_valid(piece)), "and are gone after a while")
-
-
-func test_a_head_shot_knocks_the_head_off() -> void:
-	await _empty_floor()
-	for gun: int in [RAIL, KARAMBIT]:
-		# Every piece also flies a bit by chance, so one time says little.
-		var up := 0.0
-		for i in 8:
-			var pieces := _burst(gun, true)
-			var heads := pieces.filter(_is_head)
-			var rest := pieces.filter(func(piece: Node3D) -> bool: return not _is_head(piece))
-			_check(heads.size() == 1, "one head")
-			up += (heads[0].linear_velocity.y - _average(rest).y) / 8.0
-		if gun == RAIL:
-			_check(up > 3.0, "which flies up on its own")
-		else:
-			_check(up < 3.0, "but not after a stab in the back")
+# --- Sparks and chips -----------------------------------------------------
 
 
 func test_shots_and_kills_leave_nothing_behind() -> void:
@@ -273,30 +233,6 @@ func _lands(at: Vector3, normal: Vector3, target: Fighter = null) -> Trace:
 	where.normal = normal
 	where.target = target
 	return where
-
-
-## Kills somebody five metres north of the shooter and returns their pieces.
-func _burst(gun: int, special := false) -> Array:
-	var before := stage.get_children()
-	var shooter := _fighter(Vector3.ZERO)
-	var target := _fighter(Vector3(0, 0, -5))
-	target.state.velocity = Vector3.ZERO
-	target.die(_hit(shooter, gun, special))
-	var pieces := stage.get_children().filter(func(thing: Node) -> bool: return thing is Pieces and not thing in before)
-	shooter.queue_free()
-	target.queue_free()
-	return pieces
-
-
-func _is_head(piece: Node3D) -> bool:
-	return piece.find_children("*", "MeshInstance3D", true, false)[0].mesh is SphereMesh
-
-
-func _average(pieces: Array) -> Vector3:
-	var sum := Vector3.ZERO
-	for piece: RigidBody3D in pieces:
-		sum += piece.linear_velocity
-	return sum / pieces.size()
 
 
 ## How many things there are to see and to light up.

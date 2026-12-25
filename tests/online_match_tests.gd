@@ -150,8 +150,8 @@ func _tell_hit(life: int, gun: int, amount: float, is_special := false, is_unsco
 
 
 ## They died, of your shot or of their own, or in a deadly place.
-func _tell_death(killer: int, gun: int, is_special := false, is_unscoped := false, place := 0) -> void:
-	_link.tell([_say.DEATH, _there, 1, _look.life, killer, gun, Vector3.ZERO, Vector3.ZERO, is_special, is_unscoped, place,
+func _tell_death(killer: int, gun: int, is_special := false, is_unscoped := false, place := 0, push := Vector3.ZERO) -> void:
+	_link.tell([_say.DEATH, _there, 1, _look.life, killer, gun, push, Vector3.ZERO, is_special, is_unscoped, place,
 			Vector2.ZERO])
 
 
@@ -920,6 +920,22 @@ func test_your_rockets_burst_in_both_games() -> void:
 	_check(shots.size() == 1 and bursts.size() == 1 and shots[0][3] == bursts[0][2], "the same shot")
 	_check(bursts[0][3].distance_to(Vector3(0, 1.5, 0.5)) < 1.0, "it burst on them, at %s" % bursts[0][3])
 	_check(_told(_say.HIT).size() == 1 and _told(_say.HIT)[0][5] == _settings.guns[ROCKET].damage, "with full damage")
+	await _part()
+
+
+## Their game only tells you with what they died, and how hard it pushed them.
+func test_a_friend_leaves_the_same_body_here() -> void:
+	await _meet()
+	await _put(Vector3(0, 0, -5))
+	var revolver: Revolver = _settings.guns[REVOLVER]
+	_tell_death(_here, REVOLVER, false, false, 0, Vector3.FORWARD * revolver.push * 4.0)
+	await _wait(0.4)
+	var bodies: Array = _game.find_children("*", "DeadBody", true, false)
+	_check(bodies.size() == 1 and bodies[0] is ShotApartBody, "from a revolver")
+	_check(bodies[0].looks.size() == 3, "four bullets leave three parts together (%d)" % bodies[0].looks.size())
+	_look.life += 1
+	await _wait(0.6)
+	_check(_game.find_children("*", "DeadBody", true, false).is_empty(), "it is gone when they are back")
 	await _part()
 
 

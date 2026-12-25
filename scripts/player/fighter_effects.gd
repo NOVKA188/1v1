@@ -35,9 +35,6 @@ const DUST := 2.6
 ## A friend's landing is heard of while they still show up to this high above the floor.
 const FLOOR_REACH := 6.0
 
-## Whoever is stabbed is not further away than this.
-const SIGHT := 5.0
-
 ## They are your own, and you look out of this fighter's eyes.
 @export var own := false
 
@@ -125,25 +122,8 @@ func _on_fired(gun: Gun) -> void:
 		Effects.sparks(_fighter, at, way, gun.color, 12, 17.0, 14.0, 0.18)
 
 
-## Not in your own face, though. You should see who got you.
 func _on_died(hit: Hit) -> void:
-	if hit.place == DeadlyPlace.Kind.LAVA:
-		Effects.splash(_fighter, _fighter.position, DeadlyPlace.LAVA_LIGHT)
-		return
-	if hit.place == DeadlyPlace.Kind.VOID:
-		Effects.swallow(_fighter, _fighter.position, DeadlyPlace.CLOUD)
-		return
-	var at := _fighter.middle()
-	var way := (at - hit.from).normalized()
-	if own:
-		Effects.leftovers(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
-	elif hit.gun is ButterflyKnife:
-		var line := _fighter.spine()
-		var look := hit.shooter.look()
-		var inside := Geometry3D.get_closest_points_between_segments(line[0], line[1], hit.from, hit.from + look * SIGHT)[0]
-		Effects.prick(_fighter, inside - look * PlayerMover.RADIUS, look, _fighter.color(), hit.gun.color)
-	elif not hit.cuts_in_two():
-		Effects.burst(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
+	DeadBody.leave(_body, hit, own)
 
 
 func _on_shot_landed(gun: Gun, where: Trace) -> void:

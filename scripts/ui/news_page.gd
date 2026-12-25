@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.14.0": [
+		["Dead bodies", "Every weapon now leaves one of its own kind. Your friends see it, too, and so do the killcam and your replays"],
+		["Bullets", "The rifle leaves a limp body full of holes. The Desert Eagle throws them back in one piece. Each bullet of the revolver knocks one part off, and the rail gun burns them to ash from where it hit"],
+		["Blasts", "After the shotgun, only two legs stand there for a moment. A rocket leaves black, smoking pieces, a grenade throws them high up until they come apart, and the plasma gun melts them to a puddle"],
+		["Blades", "The karambit cuts them into four slices, the katana still into two halves. After the butterfly knife they drop to their knees and tip over"],
+		["Shots to the head", "With every gun, the head flies off"],
+	],
 	"0.13.0": [
 		["Revolver", "A new gun. Click for one exact bullet, or hold {fire} until up to six are ready. Let go, and all of them leave at once"],
 		["How many", "The small ring around the dot has a piece for each bullet. Those that are ready light up. The more there are, the further they spread, and the harder they throw you back"],

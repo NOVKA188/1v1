@@ -623,17 +623,8 @@ func _show_flash(strength: float) -> void:
 	_skin.set_shader_parameter(&"flash", strength)
 
 
-func _on_died(hit: Hit) -> void:
+func _on_died(_hit: Hit) -> void:
 	visible = false
-	if hit.cuts_in_two():
-		# The sword that did it only starts to move when everything is decided.
-		_fall_in_two.call_deferred(hit)
-	else:
-		Remains.scatter(self, _fighter.state.velocity, hit)
-
-
-func _fall_in_two(hit: Hit) -> void:
-	Halves.cut(self, _fighter.state.velocity, hit)
 
 
 # --- Helpers --------------------------------------------------------------

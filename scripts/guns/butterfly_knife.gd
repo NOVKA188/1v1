@@ -9,6 +9,7 @@ func _init() -> void:
 	role = "Right in their face. Two quick cuts and a stab."
 	trick_time = 3.6
 	color = Color("e66bff")
+	leaves = StabbedBody
 	model = preload("res://scenes/guns/butterfly_knife.tscn")
 	sound = preload("res://audio/knife_stab.wav")
 	draw_sound = preload("res://audio/knife_draw.wav")

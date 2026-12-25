@@ -6,6 +6,7 @@ func _init() -> void:
 	title = "Rocket launcher"
 	role = "Close to middle range. Aim at their feet, or at your own to fly."
 	color = Color("ff5a45")
+	leaves = CharredBody
 	model = preload("res://scenes/guns/rocket_launcher.tscn")
 	shot_model = preload("res://scenes/guns/rocket.tscn")
 	sound = preload("res://audio/rocket.wav")

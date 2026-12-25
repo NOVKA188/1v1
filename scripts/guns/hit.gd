@@ -25,11 +25,6 @@ var from := Vector3.ZERO
 var clocks := Vector2.ZERO
 
 
-## A sword went right through them, and no place did the rest.
-func cuts_in_two() -> bool:
-	return gun is Katana and place == DeadlyPlace.Kind.NONE
-
-
 ## The gun or the ability that did it, as one number for messages and replays. Guns count
 ## up from 0 and abilities down from -2, by their place in the lists of all there are.
 func cause(guns: Array[Gun], abilities: Array[Ability]) -> int:
@@ -42,3 +37,12 @@ func set_cause(number: int, guns: Array[Gun], abilities: Array[Ability]) -> bool
 	gun = guns[number] if number in range(guns.size()) else null
 	ability = abilities[which] if which in range(abilities.size()) else null
 	return gun != null or ability != null
+
+
+## The kind of dead body that is left of whoever it killed. Abilities throw them away.
+func leaves() -> GDScript:
+	if place != DeadlyPlace.Kind.NONE:
+		return LostBody
+	if ability:
+		return HurledBody
+	return gun.leaves if gun else LimpBody

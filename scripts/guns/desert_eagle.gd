@@ -6,6 +6,7 @@ func _init() -> void:
 	title = "Desert Eagle"
 	role = "Middle range. Two shots to the body, or a single one to the head."
 	color = Color("f2e3c2")
+	leaves = StruckBody
 	model = preload("res://scenes/guns/desert_eagle.tscn")
 	sound = preload("res://audio/desert_eagle.wav")
 	volume_db = -5.0

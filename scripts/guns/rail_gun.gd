@@ -6,6 +6,7 @@ func _init() -> void:
 	title = "Rail gun"
 	role = "Long range. One exact shot, then a long wait."
 	color = Color("c57bff")
+	leaves = DissolvedBody
 	model = preload("res://scenes/guns/rail_gun.tscn")
 	sound = preload("res://audio/rail.wav")
 	volume_db = -5.0

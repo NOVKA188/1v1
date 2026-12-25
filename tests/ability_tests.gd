@@ -469,6 +469,29 @@ func test_whoever_attacks_or_uses_the_other_ability_is_seen() -> void:
 	_check(not _shooter.is_hidden() and _used.size() == 2, "after a blink")
 
 
+func test_whoever_dies_cloaked_can_be_seen() -> void:
+	for which: int in [RIFLE, KATANA]:
+		await _duel(1.6, CLOAK)
+		await _use(_target.middle())
+		await _wait(0.1)
+		_check(_shooter.is_hidden(), "cloaked")
+		_shooter.health = 1.0
+		var hit := Hit.new()
+		hit.shooter = _target
+		hit.gun = _guns[which]
+		hit.from = _target.eyes()
+		hit.amount = 50.0
+		_target.look_at_point(_shooter.middle())
+		_shooter.take(hit)
+		await _physics_ticks(2)
+		var body: DeadBody = stage.find_children("*", "DeadBody", true, false).back()
+		var looks := body.find_children("*", "MeshInstance3D", true, false).filter(
+				func(look: MeshInstance3D) -> bool: return look.mesh is CapsuleMesh)
+		_check(looks.size() > 5 and looks.all(func(look: MeshInstance3D) -> bool: return look.material_override == body.skin),
+				"%s: the dead body is not made of glass" % _guns[which].title)
+		_check(body.skin.get_shader_parameter(&"is_painted") != null, "and it is painted like they were")
+
+
 # --- Overdrive ------------------------------------------------------------
 
 

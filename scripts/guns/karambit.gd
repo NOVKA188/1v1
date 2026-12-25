@@ -8,6 +8,7 @@ func _init() -> void:
 	title = "Karambit"
 	role = "Within arm's reach. Quick slashes, a bit of everything."
 	color = Color("ff6bb0")
+	leaves = SlicedBody
 	model = preload("res://scenes/guns/karambit.tscn")
 	sound = preload("res://audio/slash.wav")
 	draw_sound = preload("res://audio/draw_blade.wav")

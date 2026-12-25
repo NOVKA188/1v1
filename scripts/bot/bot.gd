@@ -453,10 +453,10 @@ func _is_sneaking() -> bool:
 	return is_hidden() and not _would_rather_hide()
 
 
-## With its blade out, straight at them. A good one goes past them, to be behind
+## With its blade out or unseen, straight at them. A good one goes past them, to be behind
 ## them when it strikes. Returns false if something is in the way.
 func _goes_for_them() -> bool:
-	if not gun() is Blade or _unseen_for > 0.6:
+	if not (gun() is Blade or _is_sneaking()) or _unseen_for > 0.6:
 		return false
 	var goal := _where_they_are()
 	if skill.strikes_hard and _pilot.is_open(position, goal - _their_look() * PAST_YOU):
@@ -712,6 +712,9 @@ func _try_ability(place: int, ability: Ability) -> void:
 	_keys.aim = way.rotated(Vector3.UP, randfn(0.0, deg_to_rad(skill.shake) * 0.5))
 	if ability is Blink:
 		_command.move = Runner.keys_for(way, yaw)
+	elif ability.hides:
+		_trigger.fire = false
+		_trigger.second = false
 	# Everything is different from now on.
 	_plan_left = 0.0
 

@@ -721,31 +721,46 @@ func test_it_does_not_see_somebody_cloaked_unless_they_are_close() -> void:
 		_check(_bot._can_see(_target) == (distance < 5.0), "%d m, cloaked" % distance)
 
 
-func test_cloaked_it_holds_its_fire_until_it_is_close_enough() -> void:
-	await _face_with(CLOAK, 18.0)
-	_target.set_physics_process(false)
-	_bot.carry([SHOTGUN, KARAMBIT])
-	for tick in 600:
-		var was_hidden := _bot.is_hidden()
-		var before := _bot.guns.fired
-		await tree.physics_frame
-		if was_hidden and _bot.guns.fired > before:
-			_between(_bot.position.distance_to(_target.position), 0.0, _guns[SHOTGUN].best_to + 0.5, "it gives itself away at")
-			return
-	_check(false, "it fires while nobody sees it")
+func test_cloaked_it_comes_close_before_it_gives_itself_away() -> void:
+	for turn in 4:
+		await _sneak_up_from(18.0, true)
+		var closest := INF
+		var early := 0
+		for tick in 300:
+			var was_hidden := _bot.is_hidden()
+			var before := _bot.guns.fired
+			await tree.physics_frame
+			var far := _bot.position.distance_to(_target.position)
+			closest = minf(closest, far)
+			early += int(was_hidden and _bot.guns.fired > before and far > _guns[SHOTGUN].best_to + 0.5)
+		_check(early == 0, "no shot from too far away")
+		_check(closest < 7.0, "it comes as close as %.1f m" % closest)
 
 
 func test_cloaked_it_stabs_whoever_looks_away() -> void:
-	for turned: float in [-90.0, 90.0]:
-		await _face_with(CLOAK, 14.0)
-		_bot.carry([SHOTGUN, KARAMBIT])
-		_target.set_physics_process(false)
-		_target.yaw = deg_to_rad(turned)
-		_hits.clear()
-		_target.was_hit.connect(_hits.append)
-		await _wait(3.0)
-		var is_away := turned < 0.0
-		_check((_target.down and _hits[-1].gun is Karambit) == is_away, "looking away: %s" % is_away)
+	await _sneak_up_from(14.0, false)
+	await _wait(3.0)
+	_check(_target.down and _hits[-1].gun is Karambit, "with its blade, in the back")
+
+
+## It has a shotgun, and hides from somebody who stands still.
+func _sneak_up_from(distance: float, is_watched: bool) -> void:
+	await _meet(distance, Level.EXTRA_HARD)
+	_bot.skill.abilities = 1.0
+	_bot.carry([SHOTGUN, KARAMBIT])
+	_bot.equip([CLOAK])
+	_look_at_each_other()
+	if not is_watched:
+		_target.yaw += PI
+	_target.set_physics_process(false)
+	_hits.clear()
+	_target.was_hit.connect(_hits.append)
+	var used := _uses_of(_bot)
+	for tick in 60:
+		await tree.physics_frame
+		if used:
+			break
+	_check(_bot.is_hidden(), "it hides")
 
 
 func test_it_hooks_onto_a_place_far_ahead_on_its_way() -> void:

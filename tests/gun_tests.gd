@@ -200,7 +200,7 @@ func test_kickback_only_moves_you_in_the_air() -> void:
 	_near(_shooter.state.velocity.x, -_guns[SHOTGUN].kickback, 0.3, "speed backwards in the air")
 
 
-func test_dying_breaks_you_apart_and_you_come_back() -> void:
+func test_something_is_left_of_you_until_you_come_back() -> void:
 	await _face_off(20.0)
 	var near := _spawn(Vector3(4, 0, 0))
 	var far := _spawn(Vector3(-60, 0, 10))
@@ -208,15 +208,13 @@ func test_dying_breaks_you_apart_and_you_come_back() -> void:
 	_shoot(RAIL, _target.middle())
 	_check(_target.down, "two rail shots are enough")
 	_check(not _target.get_node("Body").visible, "the figure is gone")
-	var pieces := stage.find_children("*", "Remains", true, false)
-	var parts := _target.get_node("Body").find_children("*", "MeshInstance3D").size()
-	_check(pieces.size() >= parts, "its %d parts fly apart in %d pieces" % [parts, pieces.size()])
+	_check(stage.find_children("*", "Remains", true, false).size() > 0, "but something is left of it")
 	_check(_shoot(RAIL, _target.middle()) == null, "and cannot be hit")
 	await _wait(Fighter.RESPAWN_TIME + 0.1)
 	_check(not _target.down and _target.health == _target.rules.health, "back with full health")
 	_near(_target.position.distance_to(far.global_position), 0.0, 0.1, "metres from the far spawn")
 	await _wait(1.0)
-	_check(stage.find_children("*", "Remains", true, false).is_empty(), "the parts are cleared away")
+	_check(stage.find_children("*", "Remains", true, false).is_empty(), "nothing is left any more")
 	near.free()
 	far.free()
 
