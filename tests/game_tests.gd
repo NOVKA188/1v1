@@ -534,6 +534,21 @@ func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	await _wait(0.5)
 
 
+func test_all_guns_and_blades_fit_onto_one_screen() -> void:
+	var window := tree.root.size
+	tree.root.size = Vector2i(1600, 900)
+	var pages: TabContainer = _game.get_node("Menu").get_node("%Pages")
+	var page: ScrollContainer = pages.get_node("Guns")
+	await _tap(KEY_ESCAPE)
+	pages.current_tab = page.get_index()
+	await _wait(0.1)
+	var most: float = page.get_child(0).get_combined_minimum_size().y
+	_check(most <= page.size.y, "they take %.0f of %.0f pixels" % [most, page.size.y])
+	pages.current_tab = 0
+	await _tap(KEY_ESCAPE)
+	tree.root.size = window
+
+
 func test_how_to_play_explains_every_key() -> void:
 	var page: Control = _game.get_node("Menu").get_node("%Pages").get_node("How to play")
 	var written := str(page.get_script().get_script_constant_map())
