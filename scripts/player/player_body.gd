@@ -578,9 +578,8 @@ func _show_flash(strength: float) -> void:
 	_skin.set_shader_parameter(&"flash", strength)
 
 
-func _on_died(hit: Hit) -> void:
+func _on_died(_hit: Hit) -> void:
 	visible = false
-	DeadBody.leave(self, hit, shadow_only)
 
 
 # --- Helpers --------------------------------------------------------------

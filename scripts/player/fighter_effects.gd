@@ -33,9 +33,6 @@ const DUST := 2.6
 ## A friend's landing is heard of while they still show up to this high above the floor.
 const FLOOR_REACH := 6.0
 
-## Whoever is stabbed is not further away than this.
-const SIGHT := 5.0
-
 ## They are your own, and you look out of this fighter's eyes.
 @export var own := false
 
@@ -120,14 +117,8 @@ func _on_fired(gun: Gun) -> void:
 		Effects.ring(_fighter, at, way, gun.color.lerp(Color.WHITE, 0.4), 0.38, 0.14)
 
 
-## Not in your own face, though. You should see who got you.
 func _on_died(hit: Hit) -> void:
-	if hit.place == DeadlyPlace.Kind.LAVA:
-		Effects.splash(_fighter, _fighter.position, DeadlyPlace.LAVA_LIGHT)
-		return
-	if hit.place == DeadlyPlace.Kind.VOID:
-		Effects.swallow(_fighter, _fighter.position, DeadlyPlace.CLOUD)
-		return
+	DeadBody.leave(_body, hit, own)
 
 
 func _on_shot_landed(gun: Gun, where: Trace) -> void:

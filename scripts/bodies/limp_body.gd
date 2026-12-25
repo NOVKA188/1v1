@@ -16,7 +16,7 @@ func _fall() -> void:
 		holes.append(Vector4(at.x, at.y, at.z, randf_range(WIDE.x, WIDE.y)))
 	_tell(&"shot", aim)
 	_tell(&"holes", holes)
+	_flash(Effects.blow, middle + trunk, 0.4)
 	if hit.is_special:
 		_knock_head_off()
-	var limp := _go_limp()
-	_tip(limp, _over(aim) * TUMBLES, _feet())
+	_tip(_go_limp(), _over(aim) * TUMBLES, feet)

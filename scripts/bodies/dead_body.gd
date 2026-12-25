@@ -10,7 +10,8 @@ extends Node3D
 
 const SKIN := preload("res://scripts/bodies/dead_skin.gdshader")
 const OUTLINE := preload("res://scripts/bodies/dead_outline.gdshader")
-## Seconds until nothing is left, and how long it takes to shrink away before that.
+## Seconds until nothing is left, and how long it takes to shrink away before that. If they
+## are back sooner, it is gone sooner.
 const SECONDS := 2.4
 const SHRINK := 0.4
 ## A head that was hit goes up and away on its own, this fast in m/s.
@@ -36,6 +37,7 @@ var is_own := false
 var color := Color.WHITE
 ## Where the middle of the body was.
 var middle := Vector3.ZERO
+var feet := Vector3.ZERO
 ## How they moved until the hit.
 var velocity := Vector3.ZERO
 ## The way the shot went, or away from the blast.
@@ -53,6 +55,16 @@ static func leave(body: PlayerBody, last: Hit, own: bool) -> void:
 	dead._fall()
 
 
+## See Effects.warm_up.
+static func warm_up(near: Node, at: Vector3) -> void:
+	var sample := MeshInstance3D.new()
+	sample.mesh = CapsuleMesh.new()
+	sample.material_override = _new_skin()
+	sample.position = at
+	near.get_parent().add_child(sample)
+	sample.create_tween().tween_callback(sample.queue_free).set_delay(0.1)
+
+
 ## What becomes of them.
 @abstract func _fall() -> void
 
@@ -63,6 +75,7 @@ func _remember(body: PlayerBody, last: Hit, own: bool) -> void:
 	is_own = own
 	color = fighter.color()
 	middle = fighter.middle()
+	feet = fighter.state.position
 	on_ground = fighter.state.on_ground()
 	velocity = fighter.state.velocity
 	# Their own game has already pushed them.
@@ -79,14 +92,20 @@ func _remember(body: PlayerBody, last: Hit, own: bool) -> void:
 
 
 func _make_skin(from: ShaderMaterial) -> void:
-	skin = ShaderMaterial.new()
-	skin.shader = SKIN
-	skin.next_pass = ShaderMaterial.new()
-	skin.next_pass.shader = OUTLINE
+	skin = _new_skin()
 	_tell(&"color", color)
 	_tell(&"inside", color.darkened(0.55))
-	_tell(&"glow", hit.gun.color)
+	if hit.gun:
+		_tell(&"glow", hit.gun.color)
 	Painting.copy(from, skin)
+
+
+static func _new_skin() -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = SKIN
+	made.next_pass = ShaderMaterial.new()
+	made.next_pass.shader = OUTLINE
+	return made
 
 
 ## Both the skin and the line around it have to know.
@@ -136,6 +155,11 @@ func _struck_at() -> Vector3:
 			best = off
 			at = near[0]
 	return at - middle
+
+
+## Effects.burst or something like it. In your own face, there are only the sparks of it.
+func _flash(what: Callable, at: Vector3, force: float) -> void:
+	(Effects.leftovers if is_own else what).call(self, at, aim, color, force)
 
 
 ## Something that happens as time goes on, and stands still when a replay does.
@@ -208,7 +232,8 @@ func _stand() -> Remains:
 ## Whatever still hangs together goes limp. It keeps the speed that it has.
 func _go_limp(stand: Remains = null) -> Dictionary[StringName, Remains]:
 	var speed := stand.linear_velocity if stand else velocity * 0.6
-	var limp: Dictionary[StringName, Remains] = {&"Trunk": _gather([&"Trunk", &"Shoulders"])}
+	var trunk := [&"Trunk", &"Shoulders"] if looks.has(&"Shoulders") else [&"Trunk"]
+	var limp: Dictionary[StringName, Remains] = {&"Trunk": _gather(trunk)}
 	limp[&"Trunk"].mass = 3.0
 	for title in HANGS_ON:
 		if looks.has(title):
@@ -250,6 +275,15 @@ static func _tip(limp: Dictionary[StringName, Remains], spin: Vector3, around: V
 		piece.angular_velocity = spin
 
 
+## The knees give way first, and after so many seconds all of it tips over that way.
+func _kneel(stand: Remains, way: Vector3, seconds: float, speed: float) -> void:
+	var trunk := _go_limp(stand)[&"Trunk"]
+	trunk.lock_rotation = true
+	_after(seconds, func() -> void:
+		trunk.lock_rotation = false
+		trunk.angular_velocity = _over(way.slide(Vector3.UP)) * speed)
+
+
 ## Around that axis, something falls over that way.
 static func _over(way: Vector3) -> Vector3:
 	return Vector3.UP.cross(way).normalized()
@@ -257,10 +291,6 @@ static func _over(way: Vector3) -> Vector3:
 
 static func any_way() -> Vector3:
 	return Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1))
-
-
-func _feet() -> Vector3:
-	return middle + Vector3.DOWN * PlayerMover.STAND_HEIGHT * 0.5
 
 
 func _vanish() -> void:

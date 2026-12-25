@@ -15,6 +15,8 @@ func _fall() -> void:
 	whole.collision_mask = 0
 	if hit.place == DeadlyPlace.Kind.VOID:
 		whole.fly(velocity, any_way() * TUMBLE)
+		Effects.swallow(self, feet, DeadlyPlace.CLOUD)
 	else:
 		whole.gravity_scale = 0.0
 		whole.fly(velocity * Vector3(STUCK, 0.0, STUCK) + Vector3.DOWN * SINKING)
+		Effects.splash(self, feet, DeadlyPlace.LAVA_LIGHT)

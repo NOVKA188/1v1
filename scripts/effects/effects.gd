@@ -14,6 +14,7 @@ const CLOSE := 2.4
 const BEAM := preload("res://scripts/effects/rail_beam.gdshader")
 const BEAM_SECONDS := 0.75
 const SLIT := preload("res://scripts/effects/slit.gdshader")
+const SMOKE := Color("2b2d36")
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
@@ -21,6 +22,7 @@ static var _dot_mesh: CylinderMesh
 static var _scratch_mesh: BoxMesh
 static var _line_mesh: BoxMesh
 static var _spark_mesh: BoxMesh
+static var _puff_mesh: SphereMesh
 static var _ring_mesh: TorusMesh
 static var _beam_mesh: QuadMesh
 ## What all shapes are made of. The meshes keep these two in use. Otherwise Godot forgets
@@ -41,6 +43,7 @@ static func warm_up(near: Node) -> void:
 	slice(near, at, Vector3.RIGHT, Color.WHITE, Color.WHITE)
 	blast(near, at, 3.0, Color.WHITE)
 	splash(near, at, Color.WHITE)
+	DeadBody.warm_up(near, at)
 
 
 ## A straight line that thins out and is gone.
@@ -258,14 +261,19 @@ static func glow(near: Node, at: Vector3, color: Color, energy: float, reach: fl
 	fade.tween_callback(light.queue_free)
 
 
-## Somebody is blown to pieces. Their parts are the job of Remains. This is all the rest:
+## Somebody is blown to pieces. The pieces are the job of DeadBody. This is all the rest:
 ## a flash, a ring across the way of the shot, and sparks and crumbs that go on with it.
 ## The force is about 0.4 for a light gun and 1.5 for the heaviest.
 static func burst(near: Node, at: Vector3, way: Vector3, color: Color, force: float) -> void:
-	ball(near, at, Color.WHITE, 0.35, 0.35 + force * 0.45, 1.0, 0.09)
 	ball(near, at, color, 0.4, 0.7 + force * 1.1, 0.5, 0.2 + force * 0.08)
-	ring(near, at, way, color.lerp(Color.WHITE, 0.5), 1.0 + force * 1.6, 0.28)
 	glow(near, at, color, 2.0 + force * 3.0, 4.0 + force * 5.0, 0.25)
+	blow(near, at, way, color, force)
+
+
+## The same for somebody who stays whole, so that you still see all of them.
+static func blow(near: Node, at: Vector3, way: Vector3, color: Color, force: float) -> void:
+	ball(near, at, Color.WHITE, 0.35, 0.35 + force * 0.45, 1.0, 0.09)
+	ring(near, at, way, color.lerp(Color.WHITE, 0.5), 1.0 + force * 1.6, 0.28)
 	leftovers(near, at, way, color, force)
 
 
@@ -293,6 +301,56 @@ static func prick(near: Node, at: Vector3, way: Vector3, color: Color, blade: Co
 static func leftovers(near: Node, at: Vector3, way: Vector3, color: Color, force: float) -> void:
 	sparks(near, at, way, color, roundi(12 + force * 16), 9.0 + force * 9.0, 42.0)
 	chips(near, at, way + Vector3.UP * 0.3, color, roundi(14 + force * 14), 6.0 + force * 8.0, 2.4)
+
+
+## Something still smokes, wherever it flies.
+static func smoke(from: Node3D, seconds: float) -> void:
+	if _puff_mesh == null:
+		_puff_mesh = SphereMesh.new()
+		_puff_mesh.radius = 0.09
+		_puff_mesh.height = 0.18
+		_puff_mesh.radial_segments = 10
+		_puff_mesh.rings = 5
+		_puff_mesh.material = StandardMaterial3D.new()
+		_puff_mesh.material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_puff_mesh.material.albedo_color = SMOKE
+	var puffs := CPUParticles3D.new()
+	puffs.mesh = _puff_mesh
+	puffs.amount = 16
+	puffs.lifetime = 0.7
+	puffs.spread = 180.0
+	puffs.gravity = Vector3.UP * 1.6
+	puffs.initial_velocity_min = 0.1
+	puffs.initial_velocity_max = 0.5
+	puffs.scale_amount_min = 0.5
+	puffs.scale_amount_max = 1.2
+	puffs.scale_amount_curve = _shrinking()
+	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	from.add_child(puffs)
+	var tween := puffs.create_tween()
+	tween.tween_interval(seconds)
+	tween.tween_property(puffs, "emitting", false, 0.0)
+
+
+## Somebody turns to ash at these places. It still glows at first, and drifts on that way.
+static func ash(near: Node, places: PackedVector3Array, way: Vector3, color: Color) -> void:
+	var flakes := _spray(_chip(), places.size(), way, 3.4, 1.3)
+	flakes.explosiveness = 0.75
+	flakes.spread = 24.0
+	flakes.gravity = Vector3.UP * 0.7
+	flakes.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	flakes.emission_points = places
+	flakes.scale_amount_min = 0.7
+	flakes.scale_amount_max = 2.0
+	flakes.lifetime_randomness = 0.4
+	var cooling := Gradient.new()
+	cooling.set_color(0, Color.WHITE)
+	cooling.set_color(1, SMOKE)
+	cooling.add_point(0.18, color)
+	cooling.add_point(0.5, color.darkened(0.3))
+	flakes.color_ramp = cooling
+	_put(near, flakes, Vector3.ZERO)
+	flakes.emitting = true
 
 
 ## Somebody falls into lava. Rings run over it, and glowing drops go up and rain down again.

@@ -14,6 +14,7 @@ func _init() -> void:
 	title = "Revolver"
 	role = "Close to middle range. Hold, then let go of up to six bullets at once."
 	color = Color("5b8cff")
+	leaves = ShotApartBody
 	model = preload("res://scenes/guns/revolver.tscn")
 	sound = preload("res://audio/desert_eagle.wav")
 	volume_db = -5.0

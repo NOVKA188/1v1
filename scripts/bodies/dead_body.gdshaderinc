@@ -57,7 +57,7 @@ vec3 place_then(vec3 p) {
 	return vec3(dot(was_x, here), dot(was_y, here), dot(was_z, here));
 }
 
-// It sags, gets wide at the bottom and sinks into the floor.
+// It sinks into the floor and gets wide at the bottom. What sticks out sags first.
 vec3 melt(vec3 world, vec3 was) {
 	if (melted <= 0.0) {
 		return world;
@@ -65,10 +65,9 @@ vec3 melt(vec3 world, vec3 was) {
 	float high = dot(world, ground.xyz) - ground.w;
 	vec3 beside = world - stands_at;
 	beside -= ground.xyz * dot(beside, ground.xyz);
-	float far = length(beside);
-	float sag = melted * (0.55 * far + (hills(was * 7.0) - 0.4) * 0.35);
-	float now = high * (1.0 - 0.3 * melted) - melted * melted * HEIGHT * 0.85 - sag * smoothstep(0.0, 0.5, high);
-	float foot = melted * 1.1 * exp(-max(now, 0.0) * 6.0);
+	float sag = melted * (0.5 * smoothstep(0.15, 0.6, length(beside)) + (hills(was * 6.0) - 0.3) * 0.4);
+	float now = high - pow(melted, 1.6) * HEIGHT - sag * smoothstep(0.0, 0.5, high);
+	float foot = melted * 1.4 * exp(-max(now, 0.0) * 5.0);
 	return world + ground.xyz * (now - high) + beside * foot;
 }
 

@@ -32,3 +32,14 @@ func _come_apart() -> void:
 	for look: MeshInstance3D in looks.values():
 		look.free()
 	_cool_down()
+	if not is_own:
+		_after(BEAT, _show_claws.bind((most.y - most.x) / (CLAWS + 1)))
+
+
+## What hangs in the air behind them, with that much space between two claws.
+func _show_claws(apart: float) -> void:
+	for i in CLAWS:
+		Effects.slit(self, middle + across * apart * (i - (CLAWS - 1) * 0.5), along * 2.2, hit.gun.color, 0.1, 0.5)
+	Effects.glow(self, middle, hit.gun.color, 1.3, 4.0, 0.3)
+	Effects.sparks(self, middle, along, hit.gun.color, 18, 15.0, 22.0, 0.35)
+	Effects.chips(self, middle, along + Vector3.UP * 0.4, color, 16, 7.0, 1.8)

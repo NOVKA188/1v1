@@ -7,26 +7,29 @@ const SPEED := Vector2(7.0, 16.0)
 const STANDS := 0.45
 const SOONER := 0.18
 const TOPPLES := 2.6
-## How many bits each part goes into, down its length and across.
+## How many bits each part goes into, across and down its length.
 const BITS := {
-	&"Head": Vector2i(1, 1), &"Shoulders": Vector2i(3, 1), &"Trunk": Vector2i(3, 2),
-	&"UpperArmL": Vector2i(2, 1), &"UpperArmR": Vector2i(2, 1), &"ForearmL": Vector2i(1, 1), &"ForearmR": Vector2i(1, 1),
+	&"Head": Vector2(2, 1), &"Shoulders": Vector2(1, 3), &"Trunk": Vector2(2, 3),
+	&"UpperArmL": Vector2(1, 2), &"UpperArmR": Vector2(1, 2), &"ForearmL": Vector2(1, 1), &"ForearmR": Vector2(1, 1),
 }
+## Their edges are this ragged, and glow this wide for a moment.
+const RAGGED := 0.09
+const SEAM := 0.04
+const COOLS := 0.5
+## Further away than any part of a body.
+const FAR := 1000.0
 
 
 func _fall() -> void:
-	_tell(&"ragged", 0.09)
-	_tell(&"seam", 0.05)
-	for part: StringName in BITS:
-		for y in BITS[part].x:
-			for x in BITS[part].y:
-				var bit := _bit(looks[part], Vector2(x, y) / Vector2(BITS[part].y, BITS[part].x), Vector2.ONE / Vector2(BITS[part].y, BITS[part].x))
-				var out := (bit.global_position - middle).slide(aim)
-				bit.linear_velocity = velocity * 0.6 + aim * randf_range(SPEED.x, SPEED.y) + out * randf_range(2.0, 6.0)\
-						+ any_way() * 1.5 + Vector3.UP * randf_range(0.0, 3.0)
-				bit.angular_velocity = any_way() * 22.0
-		looks[part].free()
-		looks.erase(part)
+	_flash(Effects.burst, looks[&"Shoulders"].global_position, 1.2)
+	_tell(&"ragged", RAGGED)
+	_in_time().tween_method(func(seam: float) -> void: _tell(&"seam", seam), SEAM, 0.0, COOLS)
+	for title: StringName in BITS:
+		for y in BITS[title].y:
+			for x in BITS[title].x:
+				_throw(_bit(looks[title], Vector2(x, y), BITS[title]))
+		looks[title].free()
+		looks.erase(title)
 	var wait := STANDS
 	for thigh: StringName in LEGS:
 		var leg := _knock_off([thigh, LEGS[thigh]])
@@ -38,16 +41,24 @@ func _fall() -> void:
 		wait -= SOONER
 
 
-## A piece of a part, from there on and that large, as shares of it.
-func _bit(part: MeshInstance3D, from: Vector2, size: Vector2) -> Remains:
-	var extent := Vector2(part.mesh.radius * 2.0, part.mesh.height)
-	var low := (from - Vector2.ONE * 0.5) * extent
-	var high := low + size * extent
+func _throw(bit: Remains) -> void:
+	var out := (bit.global_position - middle).slide(aim)
+	bit.fly(velocity * 0.6 + aim * randf_range(SPEED.x, SPEED.y) + out * randf_range(2.0, 6.0) + any_way() * 1.5
+			+ Vector3.UP * randf_range(0.0, 3.0), any_way() * 22.0)
+
+
+## One of so many pieces of a part.
+func _bit(part: MeshInstance3D, number: Vector2, count: Vector2) -> Remains:
+	var size := Vector2(part.mesh.radius * 2.0, part.mesh.height) / count
+	var low := (number - count * 0.5) * size
+	var high := low + size
 	var core := _bone(part) * 0.5
 	var at := Vector3((low.x + high.x) * 0.5, clampf((low.y + high.y) * 0.5, -core, core), 0.0)
 	var piece := _piece(Transform3D(part.global_basis.orthonormalized(), part.global_transform * at))
 	var look := _copy(part)
-	look.set_instance_shader_parameter(&"limits", Vector4(low.y, high.y, low.x, high.x))
+	look.set_instance_shader_parameter(&"limits", Vector4(
+			low.y if number.y > 0.0 else -FAR, high.y if number.y < count.y - 1.0 else FAR,
+			low.x if number.x > 0.0 else -FAR, high.x if number.x < count.x - 1.0 else FAR))
 	look.reparent(piece.looks)
 	piece.add_solid(part.mesh.radius * 0.8, 0.0)
 	piece.reset_physics_interpolation()
