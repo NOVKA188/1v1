@@ -132,6 +132,9 @@ None of them kills anybody by itself. They get you to a better place or the othe
 worse one, and your aim does the rest. Two signs next to your shots show when they are
 ready again.
 
+Abilities bring a [map](#maps) of their own, Yin Yang, but you can play them on any other.
+The game remembers for each mode where you played it last.
+
 ## Painting
 
 Press Esc and open the Paint page. Choose yourself or a weapon on the left, and draw on it
@@ -296,6 +299,19 @@ whoever is on its roof sees the most.
   quickest way to the cross.
 - Two bridges lead over to galleries along the walls. Their long slides take you back
   down, and a pink tile with a kicker behind it throws you up onto the next one.
+
+**Yin Yang** is round and made for duels. Red and teal lie around each other like the two
+halves of the sign, and a deep drop winds through between them. Each side has a hill with
+a tower on it, and a tail that climbs along the outer wall to the hill of the other side.
+
+- Nobody survives the drop. Whoever hit you in the five seconds before gets the kill, but
+  a dash can still take you back over the edge. Along the tail a low wall keeps you safe.
+- The big white cross lies on the island in the middle, below everything else. Two
+  ramps lead down to it through the gates in the violet walls, or you leap from a hill.
+- From hill to hill it is 13 metres. A jump with a dash falls short, so jump off the very
+  edge and dash, or take a wall run along a violet wall.
+- The roofs of the violet walls are a way, too: from the bridge over the tower to the
+  other hill, in full view of everybody.
 
 **Temple Town** is by far the biggest one, about 90 m across, for up to five of you. A
 pagoda stands in the middle of it, with a shrine on a hill in the north, the canal in the

@@ -2,9 +2,6 @@ extends "res://tests/arena_case.gd"
 ## Checks the town for a free for all: starts away from each other and from danger, no dead
 ## ends, gates and drums that lead where they should, and places that kill who falls in.
 
-const Kind := DeadlyPlace.Kind
-const Way := ArenaPaths.Way
-const TICK := 1.0 / Sim.HZ
 ## The town wall from above, all the way around to where it is missing.
 const WALL: PackedVector2Array = [
 	Vector2(-45, 22.5), Vector2(-45, -16.5), Vector2(-37.5, -24), Vector2(-37.5, -45), Vector2(33, -45),
@@ -203,17 +200,7 @@ func test_a_dash_saves_whoever_runs_over_an_edge() -> void:
 
 
 func test_no_way_of_the_opponent_goes_through_a_deadly_place() -> void:
-	var risky := 0
-	for i in range(0, _paths.links.size(), 3):
-		var from := _paths.spots[_paths.links[i]]
-		var to := _paths.spots[_paths.links[i + 1]]
-		if _paths.links[i + 2] in [Way.GATE, Way.LAUNCH] or not _leads_over_death(from, to):
-			continue
-		risky += 1
-		_check(_paths.links[i + 2] != Way.WALK, "there is no floor from %v to %v" % [from, to])
-		var time := _travel(from, _paths.links[i + 1], 6.0)
-		_check(time < 6.0, "from %v over it to %v in %.1f s" % [from, to, time])
-	_check(risky > 10, "%d ways lead over one" % risky)
+	_check_no_way_leads_into_death(10)
 
 
 # --- The opponent ---------------------------------------------------------
@@ -224,37 +211,12 @@ func test_the_opponent_knows_the_town_as_it_is_now() -> void:
 
 
 func test_the_opponent_gets_everywhere_alive() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for i in 25:
-		var from := _paths.spots[rng.randi_range(0, _paths.spots.size() - 1)]
-		var to := rng.randi_range(0, _paths.spots.size() - 1)
-		var time := _travel(from, to, 20.0)
-		_check(time < 20.0, "from %v to %v takes %.1f s" % [from, _paths.spots[to], time])
+	_check_the_opponent_gets_everywhere_alive(20.0)
 
 
 func test_a_good_opponent_does_not_fall_in_by_itself() -> void:
 	for area: Rect2 in [Rect2(20, 14, 25, 28), Rect2(-45, 10, 40, 32)]:
-		seed(3)
-		var space := tree.root.get_world_3d().space
-		var skill := BotSkill.of(MatchRules.Opponent.EXTRA_HARD)
-		var runner := Runner.new(space, MoveTuning.new(), _paths)
-		runner.ideas = skill.ideas
-		runner.mouse = skill.turning
-		var goals := range(_paths.spots.size()).filter(func(spot: int) -> bool:
-			return area.has_point(Vector2(_paths.spots[spot].x, _paths.spots[spot].z)))
-		var mover := PlayerMover.new(space, MoveTuning.new())
-		var state := MoveState.new()
-		var command := MoveCommand.new()
-		mover.place(state, _paths.spots[goals.pick_random()])
-		var time := 0.0
-		while time < 25.0 and DeadlyPlace.kind_at(state.position, _arena) == Kind.NONE:
-			if runner.has_arrived(state):
-				runner.go_to(goals.pick_random())
-			runner.follow(state, command, TICK)
-			mover.step(state, command, TICK)
-			time += TICK
-		_check(time >= 25.0, "it is dead at %v after %.1f s" % [state.position, time])
+		_check_a_good_opponent_does_not_fall_in(area, 25.0)
 
 
 # --- Chaos ----------------------------------------------------------------
@@ -280,68 +242,5 @@ func _is_inside(at: Vector3) -> bool:
 # --- Helpers --------------------------------------------------------------
 
 
-func _spawns() -> Array[Node]:
-	return tree.get_nodes_in_group(&"spawns")
-
-
-func _all(kind: String) -> Array[Node]:
-	return _arena.find_children("*", kind, true, false)
-
-
 func _the_big_drum() -> ArenaPad:
 	return _all("ArenaPad").filter(func(pad: ArenaPad) -> bool: return pad.kind == ArenaPad.Kind.LAUNCH)[0]
-
-
-## One metre that way. The turn is a share of the whole circle.
-func _towards(turn: float) -> Vector3:
-	return Vector3.FORWARD.rotated(Vector3.UP, TAU * turn)
-
-
-func _kills(sim: Sim) -> Kind:
-	return DeadlyPlace.kind_at(sim.s.position, _arena)
-
-
-## How far somebody has to go straight on from there until nothing but death is below them.
-## At most so far.
-func _metres_to_death(at: Vector3, farthest: float) -> float:
-	var knee := at + Vector3.UP * 0.5
-	for step in range(1, ceili(farthest * 2.0)):
-		for turn in 32:
-			var there := knee + _towards(turn / 32.0) * step * 0.5
-			if _is_deadly_below(there) and not _blocked(knee, there):
-				return step * 0.5
-	return farthest
-
-
-func _is_deadly_below(at: Vector3) -> bool:
-	return (DeadlyPlace.in_space(tree.root.get_world_3d().space).any(
-			func(place: DeadlyPlace) -> bool: return place.lies_below(at)) and not _blocked(at, at + Vector3.DOWN * 20.0))
-
-
-func _leads_over_death(from: Vector3, to: Vector3) -> bool:
-	for i in range(1, ceili(from.distance_to(to) * 2.0)):
-		if _is_deadly_below(from.move_toward(to, i * 0.5) + Vector3.UP * 0.5):
-			return true
-	return false
-
-
-## How long the opponent's legs take from there to that spot. The limit if they never arrive,
-## or not alive.
-func _travel(from: Vector3, to: int, limit: float) -> float:
-	var world := tree.root.get_world_3d()
-	var mover := PlayerMover.new(world.space, MoveTuning.new())
-	var pilot := Pilot.new(world.direct_space_state, _paths)
-	var state := MoveState.new()
-	var command := MoveCommand.new()
-	mover.place(state, from + Vector3.UP * 0.01)
-	pilot.go_to(from, to)
-	var time := 0.0
-	while not pilot.has_arrived() and time < limit:
-		if DeadlyPlace.kind_at(state.position, _arena) != Kind.NONE:
-			return limit
-		if pilot.is_stuck() and state.on_ground():
-			pilot.go_to(state.position, to)
-		pilot.follow(state, command, TICK)
-		mover.step(state, command, TICK)
-		time += TICK
-	return time
