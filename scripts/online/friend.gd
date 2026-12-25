@@ -29,13 +29,20 @@ func _physics_process(delta: float) -> void:
 	if now == null:
 		return
 	is_away = now.away
-	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - delta, 0.0)
-	guns.load_left = maxf(guns.load_left - delta, 0.0)
+	_wait_on(delta)
 	if _is_new(now.life):
 		_follow(now)
 		_begin(now.life)
 	elif not down:
 		_go_on(now)
+
+
+## Their game knows better, but until the next news this is how it goes on.
+func _wait_on(delta: float) -> void:
+	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - delta, 0.0)
+	guns.load_left = maxf(guns.load_left - delta, 0.0)
+	for use in uses.running:
+		use.seconds += delta
 
 
 func _decide(_delta: float) -> void:
@@ -66,7 +73,7 @@ func heal(_amount: float) -> bool:
 
 
 func take(hit: Hit) -> void:
-	if down or hit.shooter == self:
+	if down or is_safe() or hit.shooter == self:
 		return
 	struck.emit(hit)
 	was_hit.emit(hit)
@@ -95,9 +102,39 @@ func show_loading(which: int, loaded: int, goes_on: bool) -> void:
 
 
 func show_burst(number: int, at: Vector3) -> void:
+	var shot := _shot_of(self, number)
+	if shot:
+		# Somebody may have turned it around here, but in their game it went off before that.
+		shot.shooter = self
+		shot.number = number
+		shot.go_off(at)
+
+
+## They turned that shot around, unless it has gone off here already.
+func show_turn(from: Fighter, number: int, new_number: int, at: Vector3, velocity: Vector3) -> void:
+	var shot := _shot_of(from, number)
+	if shot:
+		_turn(shot, new_number, at, velocity)
+
+
+func _shot_of(who: Fighter, number: int) -> Projectile:
 	for shot: Projectile in Nearby.all(Projectile.GROUP, self):
-		if shot.shooter == self and shot.number == number and not shot.is_queued_for_deletion():
-			shot.go_off(at)
+		if shot.is_from(who, number) and not shot.is_queued_for_deletion():
+			return shot
+	return null
+
+
+func show_ability(number: int, from: Vector3, to: Vector3) -> void:
+	show_end_of_ability(number, from, false)
+	var use := AbilityUse.new(from, to)
+	use.number = number
+	_powers.begin(use)
+
+
+func show_end_of_ability(number: int, at: Vector3, landed: bool) -> void:
+	var use := uses.use_of(number)
+	if use:
+		stop_using(use, at, landed)
 
 
 func show_knife(is_wind_up: bool, which := guns.current) -> void:
@@ -139,6 +176,8 @@ func _is_new(which: int) -> bool:
 
 func _begin(which: int) -> void:
 	life = which
+	_powers.stop_all()
+	uses.reset(abilities.size())
 	_handler.refill(guns)
 	down = false
 	reset_physics_interpolation()

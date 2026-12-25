@@ -12,6 +12,8 @@ const ELBOW := Vector3(0.16, -0.42, 0.62)
 var can_flash := true
 
 var _flash: MuzzleFlash
+## What its parts are made of, while they look like something else.
+var _own: Dictionary[MeshInstance3D, Material] = {}
 
 @onready var _parts: Array[Node] = find_children("*", "MeshInstance3D")
 @onready var _muzzle: Node3D = find_child("Muzzle")
@@ -120,3 +122,12 @@ func cast_shadows(how: GeometryInstance3D.ShadowCastingSetting) -> void:
 	for part: MeshInstance3D in _parts:
 		if part != _flash:
 			part.cast_shadow = how
+
+
+## All of it looks like that from now on. With null, it looks like itself again.
+func turn_into(material: Material) -> void:
+	for part: MeshInstance3D in _parts:
+		if part != _flash:
+			if part not in _own:
+				_own[part] = part.material_override
+			part.material_override = material if material else _own[part]

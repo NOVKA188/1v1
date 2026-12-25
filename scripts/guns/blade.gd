@@ -40,6 +40,8 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, _number: int) -> void:
 	var is_heavy := shooter.guns.is_heavy
 	var found := _meet(shooter, eyes, aim, heavy_width if is_heavy else width)
 	shooter.shot_landed.emit(self, found)
+	if found.block is RaisedWall:
+		found.block.take(heavy_damage if is_heavy else damage)
 	if found.target == null or not shooter.decides_hits():
 		return
 	var hit := Hit.new()

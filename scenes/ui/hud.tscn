@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/ui/reveal.gd" id="reveal"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
+[ext_resource type="Script" path="res://scripts/ui/ability_signs.gd" id="ability_signs"]
 [ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
 [ext_resource type="Script" path="res://scripts/ui/connection.gd" id="connection"]
 [ext_resource type="Script" path="res://scripts/ui/kill_feed.gd" id="kill_feed"]
@@ -107,6 +108,21 @@ theme_override_constants/h_separation = 14
 theme_override_constants/v_separation = 0
 columns = 3
 script = ExtResource("gun_list")
+
+[node name="Abilities" type="HBoxContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 392.0
+offset_top = -108.0
+offset_right = 506.0
+offset_bottom = -32.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("ability_signs")
 
 [node name="ScoreBoard" type="Control" parent="Screen"]
 layout_mode = 1

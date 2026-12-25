@@ -9,8 +9,6 @@ extends DeadBody
 const GAP := 0.05
 ## Points along the middle of a part, to find out where a cut goes through it.
 const STEPS := 24
-## Further away than any part of a body.
-const FAR := 1000.0
 ## Seconds until the faces are cold, and how wide the skin beside them glows at first.
 const COOLS := 0.9
 const SEAM := 0.03

@@ -15,7 +15,7 @@ signal happened(event: Event, amount: float)
 
 enum Event {
 	JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK,
-	JUMP_PAD, SPEED_TILE, DASH, DIVE, GATE, LAUNCH,
+	JUMP_PAD, SPEED_TILE, DASH, DIVE, GATE, LAUNCH, BLINK,
 }
 
 const PAD_EVENTS := [Event.JUMP_PAD, Event.SPEED_TILE, Event.LAUNCH]
@@ -90,12 +90,40 @@ const WALL_RUN_ARC := 1.6
 ## A pad also catches you while your feet are this far above it.
 const PAD_CATCH := 0.5
 
+## The line of a grapple lifts you off the floor at this speed.
+const HOOK_LIFT := 3.0
+## Share of your weight that is left while it pulls you.
+const HOOK_WEIGHT := 0.35
+## Without a key it goes straight to its end. Whatever leads aside fades at this rate.
+const HOOK_GUIDE := 4.0
+## This close to its end you are there. If that is on a wall, you go on up it, this fast at
+## most.
+const HOOK_REACHED := 1.7
+const HOOK_CLIMB := 9.5
+## Whoever holds on to a wall no further below its top than this wants to get onto it. The
+## line pulls their feet over the edge, this high above it.
+const HOOK_LEDGE := 1.6
+const HOOK_OVER := 0.4
+## They get there in front of the wall by that much, and have to come this close. Then they
+## go on over the edge this fast at least, and up no faster than this.
+const HOOK_BEFORE := 0.35
+const HOOK_THERE := 0.6
+const HOOK_ONTO := 5.0
+## Something may be in the way of the line for this long, up to so far from its end.
+const HOOK_CUT := 0.25
+const HOOK_CLEAR := 0.4
+
 ## A shove upwards faster than this lifts you off the floor. One this hard in any
 ## direction tears you off a wall.
 const LIFTING_SHOVE := 2.0
 const TEARING_SHOVE := 4.0
 ## A blast ends a dash. Your own guns kick less hard than this.
 const STOPPING_SHOVE := 8.0
+
+## A jump ahead goes there in pieces of at most this many metres.
+const BLINK_PIECE := 0.5
+## Whoever fits somewhere has at least this much room above the floor, in metres.
+const SPARE := 0.02
 
 ## Slower than this there is no meaningful edge timing.
 const EDGE_MIN_SPEED := 4.0
@@ -116,6 +144,7 @@ var _ray_params := PhysicsRayQueryParameters3D.new()
 ## As far as a wall can be grabbed, all around the chest.
 var _reach := SphereShape3D.new()
 var _reach_params := PhysicsShapeQueryParameters3D.new()
+var _room_params := PhysicsShapeQueryParameters3D.new()
 var _gates: Array[ArenaGate]
 
 
@@ -128,6 +157,7 @@ func _init(space: RID, move_tuning: MoveTuning) -> void:
 	_cast_params.max_collisions = 4
 	_reach_params.shape = _reach
 	_reach_params.collision_mask = WORLD_LAYER
+	_room_params.collision_mask = WORLD_LAYER | BOUNDS_LAYER
 
 
 func _notification(what: int) -> void:
@@ -137,6 +167,8 @@ func _notification(what: int) -> void:
 
 
 func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	if cmd.is_carried:
+		return
 	_tick_timers(s, cmd, dt)
 	_try_dash(s, dt)
 	_try_dive(s, cmd, dt)
@@ -171,6 +203,10 @@ func _change_mode(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 				_try_latch(s, cmd)
 				if s.mode == MoveState.Mode.WALL_RUN and (cmd.slide or not _pushes_along(s, cmd)):
 					_let_go(s)
+		MoveState.Mode.HOOK:
+			_feel_for_wall(s, dt)
+			if not _try_kick(s, cmd):
+				_try_latch(s, cmd)
 
 
 func _move_on(s: MoveState, cmd: MoveCommand, dt: float) -> void:
@@ -185,6 +221,8 @@ func _move_on(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_hang(s, dt)
 		MoveState.Mode.WALL_RUN:
 			_run_along_wall(s, dt)
+		MoveState.Mode.HOOK:
+			_swing(s, cmd, dt)
 
 
 ## Puts a player down somewhere, at rest.
@@ -193,6 +231,21 @@ func place(s: MoveState, position: Vector3) -> void:
 	fresh.position = position
 	_refresh_air_moves(fresh)
 	s.become(fresh)
+
+
+## Puts a player somewhere else in the middle of a move. They keep the speed they have, but
+## where there is no room to stand, they crouch.
+func put_at(s: MoveState, position: Vector3) -> void:
+	s.position = position
+	s.low = s.low or _cast(position, Vector3.UP * (STAND_HEIGHT - LOW_HEIGHT), true)
+	_leave_place(s)
+
+
+## Whether nothing is in the way of somebody there who crouches.
+func has_room_at(position: Vector3) -> bool:
+	_room_params.shape_rid = _shapes[1]
+	_room_params.transform.origin = position + Vector3.UP * (LOW_HEIGHT * 0.5 + SPARE)
+	return _space.intersect_shape(_room_params, 1).is_empty()
 
 
 ## Pushes a player from outside, as a blast does.
@@ -209,6 +262,37 @@ func shove(s: MoveState, push: Vector3) -> void:
 		_let_go(s)
 
 
+## Takes a player that far ahead at once, or as far as there is room. They stay as high as
+## they are and go on that way with the speed they had, but no longer down.
+func blink(s: MoveState, way: Vector3, distance: float) -> void:
+	_end_dash(s)
+	s.diving = false
+	var speed := maxf(s.flat_speed(), tuning.run_speed * s.pace)
+	var rise := 0.0 if s.on_ground() else maxf(s.velocity.y, 0.0)
+	var gates := s.gates
+	if s.on_wall() and way.dot(s.wall_normal) < 0.0:
+		way = way.slide(s.wall_normal).normalized()
+	if not s.on_ground():
+		_go_airborne(s)
+	s.velocity = _bend(way, s.ground_normal) * speed
+	var gone := 0.0
+	var pieces := ceili(distance / BLINK_PIECE)
+	for i in pieces:
+		var before := s.position
+		_move(s, distance / pieces / speed)
+		if s.on_ground():
+			_follow_ground(s)
+		gone += before.distance_to(s.position)
+		_pass_gate(s, before)
+	if s.mode == MoveState.Mode.AIR:
+		s.velocity.y = rise
+	_leave_place(s)
+	if (s.gates - gates) % 2 == 0:
+		# After a gate on the way, others could not tell any more that this was a jump.
+		s.gates += 1
+	happened.emit(Event.BLINK, gone)
+
+
 func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if cmd.jump_pressed:
 		s.jump_buffer = maxf(tuning.jump_buffer, dt)
@@ -220,7 +304,8 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		s.dash_way = cmd.dash_way()
 	else:
 		s.dash_buffer = maxf(s.dash_buffer - dt, 0.0)
-	s.pace = move_toward(s.pace, tuning.blade_speed if cmd.light else 1.0, PACE_CHANGE * dt)
+	s.haste = cmd.haste
+	s.pace = move_toward(s.pace, s.haste * (tuning.blade_speed if cmd.light else 1.0), PACE_CHANGE * dt)
 	s.coyote = maxf(s.coyote - dt, 0.0)
 	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
 	s.slide_time = s.slide_time + dt if s.mode == MoveState.Mode.SLIDE else 0.0
@@ -229,7 +314,7 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	s.air_time += dt
 	s.land_time += dt
 	s.wall_time += dt
-	if s.dash_left <= 0.0 and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+	if s.dash_left <= 0.0 and not s.on_wall():
 		s.stamina = minf(s.stamina + dt / tuning.stamina_refill, 1.0)
 
 	if not cmd.slide:
@@ -287,12 +372,12 @@ func _update_slide(s: MoveState, cmd: MoveCommand) -> void:
 	var gained := 0.0
 	if speed >= tuning.slide_min_speed:
 		if s.slide_cooldown <= 0.0:
-			gained += tuning.slide_boost * tuning.slide_headroom(speed, s.pace)
+			gained += tuning.slide_boost * tuning.slide_headroom(speed, s.pace, s.haste)
 			s.slide_cooldown = tuning.slide_cooldown
 		if s.land_time < 0.1:
 			# Only what is left over a plain jump's landing counts as a hard fall.
 			var fall := maxf(s.land_impact - tuning.jump_speed(), 0.0)
-			gained += tuning.drop_slide * fall * tuning.headroom(speed)
+			gained += tuning.drop_slide * fall * tuning.headroom(speed, s.haste)
 			s.land_impact = 0.0
 	if speed > 0.0:
 		s.velocity *= (speed + gained) / speed
@@ -402,14 +487,14 @@ func _jump(s: MoveState, cmd: MoveCommand, edge: float, sliding: bool) -> void:
 	var gain := 0.0
 	if sliding:
 		event = Event.SLIDE_JUMP
-		gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed(), s.pace)
+		gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed(), s.pace, s.haste)
 	elif s.land_time < HOP_GRACE:
 		event = Event.HOP
 		gain = _hop_gain(s, cmd, dir)
 	s.velocity += dir * gain
 	var edge_gain := 0.0
 	if edge > 0.0 and s.flat_speed() >= EDGE_MIN_SPEED:
-		edge_gain = tuning.edge_boost * edge * tuning.headroom(s.flat_speed())
+		edge_gain = tuning.edge_boost * edge * tuning.headroom(s.flat_speed(), s.haste)
 		s.velocity += dir * edge_gain
 
 	s.velocity.y = tuning.jump_speed() + maxf(s.velocity.y, 0.0) * tuning.ramp_jump
@@ -427,7 +512,7 @@ func _hop_gain(s: MoveState, cmd: MoveCommand, dir: Vector3) -> float:
 	if cmd.move == Vector2.ZERO or cmd.wish().dot(dir) < -0.5:
 		return 0.0
 	var full_hop := 2.0 * tuning.jump_speed() / tuning.gravity
-	return tuning.hop_boost * tuning.hop_headroom(s.flat_speed(), s.pace) * minf(s.air_time / full_hop, 1.0)
+	return tuning.hop_boost * tuning.hop_headroom(s.flat_speed(), s.pace, s.haste) * minf(s.air_time / full_hop, 1.0)
 
 
 # --- Air ------------------------------------------------------------------
@@ -459,7 +544,7 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if fast and absf(cmd.move.y) < 0.1:
 		# Quake-style strafing. Only the speed along the key you hold is limited,
 		# so holding A or D while turning the mouse the same way adds speed.
-		var limit := tuning.strafe_gain * tuning.headroom(before)
+		var limit := tuning.strafe_gain * tuning.headroom(before, s.haste)
 		if along < limit:
 			flat += dir * minf(limit - along, STRAFE_ACCEL * dt)
 			if along > -0.95 * before:
@@ -476,7 +561,7 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		var top := maxf(before, run)
 		if fast and cmd.move.y > 0.0 and along > 0.0:
 			var turned := _flat(s.velocity).angle_to(flat)
-			var gain := FORWARD_SHARE * tuning.strafe_gain * tuning.headroom(before) * turned
+			var gain := FORWARD_SHARE * tuning.strafe_gain * tuning.headroom(before, s.haste) * turned
 			flat += flat.normalized() * gain
 			top += gain
 		flat = flat.limit_length(top)
@@ -500,7 +585,7 @@ func _try_dash(s: MoveState, dt: float) -> void:
 	if s.on_ground():
 		way = _bend(way, s.ground_normal)
 	else:
-		if s.mode != MoveState.Mode.AIR and way.dot(s.wall_normal) < 0.0:
+		if s.on_wall() and way.dot(s.wall_normal) < 0.0:
 			# Along the wall. Straight into it there is no way to go.
 			way = way.slide(s.wall_normal)
 			if way.length() < DASH_LEAST_FREE:
@@ -511,7 +596,7 @@ func _try_dash(s: MoveState, dt: float) -> void:
 		_go_airborne(s)
 
 	var before := maxf(s.flat_speed(), tuning.run_speed * s.pace)
-	var gained := tuning.dash_boost * tuning.headroom(before)
+	var gained := tuning.dash_boost * tuning.headroom(before, s.haste)
 	var speed := maxf(_dash_speed(dt), before + gained)
 	s.velocity = way * speed
 	s.dash_after = (before + gained) / speed
@@ -743,9 +828,9 @@ func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
 	var ahead := cmd.kick_way()
 
 	var speed := maxf(s.carried_speed, tuning.kick_speed)
-	speed += tuning.kick_boost * tuning.headroom(speed)
+	speed += tuning.kick_boost * tuning.headroom(speed, s.haste)
 	var edge := _corner_timing(s)
-	var edge_gain := tuning.edge_boost * edge * tuning.headroom(speed)
+	var edge_gain := tuning.edge_boost * edge * tuning.headroom(speed, s.haste)
 	speed += edge_gain
 
 	# Leave the way you want to go, but always at least a little away from the wall.
@@ -791,6 +876,104 @@ func _about_to_land(s: MoveState) -> bool:
 			and _face_normal(0).y >= WALKABLE)
 
 
+# --- Grapple --------------------------------------------------------------
+
+
+## Hangs a player on a line that pulls them to that point: that fast at most, that hard,
+## and for so many seconds at most.
+func hook_on(s: MoveState, at: Vector3, speed: float, pull: float, seconds: float) -> void:
+	_end_dash(s)
+	if s.on_ground():
+		s.velocity.y = maxf(s.velocity.y, HOOK_LIFT)
+	_go_airborne(s)
+	s.mode = MoveState.Mode.HOOK
+	s.latch_lock = LATCH_LOCK
+	s.coyote = 0.0
+	s.diving = false
+	s.hook = at
+	s.hook_over = Vector3.ZERO
+	_look_for_edge(s)
+	s.hook_speed = speed
+	s.hook_pull = pull
+	s.hook_left = seconds
+	s.hook_blocked = 0.0
+
+
+## If the line holds on to a wall right below its top and somebody fits up there, it takes
+## them over the edge.
+func _look_for_edge(s: MoveState) -> void:
+	var way := (s.hook - _chest(s)).normalized()
+	var wall := _ray(s.hook - way * HOOK_CLEAR, way * HOOK_CLEAR * 2.0, WORLD_LAYER)
+	if wall.is_empty() or absf(wall.normal.y) > WALL_TILT:
+		return
+	var over := -_flat(wall.normal).normalized()
+	var top := _ray(s.hook + over * RADIUS + Vector3.UP * HOOK_LEDGE, Vector3.DOWN * HOOK_LEDGE, WORLD_LAYER)
+	if top.is_empty() or top.normal.y < WALKABLE or not has_room_at(top.position):
+		return
+	s.hook_over = over
+	s.hook -= over * (RADIUS + HOOK_BEFORE)
+	s.hook.y = top.position.y + HOOK_OVER + CHEST_HEIGHT
+
+
+## They fly on with the speed they have.
+func unhook(s: MoveState) -> void:
+	if s.mode == MoveState.Mode.HOOK:
+		_go_airborne(s)
+
+
+## Pulled along by the line. The keys steer as in the air, which takes you around corners.
+func _swing(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	var before := s.velocity.length()
+	_steer_in_air(s, cmd, dt)
+	var way := (s.hook - _chest(s)).normalized()
+	var along := s.velocity.dot(way)
+	var aside := s.velocity - way * along
+	if cmd.move == Vector2.ZERO:
+		aside *= exp(-HOOK_GUIDE * dt)
+	s.velocity = aside + way * maxf(along, minf(along + s.hook_pull * dt, s.hook_speed))
+	s.velocity.y -= tuning.gravity * HOOK_WEIGHT * dt
+	# Whoever comes in faster stays that fast, but the line makes nobody faster than it is.
+	s.velocity = s.velocity.limit_length(maxf(before, s.hook_speed))
+	_move(s, dt)
+
+	var left := s.hook - _chest(s)
+	var is_free := _ray(_chest(s), left.normalized() * maxf(left.length() - HOOK_CLEAR, 0.0), WORLD_LAYER).is_empty()
+	s.hook_blocked = 0.0 if is_free else s.hook_blocked + dt
+	s.hook_left -= dt
+	if _is_at_hook(s, left):
+		_climb_on(s, left)
+	elif s.hook_left <= 0.0 or s.hook_blocked > HOOK_CUT:
+		_go_airborne(s)
+
+
+## At the end of the line, or flying past it.
+func _is_at_hook(s: MoveState, left: Vector3) -> bool:
+	if left.length() > HOOK_REACHED:
+		return false
+	return s.hook_over == Vector3.ZERO or left.length() < HOOK_THERE or s.velocity.dot(left) < 0.0
+
+
+## The line throws them over an edge. Without one, the speed into the wall takes them up, so
+## they do not just run into it.
+func _climb_on(s: MoveState, left: Vector3) -> void:
+	_go_airborne(s)
+	if s.hook_over != Vector3.ZERO:
+		s.velocity += s.hook_over * maxf(HOOK_ONTO - s.velocity.dot(s.hook_over), 0.0)
+		s.velocity.y = minf(s.velocity.y, HOOK_ONTO)
+		return
+	var wall := _ray(_chest(s), left.normalized() * (left.length() + HOOK_CLEAR), WORLD_LAYER)
+	if wall.is_empty() or absf(wall.normal.y) > WALL_TILT:
+		return
+	var into := -s.velocity.dot(wall.normal)
+	if into > 0.0:
+		s.velocity += wall.normal * into
+		s.velocity.y = maxf(s.velocity.y, minf(into, HOOK_CLIMB))
+
+
+func _chest(s: MoveState) -> Vector3:
+	return s.position + Vector3.UP * (CHEST_HEIGHT if not s.low else LOW_HEIGHT * 0.5)
+
+
 # --- Gates ----------------------------------------------------------------
 
 
@@ -805,17 +988,21 @@ func _pass_gate(s: MoveState, before: Vector3) -> void:
 		s.velocity = turn * s.velocity
 		s.dash_way = turn * s.dash_way
 		s.ground_normal = turn * s.ground_normal
-		if s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
-			_go_airborne(s)
-		# Whatever wall there was is far away now.
-		s.wall_time = 1.0
-		s.carried_speed = 0.0
-		s.run_wall = Plane()
-		s.gates += 1
+		_leave_place(s)
 		s.turned = wrapf(s.turned + turn.get_euler().y, -PI, PI)
 		last_gate = gate
 		happened.emit(Event.GATE, s.lasting(s.flat_speed()))
 		return
+
+
+## They are somewhere else all at once, and whatever wall or line there was is far away.
+func _leave_place(s: MoveState) -> void:
+	if s.on_wall() or s.mode == MoveState.Mode.HOOK:
+		_go_airborne(s)
+	s.wall_time = 1.0
+	s.carried_speed = 0.0
+	s.run_wall = Plane()
+	s.gates += 1
 
 
 ## Where somebody really is after a way that goes straight on, with any gate on it.
@@ -834,7 +1021,7 @@ func _touch_pad(s: MoveState, cmd: MoveCommand) -> void:
 	var found := _ray(s.position + Vector3.UP * 0.2, Vector3.DOWN * (0.2 + PAD_CATCH), PAD_LAYER)
 	if found.is_empty():
 		s.on_pad = false
-	elif not s.on_pad and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+	elif not s.on_pad and not s.on_wall():
 		last_pad = found.collider
 		_end_dash(s)
 		match last_pad.kind:
@@ -881,7 +1068,7 @@ func _speed_up(s: MoveState, cmd: MoveCommand) -> void:
 		return # It waits until you move.
 	s.on_pad = true
 	s.glide = tuning.tile_glide
-	var gained := tuning.tile_boost * tuning.headroom(s.flat_speed())
+	var gained := tuning.tile_boost * tuning.headroom(s.flat_speed(), s.haste)
 	s.velocity += dir.slide(s.ground_normal).normalized() * gained
 	happened.emit(Event.SPEED_TILE, gained)
 
@@ -1023,7 +1210,8 @@ func _move(s: MoveState, dt: float, burst := Vector3.ZERO) -> void:
 	else:
 		s.velocity = wanted
 
-	if floor_normal != Vector3.ZERO:
+	# A line that pulls them also pulls them over the floor.
+	if floor_normal != Vector3.ZERO and s.mode != MoveState.Mode.HOOK:
 		_land(s, floor_normal, s.lasting(impact))
 
 

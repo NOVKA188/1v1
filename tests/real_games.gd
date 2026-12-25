@@ -3,6 +3,7 @@ extends SceneTree
 ## they saw. The other tests only use a pretend network. From the project folder:
 ##   godot --headless -s tests/real_games.gd
 ## That is two of them. With "-- 5" at the end it is five, all against all, on the big map.
+## With "-- 2 abilities" they have those, too.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
 const Tests := preload("res://tests/run_tests.gd")
@@ -22,6 +23,10 @@ const GUNS := [
 ]
 const BLADES := ["Katana", "Butterfly knife", "Karambit"]
 const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
+## Each goes through all of these, and starts with another pair. This many seconds later
+## comes the next, with a new life.
+const ABILITIES := [["Grapple", "Swap"], ["Cloak", "Barrier"], ["Shockwave", "Rewind"], ["Blink", "Overdrive"]]
+const NEXT_PAIR := 15.0
 ## The first guest is the admin. Everybody gets a pair of keys that only exists for this
 ## test, and in the middle of the fight that guest opens the console and types this.
 const KEY_FILE := "user://real_games.key"
@@ -30,6 +35,9 @@ const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 
 
 ## 0 is the host.
 var _number := 0
+var _with_abilities := false
+## Uses that found nothing, like a grapple in the open. Nobody else hears of those.
+var _in_vain := 0
 var _game: Variant
 var _player: Variant
 var _online: Variant
@@ -43,7 +51,9 @@ var _aim_error := Vector3.ZERO
 ## with.
 func _initialize() -> void:
 	OS.add_logger(_mistakes)
-	var words := OS.get_cmdline_user_args()
+	var words := Array(OS.get_cmdline_user_args())
+	_with_abilities = "abilities" in words
+	words.erase("abilities")
 	var count := int(words[0]) if words else 2
 	if words.size() > 1:
 		_number = int(words[1])
@@ -56,11 +66,16 @@ func _initialize() -> void:
 	await process_frame
 	_game = current_scene
 	_player = _game.get_node("Player")
+	_player.used.connect(func(use: AbilityUse) -> void: _in_vain += int(not use.found))
 	_online = root.get_node("Online")
 	settings.rules.kills_to_win = 50
 	settings.rules.opponents = 0
 	if count > 2:
 		settings.rules.map = MatchRules.Map.TEMPLE_TOWN
+	if _with_abilities:
+		settings.rules.mode = MatchRules.Mode.ABILITIES
+		settings.rules.map = MatchRules.Map.OCTAGON
+	_take_pair(settings, 0.0)
 	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
 	settings.change(settings.loadout, &"blade", BLADES[_number % BLADES.size()])
 	_paint(settings.paintwork)
@@ -72,7 +87,7 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(RESULT % number)
 			OS.create_process(OS.get_executable_path(), ["--headless", "--path",
 					ProjectSettings.globalize_path("res://"), "-s", "tests/real_games.gd", "--",
-					str(count), str(number), _online.code_text()])
+					str(count), str(number), _online.code_text()] + (["abilities"] if _with_abilities else []))
 	else:
 		_online.join_by(words[2])
 	if not await _until(func() -> bool: return _online.is_playing() and _game.others().size() == count - 1):
@@ -89,6 +104,7 @@ func _initialize() -> void:
 	while seconds < FIGHT + CALM:
 		if seconds < FIGHT:
 			_fight(ticks)
+			_take_pair(settings, seconds)
 			if orders and seconds > orders.keys()[0]:
 				var next: float = orders.keys()[0]
 				_order(orders[next])
@@ -198,6 +214,14 @@ func _fight(tick: int) -> void:
 	_hold("jump", tick % 90 < 40)
 	_hold("fire", tick % 240 < 200 and not Input.is_action_pressed("zoom")
 			and Trace.is_clear(_player, _player.eyes(), target.middle()))
+	for place in Loadout.ABILITIES:
+		_hold("ability_%d" % (place + 1), _with_abilities and (tick + place * 90) % 180 < 60)
+
+
+func _take_pair(settings: Variant, seconds: float) -> void:
+	var pair := PackedStringArray(ABILITIES[(_number + int(seconds / NEXT_PAIR)) % ABILITIES.size()])
+	if settings.loadout.abilities != pair:
+		settings.change(settings.loadout, &"abilities", pair)
 
 
 func _nearest() -> Variant:
@@ -244,6 +268,7 @@ func _what_is_seen() -> Dictionary:
 			health = who.health,
 			counts = tally.counts(),
 			accuracy = tally.accuracy(),
+			used = who.uses.count - (_in_vain if who == _player else 0),
 			paint = who.paintwork.to_bytes().hex_encode().md5_text() if not who.paintwork.is_blank() else "none",
 		}
 	return fighters
@@ -288,6 +313,8 @@ func _compare(all: Array) -> Array[String]:
 			off = maxf(off, there.place.distance_to(truth.place))
 			if there.counts != all[0].fighters[seat].counts:
 				problems.append("%s: another score, %s" % [whom, there.counts])
+			if there.used != truth.used:
+				problems.append("%s: another number of abilities used, %d and not %d" % [whom, there.used, truth.used])
 			if there.accuracy != truth.accuracy:
 				problems.append("%s: another accuracy, %s" % [whom, there.accuracy])
 			if there.paint != truth.paint or there.paint == "none":
@@ -295,7 +322,7 @@ func _compare(all: Array) -> Array[String]:
 			if absf(there.health - truth.health) > 0.01:
 				problems.append("%s: another health, %.2f" % [whom, there.health])
 		for section: String in own.rules:
-			for number: String in ["kills_to_win", "opponents", "map"]:
+			for number: String in ["kills_to_win", "opponents", "map", "mode"]:
 				own.rules[section].erase(number)
 			if own.rules[section] != WANTED.get(section, {}):
 				problems.append("%s's game: the %s is not what the admin wanted, %s" % [

@@ -105,12 +105,19 @@ func watch(who: Fighter) -> void:
 	who.wound_up.connect(func() -> void: _note(What.KNIFE, who, [who.guns.current, true]))
 	who.twirled.connect(func() -> void: _note(What.KNIFE, who, [who.guns.current, false]))
 	who.was_hit.connect(func(hit: Hit) -> void:
-		_note(What.WOUND, who, [_role_of(hit.shooter), _number(hit.gun), hit.amount, hit.is_special, hit.from],
+		_note(What.WOUND, who, [_role_of(hit.shooter), _cause(hit), hit.amount, hit.is_special, hit.from],
 				_until(hit.shooter, hit.clocks.x)))
 	who.died.connect(func(hit: Hit) -> void:
 		var shot := _until(hit.shooter, hit.clocks.x)
-		_note(What.DEATH, who, [_role_of(hit.shooter), _number(hit.gun), hit.push, hit.from, hit.is_special,
+		_note(What.DEATH, who, [_role_of(hit.shooter), _cause(hit), hit.push, hit.from, hit.is_special,
 				hit.is_unscoped, hit.place, shot - _until(who, hit.clocks.y)], shot))
+	who.used.connect(func(use: AbilityUse) -> void:
+		if use.found:
+			_note(What.ABILITY, who, [use.number, use.from, use.to]))
+	who.stopped_using.connect(func(use: AbilityUse) -> void:
+		_note(What.ABILITY_OVER, who, [use.number, use.at, use.landed]))
+	who.shot_turned.connect(func(from: Fighter, number: int, new_number: int, at: Vector3, velocity: Vector3) -> void:
+		_note(What.TURN, who, [_role_of(from), number, new_number, at, velocity]))
 
 
 func forget(who: Fighter) -> void:
@@ -165,8 +172,8 @@ func _role_of(who: Fighter) -> int:
 	return _roles.get(who, -1)
 
 
-func _number(gun: Gun) -> int:
-	return Settings.guns.find(gun)
+func _cause(hit: Hit) -> int:
+	return hit.cause(Settings.guns, Settings.abilities)
 
 
 ## Makes a file of it, once and only if somebody fought.

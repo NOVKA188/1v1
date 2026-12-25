@@ -1,0 +1,1258 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/arena_half.gd" id="half"]
+[ext_resource type="Script" path="res://scripts/arena/arena_block.gd" id="block"]
+[ext_resource type="Script" path="res://scripts/arena/arena_pad.gd" id="pad"]
+[ext_resource type="Script" path="res://scripts/arena/health_pack.gd" id="pack"]
+
+[node name="YinYangHalf" type="Node3D"]
+script = ExtResource("half")
+
+[node name="HillRim0" type="StaticBody3D" parent="."]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, 6.6, 1.5, -21)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3745, 0, -0.8136, -0.4255, 0, -0.8136, -0.4255, 0, 0.6853, 0.3745, 0, 0.7552, 0.3745, 0.5, -0.8136, -0.4255, 0.5, -0.8136, -0.4255, 0.5, 0.6853, 0.3745, 0.5, 0.7552)
+joined = 13
+
+[node name="HillCliff0" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -10.5, -20.6)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-1.0149, 0, -0.1069, -0.1077, 0, 0.9742, 1.0846, 0, 0.1393, 0.0958, 0, -1.039, -1.0149, 12, -0.1069, -0.1077, 12, 0.9742, 1.0846, 12, 0.1393, 0.0958, 12, -1.039)
+trimmed = false
+
+[node name="HillRim1" type="StaticBody3D" parent="."]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 7.4, 1.5, -19.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4072, 0, -0.7605, -0.3928, 0, -0.6905, -0.3928, 0, 0.7383, 0.4072, 0, 0.8083, 0.4072, 0.5, -0.7605, -0.3928, 0.5, -0.6905, -0.3928, 0.5, 0.7383, 0.4072, 0.5, 0.8083)
+joined = 13
+
+[node name="HillCliff1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, -10.5, -19.4)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.9077, 0, -0.2258, -0.2808, 0, 0.8601, 1.0384, 0, 0.2449, 0.2846, 0, -1.0607, -0.9077, 12, -0.2258, -0.2808, 12, 0.8601, 1.0384, 12, 0.2449, 0.2846, 12, -1.0607)
+trimmed = false
+
+[node name="HillRim2" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, 0.9397, 8, 1.5, -18.4)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4564, 0, -0.7955, -0.3436, 0, -0.7255, -0.3436, 0, 0.7034, 0.4564, 0, 0.7733, 0.4564, 0.5, -0.7955, -0.3436, 0.5, -0.7255, -0.3436, 0.5, 0.7034, 0.4564, 0.5, 0.7733)
+joined = 13
+
+[node name="HillCliff2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, -10.5, -18.2)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.8808, 0, -0.3399, -0.452, 0, 0.8383, 0.954, 0, 0.4616, 0.4384, 0, -0.9551, -0.8808, 12, -0.3399, -0.452, 12, 0.8383, 0.954, 12, 0.4616, 0.4384, 12, -0.9551)
+trimmed = false
+
+[node name="HillRim3" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, 0.9848, 8.4, 1.5, -17)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4329, 0, -0.7658, -0.3671, 0, -0.6958, -0.3671, 0, 0.733, 0.4329, 0, 0.803, 0.4329, 0.5, -0.7658, -0.3671, 0.5, -0.6958, -0.3671, 0.5, 0.733, 0.4329, 0.5, 0.803)
+joined = 13
+
+[node name="HillCliff3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, -10.5, -16.9)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.852, 0, -0.4617, -0.6342, 0, 0.7731, 0.8158, 0, 0.6462, 0.554, 0, -0.8384, -0.852, 12, -0.4617, -0.6342, 12, 0.7731, 0.8158, 12, 0.6462, 0.554, 12, -0.8384)
+trimmed = false
+
+[node name="HillRim4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 1.5, -15.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3658, 0, -0.7844, -0.4342, 0, -0.7144, -0.4342, 0, 0.7144, 0.3658, 0, 0.7844, 0.3658, 0.5, -0.7844, -0.4342, 0.5, -0.7144, -0.4342, 0.5, 0.7144, 0.3658, 0.5, 0.7844)
+joined = 13
+
+[node name="HillCliff4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.9, -10.5, -15.5)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.7342, 0, -0.6269, -0.7342, 0, 0.6269, 0.7158, 0, 0.7538, 0.7158, 0, -0.7538, -0.7342, 12, -0.6269, -0.7342, 12, 0.6269, 0.7158, 12, 0.7538, 0.7158, 12, -0.7538)
+trimmed = false
+
+[node name="HillRim5" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9848, 0, -0.1736, 0, 1, 0, 0.1736, 0, 0.9848, 8.4, 1.5, -14)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4329, 0, -0.803, -0.3671, 0, -0.733, -0.3671, 0, 0.6958, 0.4329, 0, 0.7658, 0.4329, 0.5, -0.803, -0.3671, 0.5, -0.733, -0.3671, 0.5, 0.6958, 0.4329, 0.5, 0.7658)
+joined = 13
+
+[node name="HillCliff5" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, -10.5, -14.1)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.6342, 0, -0.7731, -0.852, 0, 0.4617, 0.554, 0, 0.8384, 0.8158, 0, -0.6462, -0.6342, 12, -0.7731, -0.852, 12, 0.4617, 0.554, 12, 0.8384, 0.8158, 12, -0.6462)
+trimmed = false
+
+[node name="HillRim6" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, 8, 1.5, -12.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4564, 0, -0.7733, -0.3436, 0, -0.7034, -0.3436, 0, 0.7255, 0.4564, 0, 0.7955, 0.4564, 0.5, -0.7733, -0.3436, 0.5, -0.7034, -0.3436, 0.5, 0.7255, 0.4564, 0.5, 0.7955)
+joined = 13
+
+[node name="HillCliff6" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, -10.5, -12.8)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.452, 0, -0.8383, -0.8808, 0, 0.3399, 0.4384, 0, 0.9551, 0.954, 0, -0.4616, -0.452, 12, -0.8383, -0.8808, 12, 0.3399, 0.4384, 12, 0.9551, 0.954, 12, -0.4616)
+trimmed = false
+
+[node name="HillRim7" type="StaticBody3D" parent="."]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 7.4, 1.5, -11.2)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4072, 0, -0.8083, -0.3928, 0, -0.7383, -0.3928, 0, 0.6905, 0.4072, 0, 0.7605, 0.4072, 0.5, -0.8083, -0.3928, 0.5, -0.7383, -0.3928, 0.5, 0.6905, 0.4072, 0.5, 0.7605)
+joined = 13
+
+[node name="HillCliff7" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, -10.5, -11.6)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.2808, 0, -0.8601, -0.9077, 0, 0.2258, 0.2846, 0, 1.0607, 1.0384, 0, -0.2449, -0.2808, 12, -0.8601, -0.9077, 12, 0.2258, 0.2846, 12, 1.0607, 1.0384, 12, -0.2449)
+trimmed = false
+
+[node name="HillRim8" type="StaticBody3D" parent="."]
+transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 6.6, 1.5, -10)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3745, 0, -0.7552, -0.4255, 0, -0.6853, -0.4255, 0, 0.7436, 0.3745, 0, 0.8136, 0.3745, 0.5, -0.7552, -0.4255, 0.5, -0.6853, -0.4255, 0.5, 0.7436, 0.3745, 0.5, 0.8136)
+joined = 13
+
+[node name="HillCliff8" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -10.5, -10.4)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.1077, 0, -0.9742, -0.9137, 0, -0.0137, 0.1155, 0, 1.0155, 1.0846, 0, -0.1393, -0.1077, 12, -0.9742, -0.9137, 12, -0.0137, 0.1155, 12, 1.0155, 1.0846, 12, -0.1393)
+trimmed = false
+
+[node name="HillRim9" type="StaticBody3D" parent="."]
+transform = Transform3D(0.6428, 0, -0.766, 0, 1, 0, 0.766, 0, 0.6428, 5.5, 1.5, -8.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3745, 0, -0.8136, -0.4255, 0, -0.7436, -0.4255, 0, 0.6853, 0.3745, 0, 0.7552, 0.3745, 0.5, -0.8136, -0.4255, 0.5, -0.7436, -0.4255, 0.5, 0.6853, 0.3745, 0.5, 0.7552)
+joined = 13
+
+[node name="HillCliff9" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, -10.5, -9.5)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.0137, 0, -0.9137, -0.9742, 0, -0.1077, -0.1393, 0, 1.0846, 1.0155, 0, 0.1155, -0.0137, 12, -0.9137, -0.9742, 12, -0.1077, -0.1393, 12, 1.0846, 1.0155, 12, 0.1155)
+trimmed = false
+
+[node name="HillRim10" type="StaticBody3D" parent="."]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 4.3, 1.5, -8.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4072, 0, -0.7605, -0.3928, 0, -0.6905, -0.3928, 0, 0.7383, 0.4072, 0, 0.8083, 0.4072, 0.5, -0.7605, -0.3928, 0.5, -0.6905, -0.3928, 0.5, 0.7383, 0.4072, 0.5, 0.8083)
+joined = 13
+
+[node name="HillCliff10" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, -10.5, -8.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.2258, 0, -0.9077, -0.8601, 0, -0.2808, -0.2449, 0, 1.0384, 1.0607, 0, 0.2846, 0.2258, 12, -0.9077, -0.8601, 12, -0.2808, -0.2449, 12, 1.0384, 1.0607, 12, 0.2846)
+trimmed = false
+
+[node name="HillRim11" type="StaticBody3D" parent="."]
+transform = Transform3D(0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, 0.342, 2.9, 1.5, -7.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4564, 0, -0.7955, -0.3436, 0, -0.7255, -0.3436, 0, 0.7034, 0.4564, 0, 0.7733, 0.4564, 0.5, -0.7955, -0.3436, 0.5, -0.7255, -0.3436, 0.5, 0.7034, 0.4564, 0.5, 0.7733)
+joined = 13
+
+[node name="HillCliff11" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, -10.5, -8.1)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.3399, 0, -0.8808, -0.8383, 0, -0.452, -0.4616, 0, 0.954, 0.9551, 0, 0.4384, 0.3399, 12, -0.8808, -0.8383, 12, -0.452, -0.4616, 12, 0.954, 0.9551, 12, 0.4384)
+trimmed = false
+
+[node name="HillRim12" type="StaticBody3D" parent="."]
+transform = Transform3D(0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, 0.1736, 1.5, 1.5, -7.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4329, 0, -0.7658, -0.3671, 0, -0.6958, -0.3671, 0, 0.733, 0.4329, 0, 0.803, 0.4329, 0.5, -0.7658, -0.3671, 0.5, -0.6958, -0.3671, 0.5, 0.733, 0.4329, 0.5, 0.803)
+joined = 13
+
+[node name="HillCliff12" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, -10.5, -7.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.4617, 0, -0.852, -0.7731, 0, -0.6342, -0.6462, 0, 0.8158, 0.8384, 0, 0.554, 0.4617, 12, -0.852, -0.7731, 12, -0.6342, -0.6462, 12, 0.8158, 0.8384, 12, 0.554)
+trimmed = false
+
+[node name="HillRim13" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 1.5, -6.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3658, 0, -0.7844, -0.4342, 0, -0.7144, -0.4342, 0, 0.7144, 0.3658, 0, 0.7844, 0.3658, 0.5, -0.7844, -0.4342, 0.5, -0.7144, -0.4342, 0.5, 0.7144, 0.3658, 0.5, 0.7844)
+joined = 13
+
+[node name="HillCliff13" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10.5, -7.6)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.6269, 0, -0.7342, -0.6269, 0, -0.7342, -0.7538, 0, 0.7158, 0.7538, 0, 0.7158, 0.6269, 12, -0.7342, -0.6269, 12, -0.7342, -0.7538, 12, 0.7158, 0.7538, 12, 0.7158)
+trimmed = false
+
+[node name="HillRim14" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, -0.1736, -1.5, 1.5, -7.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4329, 0, -0.803, -0.3671, 0, -0.733, -0.3671, 0, 0.6958, 0.4329, 0, 0.7658, 0.4329, 0.5, -0.803, -0.3671, 0.5, -0.733, -0.3671, 0.5, 0.6958, 0.4329, 0.5, 0.7658)
+joined = 13
+
+[node name="HillCliff14" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, -10.5, -7.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.7731, 0, -0.6342, -0.4617, 0, -0.852, -0.8384, 0, 0.554, 0.6462, 0, 0.8158, 0.7731, 12, -0.6342, -0.4617, 12, -0.852, -0.8384, 12, 0.554, 0.6462, 12, 0.8158)
+trimmed = false
+
+[node name="HillRim15" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, -0.342, -2.9, 1.5, -7.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4564, 0, -0.7733, -0.3436, 0, -0.7034, -0.3436, 0, 0.7255, 0.4564, 0, 0.7955, 0.4564, 0.5, -0.7733, -0.3436, 0.5, -0.7034, -0.3436, 0.5, 0.7255, 0.4564, 0.5, 0.7955)
+joined = 13
+
+[node name="HillCliff15" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, -10.5, -8.1)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.8383, 0, -0.452, -0.3399, 0, -0.8808, -0.9551, 0, 0.4384, 0.4616, 0, 0.954, 0.8383, 12, -0.452, -0.3399, 12, -0.8808, -0.9551, 12, 0.4384, 0.4616, 12, 0.954)
+trimmed = false
+
+[node name="HillRim16" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.5, 0, -0.866, 0, 1, 0, 0.866, 0, -0.5, -4.3, 1.5, -8.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4072, 0, -0.8083, -0.3928, 0, -0.7383, -0.3928, 0, 0.6905, 0.4072, 0, 0.7605, 0.4072, 0.5, -0.8083, -0.3928, 0.5, -0.7383, -0.3928, 0.5, 0.6905, 0.4072, 0.5, 0.7605)
+joined = 13
+
+[node name="HillCliff16" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, -10.5, -8.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.8601, 0, -0.2808, -0.2258, 0, -0.9077, -1.0607, 0, 0.2846, 0.2449, 0, 1.0384, 0.8601, 12, -0.2808, -0.2258, 12, -0.9077, -1.0607, 12, 0.2846, 0.2449, 12, 1.0384)
+trimmed = false
+
+[node name="HillRim17" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.6428, 0, -0.766, 0, 1, 0, 0.766, 0, -0.6428, -5.6, 1.5, -9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3869, 0, -0.8961, -0.4131, 0, -0.8261, -0.4131, 0, 0.9219, 0.3869, 0, 0.6727, 0.3869, 0.5, -0.8961, -0.4131, 0.5, -0.8261, -0.4131, 0.5, 0.9219, 0.3869, 0.5, 0.6727)
+joined = 13
+
+[node name="HillCliff17" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, -10.5, -9.6)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(1.0742, 0, -0.0077, -0.4365, 0, -1.2753, -1.0225, 0, 0.1258, 0.2393, 0, 1.1846, 1.0742, 12, -0.0077, -0.4365, 12, -1.2753, -1.0225, 12, 0.1258, 0.2393, 12, 1.1846)
+trimmed = false
+
+[node name="HillRim18" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.094, 0, -0.9956, 0, 1, 0, 0.9956, 0, -0.094, -7.3, 1.5, -9.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3739, 0, -0.9755, -0.4261, 0, -1.2247, -0.4261, 0, 1.342, 0.3739, 0, 0.7682, 0.3739, 0.5, -0.9755, -0.4261, 0.5, -1.2247, -0.4261, 0.5, 1.342, 0.3739, 0.5, 0.7682)
+joined = 13
+
+[node name="HillCliff18" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, -10.5, -10.4)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.717, 0, 0.7279, 1.3775, 0, 0.9258, 1.9635, 0, -0.4753, -1.4, 0, -0.793, -1.4, 0, -0.4432, -0.717, 12, 0.7279, 1.3775, 12, 0.9258, 1.9635, 12, -0.4753, -1.4, 12, -0.793, -1.4, 12, -0.4432)
+trimmed = false
+
+[node name="YardCliff18" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.1, -10.5, -11.1)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.1159, 0, -0.1134, 0.1, 0, 0.2568, 0.1, 0, -0.093, -0.1159, 10, -0.1134, 0.1, 10, 0.2568, 0.1, 10, -0.093)
+trimmed = false
+
+[node name="HillRim19" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9128, 0, -0.4084, 0, 1, 0, 0.4084, 0, 0.9128, -8.6, 1.5, -9.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-0.2211, 0, -0.5041, -0.2211, 0, 0.4276, 0.5789, 0, 0.0697, -0.2211, 0.5, -0.5041, -0.2211, 0.5, 0.4276, 0.5789, 0.5, 0.0697)
+joined = 13
+
+[node name="HillCliff19" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.7, -10.5, -9.8)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.383, 0, 0.1279, -0.3, 0, -1.0432, -0.3, 0, 0.5, 0.2166, 0, 0.5, 0.383, 12, 0.1279, -0.3, 12, -1.0432, -0.3, 12, 0.5, 0.2166, 12, 0.5)
+trimmed = false
+
+[node name="YardRim19" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9128, 0, -0.4084, 0, 1, 0, 0.4084, 0, 0.9128, -8.9, -0.5, -8.4)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3627, 0, -1.1482, -0.4373, 0, -0.7903, -0.4373, 0, 0.9758, 0.3627, 0, 0.9332, 0.3627, 0.5, -1.1482, -0.4373, 0.5, -0.7903, -0.4373, 0.5, 0.9758, 0.3627, 0.5, 0.9332)
+joined = 13
+
+[node name="YardCliff19" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.3, -10.5, -9.4)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.0841, 0, -1.8134, -1.3322, 0, 1.3525, 0.0229, 0, 1.8741, 0.8166, 0, 0.1, 0.3, 0, 0.1, 0.3, 0, -1.4432, 0.0841, 10, -1.8134, -1.3322, 10, 1.3525, 0.0229, 10, 1.8741, 0.8166, 10, 0.1, 0.3, 10, 0.1, 0.3, 10, -1.4432)
+trimmed = false
+
+[node name="YardRim20" type="StaticBody3D" parent="."]
+transform = Transform3D(0.951, 0, -0.3091, 0, 1, 0, 0.3091, 0, 0.951, -9.7, -0.5, -6.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4351, 0, -1.0877, -0.3649, 0, -1.1304, -0.3649, 0, 1.0429, 0.4351, 0, 1.0152, 0.4351, 0.5, -1.0877, -0.3649, 0.5, -1.1304, -0.3649, 0.5, 1.0429, 0.4351, 0.5, 1.0152)
+joined = 13
+
+[node name="YardCliff20" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.3, -10.5, -6.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.3322, 0, -1.3475, -1.0311, 0, 0.8029, 0.3634, 0, 1.2034, 1.0229, 0, -0.8259, -0.3322, 10, -1.3475, -1.0311, 10, 0.8029, 0.3634, 10, 1.2034, 1.0229, 10, -0.8259)
+trimmed = false
+
+[node name="YardRim21" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9701, 0, -0.2425, 0, 1, 0, 0.2425, 0, 0.9701, -10.2, -0.5, -4.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3881, 0, -0.9216, -0.4119, 0, -0.9493, -0.4119, 0, 0.9967, 0.3881, 0, 0.9338, 0.3881, 0.5, -0.9216, -0.4119, 0.5, -0.9493, -0.4119, 0.5, 0.9967, 0.3881, 0.5, 0.9338)
+joined = 13
+
+[node name="YardCliff21" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.9, -10.5, -4.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.4311, 0, -1.1971, -0.9306, 0, 0.8008, 0.5038, 0, 1.0418, 0.9634, 0, -0.7966, -0.4311, 10, -1.1971, -0.9306, 10, 0.8008, 0.5038, 10, 1.0418, 0.9634, 10, -0.7966)
+trimmed = false
+
+[node name="YardRim22" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9961, 0, -0.0879, 0, 1, 0, 0.0879, 0, 0.9961, -10.5, -0.5, -2.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3779, 0, -0.8365, -0.4221, 0, -0.8994, -0.4221, 0, 0.9054, 0.3779, 0, 0.8701, 0.3779, 0.5, -0.8365, -0.4221, 0.5, -0.8994, -0.4221, 0.5, 0.9054, 0.3779, 0.5, 0.8701)
+joined = 13
+
+[node name="YardCliff22" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, -10.5, -2.9)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.6306, 0, -0.9992, -0.8, 0, 0.9207, 0.65, 0, 0.9846, 0.8038, 0, -0.7582, -0.6306, 10, -0.9992, -0.8, 10, 0.9207, 0.65, 10, 0.9846, 0.8038, 10, -0.7582)
+trimmed = false
+
+[node name="YardRim23" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, -0.5, -0.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4, 0, -1.8, -0.4, 0, -1.8352, -0.4, 0, 1.6349, 0.4, 0, 2, 0.4, 0.5, -1.8, -0.4, 0.5, -1.8352, -0.4, 0.5, 1.6349, 0.4, 0.5, 2)
+trimmed = false
+joined = 13
+
+[node name="YardCliff23" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.3, -10.5, -0.3)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.7, 0, -1.6793, -0.7, 0, 1.3785, 0.75, 0, 2.0403, 0.75, 0, -1.6154, -0.7, 10, -1.6793, -0.7, 10, 1.3785, 0.75, 10, 2.0403, 0.75, 10, -1.6154)
+trimmed = false
+
+[node name="YardRim24" type="StaticBody3D" parent="."]
+transform = Transform3D(0.6552, 0, -0.7555, 0, 1, 0, 0.7555, 0, 0.6552, -11.5, -0.5, 2.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3985, 0, -1.3752, -0.4015, 0, -1.0101, -0.4015, 0, 1.0897, 0.3985, 0, 1.035, 0.3985, 0.5, -1.3752, -0.4015, 0.5, -1.0101, -0.4015, 0.5, 1.0897, 0.3985, 0.5, 1.035)
+joined = 13
+
+[node name="YardCliff24" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -10.5, 2.1)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0, 0, -1.0215, -1.2931, 0, 0.0999, -0.2682, 0, 1.1304, 1.45, 0, -0.3597, 0, 10, -1.0215, -1.2931, 10, 0.0999, -0.2682, 10, 1.1304, 1.45, 10, -0.3597)
+trimmed = false
+
+[node name="YardRim25" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7518, 0, -0.6593, 0, 1, 0, 0.6593, 0, 0.7518, -13.1, -0.5, 4.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.402, 0, -1.1783, -0.398, 0, -1.233, -0.398, 0, 1.0978, 0.402, 0, 1.0454, 0.402, 0.5, -1.1783, -0.398, 0.5, -1.233, -0.398, 0.5, 1.0978, 0.402, 0.5, 1.0454)
+joined = 13
+
+[node name="YardCliff25" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, -10.5, 3.6)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.3069, 0, -1.4001, -1.3181, 0, 0.4529, -0.1653, 0, 1.3375, 1.3318, 0, -0.3696, 0.3069, 10, -1.4001, -1.3181, 10, 0.4529, -0.1653, 10, 1.3375, 1.3318, 10, -0.3696)
+trimmed = false
+
+[node name="YardRim26" type="StaticBody3D" parent="."]
+transform = Transform3D(0.8315, 0, -0.5556, 0, 1, 0, 0.5556, 0, 0.8315, -14.4, -0.5, 5.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.343, 0, -1.13, -0.457, 0, -1.1824, -0.457, 0, 1.1462, 0.343, 0, 1.0938, 0.343, 0.5, -1.13, -0.457, 0.5, -1.1824, -0.457, 0.5, 1.1462, 0.343, 0.5, 1.0938)
+joined = 13
+
+[node name="YardCliff26" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -10.5, 5.5)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.0819, 0, -1.4471, -1.2846, 0, 0.5981, -0.0262, 0, 1.3246, 1.2347, 0, -0.5625, 0.0819, 10, -1.4471, -1.2846, 10, 0.5981, -0.0262, 10, 1.3246, 1.2347, 10, -0.5625)
+trimmed = false
+
+[node name="YardRim27" type="StaticBody3D" parent="."]
+transform = Transform3D(0.8969, 0, -0.4423, 0, 1, 0, 0.4423, 0, 0.8969, -15.6, -0.5, 7.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4332, 0, -1.1056, -0.3668, 0, -1.1581, -0.3668, 0, 1.1705, 0.4332, 0, 1.1181, 0.4332, 0.5, -1.1056, -0.3668, 0.5, -1.1581, -0.3668, 0.5, 1.1705, 0.4332, 0.5, 1.1181)
+joined = 13
+
+[node name="YardCliff27" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.2, -10.5, 7.5)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.0846, 0, -1.4019, -1.1725, 0, 0.8041, 0.17, 0, 1.3602, 1.1738, 0, -0.6754, -0.0846, 10, -1.4019, -1.1725, 10, 0.8041, 0.17, 10, 1.3602, 1.1738, 10, -0.6754)
+trimmed = false
+
+[node name="YardRim28" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9469, 0, -0.3214, 0, 1, 0, 0.3214, 0, 0.9469, -16.4, -0.5, 9.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3661, 0, -1.0807, -0.4339, 0, -1.1331, -0.4339, 0, 1.1955, 0.3661, 0, 1.1431, 0.3661, 0.5, -1.0807, -0.4339, 0.5, -1.1331, -0.4339, 0.5, 1.1955, 0.3661, 0.5, 1.1431)
+joined = 13
+
+[node name="YardCliff28" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.1, -10.5, 9.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.2725, 0, -1.3959, -1.0631, 0, 0.9332, 0.3405, 0, 1.3093, 1.07, 0, -0.8398, -0.2725, 10, -1.3959, -1.0631, 10, 0.9332, 0.3405, 10, 1.3093, 1.07, 10, -0.8398)
+trimmed = false
+
+[node name="YardRim29" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9808, 0, -0.1951, 0, 1, 0, 0.1951, 0, 0.9808, -17, -0.5, 12.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3731, 0, -1.0937, -0.4269, 0, -1.1462, -0.4269, 0, 1.1745, 0.3731, 0, 1.13, 0.3731, 0.5, -1.0937, -0.4269, 0.5, -1.1462, -0.4269, 0.5, 1.1745, 0.3731, 0.5, 1.13)
+joined = 13
+
+[node name="YardCliff29" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.7, -10.5, 12)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.4631, 0, -1.3668, -0.9395, 0, 1.0281, 0.4984, 0, 1.2319, 0.9405, 0, -0.9907, -0.4631, 10, -1.3668, -0.9395, 10, 1.0281, 0.4984, 10, 1.2319, 0.9405, 10, -0.9907)
+trimmed = false
+
+[node name="YardRim30" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9964, 0, -0.0851, 0, 1, 0, 0.0851, 0, 0.9964, -17.3, -0.5, 14.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3741, 0, -0.8539, -0.4259, 0, -0.8984, -0.4259, 0, 0.9996, 0.3741, 0, 0.6318, 0.3741, 0.5, -0.8539, -0.4259, 0.5, -0.8984, -0.4259, 0.5, 0.9996, 0.3741, 0.5, 0.6318)
+joined = 13
+
+[node name="YardCliff30" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, -10.5, 14.1)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.6395, 0, -1.0719, -0.8448, 0, 1.3327, 0.6566, 0, 0.7919, 0.7984, 0, -0.8681, -0.6395, 10, -1.0719, -0.8448, 10, 1.3327, 0.6566, 10, 0.7919, 0.7984, 10, -0.8681)
+trimmed = false
+
+[node name="YardRim31" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7133, 0, 0.7009, 0, 1, 0, -0.7009, 0, 0.7133, -17, -0.5, 15.3)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3911, 0, -0.3709, -0.4089, 0, -0.7387, -0.4089, 0, 0.6083, 0.3911, 0, 0.3275, 0.3911, 0.5, -0.3709, -0.4089, 0.5, -0.7387, -0.4089, 0.5, 0.6083, 0.3911, 0.5, 0.3275)
+joined = 13
+
+[node name="YardCliff31" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, -10.5, 15.7)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.1566, 0, -0.8081, -1.3448, 0, -0.2673, 0.1676, 0, 1.2718, 0.845, 0, -0.1076, 0.1566, 10, -0.8081, -1.3448, 10, -0.2673, 0.1676, 10, 1.2718, 0.845, 10, -0.1076)
+trimmed = false
+
+[node name="RiseRim31" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7133, 0, 0.7009, 0, 1, 0, -0.7009, 0, 0.7133, -16, -0.5012, 16.3)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-0.4212, 0.2859, 1.0111, 0.3788, 0.3224, 0.9622, 0.3788, 0, -1.0867, -0.4212, 0, -0.8058, -0.4212, 0.7859, 1.0111, 0.3788, 0.8224, 0.9622, 0.3788, 0.5, -1.0867, -0.4212, 0.5, -0.8058)
+joined = 13
+
+[node name="RiseCliff31" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, -10.5, 16.9)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.1379, 0, 1.1609, 1.1099, 0, 0.0813, -0.255, 0, -1.3076, -0.9324, 0, 0.0718, 0.1379, 10.2391, 1.1609, 1.1099, 10.3052, 0.0813, -0.255, 9.9988, -1.3076, -0.9324, 9.9988, 0.0718)
+trimmed = false
+
+[node name="RiseRim32" type="StaticBody3D" parent="."]
+transform = Transform3D(0.6225, 0, 0.7826, 0, 1, 0, -0.7826, 0, 0.6225, -14.2, -0.2153, 17.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3904, 0.0365, -1.4036, -0.4096, 0, -1.4525, -0.4096, 0.4634, 1.3925, 0.3904, 0.4839, 1.3436, 0.3904, 0.5365, -1.4036, -0.4096, 0.5, -1.4525, -0.4096, 0.9634, 1.3925, 0.3904, 0.9839, 1.3436)
+joined = 13
+
+[node name="RiseCliff32" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, -10.5, 18.4)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-1.6621, 0, -0.3391, 0.6602, 0, 1.5082, 1.4934, 0, 0.3182, -0.6901, 0, -1.4187, -1.6621, 10.2391, -0.3391, 0.6602, 10.7224, 1.5082, 1.4934, 10.7596, 0.3182, -0.6901, 10.3052, -1.4187)
+trimmed = false
+
+[node name="RiseRim33" type="StaticBody3D" parent="."]
+transform = Transform3D(0.5225, 0, 0.8526, 0, 1, 0, -0.8526, 0, 0.5225, -11.9, 0.2481, 19.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.3862, 0.0205, -1.4159, -0.4138, 0, -1.4648, -0.4138, 0.472, 1.3785, 0.3862, 0.4766, 1.3313, 0.3862, 0.5205, -1.4159, -0.4138, 0.5, -1.4648, -0.4138, 0.972, 1.3785, 0.3862, 0.9766, 1.3313)
+joined = 13
+
+[node name="RiseCliff33" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.3, -10.5, 20.1)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-1.6398, 0, -0.1918, 0.8869, 0, 1.3565, 1.5716, 0, 0.0755, -0.8066, 0, -1.3818, -1.6398, 10.7224, -0.1918, 0.8869, 11.2144, 1.3565, 1.5716, 11.2227, 0.0755, -0.8066, 10.7596, -1.3818)
+trimmed = false
+
+[node name="RiseRim34" type="StaticBody3D" parent="."]
+transform = Transform3D(0.4187, 0, 0.9081, 0, 1, 0, -0.9081, 0, 0.4187, -9.6, 0.7201, 20.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4447, 0.0046, -1.2655, -0.3553, 0, -1.3127, -0.3553, 0.4313, 1.2749, 0.4447, 0.4299, 1.2856, 0.4447, 0.5046, -1.2655, -0.3553, 0.5, -1.3127, -0.3553, 0.9313, 1.2749, 0.4447, 0.9299, 1.2856)
+joined = 13
+
+[node name="RiseCliff34" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.9, -10.5, 21.4)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-1.5131, 0, 0.0565, 0.8783, 0, 1.159, 1.5029, 0, -0.1497, -0.8284, 0, -1.2245, -1.5131, 11.2144, 0.0565, 0.8783, 11.6533, 1.159, 1.5029, 11.6506, -0.1497, -0.8284, 11.2227, -1.2245)
+trimmed = false
+
+[node name="RiseRim35" type="StaticBody3D" parent="."]
+transform = Transform3D(0.4428, 0, 0.8966, 0, 1, 0, -0.8966, 0, 0.4428, -7.5, 1.15, 21.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4457, 0, -1.0524, -0.3543, 0.0014, -1.0417, -0.3543, 0.3497, 1.0469, 0.4457, 0.35, 1.0469, 0.4457, 0.5, -1.0524, -0.3543, 0.5014, -1.0417, -0.3543, 0.8497, 1.0469, 0.4457, 0.85, 1.0469)
+joined = 13
+
+[node name="RiseCliff35" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, -10.5, 22.4)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-1.2217, 0, 0.159, 0.639, 0, 1.0779, 1.2811, 0, -0.2222, -0.5971, 0, -1.1497, -1.2217, 11.6533, 0.159, 0.639, 11.9993, 1.0779, 1.2811, 11.9999, -0.2222, -0.5971, 11.6506, -1.1497)
+trimmed = false
+
+[node name="TipCliff" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -10.5, 21.9)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(1.2149, 0, -1.1931, 0.1042, 0, -0.261, -0.164, 0, -0.036, -0.961, 0, 1.5779, 1.2149, 12, -1.1931, 0.1042, 12, -0.261, -0.164, 12, -0.036, -0.961, 12, 1.5779)
+trimmed = false
+
+[node name="HillEdge0a" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.9, 1.5, -9.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.1, 0, -0.3, 0.0764, 0, -0.3, -0.1473, 0, 0.2, 0.1, 0, 0.2, 0.1, 0.5, -0.3, 0.0764, 0.5, -0.3, -0.1473, 0.5, 0.2, 0.1, 0.5, 0.2)
+joined = 13
+
+[node name="HillEdge1a" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.6, 1.5, -11.2)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4, 0, -1.4, 0.1527, 0, -1.4, -0.004, 0, -1.0496, -0.4, 0, -1.087, -0.4, 0, 2.4, 0.4, 0, 2.4, 0.4, 0.5, -1.4, 0.1527, 0.5, -1.4, -0.004, 0.5, -1.0496, -0.4, 0.5, -1.087, -0.4, 0.5, 2.4, 0.4, 0.5, 2.4)
+trimmed = false
+joined = 13
+
+[node name="HillEdge2a" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.6, 1.5, -17)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4, 0, -3.4, -0.4, 0, -3.4, -0.4, 0, 3.4, 0.4, 0, 3.4, 0.4, 0.5, -3.4, -0.4, 0.5, -3.4, -0.4, 0.5, 3.4, 0.4, 0.5, 3.4)
+joined = 13
+
+[node name="HillEdge3a" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.6, 1.5, -22.4)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4, 0, -2, -0.4, 0, -2, -0.4, 0, 2, 0.4, 0, 2, 0.4, 0.5, -2, -0.4, 0.5, -2, -0.4, 0.5, 2, 0.4, 0.5, 2)
+trimmed = false
+joined = 13
+
+[node name="HillEdge4a" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.6, 1.5, -25.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.4, 0, 0.5586, 0.4, 0, -1.1, -0.4, 0, -1.1, -0.4, 0, 0.7, -0.1279, 0, 0.7, 0.4, 0.5, 0.5586, 0.4, 0.5, -1.1, -0.4, 0.5, -1.1, -0.4, 0.5, 0.7, -0.1279, 0.5, 0.7)
+joined = 13
+
+[node name="HillWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25, 0, -17.625)
+script = ExtResource("block")
+role = 6
+size = Vector3(0.8, 1.5, 15.95)
+trimmed = false
+
+[node name="HillGround0" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.5, -8.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(1.3016, 0, -0.6855, 0.0642, 0, 0.029, -1.2785, 0, 0.5176, 1.3016, 0.5, -0.6855, 0.0642, 0.5, 0.029, -1.2785, 0.5, 0.5176)
+trimmed = false
+
+[node name="HillGround1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 1.5, -7.7)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(1.3856, 0, 0.3658, -0.0215, 0, 0.1176, -1.3642, 0, -0.371, 1.3856, 0.5, 0.3658, -0.0215, 0.5, 0.1176, -1.3642, 0.5, -0.371)
+trimmed = false
+
+[node name="HillGround2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 1.5, -13.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(8.5511, 0, -7.5497, -3.2406, 0, 3.8909, -5.4, 0, 3.687, 8.5511, 0.5, -7.5497, -3.2406, 0.5, 3.8909, -5.4, 0.5, 3.687)
+trimmed = false
+
+[node name="HillGround3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.5, -12.7)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(6.729, 0, -6.2642, 0.0144, 0, 5.3658, -1.4144, 0, 5.3658, -4.1642, 0, 4.629, -5.4016, 0, 3.9145, -6.7406, 0, 2.7909, 5.0511, 0, -8.6497, 6.0145, 0, -7.5016, 6.729, 0.5, -6.2642, 0.0144, 0.5, 5.3658, -1.4144, 0.5, 5.3658, -4.1642, 0.5, 4.629, -5.4016, 0.5, 3.9145, -6.7406, 0.5, 2.7909, 5.0511, 0.5, -8.6497, 6.0145, 0.5, -7.5016)
+trimmed = false
+
+[node name="HillGround4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 1.5, -22.4)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-2.9204, 0, -5.1, 4.3204, 0, -5.1, 7.064, 0, 0.536, 6.4511, 0, 1.0503, -7.5, 0, 12.287, -7.5, 0, -3.8729, -2.9204, 0.5, -5.1, 4.3204, 0.5, -5.1, 7.064, 0.5, 0.536, 6.4511, 0.5, 1.0503, -7.5, 0.5, 12.287, -7.5, 0.5, -3.8729)
+trimmed = false
+
+[node name="HillGround5" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 1.5, -12.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(2.5658, 0, -2.1856, 0.1961, 0, 2.8961, -0.8984, 0, 3.8145, -3.4785, 0, 5.0176, -4.8856, 0, 5.2658, 1.829, 0, -6.3642, 2.3176, 0, -5.0215, 2.5658, 0, -3.6144, 2.5658, 0.5, -2.1856, 0.1961, 0.5, 2.8961, -0.8984, 0.5, 3.8145, -3.4785, 0.5, 5.0176, -4.8856, 0.5, 5.2658, 1.829, 0.5, -6.3642, 2.3176, 0.5, -5.0215, 2.5658, 0.5, -3.6144)
+trimmed = false
+
+[node name="HillGround6" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 1.5, -12.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.229, 0, 0.0642, -0.4855, 0, 1.3016, -1.4039, 0, 2.3961, 0.9658, 0, -2.6856, 0.7176, 0, -1.2785, 0.229, 0.5, 0.0642, -0.4855, 0.5, 1.3016, -1.4039, 0.5, 2.3961, 0.9658, 0.5, -2.6856, 0.7176, 0.5, -1.2785)
+trimmed = false
+
+[node name="YardGround0" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, -0.5, 0.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.5, 0, -2.7352, 0.5, 0, 0.7349, -1.0863, 0, 2.1106, 0.5, 0.5, -2.7352, 0.5, 0.5, 0.7349, -1.0863, 0.5, 2.1106)
+trimmed = false
+
+[node name="YardGround1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.9, -0.5, -3.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-0.6, 0, 7.1204, -0.6, 0, -0.1204, 1.2741, 0, -7.1146, -0.6, 0.5, 7.1204, -0.6, 0.5, -0.1204, 1.2741, 0.5, -7.1146)
+trimmed = false
+
+[node name="YardGround2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, -0.5, -20.3)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-1.1146, 0, -5.3259, 0.5, 0, -5.7586, 0.5, 0, 11, -1.1146, 0.5, -5.3259, 0.5, 0.5, -5.7586, 0.5, 0.5, 11)
+trimmed = false
+
+[node name="YardGround3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.4, -0.5, 12.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(2.7521, 0, 0.2686, 2.5906, 0, 2.1597, -5.2259, 0, -2.2854, 2.7521, 0.5, 0.2686, 2.5906, 0.5, 2.1597, -5.2259, 0.5, -2.2854)
+trimmed = false
+
+[node name="YardGround4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.2, -0.5, 11.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(3.0049, 0, -0.7074, 2.5521, 0, 1.5686, -5.4259, 0, -0.9854, 3.0049, 0.5, -0.7074, 2.5521, 0.5, 1.5686, -5.4259, 0.5, -0.9854)
+trimmed = false
+
+[node name="YardGround5" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, -0.5, 10.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(3.3534, 0, -1.4124, 2.6049, 0, 0.7926, -5.8259, 0, 0.5146, 3.3534, 0.5, -1.4124, 2.6049, 0.5, 0.7926, -5.8259, 0.5, 0.5146)
+trimmed = false
+
+[node name="YardGround6" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, -0.5, 8.6)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(3.7833, 0, -2.0009, 2.7534, 0, 0.0876, -6.4259, 0, 2.0146, 3.7833, 0.5, -2.0009, 2.7534, 0.5, 0.0876, -6.4259, 0.5, 2.0146)
+trimmed = false
+
+[node name="YardGround7" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2, -0.5, -0.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(5.5023, 0, -6.7878, 4.8306, 0, -4.7209, -10.4259, 0, 11.5146, 5.5023, 0.5, -6.7878, 4.8306, 0.5, -4.7209, -10.4259, 0.5, 11.5146)
+trimmed = false
+
+[node name="YardGround8" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, -0.5, -8.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.2236, 0, -0.5, -0.4977, 0, 1.1122, 0.2, 0, -0.5, 0.2236, 0.5, -0.5, -0.4977, 0.5, 1.1122, 0.2, 0.5, -0.5)
+trimmed = false
+
+[node name="YardGround9" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.4, -0.5, -9.7)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-7.2259, 0, 20.3146, -9.1, 0, 13.3204, -7.2259, 0, -0.9146, -3.6055, 0, -7.1854, 1.5146, 0, -12.3055, 7.7854, 0, -15.9259, 9.4, 0, 0.4, 8.7023, 0, 2.0122, -7.2259, 0.5, 20.3146, -9.1, 0.5, 13.3204, -7.2259, 0.5, -0.9146, -3.6055, 0.5, -7.1854, 1.5146, 0.5, -12.3055, 7.7854, 0.5, -15.9259, 9.4, 0.5, 0.4, 8.7023, 0.5, 2.0122)
+trimmed = false
+
+[node name="YardGround10" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.3, -0.5, 2.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(4.4586, 0, -6.233, 1.1769, 0, 2.163, -0.1167, 0, 4.0991, -10.3259, 0, 8.1146, 4.9306, 0, -8.1209, 4.4586, 0.5, -6.233, 1.1769, 0.5, 2.163, -0.1167, 0.5, 4.0991, -10.3259, 0.5, 8.1146, 4.9306, 0.5, -8.1209)
+trimmed = false
+
+[node name="YardGround11" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, -0.5, 0.5)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(1.1, 0, -2.4352, -0.4863, 0, 2.4106, -2.0231, 0, 4.163, 1.2586, 0, -4.233, 1.1, 0.5, -2.4352, -0.4863, 0.5, 2.4106, -2.0231, 0.5, 4.163, 1.2586, 0.5, -4.233)
+trimmed = false
+
+[node name="YardGround12" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.2, -0.5, 15.7)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(3.3347, 0, 0.3205, 1.3569, 0, 4.3478, -1.8055, 0, 1.1854, -5.4259, 0, -5.0854, 2.3906, 0, -0.6403, 3.3347, 0.5, 0.3205, 1.3569, 0.5, 4.3478, -1.8055, 0.5, 1.1854, -5.4259, 0.5, -5.0854, 2.3906, 0.5, -0.6403)
+trimmed = false
+
+[node name="RiseGround0" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, -0.2153, 20.9)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(4.0125, 1.7159, 5.2959, -3.0917, 0, -3.5836, -0.8652, 0.4634, -1.8125, 4.0125, 2.2159, 5.2959, -3.0917, 0.5, -3.5836, -0.8652, 0.9634, -1.8125)
+trimmed = false
+
+[node name="RiseGround1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.9, 0.2481, 22)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(2.4125, 1.2525, 4.1959, -2.4652, 0, -2.9125, -0.0409, 0.472, -1.4269, 2.4125, 1.7525, 4.1959, -2.4652, 0.5, -2.9125, -0.0409, 0.972, -1.4269)
+trimmed = false
+
+[node name="RiseGround2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, -0.5012, 21.2)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-2.3854, 0.4369, 0.8055, -4.3431, 0, -1.1522, -2.3653, 0, -5.1795, -1.0917, 0.2859, -3.8836, 6.0125, 2.0018, 4.9959, 3.8854, 1.6415, 4.4259, -2.3854, 0.9369, 0.8055, -4.3431, 0.5, -1.1522, -2.3653, 0.5, -5.1795, -1.0917, 0.7859, -3.8836, 6.0125, 2.5018, 4.9959, 3.8854, 2.1415, 4.4259)
+trimmed = false
+
+[node name="RiseGround3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.7, 0.7201, 22.8)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.2125, 0.7805, 3.3959, -2.2409, 0, -2.2269, 0.1091, 0.4313, -1.1436, 1.9818, 0.7796, -0.2187, 0.2125, 1.2805, 3.3959, -2.2409, 0.5, -2.2269, 0.1091, 0.9313, -1.1436, 1.9818, 1.2796, -0.2187)
+trimmed = false
+
+[node name="RiseGround4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1.4997, 23.1)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(0.2818, 0, -0.5187, 0.636, 0.0003, -1.236, 0.638, 0.0009, -1.2321, -1.4875, 0.0009, 3.0959, 0.2818, 0.5, -0.5187, 0.636, 0.5003, -1.236, 0.638, 0.5009, -1.2321, -1.4875, 0.5009, 3.0959)
+trimmed = false
+
+[node name="CrestGround0" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 1.5, 25.2)
+script = ExtResource("block")
+shape = 3
+role = 7
+corners = PackedVector3Array(-0.162, 0, -3.3321, 2.5796, 0, 2.3, -2.2875, 0, 0.9959, -0.162, 0.5, -3.3321, 2.5796, 0.5, 2.3, -2.2875, 0.5, 0.9959)
+trimmed = false
+
+[node name="Gallery18" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.9, 2.5, 0)
+script = ExtResource("block")
+shape = 3
+role = 2
+corners = PackedVector3Array(2.4, 0, 2.9622, 2.4, 0, -2.9622, -2.4, 0, -3.5941, -2.4, 0, 3.5941, 2.4, 0.5, 2.9622, 2.4, 0.5, -2.9622, -2.4, 0.5, -3.5941, -2.4, 0.5, 3.5941)
+joined = 13
+
+[node name="Gallery19" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, -24.1, 2.5, -6.4)
+script = ExtResource("block")
+shape = 3
+role = 2
+corners = PackedVector3Array(2.4353, 0, 2.9066, 2.4353, 0, -3.0178, -2.3647, 0, -3.6497, -2.3647, 0, 3.5385, 2.4353, 0.5, 2.9066, 2.4353, 0.5, -3.0178, -2.3647, 0.5, -3.6497, -2.3647, 0.5, 3.5385)
+joined = 13
+
+[node name="Gallery20" type="StaticBody3D" parent="."]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, -21.6, 2.5, -12.5)
+script = ExtResource("block")
+shape = 3
+role = 2
+corners = PackedVector3Array(2.4561, 0, 2.9875, 2.4561, 0, -2.9369, -2.3439, 0, -3.5688, -2.3439, 0, 3.6194, 2.4561, 0.5, 2.9875, 2.4561, 0.5, -2.9369, -2.3439, 0.5, -3.5688, -2.3439, 0.5, 3.6194)
+joined = 13
+
+[node name="Gallery21" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -17.6, 2.5, -17.6)
+script = ExtResource("block")
+shape = 3
+role = 2
+corners = PackedVector3Array(2.3902, 0, 2.9622, 2.3902, 0, -2.9622, -2.4098, 0, -3.5941, -2.4098, 0, 3.5941, 2.3902, 0.5, 2.9622, 2.3902, 0.5, -2.9622, -2.4098, 0.5, -3.5941, -2.4098, 0.5, 3.5941)
+joined = 9
+
+[node name="Slide" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.2, 0, 7.5)
+script = ExtResource("block")
+shape = 3
+role = 3
+corners = PackedVector3Array(-3.1, 3, -3.9059, -1.2396, 0.4847, 3.0374, -0.4963, 0, 4.3247, 2.8095, 0, 3.8895, 1.7, 3, -4.5378, -3.1, 2.5, -3.9059, -1.2509, 0, 2.9951, 2.6246, 0, 2.4849, 1.7, 2.5, -4.5378)
+trimmed = false
+
+[node name="GalleryLeg18" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.7537, 0, -2.9956)
+script = ExtResource("block")
+shape = 2
+size = Vector3(0.6, 2.5, 0.6)
+trimmed = false
+
+[node name="GalleryLeg19" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.203, 0, -8.7826)
+script = ExtResource("block")
+shape = 2
+size = Vector3(0.6, 2.5, 0.6)
+trimmed = false
+
+[node name="GalleryLeg20" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.2075, 0, -13.9711)
+script = ExtResource("block")
+shape = 2
+size = Vector3(0.6, 2.5, 0.6)
+trimmed = false
+
+[node name="GalleryLeg21" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9711, 0, -18.2075)
+script = ExtResource("block")
+shape = 2
+size = Vector3(0.6, 2.5, 0.6)
+trimmed = false
+
+[node name="GalleryWall20" type="StaticBody3D" parent="."]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, -19.9186, 0, -11.5)
+script = ExtResource("block")
+role = 6
+size = Vector3(0.8, 2.5, 5)
+joined = 16
+
+[node name="YardRamp" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -17.7, 0, 0)
+script = ExtResource("block")
+shape = 1
+role = 3
+size = Vector3(9.4, 3, 3.6)
+trimmed = false
+
+[node name="HillRampA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.9, 0, -11.7)
+script = ExtResource("block")
+shape = 1
+role = 3
+size = Vector3(5.8, 2, 3.8)
+trimmed = false
+
+[node name="HillRampB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.9, 0, -22.4)
+script = ExtResource("block")
+shape = 1
+role = 3
+size = Vector3(5.8, 2, 4)
+trimmed = false
+
+[node name="BridgeStart" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.8, 2.5, -15)
+script = ExtResource("block")
+shape = 3
+role = 2
+corners = PackedVector3Array(-1.9, 0, 0.9, 0.9, 0, 0.9, 0.9, 0, -1.9, -1.9, 0.5, 0.9, 0.9, 0.5, 0.9, 0.9, 0.5, -1.9)
+joined = 15
+
+[node name="Bridge" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 2.5, -15.5)
+script = ExtResource("block")
+shape = 3
+role = 3
+corners = PackedVector3Array(-6.1, 0, -1.4, -6.1, 0, 1.4, -6.1, 0.5, -1.4, -6.1, 0.5, 1.4, 6.1, 2.5, -1.4, 6.1, 2.5, 1.4, 6.1, 3, -1.4, 6.1, 3, 1.4)
+joined = 3
+
+[node name="BridgePier" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0, -15.5)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-4.5, 0, -1.1, -4.5, 0, 1.1, -4.5, 3.2172, -1.1, -4.5, 3.2172, 1.1, 4.5, 0, -1.1, 4.5, 0, 1.1, 4.5, 5.0615, -1.1, 4.5, 5.0615, 1.1)
+trimmed = false
+
+[node name="IslandRamp" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, -2.5, 0)
+script = ExtResource("block")
+shape = 3
+role = 3
+corners = PackedVector3Array(-3.7, 2, -1.8, -3.7, 2, 1.8, -3.7, 2.5, -1.8, -3.7, 2.5, 1.8, 3.65, 0, -1.8, 3.65, 0, 1.8, 3.65, 0.5, -1.8, 3.65, 0.5, 1.8)
+joined = 3
+
+[node name="FinTop" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 1.45, -0.7)
+script = ExtResource("block")
+shape = 3
+role = 5
+corners = PackedVector3Array(-0.6, 0, -11.7, 0.6, 0, -11.7, -0.6, 0, 12.1, 0.6, 0, 12.1, -0.6, 4.15, -11.7, 0.6, 4.15, -11.7, -0.6, 5.05, -6.3, 0.6, 5.05, -6.3, -0.6, 5.35, -0.3, 0.6, 5.35, -0.3, -0.6, 4.65, 5.7, 0.6, 4.65, 5.7, -0.6, 3.15, 12.1, 0.6, 3.15, 12.1)
+
+[node name="FinNorth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -10.5, -7.2)
+script = ExtResource("block")
+shape = 3
+role = 5
+corners = PackedVector3Array(-0.6, 0, -5.2, 0.6, 0, -5.2, -0.6, 0, 5.3, 0.6, 0, 5.3, -0.6, 11.95, -5.2, 0.6, 11.95, -5.2, -0.6, 11.95, 5.3, 0.6, 11.95, 5.3)
+trimmed = false
+
+[node name="FinSouth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -10.5, 6.7)
+script = ExtResource("block")
+shape = 3
+role = 5
+corners = PackedVector3Array(-0.6, 0, -4.8, 0.6, 0, -4.8, -0.6, 0, 4.7, 0.6, 0, 4.7, -0.6, 11.95, -4.8, 0.6, 11.95, -4.8, -0.6, 11.95, 4.7, 0.6, 11.95, 4.7)
+trimmed = false
+
+[node name="FinStep" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 2, 12.2)
+script = ExtResource("block")
+role = 5
+size = Vector3(1.2, 1.3, 1.6)
+joined = 4
+
+[node name="YardPad" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.2456, 0, 8.5323)
+script = ExtResource("pad")
+
+[node name="HillPad" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.014, 2, -17.6889)
+script = ExtResource("pad")
+
+[node name="GalleryTile" type="StaticBody3D" parent="."]
+transform = Transform3D(0.5736, 0, 0.8192, 0, 1, 0, -0.8192, 0, 0.5736, -20.2331, 3, -14.1673)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)
+
+[node name="TailTile" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.5446, 0, 0.8387, 0, 1, 0, -0.8387, 0, -0.5446, -20.7152, 0, 13.4526)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)
+
+[node name="TailHealth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.9116, 0, 17.297)
+script = ExtResource("pack")
+amount = 25
+back_after = 15
+width = 0.8
+
+[node name="NicheHealth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.2, 0, -18.5)
+script = ExtResource("pack")
+amount = 25
+back_after = 15
+width = 0.8
+
+[node name="SpawnHill" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, -3.5, 2, -24)
+
+[node name="SpawnYard" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(-0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, -0.9397, -19, 0, -6)
+
+[node name="SpawnAlley" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, -22.4699, 0, -10.9593)
+
+[node name="NorthSlab" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -13.2, 0, -6.6)
+script = ExtResource("block")
+role = 6
+size = Vector3(5.2, 4.5, 0.8)
+
+[node name="SouthSlab" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -15.3, 0, 4.7)
+script = ExtResource("block")
+role = 6
+size = Vector3(5.2, 4.5, 0.8)
+
+[node name="HillStone" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, 2, -20.9)
+script = ExtResource("block")
+shape = 2
+role = 6
+size = Vector3(3, 3.2, 3)
+
+[node name="Fence0" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7133, 0, 0.7009, 0, 1, 0, -0.7009, 0, 0.7133, -16.9, 0, 15.2)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.2497, 0, -0.3696, 0.2497, 1.1, -0.3696, -0.2003, 0, -0.3696, -0.2003, 1.1, -0.3696, -0.2003, 0, 0.4867, -0.2003, 1.1, 0.4867, 0.2497, 0, 0.3287, 0.2497, 1.1, 0.3287)
+joined = 8
+
+[node name="Fence1" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7133, 0, 0.7009, 0, 1, 0, -0.7009, 0, 0.7133, -15.9, -0.0012, 16.2)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.2126, 0.3018, 0.9909, -0.2126, 1.4018, 0.9909, 0.2374, 0.3224, 0.9634, 0.2374, 1.4224, 0.9634, 0.2374, 0, -1.0855, 0.2374, 1.1, -1.0855, -0.2126, 0, -0.9275, -0.2126, 1.1, -0.9275)
+joined = 12
+
+[node name="Fence2" type="StaticBody3D" parent="."]
+transform = Transform3D(0.6225, 0, 0.7826, 0, 1, 0, -0.7826, 0, 0.6225, -14.1, 0.3006, 17.8)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.2498, 0.0206, -1.4196, 0.2498, 1.1206, -1.4196, -0.2002, 0, -1.4471, -0.2002, 1.1, -1.4471, -0.2002, 0.4565, 1.3551, -0.2002, 1.5565, 1.3551, 0.2498, 0.468, 1.3276, 0.2498, 1.568, 1.3276)
+joined = 12
+
+[node name="Fence3" type="StaticBody3D" parent="."]
+transform = Transform3D(0.5225, 0, 0.8526, 0, 1, 0, -0.8526, 0, 0.5225, -11.9, 0.7571, 19.3)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.2157, 0.0115, -1.3114, 0.2157, 1.1115, -1.3114, -0.2343, 0, -1.3389, -0.2343, 1.1, -1.3389, -0.2343, 0.465, 1.4623, -0.2343, 1.565, 1.4623, 0.2157, 0.4676, 1.4358, 0.2157, 1.5676, 1.4358)
+joined = 12
+
+[node name="Fence4" type="StaticBody3D" parent="."]
+transform = Transform3D(0.4187, 0, 0.9081, 0, 1, 0, -0.9081, 0, 0.4187, -9.5, 1.2221, 20.6)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.2212, 0.0026, -1.2726, 0.2212, 3.3779, -1.2726, -0.2288, 0, -1.2992, -0.2288, 3.3779, -1.2992, -0.2288, 0.4287, 1.2725, -0.2288, 3.3779, 1.2725, 0.2212, 0.4279, 1.2786, 0.2212, 3.3779, 1.2786)
+joined = 8
+
+[node name="Fence5" type="StaticBody3D" parent="."]
+transform = Transform3D(0.4428, 0, 0.8966, 0, 1, 0, -0.8966, 0, 0.4428, -7.4, 1.65, 21.6)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.2221, 0, -1.0535, 0.2221, 2.95, -1.0535, -0.2279, 0.0008, -1.0475, -0.2279, 2.95, -1.0475, -0.2279, 0.3498, 1.0458, -0.2279, 2.95, 1.0458, 0.2221, 0.35, 1.0458, 0.2221, 2.95, 1.0458)
+joined = 4
+
+[node name="Cornice12" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, -0.9659, -7.1046, 9.4, 26.5147)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice13" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, -13.725, 9.4, 23.7724)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice14" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, -19.4101, 9.4, 19.4101)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice15" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, -23.7724, 9.4, 13.725)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice16" type="StaticBody3D" parent="."]
+transform = Transform3D(-0.2588, 0, 0.9659, 0, 1, 0, -0.9659, 0, -0.2588, -26.5147, 9.4, 7.1046)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice17" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -27.45, 9.4, 0)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice18" type="StaticBody3D" parent="."]
+transform = Transform3D(0.2588, 0, 0.9659, 0, 1, 0, -0.9659, 0, 0.2588, -26.5147, 9.4, -7.1046)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice19" type="StaticBody3D" parent="."]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, -23.7724, 9.4, -13.725)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice20" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -19.4101, 9.4, -19.4101)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice21" type="StaticBody3D" parent="."]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -13.725, 9.4, -23.7724)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice22" type="StaticBody3D" parent="."]
+transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, -7.1046, 9.4, -26.5147)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false
+
+[node name="Cornice23" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.4, -27.45)
+script = ExtResource("block")
+role = 6
+size = Vector3(7.2146, 0.65, 1.1)
+trimmed = false
+solid = false

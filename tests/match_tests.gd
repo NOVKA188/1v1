@@ -189,7 +189,8 @@ func test_the_menu_changes_who_you_play() -> void:
 func test_the_menu_changes_the_map() -> void:
 	_game.restart()
 	_beat(_game.rival(), _player)
-	for map: MatchRules.Map in [MatchRules.Map.PLAYGROUND, MatchRules.Map.OCTAGON, MatchRules.Map.TEMPLE_TOWN, MatchRules.Map.FIGURE_EIGHT]:
+	for map: MatchRules.Map in [MatchRules.Map.PLAYGROUND, MatchRules.Map.OCTAGON, MatchRules.Map.TEMPLE_TOWN,
+			MatchRules.Map.YIN_YANG, MatchRules.Map.FIGURE_EIGHT]:
 		_settings.change(_settings.rules, &"map", map)
 		await _wait(0.2)
 		var title: String = MatchRules.Map.find_key(map)

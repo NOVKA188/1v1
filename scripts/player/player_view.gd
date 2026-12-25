@@ -160,6 +160,7 @@ func _ready() -> void:
 	_player.spawned.connect(_on_spawned)
 	_player.passed_gate.connect(_on_passed_gate)
 	_player.fired.connect(_on_fired)
+	_player.used.connect(_on_used)
 	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
 	Settings.changed.connect(_on_settings_changed)
@@ -185,6 +186,11 @@ func is_scoped() -> bool:
 ## Where the end of the barrel in your hands appears to be.
 func muzzle() -> Vector3:
 	return _gun.muzzle()
+
+
+## The same for the hand that holds no gun.
+func free_hand() -> Vector3:
+	return _gun.free_hand()
 
 
 func camera() -> Camera3D:
@@ -340,6 +346,12 @@ func _on_fired(gun: Gun) -> void:
 	_nod.push(heft * GUN_NOD)
 	if heft > 0.5:
 		_knock(heft * GUN_SHAKE)
+
+
+func _on_used(use: AbilityUse) -> void:
+	if use.found:
+		_zoom_kick += use.ability.rush
+		_knock(use.ability.heft)
 
 
 func _on_killed(_target: Fighter, _hit: Hit) -> void:

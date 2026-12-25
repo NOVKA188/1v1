@@ -155,5 +155,6 @@ func later(seconds: float) -> Snapshot:
 
 func _makes_sense() -> bool:
 	return is_finite(time + yaw + pitch + steps + health) and position.is_finite() and velocity.is_finite()\
-			and normal.is_finite() and (normal.length() > 0.5 or mode == MoveState.Mode.AIR)\
+			and normal.is_finite()\
+			and (normal.length() > 0.5 or mode in [MoveState.Mode.AIR, MoveState.Mode.HOOK])\
 			and mode in MoveState.Mode.values()

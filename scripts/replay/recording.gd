@@ -18,11 +18,11 @@ enum What {
 	BURST,
 	# Which blade, and whether they wind up for a heavy strike or only spin it for show.
 	KNIFE,
-	# Who did it, gun, damage, whether it was a special hit, and from where. The first
-	# one is who was hit.
+	# Who did it, with what (see Hit.cause), damage, whether it was a special hit, and from
+	# where. The first one is who was hit.
 	WOUND,
-	# Who did it, gun, push, from where, whether it was a special hit and one without the
-	# scope, the place that killed them, and by how many ticks the shooter saw them late.
+	# Who did it, with what, push, from where, whether it was a special hit and one without
+	# the scope, the place that killed them, and by how many ticks the shooter saw them late.
 	DEATH,
 	# Which health pack is gone. Nobody knows who took it.
 	PACK,
@@ -30,6 +30,13 @@ enum What {
 	SCORE,
 	# Whether there are health packs from now on. Nobody did this either.
 	PACKS,
+	# Ability, from where, and where to.
+	ABILITY,
+	# Ability, where it ended, and whether it did what it is for.
+	ABILITY_OVER,
+	# Whose shot they turned around, its old and its new number, from where and how fast it
+	# goes on.
+	TURN,
 }
 
 ## What each of them is made of, after who did it. Nothing else gets in from a file.
@@ -44,6 +51,9 @@ const FORMS := {
 	What.PACK: [TYPE_INT],
 	What.SCORE: [TYPE_PACKED_INT32_ARRAY],
 	What.PACKS: [TYPE_BOOL],
+	What.ABILITY: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	What.ABILITY_OVER: [TYPE_INT, TYPE_VECTOR3, TYPE_BOOL],
+	What.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 }
 ## A role in a file. From version 0.12.0 on, there is also what they have painted.
 const ROLE_FORM := [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_INT, TYPE_PACKED_BYTE_ARRAY]
@@ -179,13 +189,15 @@ static func is_kill(death: Array) -> bool:
 	return death[3] >= 0 and death[3] != death[2]
 
 
-## Who got whom with what, in words. It knows the guns by their numbers.
-func tell(death: Array, guns: Array[Gun]) -> String:
+## Who got whom with what, in words. It knows guns and abilities by their numbers.
+func tell(death: Array, guns: Array[Gun], abilities: Array[Ability]) -> String:
 	var victim := "you" if death[2] == own else roles[death[2]].title
 	if not is_kill(death):
 		return "%s died without help" % ("You" if death[2] == own else victim)
-	var gun := " with the %s" % guns[death[4]].title if death[4] in range(guns.size()) else ""
-	return "%s got %s%s" % ["You" if death[3] == own else roles[death[3]].title, victim, gun]
+	var hit := Hit.new()
+	hit.set_cause(death[4], guns, abilities)
+	var means := " with the %s" % hit.gun.title if hit.gun else " with a %s" % hit.ability.title.to_lower() if hit.ability else ""
+	return "%s got %s%s" % ["You" if death[3] == own else roles[death[3]].title, victim, means]
 
 
 ## Drops everything before that time, so that an endless match does not fill the memory.
@@ -264,7 +276,7 @@ static func _is_event(event: Variant, cast_size: int) -> bool:
 			or not FORMS.has(event[1]) or not Form.fits(event.slice(3), FORMS[event[1]]):
 		return false
 	match event[1]:
-		What.WOUND, What.DEATH when event[3] >= cast_size:
+		What.WOUND, What.DEATH, What.TURN when event[3] >= cast_size:
 			return false
 		What.PACK, What.PACKS:
 			return true

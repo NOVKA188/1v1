@@ -15,7 +15,7 @@ enum Say {
 	# A guest tells the host.
 	NAME, WISH,
 	# Every game tells about its own fighters.
-	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, KNIFE, ACCURACY, PAINT,
+	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, KNIFE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN,
 }
 
 const FROM_THE_HOST := {
@@ -48,11 +48,12 @@ const ABOUT_A_FIGHTER := {
 	# Gun, the shots that are in it, and whether more are going in.
 	Say.LOAD: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
 	Say.BURST: [TYPE_INT, TYPE_INT, TYPE_VECTOR3],
-	# Whom they hit and in which of their lives, gun, damage, whether it was a special hit
-	# and one without the scope, push, from where, and the times on both clocks.
+	# Whom they hit and in which of their lives, with what (see Hit.cause), damage, whether
+	# it was a special hit and one without the scope, push, from where, and the times on
+	# both clocks.
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3,
 			TYPE_VECTOR2],
-	# In which match and life, by whom, gun, push, from where, whether it was a special hit
+	# In which match and life, by whom, with what, push, from where, whether it was a special hit
 	# and one without the scope, the kind of place if that was what killed them, and the
 	# times on both clocks.
 	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT,
@@ -64,9 +65,14 @@ const ABOUT_A_FIGHTER := {
 	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT],
 	# A piece of what they have painted. More about it in PaintPost.
 	Say.PAINT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_PACKED_BYTE_ARRAY],
+	# Ability, from where, and where to.
+	Say.ABILITY: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	# Ability, where it ended, and whether it did what it is for.
+	Say.ABILITY_OVER: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_BOOL],
+	# Whose shot they turned around, its old and its new number, from where and how fast it
+	# goes on.
+	Say.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 }
-## Somebody died in a deadly place without anybody's help.
-const NO_GUN := -1
 ## Pictures of everybody go out every so many ticks, and messages as soon as there are any.
 const EVERY := 2
 ## The rules only this often, or moving a slider would send hundreds. The same goes for
@@ -288,15 +294,22 @@ func _speak_for(who: Fighter) -> void:
 	who.wound_up.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, who.guns.current, true]))
 	who.twirled.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, who.guns.current, false]))
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell_all([Say.BURST, who.seat, number, at]))
+	who.used.connect(func(use: AbilityUse) -> void:
+		if use.found:
+			_tell_all([Say.ABILITY, who.seat, use.number, use.from, use.to]))
+	who.stopped_using.connect(func(use: AbilityUse) -> void:
+		_tell_all([Say.ABILITY_OVER, who.seat, use.number, use.at, use.landed]))
+	who.shot_turned.connect(func(from: Fighter, number: int, new_number: int, at: Vector3, velocity: Vector3) -> void:
+		_tell_all([Say.TURN, who.seat, from.seat, number, new_number, at, velocity]))
 	who.died.connect(func(hit: Hit) -> void:
 		var clocks := hit.clocks if hit.clocks else _clocks(hit.shooter, who)
-		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _number(hit.gun), hit.push, hit.from,
+		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _cause(hit), hit.push, hit.from,
 				hit.is_special, hit.is_unscoped, hit.place, clocks]))
 
 
 ## A shot from here hit a friend, so their game has to hear about it.
 func _on_struck(hit: Hit, who: Friend) -> void:
-	_tell([Say.HIT, hit.shooter.seat, who.seat, who.life, _number(hit.gun), hit.amount, hit.is_special, hit.is_unscoped,
+	_tell([Say.HIT, hit.shooter.seat, who.seat, who.life, _cause(hit), hit.amount, hit.is_special, hit.is_unscoped,
 			hit.push, hit.from, _clocks(hit.shooter, who)], _contacts[who.seat if Online.is_host else Seat.FIRST])
 
 
@@ -542,10 +555,10 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			who.show_loading(message[2], message[3], message[4])
 		Say.BURST:
 			who.show_burst(message[2], message[3])
-		Say.HIT when _is_gun(message[4]) and message[2] in range(Seat.MOST):
+		Say.HIT when _is_weapon(message[4]) and message[2] in range(Seat.MOST):
 			_hear_hit(who, message)
 			return false
-		Say.DEATH when message[2] == _round and _is_cause(message[5], message[10]):
+		Say.DEATH when message[2] == _round and _can_kill(message[5], message[10]):
 			var last := _hit(_fighter_at(message[4], who), message[5], message[6], message[7])
 			last.is_special = message[8]
 			last.is_unscoped = message[9]
@@ -562,6 +575,12 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 		Say.PAINT:
 			from.paint.take(who.seat, message[2], message[3], message[4])
 			return false
+		Say.ABILITY when message[2] in range(Settings.abilities.size()):
+			who.show_ability(message[2], message[3], message[4])
+		Say.ABILITY_OVER:
+			who.show_end_of_ability(message[2], message[3], message[4])
+		Say.TURN when _fighter_at(message[2], null):
+			who.show_turn(_fighter_at(message[2], null), message[3], message[4], message[5], message[6])
 		_:
 			return false
 	return true
@@ -584,10 +603,10 @@ func _hear_hit(shooter: Friend, message: Array) -> void:
 		target.take(hit)
 
 
-func _hit(shooter: Fighter, gun: int, push: Vector3, from: Vector3) -> Hit:
+func _hit(shooter: Fighter, cause: int, push: Vector3, from: Vector3) -> Hit:
 	var hit := Hit.new()
 	hit.shooter = shooter
-	hit.gun = Settings.guns[gun] if gun != NO_GUN else null
+	hit.set_cause(cause, Settings.guns, Settings.abilities)
 	hit.push = push
 	hit.from = from
 	return hit
@@ -611,13 +630,19 @@ func _is_gun(number: int) -> bool:
 	return number in range(Settings.guns.size())
 
 
-## Something has to have killed them.
-func _is_cause(gun: int, place: int) -> bool:
-	return place in DeadlyPlace.Kind.values() and (_is_gun(gun) or (gun == NO_GUN and place != DeadlyPlace.Kind.NONE))
+## A gun or an ability has that number.
+func _is_weapon(cause: int) -> bool:
+	return Hit.new().set_cause(cause, Settings.guns, Settings.abilities)
 
 
-func _number(gun: Gun) -> int:
-	return Settings.guns.find(gun) if gun else NO_GUN
+## Something has to have killed them, and be it only the place.
+func _can_kill(cause: int, place: int) -> bool:
+	return place in DeadlyPlace.Kind.values()\
+			and (_is_weapon(cause) or (cause == Hit.NOTHING and place != DeadlyPlace.Kind.NONE))
+
+
+func _cause(hit: Hit) -> int:
+	return hit.cause(Settings.guns, Settings.abilities)
 
 
 ## The way snapshots count lives.

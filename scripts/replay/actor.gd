@@ -16,8 +16,7 @@ func follow(now: Snapshot, delta: float) -> void:
 	_show_up(now != null)
 	if now == null:
 		return
-	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - delta, 0.0)
-	guns.load_left = maxf(guns.load_left - delta, 0.0)
+	_wait_on(delta)
 	if _is_new(now.life):
 		_follow(now)
 		_begin(now.life)
@@ -29,10 +28,29 @@ func follow(now: Snapshot, delta: float) -> void:
 func jump_to(now: Snapshot) -> void:
 	life = -1
 	guns.stop_loading()
+	_powers.forget_all()
 	follow(now, 0.0)
 	if now and now.down:
 		down = true
 		_body.visible = false
+
+
+## They have been using it for that long when the replay begins.
+func keep_using(number: int, from: Vector3, to: Vector3, seconds: float) -> void:
+	if seconds < abilities[number].lasts():
+		var use := AbilityUse.new(from, to)
+		use.number = number
+		use.seconds = seconds
+		_powers.take_up(use)
+
+
+## They had stopped using it before that moment, and nobody has to see how.
+func leave_off(number: int) -> void:
+	_powers.forget(uses.use_of(number))
+
+
+func leave_off_all() -> void:
+	_powers.forget_all()
 
 
 func is_scoped() -> bool:
@@ -45,6 +63,10 @@ func is_seen_from_behind() -> bool:
 
 func muzzle() -> Vector3:
 	return view.muzzle() if view and not view.is_behind() else super()
+
+
+func free_hand() -> Vector3:
+	return view.free_hand() if view and not view.is_behind() else super()
 
 
 ## Nothing hurts them. The recording knows what does.

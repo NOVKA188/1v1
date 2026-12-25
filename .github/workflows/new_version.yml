@@ -84,6 +84,17 @@ jobs:
           [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/dead.jpg"), "InsertLineBreaks")
           exit $failed
 
+      - name: Look at the abilities with Direct3D 12
+        run: |
+          & $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/ability_pictures.gd -- abilities.jpg
+          $failed = $LASTEXITCODE
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/abilities.jpg"), "InsertLineBreaks")
+          exit $failed
+
+      - name: Let two games play each other with abilities
+        run: |
+          & $env:GODOT --headless -s tests/real_games.gd -- 2 abilities
+
       - name: Let two games play each other
         run: "& $env:GODOT --headless -s tests/real_games.gd"
 

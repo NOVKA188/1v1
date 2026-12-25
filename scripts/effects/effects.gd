@@ -31,10 +31,11 @@ static var _plain: StandardMaterial3D
 static var _fading: StandardMaterial3D
 
 
-## Shows everything once where nobody can see it. Otherwise the game would stop for a
-## moment when it needs something for the first time, in the middle of a fight.
-static func warm_up(near: Node) -> void:
-	var at := Vector3.DOWN * 500.0
+## Shows everything once under the floor in front of somebody. Otherwise the game would stop
+## for a moment when it needs something for the first time, in the middle of a fight. It has
+## to be where the camera looks, because the graphics card leaves out all the rest.
+static func warm_up(near: Fighter) -> void:
+	var at := near.eyes() + Vector3(0.0, -10.0, -30.0).rotated(Vector3.UP, near.yaw)
 	streak(near, at, at + Vector3.FORWARD, Color.WHITE, 0.02, 0.1)
 	beam(near, at, at + Vector3.FORWARD, Color.WHITE)
 	burn(near, at, Vector3.UP, Color.WHITE, Color.WHITE, 1.0)
@@ -43,7 +44,28 @@ static func warm_up(near: Node) -> void:
 	slice(near, at, Vector3.RIGHT, Color.WHITE, Color.WHITE)
 	blast(near, at, 3.0, Color.WHITE)
 	splash(near, at, Color.WHITE)
-	DeadBody.warm_up(near, at)
+	var glass := ShaderMaterial.new()
+	glass.shader = PlayerBody.GLASS
+	var thread := ShaderMaterial.new()
+	thread.shader = GrappleLine.SHADER
+	for sample: Array in [
+		[CapsuleMesh.new(), DeadBody.new_skin()], [CapsuleMesh.new(), glass],
+		[BoxMesh.new(), thread], [SphereMesh.new(), thread],
+	]:
+		var look := MeshInstance3D.new()
+		look.mesh = sample[0]
+		look.material_override = sample[1]
+		_show_for_a_moment(near, look, at)
+	var model: GunModel = near.gun().model.instantiate()
+	model.turn_into(glass)
+	_show_for_a_moment(near, model, at)
+	var corners := PackedVector3Array([Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT])
+	_show_for_a_moment(near, MeltedBody.pour(corners, 0.0, 0.0, Color.WHITE), at)
+
+
+static func _show_for_a_moment(near: Node, what: Node3D, at: Vector3) -> void:
+	_put(near, what, at)
+	what.create_tween().tween_callback(what.queue_free).set_delay(0.1)
 
 
 ## A straight line that thins out and is gone.
@@ -229,8 +251,8 @@ static func ball(near: Node, at: Vector3, color: Color, from: float, to: float, 
 		_round_mesh = SphereMesh.new()
 		_round_mesh.radius = 1.0
 		_round_mesh.height = 2.0
-		_round_mesh.radial_segments = 32
-		_round_mesh.rings = 16
+		_round_mesh.radial_segments = 64
+		_round_mesh.rings = 32
 	var round_shape := _shape(near, _round_mesh, color, true)
 	round_shape.global_position = at
 	_swell(round_shape, from, to, solid, seconds)
@@ -242,7 +264,7 @@ static func ring(near: Node, at: Vector3, normal: Vector3, color: Color, radius:
 		_ring_mesh = TorusMesh.new()
 		_ring_mesh.inner_radius = 0.86
 		_ring_mesh.outer_radius = 1.0
-		_ring_mesh.rings = 40
+		_ring_mesh.rings = 72
 		_ring_mesh.ring_segments = 6
 	var band := _shape(near, _ring_mesh, color, true)
 	band.global_transform = Transform3D(_lying(normal, 0.0), at)

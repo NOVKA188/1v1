@@ -126,7 +126,9 @@ func _fill() -> void:
 		row.wrap()
 		%List.add_child(row)
 		_rows[entry] = row
-	var titles := ["Match", "Movement"] + Settings.guns_then_blades.map(func(gun: Gun) -> String: return gun.title)
+	var titles := ["Match", "Movement"]
+	for thing: Resource in Settings.guns_then_blades + Settings.abilities:
+		titles.append(thing.title)
 	for title: String in [KeyBinds.capitalised(ConsoleLine.CHANGED)] + titles:
 		var button := Button.new()
 		button.theme_type_variation = &"Choice"
@@ -146,7 +148,7 @@ func _add_heading(first: ConsoleLine.Entry) -> void:
 	heading.add_child(title)
 	var note := Label.new()
 	note.theme_type_variation = &"Dim"
-	note.text = first.target.role if first.target is Gun else "Movement" if first.target is MoveTuning else ""
+	note.text = "Movement" if first.target is MoveTuning else "" if first.target is MatchRules else first.target.role
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	note.clip_text = true

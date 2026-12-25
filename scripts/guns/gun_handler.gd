@@ -44,6 +44,7 @@ func refill(s: GunState) -> void:
 
 
 func step(s: GunState, cmd: GunCommand, dt: float) -> void:
+	dt *= cmd.haste
 	for i in guns.size():
 		s.fire_wait[i] = maxf(s.fire_wait[i] - dt, 0.0)
 		s.loaded[i] = mini(s.loaded[i], guns[i].shots)

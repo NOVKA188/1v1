@@ -223,28 +223,54 @@ static func _side_of(normal: Vector3) -> int:
 
 
 func _add_face(face: Face) -> void:
-	var points: Array[Vector3] = []
-	var middle := Vector3.ZERO
+	var points := PackedVector3Array()
 	for point in face.points:
 		points.append(_place * point)
-		middle += points[-1]
-	middle /= points.size()
 	var normal := (_place.basis * face.normal).normalized()
 	var on := _find_axes(face, points, normal)
-	if not face.trims.any(func(marked: bool) -> bool: return marked):
-		for i in range(1, points.size() - 1):
-			for point: Vector3 in [points[0], points[i + 1], points[i]]:
-				_add_corner(point, normal, on, NO_EDGE)
-		return
+	var edges := _trimmed_edges(face, points, normal)
+	if edges.is_empty():
+		_add_part(points, normal, on, Plane(Vector3.ZERO, -NO_EDGE))
+	# Every edge with a trim gets what is closest to it, so that two trims meet exactly and
+	# one alone goes on to the very end of its edge.
+	for edge in edges:
+		var part := points
+		for other in edges:
+			if other != edge:
+				part = _closer_to(edge, other, part)
+		_add_part(part, normal, on, edge)
+
+
+## Each as the plane that stands on it and looks into the face, which knows how far away a
+## point is.
+func _trimmed_edges(face: Face, points: PackedVector3Array, normal: Vector3) -> Array[Plane]:
+	var edges: Array[Plane] = []
 	for i in points.size():
-		var a := points[i]
-		var b := points[(i + 1) % points.size()]
-		var far := NO_EDGE
 		if face.trims[i]:
-			far = Geometry3D.get_closest_point_to_segment_uncapped(middle, a, b).distance_to(middle)
-		_add_corner(middle, normal, on, far)
-		_add_corner(b, normal, on, 0.0 if face.trims[i] else NO_EDGE)
-		_add_corner(a, normal, on, 0.0 if face.trims[i] else NO_EDGE)
+			var along := points[i].direction_to(points[(i + 1) % points.size()])
+			edges.append(Plane(normal.cross(along).normalized(), points[i]))
+	return edges
+
+
+## What is left of a part of a face without everything that the other edge is closer to.
+func _closer_to(edge: Plane, other: Plane, part: PackedVector3Array) -> PackedVector3Array:
+	var left := PackedVector3Array()
+	for i in part.size():
+		var a := part[i]
+		var b := part[(i + 1) % part.size()]
+		var far_a := edge.distance_to(a) - other.distance_to(a)
+		var far_b := edge.distance_to(b) - other.distance_to(b)
+		if far_a <= 0.0:
+			left.append(a)
+		if far_a < 0.0 and far_b > 0.0 or far_a > 0.0 and far_b < 0.0:
+			left.append(a.lerp(b, far_a / (far_a - far_b)))
+	return left
+
+
+func _add_part(points: PackedVector3Array, normal: Vector3, on: Axes, edge: Plane) -> void:
+	for i in range(1, points.size() - 1):
+		for point: Vector3 in [points[0], points[i + 1], points[i]]:
+			_add_corner(point, normal, on, edge.distance_to(point))
 
 
 ## What the lines of a pattern run along on one face.
@@ -257,7 +283,7 @@ class Axes:
 	var height := 0.0
 
 
-func _find_axes(face: Face, points: Array[Vector3], normal: Vector3) -> Axes:
+func _find_axes(face: Face, points: PackedVector3Array, normal: Vector3) -> Axes:
 	var on := Axes.new()
 	var pattern := _block.pattern
 	var is_flat := absf(normal.y) > 0.99

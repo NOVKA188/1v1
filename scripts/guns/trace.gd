@@ -24,7 +24,7 @@ static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = nu
 		found.block = wall.collider
 	if meets_people:
 		for fighter: Fighter in Nearby.all(Fighter.GROUP, near):
-			if fighter != ignored and not fighter.down:
+			if fighter != ignored and not fighter.down and not fighter.is_safe():
 				found._meet(fighter, from, width)
 	found.distance = from.distance_to(found.point)
 	return found

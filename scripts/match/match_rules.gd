@@ -3,7 +3,8 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	map = "The Octagon is the smallest. Temple Town is the biggest, for up to five of you. The Playground is for trying out moves",
+	mode = "Three guns and a blade, or one gun, a blade and two abilities. You choose them on their own pages",
+	map = "Yin Yang comes with abilities. The Octagon is the smallest, Temple Town the biggest, for up to five of you",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
@@ -15,15 +16,18 @@ const HELP := {
 	reveal_after = "Make no sound for this long and they see you through walls. 0 turns it off",
 }
 
-enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN }
+## What everybody takes along: guns, or a gun and abilities.
+enum Mode { GUNS, ABILITIES }
+enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG }
 ## In the order of the menu. Settings and replays hold these numbers, so they never change,
 ## and a new one gets the next that is free.
 enum Opponent { NONE = 0, DUMMY = 6, TARGET = 1, EASY = 2, MEDIUM = 3, HARD = 4, EXTRA_HARD = 5 }
 
 ## Everybody can choose these in the menu. The rest is up to the admin.
-const FOR_EVERYBODY := ["map", "opponent", "opponents", "kills_to_win"]
+const FOR_EVERYBODY := ["mode", "map", "opponent", "opponents", "kills_to_win"]
 
 @export_group("Match")
+@export var mode := Mode.GUNS
 @export var map := Map.FIGURE_EIGHT
 @export var opponent := Opponent.EASY
 @export_range(1, 4, 1) var opponents := 1

@@ -11,21 +11,14 @@ var _shown: Array[int] = []
 
 
 func _ready() -> void:
-	for i in _player.carried.size():
-		var row: Array[Label] = [_label("HudKey"), _label("HudSmall"), _label("HudSmall")]
-		row[2].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		row[2].custom_minimum_size.x = 26.0
-		_rows.append(row)
-	Settings.changed.connect(_show_keys)
-	_show_keys()
+	Settings.changed.connect(_name_them)
 
 
 func _process(_delta: float) -> void:
 	if _player.carried != _shown:
 		_shown = _player.carried.duplicate()
-		for i in _rows.size():
-			_rows[i][1].text = _player.arsenal[_shown[i]].title
-	for i in _rows.size():
+		_name_them()
+	for i in _shown.size():
 		var gun := _player.arsenal[_shown[i]]
 		var held := _shown[i] == _player.guns.current
 		var row := _rows[i]
@@ -35,9 +28,25 @@ func _process(_delta: float) -> void:
 		row[2].modulate = row[0].modulate
 
 
-func _show_keys() -> void:
+## A match with abilities leaves you fewer guns.
+func _name_them() -> void:
+	while _rows.size() < _shown.size():
+		_add_row()
 	for i in _rows.size():
-		_rows[i][0].text = Settings.keys.fill_in("{gun_%d}" % (i + 1) if i < Loadout.SIZE else "{knife}")
+		var is_there := i < _shown.size()
+		for label: Label in _rows[i]:
+			label.visible = is_there
+		if is_there:
+			var gun := _player.arsenal[_shown[i]]
+			_rows[i][0].text = Settings.keys.fill_in("{knife}" if gun is Blade else "{gun_%d}" % (i + 1))
+			_rows[i][1].text = gun.title
+
+
+func _add_row() -> void:
+	var row: Array[Label] = [_label("HudKey"), _label("HudSmall"), _label("HudSmall")]
+	row[2].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row[2].custom_minimum_size.x = 26.0
+	_rows.append(row)
 
 
 func _label(kind: StringName) -> Label:

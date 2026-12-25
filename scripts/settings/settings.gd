@@ -33,6 +33,11 @@ var guns: Array[Gun] = [
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 	Revolver.new(),
 ]
+## The same goes for these.
+var abilities: Array[Ability] = [
+	Grapple.new(), Shockwave.new(), Blink.new(), Rewind.new(),
+	Barrier.new(), Swap.new(), Cloak.new(), Overdrive.new(),
+]
 ## The order of the menus: first everything that shoots, then the blades.
 var guns_then_blades: Array[Gun]:
 	get:
@@ -54,6 +59,8 @@ var _is_led := false
 ## have no effect, but they stay in the file.
 var _unused := {}
 var _is_repainted := false
+## The map that each mode was played on last. Abilities have one that was made for them.
+var _maps := {MatchRules.Mode.GUNS: MatchRules.Map.FIGURE_EIGHT, MatchRules.Mode.ABILITIES: MatchRules.Map.YIN_YANG}
 
 
 ## Not only when it is ready, because the match picks its map before that.
@@ -67,7 +74,7 @@ func _enter_tree() -> void:
 		_load(section, sections[section])
 	_load_news_read()
 	_free_chosen_keys()
-	loadout.mend(guns)
+	loadout.mend(guns, abilities)
 	_load_paint()
 	_apply()
 	_apply_keys()
@@ -102,6 +109,9 @@ func change(target: Resource, property: StringName, value: Variant) -> void:
 		for other in exported(keys):
 			if other.name != property:
 				values[other.name] = _without(keys.get(other.name), value)
+	elif target == rules and property == &"mode":
+		_maps[rules.mode] = rules.map
+		values.map = _maps[value]
 	change_all(target, values)
 
 
@@ -295,6 +305,8 @@ func _sections() -> Dictionary:
 			"movement": tuning, "match": rules}
 	for gun in guns:
 		sections[gun.title.to_lower()] = gun
+	for ability in abilities:
+		sections[ability.title.to_lower()] = ability
 	return sections
 
 

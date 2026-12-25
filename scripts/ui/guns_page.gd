@@ -31,10 +31,8 @@ func _ready() -> void:
 
 
 func _show_hint() -> void:
-	var faster := roundi((Settings.tuning.blade_speed - 1.0) * 100.0)
 	_about.text = "You carry three guns and one blade. The buttons put a gun on that key."
 	if Online.is_playing():
 		_about.text += " In this match, they come with your next life."
-	_about.text += "\n" + Settings.keys.fill_in("A heavy strike in the back with {zoom} kills anybody. {all knife} again shows the blade off.")
-	if faster > 0:
-		_about.text += " With it in hand you are %d %% faster." % faster
+	if Settings.rules.mode == MatchRules.Mode.ABILITIES:
+		_about.text += Settings.keys.fill_in(" In a match with abilities you only have the gun on {gun_1} and your blade.")

@@ -4,7 +4,7 @@ extends "res://tests/fight_case.gd"
 const BOT := preload("res://scenes/bot.tscn")
 const Level := MatchRules.Opponent
 const PLAYING: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD, Level.EXTRA_HARD]
-const ARENAS: Array[String] = ["figure_eight", "playground", "octagon"]
+const ARENAS: Array[String] = ["figure_eight", "playground", "octagon", "yin_yang"]
 
 var _bot: Bot
 
@@ -537,6 +537,263 @@ func test_it_fetches_health_when_it_is_hurt() -> void:
 	_check(_bot._pack_worth_a_detour(here) == null, "an easy one does not know that")
 
 
+# --- Abilities ------------------------------------------------------------
+
+
+func test_in_the_ability_mode_it_brings_one_gun_and_two_abilities() -> void:
+	await _meet(12.0, Level.HARD)
+	_check(_bot.equipped.is_empty(), "none with three guns")
+	_bot.rules.mode = MatchRules.Mode.ABILITIES
+	var seen := {}
+	for i in 40:
+		_bot.appear_at(_bot.spawn)
+		_check(_bot.carried.size() == 2 and not _guns[_bot.carried[0]] is Blade, "one gun and its blade")
+		_check(_bot.equipped.size() == 2 and _abilities[_bot.equipped[0]].moves_you
+				and not _abilities[_bot.equipped[1]].moves_you, "one to get around, and another one")
+		for number in _bot.equipped:
+			seen[number] = true
+	_check(seen.size() == _abilities.size(), "sooner or later all of them (%d)" % seen.size())
+	_bot.skill = BotSkill.of(Level.DUMMY)
+	_bot.appear_at(_bot.spawn)
+	_check(_bot.equipped.is_empty(), "a dummy has none")
+
+
+func test_a_better_one_misses_fewer_chances() -> void:
+	var taken: Array[int] = []
+	for level in PLAYING:
+		seed(4)
+		await _face_with(OVERDRIVE, 10.0, level)
+		_abilities[OVERDRIVE].cooldown = 0.1
+		var used: Array[int] = [0]
+		_bot.used.connect(func(_use: AbilityUse) -> void: used[0] += 1)
+		for i in 60:
+			_bot._idea_wait = 0.0
+			_bot._missed_left.fill(0.0)
+			_bot.uses.wait.fill(0.0)
+			_bot.uses.running.clear()
+			_bot._use_abilities(TICK)
+			used[0] += int(_bot._keys.pressed[0])
+		taken.append(used[0])
+	_abilities[OVERDRIVE].cooldown = Overdrive.new().cooldown
+	_check(taken[0] > 5 and taken[3] < 60, "none takes all, and none takes no chance (%s of 60)" % [taken])
+	for i in 3:
+		_check(taken[i] < taken[i + 1], "%s: %d, %s: %d" % [Level.keys()[PLAYING[i]], taken[i], Level.keys()[PLAYING[i + 1]], taken[i + 1]])
+
+
+func test_it_blinks_out_of_the_way_of_rockets() -> void:
+	var hurt: Array[float] = [0.0, 0.0]
+	for round in 6:
+		var blinks := round % 2
+		seed(8 + round / 2)
+		await _meet(20.0, Level.EXTRA_HARD, 3)
+		_bot._runner.ideas = 1
+		_bot.skill.dashes = 0.0
+		_bot.carry([RAIL, KARAMBIT])
+		if blinks:
+			_bot.equip([BLINK])
+		await _under_fire(12.0)
+		hurt[blinks] += 100000.0 - _bot.health
+	_check(hurt[1] < hurt[0] * 0.7, "rockets took %.0f health without a blink, %.0f with it" % hurt)
+
+
+func test_it_never_blinks_off_an_edge() -> void:
+	seed(5)
+	const HIGH := 20.0
+	await _on_a_plate(HIGH, [BLINK])
+	# It wants to get close with this one.
+	_bot.carry([SHOTGUN, KARAMBIT])
+	_target = _fighter(Vector3(6, HIGH, 0))
+	var used := _uses_of(_bot)
+	var lowest := INF
+	for tick in 30 * 120:
+		await tree.physics_frame
+		_bot.uses.wait.fill(0.0)
+		_bot.health = 100.0
+		lowest = minf(lowest, _bot.position.y)
+	_check(used.size() > 0, "it blinks up there (%d times)" % used.size())
+	_check(lowest > HIGH - 0.5, "and stays there (%.1f m)" % lowest)
+
+
+func test_it_goes_back_in_time_once_it_is_hurt() -> void:
+	await _face_with(REWIND, 12.0)
+	_target.set_physics_process(false)
+	await _wait(1.0)
+	_check(_uses_of(_bot).is_empty(), "not while it is fine")
+	var used := _uses_of(_bot)
+	_bot.health = 40.0
+	await _wait(1.0)
+	_check(used.size() == 1, "used %d times" % used.size())
+	_near(_bot.health, 80.0, 0.5, "health afterwards")
+
+
+func test_it_does_not_go_back_if_it_was_hurt_then_already() -> void:
+	await _face_with(REWIND, 12.0)
+	_target.set_physics_process(false)
+	_bot.health = 40.0
+	await _wait(_abilities[REWIND].back + 0.5)
+	var used := _uses_of(_bot)
+	await _wait(1.0)
+	_check(used.is_empty(), "nothing to win")
+
+
+func test_it_loads_behind_a_wall_that_it_raises() -> void:
+	var open: Array[float] = []
+	for walls in 2:
+		seed(1)
+		await _face_with(BARRIER, 14.0)
+		_target.set_physics_process(false)
+		_bot.skill.abilities = walls
+		var used := _uses_of(_bot)
+		await _wait(0.4)
+		_check(used.is_empty(), "not while it can shoot")
+		_unload(_bot)
+		var seen := 0
+		for tick in 240:
+			await tree.physics_frame
+			seen += int(Trace.is_clear(_target, _target.eyes(), _bot.eyes()))
+		_check(used.size() == walls, "%d walls" % used.size())
+		open.append(seen / 240.0)
+	_check(open[1] < open[0] * 0.5, "of the time you see it without a wall, and with one: %.2f, %.2f" % open)
+
+
+func test_it_sends_rockets_back_to_you() -> void:
+	seed(2)
+	await _meet(16.0, Level.EXTRA_HARD, 3)
+	_bot._runner.ideas = 1
+	_bot.skill.dashes = 0.0
+	_bot.equip([SHOCKWAVE])
+	var hits := _hits_on(_target)
+	await _under_fire(6.0)
+	var own := hits.filter(func(hit: Hit) -> bool: return hit.gun is RocketLauncher and hit.shooter == _bot)
+	_check(own.size() > 0, "%d of your rockets came back" % own.size())
+
+
+func test_it_throws_you_off_an_edge() -> void:
+	const HIGH := 20.0
+	await _on_a_plate(HIGH, [SHOCKWAVE])
+	_target = _fighter(Vector3(4.5, HIGH, 0))
+	_bot.position = _origin()
+	_target.set_physics_process(true)
+	_bot.carry([SHOTGUN, KARAMBIT])
+	_look_at_each_other()
+	var time := 0.0
+	while _target.position.y > HIGH - 2.0 and time < 6.0:
+		await tree.physics_frame
+		time += TICK
+		_target.health = 100.0
+	_check(time < 6.0, "you fall after %.1f s" % time)
+
+
+func test_the_ball_of_a_swap_meets_somebody_who_runs() -> void:
+	var met := 0
+	for i in 6:
+		seed(i)
+		await _face_with(OVERDRIVE, 14.0)
+		_target.yaw = PI * (i % 2)
+		_target.walk(Vector2.DOWN)
+		await _wait(0.4)
+		var balls: Array[AbilityUse] = []
+		_bot.stopped_using.connect(balls.append)
+		_bot.equip([SWAP])
+		await _wait(1.0)
+		met += balls.filter(func(use: AbilityUse) -> bool: return use.landed).size()
+	_check(met >= 4, "%d of 6 balls met them" % met)
+
+
+func test_after_a_swap_it_turns_around_to_you() -> void:
+	await _face_with(SWAP, 14.0)
+	await _wait(1.2)
+	_check(_bot.position.x > _target.position.x, "they have traded places")
+	_check(_bot._sees, "and it sees you again")
+
+
+func test_it_does_not_see_somebody_cloaked_unless_they_are_close() -> void:
+	for distance: float in [12.0, 4.0]:
+		await _meet(distance, Level.EXTRA_HARD)
+		_bot.set_physics_process(false)
+		_look_at_each_other()
+		await _physics_ticks(2)
+		_check(_bot._can_see(_target), "%d m" % distance)
+		_target.equip([CLOAK])
+		_target.hold_ability(0)
+		await _physics_ticks(2)
+		_check(_target.is_hidden(), "cloaked")
+		_check(_bot._can_see(_target) == (distance < 5.0), "%d m, cloaked" % distance)
+
+
+func test_cloaked_it_comes_close_before_it_gives_itself_away() -> void:
+	for turn in 4:
+		await _sneak_up_from(18.0, true)
+		var closest := INF
+		var early := 0
+		for tick in 300:
+			var was_hidden := _bot.is_hidden()
+			var before := _bot.guns.fired
+			await tree.physics_frame
+			var far := _bot.position.distance_to(_target.position)
+			closest = minf(closest, far)
+			early += int(was_hidden and _bot.guns.fired > before and far > _guns[SHOTGUN].best_to + 0.5)
+		_check(early == 0, "no shot from too far away")
+		_check(closest < 7.0, "it comes as close as %.1f m" % closest)
+
+
+func test_cloaked_it_stabs_whoever_looks_away() -> void:
+	await _sneak_up_from(14.0, false)
+	await _wait(3.0)
+	_check(_target.down and _hits[-1].gun is Karambit, "with its blade, in the back")
+
+
+## It has a shotgun, and hides from somebody who stands still.
+func _sneak_up_from(distance: float, is_watched: bool) -> void:
+	await _meet(distance, Level.EXTRA_HARD)
+	_bot.skill.abilities = 1.0
+	_bot.carry([SHOTGUN, KARAMBIT])
+	_bot.equip([CLOAK])
+	_look_at_each_other()
+	if not is_watched:
+		_target.yaw += PI
+	_target.set_physics_process(false)
+	_hits.clear()
+	_target.was_hit.connect(_hits.append)
+	var used := _uses_of(_bot)
+	for tick in 60:
+		await tree.physics_frame
+		if used:
+			break
+	_check(_bot.is_hidden(), "it hides")
+
+
+func test_it_hooks_onto_a_place_far_ahead_on_its_way() -> void:
+	await _meet(12.0, Level.EXTRA_HARD)
+	_target.position = _origin() + Vector3(0, 0, -200)
+	_bot.equip([GRAPPLE])
+	_bot.yaw = deg_to_rad(-90.0)
+	_bot._runner.go_to(_bot.paths.nearest(_origin() + Vector3(19, 0, 0)))
+	_bot._plan_left = 3.0
+	var used := _uses_of(_bot)
+	await _wait(1.3)
+	_check(used.size() > 0, "it uses its grapple")
+	_check(_bot.position.x - _origin().x > 13.0, "it is %.1f m further after 1.3 s" % (_bot.position.x - _origin().x))
+
+
+func test_it_saves_itself_from_a_fall() -> void:
+	# Beside a tower without a floor below, and just too far away to get back by itself.
+	for which: int in [GRAPPLE, REWIND, -1]:
+		seed(3)
+		await _above_nothing()
+		if which >= 0:
+			_bot.equip([which])
+		await _wait(1.0)
+		_bot.state.position = _origin() + Vector3(7.5, 0, 0)
+		_bot.state.velocity = Vector3(3, -3, 0)
+		_bot.state.mode = MoveState.Mode.AIR
+		_bot.state.dashes_left = 0
+		var life := _bot.life
+		await _wait(3.0)
+		var is_safe: bool = _bot.life == life and not _bot.down and _bot.position.y > _origin().y - 2.0
+		_check(is_safe == (which >= 0), "with %s it is at %v" % [_abilities[which].title if which >= 0 else "nothing", _bot.position - _origin()])
+
+
 func test_it_never_stays_in_one_spot() -> void:
 	# Nobody may stay slow within a circle of 3 m for 10 s, or the others see them.
 	seed(8)
@@ -618,7 +875,47 @@ func _open_floor(length := 41, width := 21, height := 0.0, hole := Rect2()) -> A
 	return paths
 
 
-## They fire rockets at its feet, and it has the stamina for every dash it wants.
+## Both stand so far apart and see each other, and it has this ability.
+func _face_with(which: int, distance: float, level := Level.EXTRA_HARD) -> void:
+	await _meet(distance, level)
+	_bot.equip([which])
+	_look_at_each_other()
+	await _wait(_bot.skill.reaction + 0.1)
+
+
+## On a square of 17 m high up in the air, with these abilities.
+func _on_a_plate(height: float, which: Array[int]) -> void:
+	await _empty_floor()
+	_block(Vector3(0, height - 1.0, 0), Vector3(17, 1, 17))
+	await _settle()
+	_bot = BOT.instantiate()
+	_bot.paths = _open_floor(17, 17, height)
+	_bot.skill = BotSkill.of(Level.EXTRA_HARD)
+	_enter(_bot, Vector3(0, height, 0))
+	_bot.equip(which)
+
+
+## The same without any floor around it.
+func _above_nothing() -> void:
+	await _empty_floor()
+	_next_plot += 1
+	_block(Vector3(0, -4, 0), Vector3(9, 4, 9))
+	await _settle()
+	_bot = BOT.instantiate()
+	_bot.paths = _open_floor(9, 9)
+	_bot.skill = BotSkill.of(Level.EXTRA_HARD)
+	_enter(_bot, Vector3.ZERO)
+
+
+## Fills up with everything they use.
+func _uses_of(fighter: Fighter) -> Array[AbilityUse]:
+	var uses: Array[AbilityUse] = []
+	fighter.used.connect(func(use: AbilityUse) -> void: uses.append(use))
+	return uses
+
+
+## They fire rockets at its feet, and it has the stamina for every dash it wants. Its
+## abilities do not have to rest either.
 func _under_fire(seconds: float) -> void:
 	for fighter: Fighter in [_bot, _target]:
 		fighter.rules.health = 100000.0
@@ -629,6 +926,7 @@ func _under_fire(seconds: float) -> void:
 		_target.look_at_point(_bot.position + _bot.state.velocity * Vector3(1, 0, 1) * time)
 		_target.hold_fire()
 		_bot.state.stamina = 1.0
+		_bot.uses.wait.fill(0.0)
 		await tree.physics_frame
 
 

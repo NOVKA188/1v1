@@ -50,6 +50,7 @@ const HAND_SHARE := 0.65
 const HEAD_SHARE := 0.6
 ## What can be seen of somebody behind a wall. The next pass is the line around it.
 const SEEN_THROUGH := preload("res://scenes/seen_through.tres")
+const GLASS := preload("res://scripts/player/glass.gdshader")
 ## How far the shoulders turn, in radians, for each metre the hand moves aside, and as a
 ## share of how far the hips do. The gun has to stay within reach of its shoulder.
 const SHOULDER_TURN := 1.3
@@ -78,6 +79,10 @@ const NEAR_THE_MIDDLE := -0.08
 const LOW_BEHIND := -0.28
 const FURTHEST_BACK := 0.32
 const HIGHEST := 0.42
+## How far from its shoulder the hand holds on to the line of a grapple, and how much of
+## the way there the neck goes along.
+const HOLDS_ON := 0.5
+const DRAGGED := 0.45
 const NEAR_THE_SHOULDER := 0.27
 ## Seconds that the free hand takes at least to whatever it helps with, and back. A gun
 ## can be put away in the middle of it.
@@ -139,6 +144,18 @@ var shadow_only := false:
 			shadow_only = value
 			_show_parts()
 
+## How much of them can be seen, from 0 to 1. With less than all of it, they and what they
+## hold are like glass, which has no shadow.
+var clearness := 1.0:
+	set(value):
+		if value == clearness:
+			return
+		var is_new := value == 1.0 or clearness == 1.0
+		clearness = value
+		_glass.set_shader_parameter(&"clearness", value)
+		if is_new:
+			_show_parts()
+
 var _pose := Pose.new()
 ## Where the legs carry the body, as a share of a full stride.
 var _stride := Vector3.ZERO
@@ -165,8 +182,9 @@ var _help := 0.0
 var _chest := Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, 0.0))
 var _chest_turn := 0.0
 var _flash: Tween
-## Everybody needs one of their own, because they do not all show equally clearly.
+## Everybody needs these for themselves, because they do not all show equally clearly.
 var _shape: ShaderMaterial
+var _glass := ShaderMaterial.new()
 
 @onready var _fighter: Fighter = get_parent()
 @onready var _skin: ShaderMaterial = $Head.material_override
@@ -187,6 +205,7 @@ func _ready() -> void:
 	_fighter.died.connect(_on_died)
 	_fighter.repainted.connect(_dress)
 	_fighter.paintwork.put_on_figure(self, _skin)
+	_glass.shader = GLASS
 	_show_parts()
 
 
@@ -219,6 +238,12 @@ func muzzle() -> Vector3:
 ## Of the blade in hand. See GunModel.
 func side_of_cut() -> Vector3:
 	return _gun.side_of_cut(_fighter.eyes())
+
+
+## The hand that holds no gun.
+func free_hand() -> Vector3:
+	var arm := _forearms[0].global_transform
+	return arm.origin - arm.basis.y.normalized() * ARM_BONE * 0.5
 
 
 func paint(color: Color) -> void:
@@ -260,6 +285,8 @@ func _physics_process(delta: float) -> void:
 			_hang(goal, s)
 		MoveState.Mode.WALL_RUN:
 			_run_on_wall(goal, s)
+		MoveState.Mode.HOOK:
+			_swing(goal, s)
 	_dash_left = maxf(_dash_left - delta, 0.0)
 	if _dash_left > 0.0:
 		if _stomps or s.velocity.normalized().y < STEEP:
@@ -426,6 +453,21 @@ func _stomp(goal: Pose) -> void:
 	goal.hand = Vector3(-0.62, 0.32, -0.1)
 
 
+## The hand on the line drags all the rest along, and the legs trail behind.
+func _swing(goal: Pose, s: MoveState) -> void:
+	var line := _turned(s.hook - (s.position + goal.neck)).normalized()
+	var way := _turned(s.velocity / FULL_STRIDE).limit_length()
+
+	goal.hips = Vector3.UP * 0.94
+	goal.neck = goal.hips + (Vector3.UP + line * DRAGGED).normalized() * TORSO
+	for side in 2:
+		var trail := 0.12 if side == _front else 0.4
+		var lift := 0.24 if side == _front else 0.0
+		goal.feet[side] = goal.hips + _outward(side) * 0.11 - way * trail + Vector3.UP * (lift - 0.72)
+		goal.knees[side] = Vector3.FORWARD + Vector3.UP * 0.3
+	goal.hand = Vector3.LEFT * SHOULDER_WIDTH + _seen_from_chest(line) * HOLDS_ON
+
+
 # --- Shapes ---------------------------------------------------------------
 
 
@@ -513,13 +555,16 @@ static func _beside(hand: Vector3) -> Vector3:
 
 
 func _show_parts() -> void:
+	var is_solid := clearness == 1.0
 	var shadows := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_only\
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D"):
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D"):
 		part.cast_shadow = shadows
+		part.material_override = _skin if is_solid else _glass
 	if _gun:
 		_gun.cast_shadows(shadows)
 		_gun.can_flash = not shadow_only
+		_gun.turn_into(null if is_solid else _glass)
 
 
 func _dress() -> void:

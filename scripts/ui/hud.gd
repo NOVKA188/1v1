@@ -49,7 +49,7 @@ func _process(_delta: float) -> void:
 
 func give_way(to_replay: bool) -> void:
 	gives_way = to_replay
-	for part: Control in [%Sight, $Screen/Reveal, $Screen/Guns, $Screen/Meter]:
+	for part: Control in [%Sight, $Screen/Reveal, $Screen/Guns, $Screen/Abilities, $Screen/Meter]:
 		part.visible = not to_replay
 
 

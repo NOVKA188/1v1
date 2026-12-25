@@ -314,7 +314,7 @@ func _mark_kills() -> void:
 		var by: int = death[3] if Recording.is_kill(death) else death[2]
 		mark.at = death[0]
 		mark.color = Seat.text_color(Seat.COLORS[recording.roles[by].seat])
-		mark.text = "%s  %s" % [Timeline.clock(death[0] - recording.start), recording.tell(death, stage.arsenal)]
+		mark.text = "%s  %s" % [Timeline.clock(death[0] - recording.start), recording.tell(death, stage.arsenal, stage.abilities)]
 		%Timeline.marks.append(mark)
 
 
@@ -342,3 +342,5 @@ func _play_by_their_values() -> void:
 	stage.rules = then.match
 	for gun in Settings.guns:
 		stage.arsenal.append(then[gun.title.to_lower()])
+	for ability in Settings.abilities:
+		stage.abilities.append(then[ability.title.to_lower()])

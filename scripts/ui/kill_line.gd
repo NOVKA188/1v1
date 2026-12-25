@@ -44,6 +44,8 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 		shape.size_flags_vertical = SIZE_SHRINK_CENTER
 		shape.mouse_filter = MOUSE_FILTER_IGNORE
 		row.add_child(shape)
+	elif hit.ability:
+		row.add_child(_drawn(PLACE, hit.ability.draw_icon.bind(PLACE * 0.5, PLACE.x, FAINT)))
 	if hit.is_unscoped:
 		row.add_child(_drawn(SCOPE, _draw_no_scope))
 		row.add_child(_name("No scope", GOLD))

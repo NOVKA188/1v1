@@ -532,9 +532,9 @@ func test_f11_switches_fullscreen() -> void:
 func test_the_menu_lists_every_value_that_everybody_can_change() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false)
 	var names := rows.map(func(row: Variant) -> StringName: return row._name)
-	# The guns you carry have a page of their own.
+	# What you carry has pages of its own. The one for abilities also has the mode.
 	var rules := MatchRules.FOR_EVERYBODY
-	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.keys).size() + rules.size()
+	var values: int = _settings.exported(_settings.options).size() + _settings.exported(_settings.keys).size() + rules.size() + 1
 	_check(rows.size() == values, "%d rows for %d values" % [rows.size(), values])
 	_check(rules.all(func(title: String) -> bool: return StringName(title) in names), "%d rules are there" % rules.size())
 	_check(&"health" not in names and &"damage" not in names and &"run_speed" not in names, "the rest is up to the admin")
@@ -558,6 +558,62 @@ func test_without_the_key_you_only_hear_what_the_console_needs() -> void:
 	_check(words.all(func(label: Label) -> bool: return label.text != "Admin"), "and How to play does not talk about it")
 
 
+func test_the_abilities_page_puts_an_ability_on_a_key() -> void:
+	_settings.reset(_settings.loadout)
+	var menu: Node = _game.get_node("Menu")
+	var pages: TabContainer = menu.get_node("%Pages")
+	var page: Control = pages.get_node("Abilities")
+	var cards := page.find_children("*", "AbilityCard", true, false)
+	_check(cards.size() == _settings.abilities.size(), "a card for each of the %d" % cards.size())
+	var card: Variant = cards[2]
+	_check(card.ability.title == "Blink" and card.places.size() == 2 and not card.places[0].button_pressed, "Blink is not in use")
+	card.places[1].pressed.emit()
+	_check(_settings.loadout.abilities == PackedStringArray(["Grapple", "Blink"]) and card.places[1].button_pressed, "now it is the second one")
+	card.places[0].pressed.emit()
+	_check(_settings.loadout.abilities == PackedStringArray(["Blink", "Grapple"]), "one that you have already trades places")
+
+	_settings.change(_settings.loadout, &"blade", "Katana")
+	await _tap(KEY_ESCAPE)
+	pages.current_tab = page.get_index()
+	var reset: Button = menu.get_node("%Reset")
+	_check(reset.text == "Reset abilities" and not reset.disabled, "they can be reset")
+	reset.pressed.emit()
+	_check(_settings.loadout.abilities == Loadout.new().abilities and _settings.loadout.blade == "Katana", "without your guns")
+	pages.current_tab = pages.get_node("Guns").get_index()
+	_check(reset.text == "Reset guns" and not reset.disabled, "which have their own button")
+	pages.current_tab = page.get_index()
+	_check(reset.text == "Undo reset", "and here it can be undone")
+	reset.pressed.emit()
+	_check(_settings.loadout.abilities == PackedStringArray(["Blink", "Grapple"]), "all is back")
+	pages.current_tab = 0
+	await _tap(KEY_ESCAPE)
+	_settings.reset(_settings.loadout)
+
+
+func test_a_match_with_abilities_has_its_own_signs_and_keys() -> void:
+	var signs: Control = _game.get_node("Hud/Screen/Abilities")
+	var list: Control = _game.get_node("Hud/Screen/Guns/List")
+	await _wait(0.05)
+	var seen := func(where: Control) -> int:
+		return where.get_children().filter(func(child: Control) -> bool: return child.visible).size()
+	_check(seen.call(signs) == 0 and seen.call(list) == 12, "nothing of it in a match with guns")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.ABILITIES)
+	await _wait(0.1)
+	_check(_player.equipped == [0, 1] and _player.carried.size() == 2, "you have two abilities, a gun and a blade")
+	_check(seen.call(signs) == 2 and seen.call(list) == 6, "both signs are there, and two guns are gone")
+	Input.action_press("ability_2")
+	await _wait(0.05)
+	Input.action_release("ability_2")
+	_check(_player.uses.share_left(1) > 0.9 and _player.uses.share_left(0) == 0.0, "the second key uses the second one")
+	Input.action_press("gun_3")
+	await _wait(0.05)
+	Input.action_release("gun_3")
+	_check(_player.guns.current == _player.carried[0], "a key without a gun does nothing")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_check(_player.equipped.is_empty() and _player.carried.size() == 4 and seen.call(signs) == 0, "all is as before")
+
+
 func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	_settings.reset(_settings.loadout)
 	var cards := _game.get_node("Menu").find_children("*", "GunCard", true, false)
@@ -576,6 +632,37 @@ func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	_check(_player.gun().title == "Plasma gun", "you have it right away (%s)" % _player.gun().title)
 	_settings.reset(_settings.loadout)
 	await _wait(0.5)
+
+
+func test_the_cards_explain_a_thing_only_when_you_ask_for_more() -> void:
+	var pages: TabContainer = _game.get_node("Menu").get_node("%Pages")
+	await _tap(KEY_ESCAPE)
+	for kind: String in ["Gun", "Ability"]:
+		var page: Control = pages.get_node("Guns" if kind == "Gun" else "Abilities")
+		pages.current_tab = page.get_index()
+		await _wait(0.05)
+		var read := func(card: Node) -> Array:
+			return card.find_children("*", "Label", true, false).filter(
+					func(label: Label) -> bool: return label.is_visible_in_tree()).map(func(label: Label) -> String: return label.text)
+		var cards := page.find_children("*", kind + "Card", true, false)
+		for card: Variant in cards:
+			var what: Variant = card.gun if kind == "Gun" else card.ability
+			_check(read.call(card) == [what.title], "only its name: %s" % [read.call(card)])
+		var height: float = cards[0].size.y
+		cards[0].more.button_pressed = true
+		_check(read.call(cards[0]).size() == 3 and read.call(cards[1]).size() == 1, "more about one tells nothing about the others")
+		for card: Variant in cards:
+			var what: Variant = card.gun if kind == "Gun" else card.ability
+			card.more.button_pressed = true
+			_check(what.role in read.call(card) and card.more.text == "Less", "more about the %s" % what.title)
+		await _wait(0.05)
+		_check(cards.all(func(card: Control) -> bool: return card.size.y == height),
+				"no card gets bigger (%.0f, %s)" % [height, cards.map(func(card: Control) -> float: return card.size.y)])
+		for card: Variant in cards:
+			card.more.button_pressed = false
+			_check(read.call(card).size() == 1 and card.more.text == "More", "and only the name again")
+	pages.current_tab = 0
+	await _tap(KEY_ESCAPE)
 
 
 func test_all_guns_and_blades_fit_onto_one_screen() -> void:
