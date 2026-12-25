@@ -74,7 +74,7 @@ func side_of_cut(eye: Vector3) -> Vector3:
 
 
 ## Nothing goes off here.
-func flash(_gun: Gun) -> void:
+func flash(_gun: Gun, _bullets := 1) -> void:
 	pass
 
 

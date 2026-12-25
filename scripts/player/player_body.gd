@@ -178,7 +178,7 @@ var _shape: ShaderMaterial
 
 func _ready() -> void:
 	_fighter.happened.connect(_on_happened)
-	_fighter.fired.connect(func(gun: Gun) -> void: _gun.flash(gun))
+	_fighter.fired.connect(func(gun: Gun) -> void: _gun.flash(gun, _fighter.guns.burst))
 	_fighter.swapped.connect(_hold)
 	_fighter.spawned.connect(_on_spawned)
 	_fighter.passed_gate.connect(func(turn: float) -> void:

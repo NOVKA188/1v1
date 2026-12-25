@@ -335,10 +335,11 @@ func _on_happened(event: Event, amount: float) -> void:
 
 
 func _on_fired(gun: Gun) -> void:
-	_zoom_kick -= gun.heft * GUN_SQUEEZE
-	_nod.push(gun.heft * GUN_NOD)
-	if gun.heft > 0.5:
-		_knock(gun.heft * GUN_SHAKE)
+	var heft := gun.heft_of(_player.guns.burst)
+	_zoom_kick -= heft * GUN_SQUEEZE
+	_nod.push(heft * GUN_NOD)
+	if heft > 0.5:
+		_knock(heft * GUN_SHAKE)
 
 
 func _on_killed(_target: Fighter, _hit: Hit) -> void:
