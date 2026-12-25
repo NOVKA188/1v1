@@ -101,18 +101,18 @@ func test_chips_and_sparks_come_in_where_they_belong() -> void:
 func test_the_feed_tells_who_killed_whom() -> void:
 	await _play()
 	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
-	_game.opponent.die(_hit(_player, RAIL))
+	_game.rival().die(_hit(_player, RAIL))
 	await _wait(0.1)
 	_check(_says(feed.lines[-1]) == ["You", "Target"], "you got them")
 	_check(_pictures_in(feed.lines[-1]) == 1 and not _has_mark(feed.lines[-1]), "with a gun, just like that")
 	var yours: StyleBoxFlat = feed.lines[-1].get_theme_stylebox("panel")
-	_player.die(_hit(_game.opponent, ROCKETS))
+	_player.die(_hit(_game.rival(), ROCKETS))
 	await _wait(0.1)
 	_check(_says(feed.lines[-1]) == ["Target", "You"], "they got you")
 	var theirs: StyleBoxFlat = feed.lines[-1].get_theme_stylebox("panel")
 	_check(yours.border_width_top > 0 and theirs.border_width_top == 0, "yours has a frame")
 	for gun: int in [EAGLE, KARAMBIT]:
-		_game.opponent.die(_hit(_player, gun, true))
+		_game.rival().die(_hit(_player, gun, true))
 		await _wait(0.1)
 		_check(_has_mark(feed.lines[-1]), "a hit on the head or in the back has a mark")
 	_player.die(_hit(_player, ROCKETS))
@@ -126,7 +126,7 @@ func test_the_feed_tells_of_a_kill_without_the_scope() -> void:
 	for special: bool in [false, true]:
 		var hit := _hit(_player, RAIL, special)
 		hit.is_unscoped = true
-		_game.opponent.die(hit)
+		_game.rival().die(hit)
 		await _wait(0.1)
 		_check(_says(feed.lines[-1]) == ["You", "No scope", "Target"], "in words (%s)" % [_says(feed.lines[-1])])
 		_check(_marks_in(feed.lines[-1]) == (2 if special else 1), "with a crossed out scope, and a head if it hit that too")
@@ -136,13 +136,13 @@ func test_lines_come_and_go() -> void:
 	await _play()
 	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
 	for i in 3:
-		_game.opponent.die(_hit(_player, i))
+		_game.rival().die(_hit(_player, i))
 		await _wait(0.3)
 	_check(feed.lines.size() == 3, "one for each")
 	_check(feed.lines[0].position.y < feed.lines[1].position.y, "new ones at the bottom")
 	_near(feed.lines[2].position.x + feed.lines[2].size.x, feed.size.x, 1.0, "at the right edge")
 	for i in 6:
-		_game.opponent.die(_hit(_player, i))
+		_game.rival().die(_hit(_player, i))
 	await _wait(0.5)
 	_check(feed.lines.size() == 5, "never more than five")
 	await _wait(4.0)
@@ -166,7 +166,7 @@ func test_the_feed_covers_nothing() -> void:
 	await _play()
 	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
 	for i in 5:
-		_player.die(_hit(_game.opponent, RAIL, true))
+		_player.die(_hit(_game.rival(), RAIL, true))
 	var window: Vector2i = tree.root.size
 	for size: Vector2i in [Vector2i(1600, 900), Vector2i(800, 600), Vector2i(2560, 1080)]:
 		tree.root.size = size
@@ -187,11 +187,11 @@ func test_the_feed_covers_nothing() -> void:
 func test_a_kill_is_felt() -> void:
 	await _play()
 	var marks: Control = _game.get_node("Hud/Screen/HitMarks")
-	_game.opponent.die(_hit(_player, RIFLE))
+	_game.rival().die(_hit(_player, RIFLE))
 	await _wait(0.03)
 	_check(marks.get_node("Kill").playing and not marks.get_node("KillSpecial").playing, "you hear it")
-	_check(marks._kill_left > 0.0 and marks._their_color == _game.opponent.color(), "and see it, in their colour")
-	_game.opponent.die(_hit(_player, EAGLE, true))
+	_check(marks._kill_left > 0.0 and marks._their_color == _game.rival().color(), "and see it, in their colour")
+	_game.rival().die(_hit(_player, EAGLE, true))
 	await _wait(0.03)
 	_check(marks.get_node("KillSpecial").playing, "a head shot sounds sharper")
 	_check(marks._kill_is_special, "and is gold")
@@ -208,7 +208,7 @@ func test_the_view_kicks_only_as_much_as_you_like() -> void:
 		_settings.options.camera_motion = amount
 		await _wait(1.0)
 		var before := camera.fov
-		_game.opponent.die(_hit(_player, RIFLE))
+		_game.rival().die(_hit(_player, RIFLE))
 		var most := 0.0
 		for i in 12:
 			await tree.process_frame

@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Pauses the game, unless you play against a friend. Holds the settings, the rules that
-## everybody can choose, your guns, the way to a friend, the keys and how to play.
+## Pauses the game, unless you play with friends. Holds the settings, the rules that
+## everybody can choose, your guns, the way to your friends, the keys and how to play.
 
 const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
 const GunsPage := preload("res://scripts/ui/guns_page.gd")
@@ -8,6 +8,7 @@ const HowToPlay := preload("res://scripts/ui/how_to_play.gd")
 const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
 const SPACE := 9
 
+@export var game: Match
 ## Hidden while the menu is open.
 @export var hud: CanvasLayer
 @export var player: Player
@@ -28,7 +29,9 @@ func _ready() -> void:
 	choice.name = "Guns"
 	_pages.add_child(choice)
 	_targets[choice] = Settings.loadout
-	_pages.add_child(ONLINE_PAGE.instantiate())
+	var meeting := ONLINE_PAGE.instantiate()
+	meeting.game = game
+	_pages.add_child(meeting)
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
 	_add_choice_above_keys()
 	_pages.add_child(HowToPlay.new())
@@ -78,13 +81,16 @@ func _set_open(open: bool) -> void:
 		Settings.save()
 
 
-## A friend cannot wait while you read.
+## Friends cannot wait while you read.
 func _pause_or_not() -> void:
 	get_tree().paused = visible and not Online.is_playing()
 
 
-## If you are in another window right now, the match waits until you are back.
-func _on_joined() -> void:
+## If you are in another window right now, the match waits until you are back. Whoever
+## comes later does not disturb you.
+func _on_joined(_seat: int) -> void:
+	if Online.links.size() > 1:
+		return
 	if get_window().has_focus():
 		_set_open(false)
 	else:

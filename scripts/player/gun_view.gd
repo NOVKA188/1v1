@@ -58,6 +58,10 @@ func _ready() -> void:
 	_player.spawned.connect(func() -> void: _take_out(_player.gun()))
 
 
+func paint(color: Color) -> void:
+	_arm.material_override.set_shader_parameter(&"color", color)
+
+
 ## Where the end of the barrel appears to be in the arena.
 func muzzle() -> Vector3:
 	var at := _camera.global_transform.affine_inverse() * _model.muzzle()

@@ -252,7 +252,7 @@ func test_your_changes_go_to_a_guest_while_you_type() -> void:
 	var gun: int = _match._player.guns.current
 	var is_third_person: bool = _settings.options.third_person
 	await _tap(KEY_F1)
-	_check(not tree.paused and "both of you" in _console.get_node("%Subtitle").text, "nobody waits for you")
+	_check(not tree.paused and "for everybody" in _console.get_node("%Subtitle").text, "nobody waits for you")
 	# With your hands on the keys, these would change the gun and the view and start the match again.
 	await _type("3 2 v t")
 	await _wait(0.1)

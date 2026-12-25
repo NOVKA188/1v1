@@ -1,17 +1,21 @@
 extends Node
-## Keeps this game in touch with a friend's. The menu starts and ends it, and the
-## match does the rest once somebody is there.
+## Keeps this game in touch with those of your friends. The menu starts and ends it, and
+## the match does the rest once somebody is there.
+##
+## Up to four guests play with one host. Each of them only talks to the host's game.
 
 ## Something the menu shows is different now.
 signal changed
-## Somebody is there, and gone again.
-signal joined
-signal left
+## Whoever has this seat is there, and gone again. For a guest, that is the host.
+signal joined(seat: int)
+signal left(seat: int)
 
 enum Stage { ALONE, HOSTING, CALLING, PLAYING }
 enum News { NONE, NO_NETWORK, NOT_A_CODE, OTHER_GAME, OTHER_VERSION, BUSY, THEY_LEFT, LOST }
 
 const GONE_QUIET := 2.0
+## Numbers that a game can call itself by.
+const CALLERS := 1 << (32 - Meeting.CALL_BITS)
 
 ## Tests put a pretend network here.
 var servers := AddressFinder.SERVERS
@@ -23,10 +27,16 @@ var is_host := false
 ## The last thing that went wrong, and their version if that was the reason.
 var news := News.NONE
 var their_version := ""
-var link: Link
+## The ways to the other games, by the seat of whoever plays there. A guest only has one,
+## to the host.
+var links: Dictionary[int, Link] = {}
 
 var _wire: Wire
 var _meeting: Meeting
+## Nobody else has the same one, so a host knows who comes back. The numbers of the guests
+## are in here by their seats.
+var _own_number := randi() % CALLERS
+var _callers: Dictionary[int, int] = {}
 ## The code this game used last, for calling again.
 var _last_code: JoinCode
 var _lookout: Lookout
@@ -42,22 +52,20 @@ func _ready() -> void:
 ## Runs before everything that moves, so what arrived counts in the same tick.
 func _physics_process(delta: float) -> void:
 	_let_routers_finish()
-	if link:
+	for link: Link in links.values():
 		link.step(delta)
 	if _lookout:
 		_lookout.step(delta)
 		_listen(_lookout_wire, _lookout.hear)
 	if _meeting:
-		# A friend whose game broke off may be back before this side has noticed.
-		_meeting.busy = link != null and not (is_host and link.silence > GONE_QUIET)
+		_meeting.busy = not has_room()
 		_meeting.step(delta)
 		_listen(_wire, _hear)
 
 
-## The friend should know, but here is nobody left to tell.
+## The friends should know, but here is nobody left to tell.
 func _exit_tree() -> void:
-	if link:
-		link.closed.disconnect(_on_closed)
+	for link: Link in links.values():
 		link.leave()
 	_hang_up()
 	looks_around(false)
@@ -76,6 +84,11 @@ func is_playing() -> bool:
 ## The values that count are the host's.
 func is_guest() -> bool:
 	return is_playing() and not is_host
+
+
+## Whether another friend could join.
+func has_room() -> bool:
+	return _free_seat() >= 0 if is_host else links.is_empty()
 
 
 # --- What the menu can do -------------------------------------------------
@@ -103,7 +116,7 @@ func join(code: JoinCode) -> void:
 	if _start(false):
 		is_host = false
 		_last_code = code
-		_meeting.join(code)
+		_meeting.join(code, _own_number)
 		_set_stage(Stage.CALLING)
 
 
@@ -127,11 +140,15 @@ func call_back(text: String) -> void:
 
 
 func stop() -> void:
-	if link:
+	var seats := links.keys()
+	for link: Link in links.values():
 		link.leave()
+	links.clear()
 	_hang_up()
 	news = News.NONE
 	_set_stage(Stage.ALONE)
+	for seat: int in seats:
+		left.emit(seat)
 
 
 ## What to send to the friend. Empty until it is known.
@@ -189,21 +206,46 @@ func _listen(wire: Wire, hear: Callable) -> void:
 
 
 func _hear(packet: Wire.Packet) -> void:
-	if link:
+	for link: Link in links.values():
 		link.hear(packet)
 	if _meeting:
 		_meeting.hear(packet)
 
 
-func _on_met(address: String, session: int) -> void:
-	if link:
-		link = null
-		left.emit()
-	link = Link.new(_wire, address, session)
-	link.closed.connect(_on_closed)
+func _on_met(address: String, session: int, caller: int) -> void:
+	var seat := _seat_for(caller)
 	news = News.NONE
+	if links.has(seat):
+		_drop(seat)
+	var link := Link.new(_wire, address, session)
+	link.closed.connect(_on_closed.bind(seat))
+	links[seat] = link
+	_callers[seat] = caller
+	_meeting.busy = not has_room()
 	_set_stage(Stage.PLAYING)
-	joined.emit()
+	joined.emit(seat)
+
+
+## Somebody whose game broke off may be back before this side has noticed. They get their
+## old seat.
+func _seat_for(caller: int) -> int:
+	if not is_host:
+		return Seat.FIRST
+	for seat in links:
+		if _callers[seat] == caller:
+			return seat
+	return _free_seat()
+
+
+## The first one that nobody has, or else that of whoever has gone quiet. Below 0 if there
+## is none.
+func _free_seat() -> int:
+	for seat in range(Seat.FIRST + 1, Seat.MOST):
+		if not links.has(seat):
+			return seat
+	var quietest: int = links.keys().reduce(func(a: int, b: int) -> int:
+		return a if links[a].silence > links[b].silence else b)
+	return quietest if links[quietest].silence > GONE_QUIET else -1
 
 
 func _on_refused(why: Meeting.Refusal, version_there: String) -> void:
@@ -214,16 +256,20 @@ func _on_refused(why: Meeting.Refusal, version_there: String) -> void:
 	_tell(News.BUSY if why == Meeting.Refusal.BUSY else News.OTHER_VERSION)
 
 
+func _on_closed(they_left: bool, seat: int) -> void:
+	news = News.THEY_LEFT if they_left else News.LOST
+	_drop(seat)
+	changed.emit()
+
+
 ## A host keeps the game open, so a friend can come back with the same code.
-func _on_closed(they_left: bool) -> void:
-	link = null
-	if is_host:
-		_set_stage(Stage.HOSTING)
-	else:
+func _drop(seat: int) -> void:
+	links.erase(seat)
+	if not is_host:
 		_hang_up()
-		_set_stage(Stage.ALONE)
-	left.emit()
-	_tell(News.THEY_LEFT if they_left else News.LOST)
+	if links.is_empty():
+		_set_stage(Stage.HOSTING if is_host else Stage.ALONE)
+	left.emit(seat)
 
 
 func _hang_up() -> void:

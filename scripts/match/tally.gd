@@ -1,26 +1,32 @@
 class_name Tally
 extends RefCounted
-## What one side has done in a match.
+## What one fighter has done in a match.
 
-## The other one died of your hit.
+## Numbers in a list of what the host counts.
+const COUNTED := 4
+
+## Whoever is the first with enough of these wins.
+var points := 0
+## Somebody else died of your hit.
 var kills := 0
 ## You died, whoever did it.
 var deaths := 0
-## The other one blew themselves up in a life in which you had hurt them.
+## Somebody died of something else in a life in which you had hurt them.
 var assists := 0
-## Shots you fired, and those that hurt the other one. The karambit does not count.
+## Shots you fired, and those that hurt somebody else. The karambit does not count.
 var shots := 0
 var hits := 0
 
 
 func counts() -> Array[int]:
-	return [kills, deaths, assists]
+	return [points, kills, deaths, assists]
 
 
 func take_counts(from: Array) -> void:
-	kills = from[0]
-	deaths = from[1]
-	assists = from[2]
+	points = from[0]
+	kills = from[1]
+	deaths = from[2]
+	assists = from[3]
 
 
 ## How many of a hundred shots hit, or nothing before the first one.

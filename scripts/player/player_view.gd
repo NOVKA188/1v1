@@ -183,6 +183,11 @@ func muzzle() -> Vector3:
 	return _gun.muzzle()
 
 
+## Your arms in first person.
+func paint(color: Color) -> void:
+	_gun.paint(color)
+
+
 ## The line you aim along. It already has the mouse movement that the picture will
 ## only show in the next frame.
 func sight() -> Transform3D:

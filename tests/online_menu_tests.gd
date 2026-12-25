@@ -75,7 +75,7 @@ func _friend_hosts(wire: PretendNet.PretendWire, version: String = _online.versi
 func _friend_joins(wire: PretendNet.PretendWire, code: String, version: String = _online.version()) -> void:
 	wire.open(false)
 	_friend = End.new(wire, version)
-	_friend.meeting.join(JoinCode.from_text(code))
+	_friend.meeting.join(JoinCode.from_text(code), 5)
 
 
 func test_you_host_and_a_friend_joins() -> void:
@@ -89,7 +89,7 @@ func test_you_host_and_a_friend_joins() -> void:
 	_friend_joins(wire, _page.get_node("%Code").text)
 	await _wait(0.5)
 	_check(_online.is_playing() and _friend.link != null, "which lets the friend in")
-	_check(not tree.paused and _game.opponent is Friend, "and the game goes on, against them")
+	_check(not tree.paused and _game.rival() is Friend, "and the game goes on, against them")
 
 	_menu._set_open(true)
 	await _wait(0.1)
@@ -98,7 +98,7 @@ func test_you_host_and_a_friend_joins() -> void:
 	_click("Stop")
 	await _wait(0.2)
 	_check(_friend.ending == "left" and _shows("HostRow"), "until you leave")
-	_check(tree.paused and _game.opponent is Bot, "and the computer is back")
+	_check(tree.paused and _game.rival() is Bot, "and the computer is back")
 	_menu._set_open(false)
 
 
