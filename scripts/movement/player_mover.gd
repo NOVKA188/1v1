@@ -250,7 +250,8 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		s.dash_way = cmd.dash_way()
 	else:
 		s.dash_buffer = maxf(s.dash_buffer - dt, 0.0)
-	s.pace = move_toward(s.pace, tuning.blade_speed if cmd.light else 1.0, PACE_CHANGE * dt)
+	s.haste = cmd.haste
+	s.pace = move_toward(s.pace, s.haste * (tuning.blade_speed if cmd.light else 1.0), PACE_CHANGE * dt)
 	s.coyote = maxf(s.coyote - dt, 0.0)
 	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
 	s.slide_time = s.slide_time + dt if s.mode == MoveState.Mode.SLIDE else 0.0
@@ -317,12 +318,12 @@ func _update_slide(s: MoveState, cmd: MoveCommand) -> void:
 	var gained := 0.0
 	if speed >= tuning.slide_min_speed:
 		if s.slide_cooldown <= 0.0:
-			gained += tuning.slide_boost * tuning.slide_headroom(speed, s.pace)
+			gained += tuning.slide_boost * tuning.slide_headroom(speed, s.pace, s.haste)
 			s.slide_cooldown = tuning.slide_cooldown
 		if s.land_time < 0.1:
 			# Only what is left over a plain jump's landing counts as a hard fall.
 			var fall := maxf(s.land_impact - tuning.jump_speed(), 0.0)
-			gained += tuning.drop_slide * fall * tuning.headroom(speed)
+			gained += tuning.drop_slide * fall * tuning.headroom(speed, s.haste)
 			s.land_impact = 0.0
 	if speed > 0.0:
 		s.velocity *= (speed + gained) / speed
@@ -432,14 +433,14 @@ func _jump(s: MoveState, cmd: MoveCommand, edge: float, sliding: bool) -> void:
 	var gain := 0.0
 	if sliding:
 		event = Event.SLIDE_JUMP
-		gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed(), s.pace)
+		gain = tuning.slide_jump_boost * tuning.slide_headroom(s.flat_speed(), s.pace, s.haste)
 	elif s.land_time < HOP_GRACE:
 		event = Event.HOP
 		gain = _hop_gain(s, cmd, dir)
 	s.velocity += dir * gain
 	var edge_gain := 0.0
 	if edge > 0.0 and s.flat_speed() >= EDGE_MIN_SPEED:
-		edge_gain = tuning.edge_boost * edge * tuning.headroom(s.flat_speed())
+		edge_gain = tuning.edge_boost * edge * tuning.headroom(s.flat_speed(), s.haste)
 		s.velocity += dir * edge_gain
 
 	s.velocity.y = tuning.jump_speed() + maxf(s.velocity.y, 0.0) * tuning.ramp_jump
@@ -457,7 +458,7 @@ func _hop_gain(s: MoveState, cmd: MoveCommand, dir: Vector3) -> float:
 	if cmd.move == Vector2.ZERO or cmd.wish().dot(dir) < -0.5:
 		return 0.0
 	var full_hop := 2.0 * tuning.jump_speed() / tuning.gravity
-	return tuning.hop_boost * tuning.hop_headroom(s.flat_speed(), s.pace) * minf(s.air_time / full_hop, 1.0)
+	return tuning.hop_boost * tuning.hop_headroom(s.flat_speed(), s.pace, s.haste) * minf(s.air_time / full_hop, 1.0)
 
 
 # --- Air ------------------------------------------------------------------
@@ -489,7 +490,7 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if fast and absf(cmd.move.y) < 0.1:
 		# Quake-style strafing. Only the speed along the key you hold is limited,
 		# so holding A or D while turning the mouse the same way adds speed.
-		var limit := tuning.strafe_gain * tuning.headroom(before)
+		var limit := tuning.strafe_gain * tuning.headroom(before, s.haste)
 		if along < limit:
 			flat += dir * minf(limit - along, STRAFE_ACCEL * dt)
 			if along > -0.95 * before:
@@ -506,7 +507,7 @@ func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		var top := maxf(before, run)
 		if fast and cmd.move.y > 0.0 and along > 0.0:
 			var turned := _flat(s.velocity).angle_to(flat)
-			var gain := FORWARD_SHARE * tuning.strafe_gain * tuning.headroom(before) * turned
+			var gain := FORWARD_SHARE * tuning.strafe_gain * tuning.headroom(before, s.haste) * turned
 			flat += flat.normalized() * gain
 			top += gain
 		flat = flat.limit_length(top)
@@ -541,7 +542,7 @@ func _try_dash(s: MoveState, dt: float) -> void:
 		_go_airborne(s)
 
 	var before := maxf(s.flat_speed(), tuning.run_speed * s.pace)
-	var gained := tuning.dash_boost * tuning.headroom(before)
+	var gained := tuning.dash_boost * tuning.headroom(before, s.haste)
 	var speed := maxf(_dash_speed(dt), before + gained)
 	s.velocity = way * speed
 	s.dash_after = (before + gained) / speed
@@ -773,9 +774,9 @@ func _try_kick(s: MoveState, cmd: MoveCommand) -> bool:
 	var ahead := cmd.kick_way()
 
 	var speed := maxf(s.carried_speed, tuning.kick_speed)
-	speed += tuning.kick_boost * tuning.headroom(speed)
+	speed += tuning.kick_boost * tuning.headroom(speed, s.haste)
 	var edge := _corner_timing(s)
-	var edge_gain := tuning.edge_boost * edge * tuning.headroom(speed)
+	var edge_gain := tuning.edge_boost * edge * tuning.headroom(speed, s.haste)
 	speed += edge_gain
 
 	# Leave the way you want to go, but always at least a little away from the wall.
@@ -911,7 +912,7 @@ func _speed_up(s: MoveState, cmd: MoveCommand) -> void:
 		return # It waits until you move.
 	s.on_pad = true
 	s.glide = tuning.tile_glide
-	var gained := tuning.tile_boost * tuning.headroom(s.flat_speed())
+	var gained := tuning.tile_boost * tuning.headroom(s.flat_speed(), s.haste)
 	s.velocity += dir.slide(s.ground_normal).normalized() * gained
 	happened.emit(Event.SPEED_TILE, gained)
 

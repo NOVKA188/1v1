@@ -143,17 +143,17 @@ func speed_to_reach(height: float) -> float:
 
 ## How much of a boost still counts: all of it at running speed, fading to none
 ## at the soft cap. Tricks always help, but never add up without limit.
-func headroom(speed: float) -> float:
-	return _room_below(soft_cap, speed, run_speed)
+func headroom(speed: float, haste := 1.0) -> float:
+	return _room_below(soft_cap * haste, speed, run_speed * haste)
 
 
 ## Slides and hops have a limit of their own. It is higher for somebody who runs faster.
-func slide_headroom(speed: float, pace := 1.0) -> float:
-	return _room_below(minf(slide_cap * pace, soft_cap), speed, run_speed * pace)
+func slide_headroom(speed: float, pace := 1.0, haste := 1.0) -> float:
+	return _room_below(minf(slide_cap * pace, soft_cap * haste), speed, run_speed * pace)
 
 
-func hop_headroom(speed: float, pace := 1.0) -> float:
-	return _room_below(minf(hop_cap * pace, soft_cap), speed, run_speed * pace)
+func hop_headroom(speed: float, pace := 1.0, haste := 1.0) -> float:
+	return _room_below(minf(hop_cap * pace, soft_cap * haste), speed, run_speed * pace)
 
 
 func _room_below(cap: float, speed: float, start: float) -> float:

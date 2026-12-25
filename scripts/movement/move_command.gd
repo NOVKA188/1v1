@@ -19,6 +19,8 @@ var dash_pressed := false
 var dive_pressed := false
 ## They have nothing but a blade in their hands, which makes them faster.
 var light := false
+## They run, hop and slide this many times as fast as usual, up to limits that much higher.
+var haste := 1.0
 ## Off a wall they jump where their keys point, and not where they look.
 var kick_by_keys := false
 
