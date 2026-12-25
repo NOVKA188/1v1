@@ -33,6 +33,9 @@ const DUST := 2.6
 ## A friend's landing is heard of while they still show up to this high above the floor.
 const FLOOR_REACH := 6.0
 
+## Whoever is stabbed is not further away than this.
+const SIGHT := 5.0
+
 ## They are your own, and you look out of this fighter's eyes.
 @export var own := false
 
@@ -105,7 +108,7 @@ func _on_fired(gun: Gun) -> void:
 	if not gun is RayGun or gun.heft < HEAVY:
 		return
 	var at := _fighter.muzzle()
-	var way := Vector3.FORWARD.rotated(Vector3.RIGHT, _fighter.pitch).rotated(Vector3.UP, _fighter.yaw)
+	var way := _fighter.look()
 	Effects.glow(_fighter, at, gun.color.lerp(Color.WHITE, 0.4), 2.2 * gun.heft, 7.0, 0.12)
 	if _pellets:
 		Effects.sparks(_fighter, at, way, gun.color, 26, 22.0, 24.0, 0.22)
@@ -122,7 +125,12 @@ func _on_died(hit: Hit) -> void:
 	var way := (at - hit.from).normalized()
 	if own:
 		Effects.leftovers(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
-	else:
+	elif hit.gun is ButterflyKnife:
+		var line := _fighter.spine()
+		var look := hit.shooter.look()
+		var inside := Geometry3D.get_closest_points_between_segments(line[0], line[1], hit.from, hit.from + look * SIGHT)[0]
+		Effects.prick(_fighter, inside - look * PlayerMover.RADIUS, look, _fighter.color(), hit.gun.color)
+	elif not hit.cuts_in_two():
 		Effects.burst(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
 
 

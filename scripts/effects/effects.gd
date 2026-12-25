@@ -13,6 +13,8 @@ const TOO_CLOSE := 0.8
 const CLOSE := 2.4
 const BEAM := preload("res://scripts/effects/rail_beam.gdshader")
 const BEAM_SECONDS := 0.75
+const SLIT := preload("res://scripts/effects/slit.gdshader")
+const THROUGH := preload("res://audio/katana_through.wav")
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
@@ -37,6 +39,7 @@ static func warm_up(near: Node) -> void:
 	burn(near, at, Vector3.UP, Color.WHITE, Color.WHITE, 1.0)
 	scratch(near, at, Vector3.UP, Color.WHITE)
 	burst(near, at, Vector3.UP, Color.WHITE, 1.0)
+	slice(near, at, Vector3.RIGHT, Color.WHITE, Color.WHITE)
 	blast(near, at, 3.0, Color.WHITE)
 
 
@@ -59,21 +62,40 @@ static func streak(near: Node, from: Vector3, to: Vector3, color: Color, width: 
 
 ## The beam of the rail gun, which hangs in the air for a moment and falls apart.
 static func beam(near: Node, from: Vector3, to: Vector3, color: Color) -> void:
+	_age(_strip(near, BEAM, from, to - from, color), BEAM_SECONDS, BEAM_SECONDS)
+
+
+## What hangs in the air where a blade went right through somebody. That is its middle, and
+## it is as long as the way.
+static func slit(near: Node, middle: Vector3, way: Vector3, color: Color, width: float, seconds: float) -> void:
+	var strip := _strip(near, SLIT, middle, way, color)
+	strip.material_override.set_shader_parameter(&"width", width)
+	_age(strip, 1.0, seconds)
+
+
+## A flat strip that always turns towards the camera. The shader paints everything on it.
+static func _strip(near: Node, shader: Shader, at: Vector3, way: Vector3, color: Color) -> MeshInstance3D:
 	if _beam_mesh == null:
 		_beam_mesh = QuadMesh.new()
 	var material := ShaderMaterial.new()
-	material.shader = BEAM
+	material.shader = shader
 	material.set_shader_parameter(&"color", color)
-	material.set_shader_parameter(&"way", to - from)
+	material.set_shader_parameter(&"way", way)
 	var strip := MeshInstance3D.new()
 	strip.mesh = _beam_mesh
 	strip.material_override = material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	strip.custom_aabb = AABB().expand(to - from).grow(1.0)
-	_put(near, strip, from)
+	strip.custom_aabb = AABB(-way, Vector3.ZERO).expand(way).grow(1.0)
+	_put(near, strip, at)
+	return strip
+
+
+## Tells the shader of a strip how old it is, until it is gone.
+static func _age(strip: MeshInstance3D, oldest: float, seconds: float) -> void:
+	var material: ShaderMaterial = strip.material_override
 	var tween := strip.create_tween()
 	tween.tween_method(func(age: float) -> void:
-		material.set_shader_parameter(&"age", age), 0.0, BEAM_SECONDS, BEAM_SECONDS)
+		material.set_shader_parameter(&"age", age), 0.0, oldest, seconds)
 	tween.tween_callback(strip.queue_free)
 
 
@@ -241,6 +263,27 @@ static func burst(near: Node, at: Vector3, way: Vector3, color: Color, force: fl
 	ring(near, at, way, color.lerp(Color.WHITE, 0.5), 1.0 + force * 1.6, 0.28)
 	glow(near, at, color, 2.0 + force * 3.0, 4.0 + force * 5.0, 0.25)
 	leftovers(near, at, way, color, force)
+
+
+## A blade went right through somebody, along that way. Halves shows what is left of them.
+static func slice(near: Node, at: Vector3, along: Vector3, color: Color, blade: Color) -> void:
+	slit(near, at, along * 2.8, blade, 0.13, 0.6)
+	glow(near, at, blade, 1.3, 4.0, 0.3)
+	sparks(near, at, along, blade, 22, 17.0, 16.0, 0.35)
+	sparks(near, at, -along, blade, 10, 10.0, 16.0, 0.3)
+	chips(near, at, along + Vector3.UP * 0.4, color, 16, 7.0, 1.8)
+	sound(near, at, THROUGH, -8.0)
+
+
+## A stab that went in here and out behind: small, sharp and over at once.
+static func prick(near: Node, at: Vector3, way: Vector3, color: Color, blade: Color) -> void:
+	slit(near, at + way * 0.5, way * 2.2, blade, 0.05, 0.3)
+	var side := way.cross(_any_side(way)).normalized().rotated(way, randf_range(-0.4, 0.4))
+	slit(near, at, side * 0.8, blade, 0.05, 0.22)
+	slit(near, at, side.cross(way) * 0.8, blade, 0.05, 0.22)
+	glow(near, at, blade, 0.8, 4.0, 0.15)
+	sparks(near, at + way * 0.4, way, blade, 20, 22.0, 8.0, 0.3)
+	chips(near, at, -way, color, 8, 4.0, 1.4)
 
 
 ## Only the sparks and crumbs of it.

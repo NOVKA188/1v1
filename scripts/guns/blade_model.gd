@@ -59,6 +59,14 @@ func hand() -> Vector3:
 	return _hand.position
 
 
+func side_of_cut(eye: Vector3) -> Vector3:
+	if not _motion.has_cut():
+		return super(eye)
+	var from := global_transform * _tip_at(_motion.in_cut(0.0))
+	var to := global_transform * _tip_at(_motion.in_cut(1.0))
+	return (from - eye).cross(to - eye).normalized()
+
+
 ## Nothing goes off here.
 func flash(_gun: Gun) -> void:
 	pass

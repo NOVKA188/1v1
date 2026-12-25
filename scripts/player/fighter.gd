@@ -353,6 +353,11 @@ func aim() -> Vector3:
 	return _trigger.aim
 
 
+## The way they look, wherever their game is.
+func look() -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw)
+
+
 ## How many times closer they want to see things right now.
 func wanted_zoom() -> float:
 	return lerpf(1.0, gun().zoom, zoomed)
@@ -376,6 +381,11 @@ func is_seen_from_behind() -> bool:
 ## Where shots seem to come from. They really leave from the eyes.
 func muzzle() -> Vector3:
 	return _body.muzzle()
+
+
+## See GunModel.
+func side_of_cut() -> Vector3:
+	return _body.side_of_cut()
 
 
 func _height() -> float:

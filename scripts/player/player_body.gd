@@ -192,6 +192,11 @@ func muzzle() -> Vector3:
 	return _gun.muzzle()
 
 
+## Of the blade in hand. See GunModel.
+func side_of_cut() -> Vector3:
+	return _gun.side_of_cut(_fighter.eyes())
+
+
 func paint(color: Color) -> void:
 	_skin.set_shader_parameter(&"color", color)
 
@@ -540,8 +545,16 @@ func _show_flash(strength: float) -> void:
 
 
 func _on_died(hit: Hit) -> void:
-	Remains.scatter(self, _fighter.state.velocity, hit)
 	visible = false
+	if hit.cuts_in_two():
+		# The sword that did it only starts to move when everything is decided.
+		_fall_in_two.call_deferred(hit)
+	else:
+		Remains.scatter(self, _fighter.state.velocity, hit)
+
+
+func _fall_in_two(hit: Hit) -> void:
+	Halves.cut(self, _fighter.state.velocity, hit)
 
 
 # --- Helpers --------------------------------------------------------------

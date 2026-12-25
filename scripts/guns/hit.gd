@@ -15,3 +15,8 @@ var shooter: Fighter
 var gun: Gun
 ## Where it came from.
 var from := Vector3.ZERO
+
+
+## A sword went right through them, and no place did the rest.
+func cuts_in_two() -> bool:
+	return gun is Katana and place == DeadlyPlace.Kind.NONE

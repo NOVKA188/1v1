@@ -323,7 +323,7 @@ func _can_see(who: Fighter) -> bool:
 	if not is_instance_valid(who) or who.down:
 		return false
 	var way := who.middle() - eyes()
-	if _look_direction().angle_to(way) > deg_to_rad(VIEW) and way.length() > 3.0:
+	if look().angle_to(way) > deg_to_rad(VIEW) and way.length() > 3.0:
 		return false
 	return Trace.is_clear(self, eyes(), who.eyes()) or Trace.is_clear(self, eyes(), who.middle())
 
@@ -551,7 +551,7 @@ func _way_out_of_a_blast() -> Vector3:
 		if shot.shooter == self or shot.gun.blast_radius < 2.0 or shot.age() < skill.reaction:
 			continue
 		var at := shot.global_position
-		if _look_direction().angle_to(at - eyes()) > deg_to_rad(VIEW) or not Trace.is_clear(self, eyes(), at):
+		if look().angle_to(at - eyes()) > deg_to_rad(VIEW) or not Trace.is_clear(self, eyes(), at):
 			continue
 		var gap := _gap_to(shot, state.velocity * FLAT)
 		if gap < shot.gun.blast_radius * 0.8:
@@ -623,7 +623,7 @@ func _aim(delta: float) -> void:
 		yaw = wrapf(_runner.look, -PI, PI)
 		pitch = move_toward(pitch, 0.0, deg_to_rad(skill.turning) * delta * 0.3)
 		_command.yaw = yaw
-		_trigger.aim = _look_direction()
+		_trigger.aim = look()
 		return
 	var way := _aim_point() - eyes()
 	if way.length() < 0.1:
@@ -642,7 +642,7 @@ func _aim(delta: float) -> void:
 	yaw = wrapf(yaw + clampf(angle_difference(yaw, wanted.x) * pull, -most, most), -PI, PI)
 	pitch = clampf(pitch + clampf((wanted.y - pitch) * pull, -most, most), -1.5, 1.5)
 	_command.yaw = yaw
-	_trigger.aim = _look_direction()
+	_trigger.aim = look()
 
 
 ## It looks closer at somebody further away, as you would.
@@ -733,7 +733,7 @@ func _shoot(delta: float) -> void:
 		return
 	var goal := _aim_point()
 	var distance := eyes().distance_to(goal)
-	var off := _look_direction().angle_to(goal - eyes()) * distance
+	var off := look().angle_to(goal - eyes()) * distance
 	# Something that can fire on and on does not have to be right on target.
 	var slack := skill.slack * (2.5 if gun().fire_rate > 5.0 else 1.0)
 	_trigger.fire = off < slack and (_sees or (gun() is GrenadeLauncher and distance < gun().best_to * 1.5))
@@ -897,10 +897,6 @@ func _put_blade_away() -> void:
 	elif not _runs_light() and (guns.twirl_left <= 0.0 or _sees):
 		_is_proud = false
 		_trigger.choose = _best_gun()
-
-
-func _look_direction() -> Vector3:
-	return Vector3.FORWARD.rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw)
 
 
 # --- Events ---------------------------------------------------------------

@@ -673,6 +673,17 @@ def katana_in():
     ), 3.0)
 
 
+def katana_through():
+    """Right through somebody. The steel sings while the two halves fall."""
+    return pressed(mix(
+        crack(0.07, 1800, 9000, 0.01) * 1.1,
+        tone(0.3, 190, 48, 0.04) * envelope(0.3, 0.001, 0.07) * 0.9,
+        whoosh(0.3, 5200, 2200, 900, width=0.7) * envelope(0.3, 0.004, 0.06) * 1.1,
+        ring(0.9, 1780.0, 0.3) * 0.5,
+        later(0.02, ring(0.8, 2660.0, 0.22) * 0.3),
+    ), 2.4)
+
+
 def glint(seconds):
     """Light that runs along steel."""
     t = times(seconds)
@@ -780,6 +791,6 @@ if __name__ == "__main__":
         shotgun, rail, desert_eagle, kill, kill_special, rail_hit,
         load_out, load_in, load_snap, pump, shot_in, charge, shotgun_hit, hit_hard,
         katana_draw, katana_cut, katana_heavy, katana_in, katana_show,
-        knife_draw, knife_stab, knife_heavy, knife_flips, katana_ready,
+        knife_draw, knife_stab, knife_heavy, knife_flips, katana_ready, katana_through,
     ]):
         save_changed(make, seed)
