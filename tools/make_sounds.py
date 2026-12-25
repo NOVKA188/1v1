@@ -684,6 +684,30 @@ def burn_up():
     return mix(gulp, later(0.05, hiss), later(0.08, spit))
 
 
+def water_loop():
+    """A pool that laps against its walls."""
+    seconds = 7.0
+    out = band_noise(seconds, 160, 800) * flutter(seconds, 1.6, 0.85) + band_noise(seconds, 900, 3200) * flutter(seconds, 3.0, 0.95) * 0.3
+    for number in range(9):
+        pitch = 260 + 320 * rng.random()
+        plop = tone(0.12, pitch, pitch * 1.9, 0.04) * envelope(0.12, 0.012, 0.035) * (0.25 + 0.3 * rng.random())
+        start = int((number + 0.8 * rng.random()) / 9 * (len(out) - len(plop)))
+        out[start:start + len(plop)] += plop
+    return out
+
+
+def eaten():
+    """Water bursts, two rows of teeth meet, and something heavy goes under."""
+    burst = whoosh(0.5, 500, 3800, 900) * envelope(0.5, 0.05, 0.14) * 1.2
+    snap = mix(
+        band_noise(0.12, 1200, 6500) * envelope(0.12, 0.001, 0.022) * 1.6,
+        tone(0.3, 210, 58, 0.05) * envelope(0.3, 0.001, 0.09) * 1.5,
+    )
+    rain = band_noise(1.2, 1400, 7000) * flutter(1.2, 30.0, 0.9) * envelope(1.2, 0.08, 0.32) * 0.45
+    gulp = tone(0.5, 150, 44, 0.12) * envelope(0.5, 0.03, 0.14) * 1.2
+    return pressed(mix(burst, later(0.2, snap), later(0.25, rain), later(0.42, gulp)), 1.6)
+
+
 # The katana.
 
 
@@ -1154,6 +1178,6 @@ if __name__ == "__main__":
         revolver_open, revolver_cases, revolver_in, revolver_shut,
         grapple, grapple_off, shockwave, blink, rewind, wall_up, wall_down, wall_breaks,
         swap_throw, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
-        rail_on, rail_loop,
+        rail_on, rail_loop, water_loop, eaten,
     ]):
         save_changed(make, seed)

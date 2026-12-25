@@ -105,6 +105,8 @@ func _on_died(hit: Hit) -> void:
 			_play($Lost)
 		DeadlyPlace.Kind.LAVA:
 			_play($BurnUp)
+		DeadlyPlace.Kind.SHARKS:
+			_play($Eaten)
 		_:
 			_play($FallApart)
 

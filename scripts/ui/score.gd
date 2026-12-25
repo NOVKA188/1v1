@@ -2,6 +2,11 @@ extends Control
 ## Your points at the top of the screen next to those of the best other one, and how well
 ## both of you aim. In the middle stands what just happened to you.
 
+## Where somebody fell or was pushed to.
+const PLACES := {
+	DeadlyPlace.Kind.VOID: "into the void", DeadlyPlace.Kind.LAVA: "into the lava", DeadlyPlace.Kind.SHARKS: "in with the sharks",
+}
+
 ## The middle of the screen shows what you wait for, not what happened.
 var _is_waiting := false
 
@@ -58,7 +63,7 @@ func _aim_of(who: Fighter) -> String:
 
 
 func _on_died(hit: Hit) -> void:
-	var where: String = {DeadlyPlace.Kind.VOID: "into the void", DeadlyPlace.Kind.LAVA: "into the lava"}.get(hit.place, "")
+	var where: String = PLACES.get(hit.place, "")
 	var is_own := hit.shooter == _player
 	var killer := "" if is_own else _game.name_of(hit.shooter)
 	if where:

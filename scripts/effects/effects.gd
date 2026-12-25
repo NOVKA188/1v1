@@ -47,6 +47,7 @@ static func warm_up(near: Fighter) -> void:
 	slice(near, at, Vector3.RIGHT, Color.WHITE, Color.WHITE)
 	blast(near, at, 3.0, Color.WHITE)
 	splash(near, at, Color.WHITE)
+	Shark.jump(near, at)
 	var glass := ShaderMaterial.new()
 	glass.shader = PlayerBody.GLASS
 	var thread := ShaderMaterial.new()
@@ -379,20 +380,22 @@ static func ash(near: Node, places: PackedVector3Array, way: Vector3, color: Col
 
 
 ## Somebody falls into lava. Rings run over it, and glowing drops go up and rain down again.
-static func splash(near: Node, at: Vector3, color: Color) -> void:
+## Half of the drops have the other colour. Without any light, it is water.
+static func splash(near: Node, at: Vector3, color: Color, other := Color("ffd060"), light := 7.0) -> void:
 	for size: float in [1.6, 3.2]:
 		ring(near, at + Vector3.UP * 0.08, Vector3.UP, color.lerp(Color.WHITE, 0.45), size, size * 0.22)
 	for hot: float in [0.0, 0.55]:
 		var drops := _spray(_chip(), 26, Vector3.UP, 13.0, 1.5)
-		drops.color = color.lerp(Color("ffd060"), hot)
+		drops.color = color.lerp(other, hot)
 		drops.spread = 24.0
 		drops.lifetime_randomness = 0.4
 		drops.scale_amount_min = 1.6
 		drops.scale_amount_max = 4.2
 		_put(near, drops, at)
 		drops.emitting = true
-	sparks(near, at, Vector3.UP, color, 24, 15.0, 30.0, 0.8)
-	glow(near, at + Vector3.UP, color, 7.0, 13.0, 0.7)
+	if light > 0.0:
+		sparks(near, at, Vector3.UP, color, 24, 15.0, 30.0, 0.8)
+		glow(near, at + Vector3.UP, color, light, 13.0, 0.7)
 
 
 ## Somebody falls into the clouds, which close over them.

@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/arena_sky.gd" id="sky"]
+[ext_resource type="Shader" path="res://scripts/arena/town_sky.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="look"]
+shader = ExtResource("shader")
+shader_parameter/high = Color(0.17, 0.18, 0.42, 1)
+shader_parameter/middle = Color(0.62, 0.42, 0.66, 1)
+shader_parameter/low = Color(1, 0.62, 0.5, 1)
+shader_parameter/sun = Color(1, 0.84, 0.66, 1)
+shader_parameter/far_hills = Color(0.55, 0.38, 0.6, 1)
+shader_parameter/near_hills = Color(0.3, 0.27, 0.47, 1)
+shader_parameter/below = Color(0.27, 0.24, 0.42, 1)
+shader_parameter/cloud = Color(1, 0.7, 0.68, 1)
+shader_parameter/sun_place = Vector2(-62, 7)
+
+[sub_resource type="Sky" id="evening"]
+sky_material = SubResource("look")
+radiance_size = 2
+process_mode = 1
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("evening")
+ambient_light_source = 2
+ambient_light_color = Color(0.83, 0.79, 1, 1)
+ambient_light_energy = 0.72
+reflected_light_source = 1
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 1.6
+fog_enabled = true
+fog_light_color = Color(0.72, 0.52, 0.72, 1)
+fog_density = 0.0016
+fog_sky_affect = 0.0
+
+[node name="Light" type="Node3D"]
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+script = ExtResource("sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-36, -62, 0)
+light_color = Color(1, 0.8, 0.68, 1)
+light_energy = 1.05
+shadow_enabled = true
+directional_shadow_max_distance = 100.0
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-28, 110, 0)
+light_color = Color(0.62, 0.68, 1, 1)
+light_energy = 0.3
+light_specular = 0.0

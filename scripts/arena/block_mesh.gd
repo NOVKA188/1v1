@@ -17,7 +17,7 @@ const NO_EDGE := 1000.0
 ## Metres between two ribs of a roof, about so many between two posts of a wall, and the
 ## same for boards and slabs.
 const SPACING := {
-	Pattern.TILES: 0.9, Pattern.BEAMS: 2.6, Pattern.BOARDS: 0.5, Pattern.SLABS: 3.0, Pattern.WAVES: 1.6,
+	Pattern.TILES: 0.9, Pattern.BEAMS: 2.6, Pattern.BOARDS: 0.5, Pattern.SLABS: 3.0, Pattern.WAVES: 1.6, Pattern.STRIPES: 1.6,
 }
 
 static var _material: ShaderMaterial
@@ -296,7 +296,7 @@ func _find_axes(face: Face, points: PackedVector3Array, normal: Vector3) -> Axes
 	on.pattern = pattern
 	on.spacing = SPACING[pattern]
 	if is_flat:
-		on.along = (_place.basis.x).normalized() if pattern == Pattern.BOARDS else Vector3.RIGHT
+		on.along = _place.basis.x.normalized() if pattern in [Pattern.BOARDS, Pattern.STRIPES] else Vector3.RIGHT
 		on.up = on.along.cross(Vector3.DOWN)
 		return on
 	on.along = Vector3.UP.cross(normal).normalized()
@@ -314,7 +314,7 @@ func _find_axes(face: Face, points: PackedVector3Array, normal: Vector3) -> Axes
 	on.origin = on.along * least.x + on.up * least.y
 	on.height = most.y - least.y
 	var width := most.x - least.x
-	if pattern == Pattern.BEAMS or pattern == Pattern.TILES:
+	if pattern in [Pattern.BEAMS, Pattern.TILES, Pattern.STRIPES]:
 		on.spacing = width / maxf(roundf(width / on.spacing), 1.0)
 	return on
 
