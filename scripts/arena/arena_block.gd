@@ -8,7 +8,8 @@ extends StaticBody3D
 
 ## A hull is any shape without dents, given by its corners: a roof, a bank, a hill.
 enum Shape { BOX, RAMP, PILLAR, HULL }
-enum Role { FLOOR, WALL, DECK, RAMP, COVER, CLIMB, TEAM }
+## Land is the ground of one side: the colour of a floor with a breath of its team's.
+enum Role { FLOOR, WALL, DECK, RAMP, COVER, CLIMB, TEAM, LAND }
 ## Lines in a second colour, for arenas that look like a place: ribs down a tiled roof,
 ## the beams of a plastered wall, boards, slabs of stone, and light on water.
 enum Pattern { NONE, TILES, BEAMS, BOARDS, SLABS, WAVES }
@@ -26,6 +27,8 @@ const COLORS := {
 	Role.TEAM: Color("e8604c"),
 }
 const TRIM := Color("ffffff")
+## How much of the team's colour is in its land.
+const LAND_TINT := 0.24
 
 @export var shape := Shape.BOX:
 	set(value):
@@ -106,7 +109,12 @@ func _ready() -> void:
 func color() -> Color:
 	if paint.a > 0.0:
 		return paint
-	return team_color if role == Role.TEAM else COLORS[role]
+	match role:
+		Role.TEAM:
+			return team_color
+		Role.LAND:
+			return COLORS[Role.FLOOR].lerp(team_color, LAND_TINT)
+	return COLORS[role]
 
 
 func has_trim() -> bool:
