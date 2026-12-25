@@ -13,7 +13,7 @@ func _init() -> void:
 	heft = 0.2
 	best_from = 4.0
 	best_to = 15.0
-	damage = 12.0
+	damage = 14.0
 	fire_rate = 10.0
 	zoom = 1.4
 	shots = 40
