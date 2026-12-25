@@ -445,7 +445,7 @@ func _think(steps: int) -> void:
 		if _thought >= TRAIL * (_seen.size() + 1) - THINK * 0.5:
 			_seen.append(_state.position)
 			_seen_speed.append(_state.velocity * _state.lasting(1.0))
-			if _floor_under(_state.position) == Vector3.INF:
+			if floor_under(_state.position) == Vector3.INF:
 				_hung = true
 				_dares = _dares or not (_idea.is_safe and _ghost.has_leap_ahead())
 			if _aims_at < INF and absf(angle_difference(_look, _towards_them(_state.position))) > deg_to_rad(VIEW):
@@ -548,7 +548,7 @@ func _room(at: Vector3, way: Vector3) -> float:
 func _coast(s: MoveState) -> Vector3:
 	var speed := Vector3(s.velocity.x, 0.0, s.velocity.z) * s.lasting(1.0)
 	var free := _room(s.position, speed * taste.coast) * taste.coast
-	var end := _floor_under(_mover.beyond_gates(s.position, s.position + speed * free))
+	var end := floor_under(_mover.beyond_gates(s.position, s.position + speed * free))
 	_coasted = free
 	_is_too_fast = false
 	if end < Vector3.INF and not _is_near_death(s.position):
@@ -566,7 +566,7 @@ func _coast(s: MoveState) -> Vector3:
 		if i > 0:
 			height += (rise - _tuning.gravity * step * 0.5) * step
 			rise -= _tuning.gravity * step
-		var there := _floor_under(before, PlayerMover.CHEST_HEIGHT if stands else PlayerMover.LIP_HEIGHT)
+		var there := floor_under(before, PlayerMover.CHEST_HEIGHT if stands else PlayerMover.LIP_HEIGHT)
 		stands = there < Vector3.INF and there.y >= at.y + height
 		if stands:
 			height = there.y - at.y
@@ -584,7 +584,7 @@ func _slips(s: MoveState) -> bool:
 
 
 ## INF if there is none, or none that anybody survives.
-func _floor_under(at: Vector3, from_above := PlayerMover.LIP_HEIGHT) -> Vector3:
+func floor_under(at: Vector3, from_above := PlayerMover.LIP_HEIGHT) -> Vector3:
 	_ray.from = at + Vector3.UP * from_above
 	_ray.to = at + Vector3.DOWN * DROP
 	var hit := _space.intersect_ray(_ray)

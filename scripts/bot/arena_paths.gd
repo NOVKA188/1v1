@@ -70,6 +70,16 @@ func nearest(at: Vector3) -> int:
 	return _map.get_closest_point(at)
 
 
+## Where all spots are that are this close, the closest first.
+func around(at: Vector3, close: float) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	for spot in spots:
+		if spot.distance_to(at) < close:
+			found.append(spot)
+	found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
+	return found
+
+
 ## The spots on the way, the first and the last one included. Empty if there is
 ## no way.
 func find(from: int, to: int) -> PackedInt64Array:

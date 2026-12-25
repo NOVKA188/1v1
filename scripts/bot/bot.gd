@@ -73,8 +73,15 @@ const AIMS_ON := 1.2
 const YOUR_REACTION := 0.2
 const NEAR_MISS := 0.5
 
-## Seconds before a chance to dash comes up again that it did not take.
+## Seconds before a chance to dash comes up again that it did not take. The same goes for
+## its abilities.
 const MISSED := 1.5
+## Somebody cloaked could be anywhere, unless they are as close as this.
+const CLOAKED := 5.0
+## Whoever fell for a swap only finds out so many seconds later where they are now.
+const CONFUSED := 0.3
+## Falling faster than this with no floor below, it is lost unless an ability helps.
+const LOST := 5.0
 
 ## With nobody around for this many seconds, a good one fills up every gun that has less
 ## than this share of its shots left.
@@ -154,6 +161,10 @@ var _behind_for := 0.0
 var _is_proud := false
 
 var _dash_wait := 0.0
+var _wits: Wits
+var _idea_wait := 0.0
+## Seconds until it looks for a chance to use each of its abilities again.
+var _missed_left: Array[float] = [0.0, 0.0]
 ## When their rail gun can fire again.
 var _rail_ready := INF
 
@@ -169,8 +180,10 @@ func _ready() -> void:
 	_runner = Runner.new(get_world_3d().space, tuning, paths)
 	_runner.ideas = skill.ideas
 	_runner.mouse = skill.turning
+	_wits = Wits.new(self, paths, _runner)
 	spawned.connect(_on_spawned)
 	was_hit.connect(_on_was_hit)
+	landed_hit.connect(_on_landed_hit)
 	killed.connect(func(_target: Fighter, _hit: Hit) -> void: _is_proud = gun() is Blade)
 	fired.connect(func(_which: Gun) -> void: _fired_at = _now)
 
@@ -181,9 +194,10 @@ func start_over(held := 0.0) -> void:
 	super(held)
 
 
-## With three other guns each time.
+## With other guns and abilities each time.
 func appear_at(spot: Node3D) -> void:
 	carry(_pick_guns() + _blade)
+	equip(_pick_abilities())
 	super(spot)
 
 
@@ -206,6 +220,7 @@ func _decide(delta: float) -> void:
 	_aim(delta)
 	_dash(delta)
 	_shoot(delta)
+	_use_abilities(delta)
 
 
 # --- Whom to fight --------------------------------------------------------
@@ -228,6 +243,7 @@ func _get_to_know(who: Fighter) -> Rival:
 	rival.who = who
 	who.fired.connect(_on_shot_heard.bind(rival))
 	who.happened.connect(func(_event: PlayerMover.Event, _amount: float) -> void: _hear(rival, HEARING))
+	who.used.connect(func(_use: AbilityUse) -> void: _hear(rival, HEARING))
 	return rival
 
 
@@ -300,10 +316,7 @@ func _look_out(delta: float) -> void:
 		_look_left = LOOK_TIME
 		_in_view = _can_see(_enemy)
 	if _in_view and is_instance_valid(_enemy):
-		_sightings.append({
-			at = _enemy.position, velocity = _enemy.state.velocity,
-			flying = not _enemy.state.on_ground(), low = _enemy.state.low, yaw = _enemy.yaw, time = _now,
-		})
+		_sightings.append(_sight_of_them(_now))
 
 	_sees = false
 	while _sightings and _sightings[0].time <= _now - skill.reaction:
@@ -331,11 +344,21 @@ func _look_out(delta: float) -> void:
 	_behind_for = _behind_for + delta if _sees and _is_behind_them() else 0.0
 
 
+## Where they are right now, and what they do, for it to notice a while after that time.
+func _sight_of_them(time: float) -> Dictionary:
+	return {
+		at = _enemy.position, velocity = _enemy.state.velocity,
+		flying = not _enemy.state.on_ground(), low = _enemy.state.low, yaw = _enemy.yaw, time = time,
+	}
+
+
 func _can_see(who: Fighter) -> bool:
 	if not is_instance_valid(who) or who.down:
 		return false
 	var way := who.middle() - eyes()
 	if look().angle_to(way) > deg_to_rad(VIEW) and way.length() > 3.0:
+		return false
+	if who.is_hidden() and way.length() > CLOAKED:
 		return false
 	return Trace.is_clear(self, eyes(), who.eyes()) or Trace.is_clear(self, eyes(), who.middle())
 
@@ -541,7 +564,7 @@ func _dash(delta: float) -> void:
 	_dash_wait -= delta
 	if _dash_wait > 0.0 or not _can_dash():
 		return
-	var way := _best_dash()
+	var way := _way_to_dash()
 	if way == Vector3.ZERO:
 		_dash_wait = LOOK_TIME * 0.5
 	elif randf() < skill.dashes:
@@ -558,47 +581,54 @@ func _can_dash() -> bool:
 			and (state.on_ground() or state.dashes_left > 0))
 
 
-## The best use for a dash right now, or zero.
-func _best_dash() -> Vector3:
-	for way: Vector3 in [_runner.way_to_save(state), _way_out_of_a_blast(), _way_out_of_a_line(), _way_closer()]:
+## The best use for a dash right now, or zero. With a number of metres, the same for a blink
+## that far.
+func _way_to_dash(blink := 0.0) -> Vector3:
+	for way: Vector3 in [_runner.way_to_save(state), _way_out_of_a_blast(blink), _way_out_of_a_line(), _way_closer()]:
 		if way != Vector3.ZERO:
 			return way
 	return Vector3.ZERO
 
 
-## Away from one of their shots that it has noticed, if there is still time.
-func _way_out_of_a_blast() -> Vector3:
+## Away from one of their shots, if there is still time.
+func _way_out_of_a_blast(blink: float) -> Vector3:
+	var shot := _shot_to_fear()
+	return _way_from(shot, blink) if shot else Vector3.ZERO
+
+
+## One of theirs that it has noticed, and that will go off next to it.
+func _shot_to_fear() -> Projectile:
 	for shot: Projectile in Nearby.all(Projectile.GROUP, self):
-		if shot.shooter == self or shot.gun.blast_radius < 2.0 or shot.age() < skill.reaction:
+		if shot.shooter == self or shot.gun.blast_radius < 2.0 or shot.on_its_way_for() < skill.reaction:
 			continue
 		var at := shot.global_position
 		if look().angle_to(at - eyes()) > deg_to_rad(VIEW) or not Trace.is_clear(self, eyes(), at):
 			continue
-		var gap := _gap_to(shot, state.velocity * FLAT)
-		if gap < shot.gun.blast_radius * 0.8:
-			return _way_from(shot, gap)
-	return Vector3.ZERO
+		if _gap_to(shot, state.velocity * FLAT) < shot.gun.blast_radius * 0.8:
+			return shot
+	return null
 
 
 ## Of eight ways the one that gets it furthest away, and further than it gets by walking.
-func _way_from(shot: Projectile, gap_so_far: float) -> Vector3:
+func _way_from(shot: Projectile, blink: float) -> Vector3:
 	var best := Vector3.ZERO
-	var best_gap := gap_so_far + 1.0
+	var best_gap := _gap_to(shot, state.velocity * FLAT) + 1.0
 	for i in range(-3, 5):
 		var way := Vector3.FORWARD.rotated(Vector3.UP, yaw + i * PI * 0.25)
-		var gap := minf(_gap_to(shot, way * tuning.dash_length / tuning.dash_time), shot.gun.blast_radius + 1.0)
-		if gap > best_gap and _pilot.has_room(state, way, tuning.dash_length):
+		var gap := _gap_to(shot, Vector3.ZERO, way * blink) if blink else _gap_to(shot, way * tuning.dash_length / tuning.dash_time)
+		gap = minf(gap, shot.gun.blast_radius + 1.0)
+		if gap > best_gap and _pilot.has_room(state, way, blink if blink else tuning.dash_length):
 			best_gap = gap
 			best = way
 	return best
 
 
-## How close a shot gets until it goes off, if it moves on like this.
-func _gap_to(shot: Projectile, moving: Vector3) -> float:
+## How close a shot gets until it goes off, if it moves on like this from so far away.
+func _gap_to(shot: Projectile, moving: Vector3, from_here := Vector3.ZERO) -> float:
 	var time := _time_until(shot)
 	var gap := INF
 	for share: float in [0.25, 0.5, 0.75, 1.0]:
-		var at := middle() + moving * time * share
+		var at := middle() + from_here + moving * time * share
 		gap = minf(gap, at.distance_to(shot.global_position + shot.velocity * time * share))
 	return gap
 
@@ -632,6 +662,58 @@ func _way_closer() -> Vector3:
 	if not _sees or not is_worth_it or not _pilot.has_room(state, way / far, minf(far, tuning.dash_length)):
 		return Vector3.ZERO
 	return way / far
+
+
+# --- Abilities ------------------------------------------------------------
+
+
+## It holds on to what goes on, and looks for a chance to use the rest.
+func _use_abilities(delta: float) -> void:
+	_idea_wait -= delta
+	var is_time := _idea_wait <= 0.0
+	if is_time and equipped:
+		_idea_wait = LOOK_TIME * 0.5
+		_tell_wits()
+	for place in equipped.size():
+		var number := equipped[place]
+		_missed_left[place] -= delta
+		_keys.pressed[place] = false
+		_keys.held[place] = uses.use_of(number) != null
+		if is_time and uses.wait[number] <= 0.0 and _missed_left[place] <= 0.0:
+			_try_ability(place, abilities[number])
+
+
+## What its wits have to know about the fight.
+func _tell_wits() -> void:
+	_wits.enemy = _enemy
+	_wits.sees = _sees and is_instance_valid(_enemy) and not _enemy.down
+	_wits.unseen_for = _unseen_for
+	_wits.them = _where_they_are()
+	_wits.their_velocity = _known_velocity
+	_wits.their_look = _their_look()
+	_wits.goal = _runner.goal
+	_wits.hides = _would_rather_hide()
+	_wits.is_lost = (not state.on_ground() and state.velocity.y < -LOST
+			and _runner.floor_under(position) == Vector3.INF)
+
+
+func _try_ability(place: int, ability: Ability) -> void:
+	if ability is Blink:
+		_wits.way_out = _way_to_dash(ability.distance)
+	elif ability is Shockwave:
+		var shot := _shot_to_fear()
+		_wits.in_danger = shot and shot.global_position.distance_to(middle()) < ability.reach
+	var way := _wits.idea_for(ability)
+	if way == Vector3.ZERO:
+		return
+	if randf() > skill.abilities:
+		_missed_left[place] = MISSED
+		return
+	_keys.pressed[place] = true
+	_keys.held[place] = true
+	_keys.aim = way
+	if ability is Blink:
+		_command.move = Runner.keys_for(way, yaw)
 
 
 # --- Aiming ---------------------------------------------------------------
@@ -844,9 +926,12 @@ func _runs_light() -> bool:
 # --- Three guns and a blade -----------------------------------------------
 
 
-## Any three, as long as they have something for every distance.
+## Any three, as long as they have something for every distance. With abilities there is
+## only one.
 func _pick_guns() -> Array[int]:
 	var all := _all_guns()
+	if rules.mode == MatchRules.Mode.ABILITIES:
+		return [all.pick_random()]
 	var three := all
 	for attempt in 30:
 		all.shuffle()
@@ -854,6 +939,15 @@ func _pick_guns() -> Array[int]:
 		if DISTANCES.all(func(distance: float) -> bool: return _has_one_for(three, distance)):
 			break
 	return three
+
+
+## One that takes it somewhere, and one that does something else.
+func _pick_abilities() -> Array[int]:
+	var two: Array[int] = []
+	if rules.mode == MatchRules.Mode.ABILITIES and skill.moves:
+		for moves: bool in [true, false]:
+			two.append(range(abilities.size()).filter(func(i: int) -> bool: return abilities[i].moves_you == moves).pick_random())
+	return two
 
 
 ## Any of them, whether it goes well with the guns or not.
@@ -948,6 +1042,22 @@ func _on_spawned() -> void:
 	_runner.start_over(yaw)
 	_plan_left = 0.0
 	_is_proud = false
+	_missed_left.fill(0.0)
+
+
+## It knows at once that they are where it was itself, if they have traded places.
+func _on_landed_hit(target: Fighter, hit: Hit) -> void:
+	if hit.ability is Swap and target == _enemy:
+		_look_for_them_again(0.0)
+
+
+## They are somewhere else from one moment to the next. It notices so many seconds later
+## than usual.
+func _look_for_them_again(later: float) -> void:
+	_sightings.assign([_sight_of_them(_now + later)])
+	_sees = false
+	_in_view = false
+	_look_left = LOOK_TIME
 
 
 ## Being shot tells it where to look. If it was somebody else, it thinks about that as
@@ -965,6 +1075,8 @@ func _on_was_hit(hit: Hit) -> void:
 	rival.hurt_me = _now
 	if hit.shooter != _enemy:
 		_choose_left = minf(_choose_left, skill.reaction)
+	elif hit.ability is Swap:
+		_look_for_them_again(CONFUSED)
 	elif not _sees:
 		_known = rival.at
 		_known_velocity = Vector3.ZERO

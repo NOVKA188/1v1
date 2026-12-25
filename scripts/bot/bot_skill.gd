@@ -23,6 +23,8 @@ var ideas := 1
 var looks_away := false
 ## How many of its chances to dash it takes, from 0 to 1.
 var dashes := 0.0
+## How many of its chances to use an ability it takes, from 0 to 1.
+var abilities := 0.0
 ## How often it goes for its blade once it stands next to you. A good one also
 ## comes from behind, and strikes hard when you will not get away in time.
 var knifes := 0.0
@@ -48,25 +50,25 @@ static func of(level: MatchRules.Opponent) -> BotSkill:
 		MatchRules.Opponent.TARGET:
 			return _make({
 				reaction = 0.4, shake = 4.0, turning = 300.0, restless = 1.6, ideas = 5, dashes = 0.25,
-				shoots = false})
+				abilities = 0.5, shoots = false})
 		MatchRules.Opponent.EASY:
 			return _make({
 				reaction = 0.45, shake = 5.0, turning = 260.0, foresight = 0.5, slack = 1.0,
-				burst = 0.7, rest = 0.9, restless = 2.2, dashes = 0.05, knifes = 0.2})
+				burst = 0.7, rest = 0.9, restless = 2.2, dashes = 0.05, abilities = 0.25, knifes = 0.2})
 		MatchRules.Opponent.MEDIUM:
 			return _make({
 				reaction = 0.36, shake = 3.6, turning = 330.0, foresight = 0.65, slack = 0.85,
 				burst = 1.0, rest = 0.65, restless = 1.8, ideas = 2, dashes = 0.18,
-				knifes = 0.35, fills_up = true})
+				abilities = 0.45, knifes = 0.35, fills_up = true})
 		MatchRules.Opponent.HARD:
 			return _make({
 				reaction = 0.28, shake = 2.4, turning = 420.0, foresight = 0.8, slack = 0.7,
 				burst = 1.4, rest = 0.4, restless = 1.4, ideas = 5, dashes = 0.35,
-				knifes = 0.5, strikes_hard = true, fills_up = true})
+				abilities = 0.7, knifes = 0.5, strikes_hard = true, fills_up = true})
 	return _make({
 		reaction = 0.17, shake = 1.1, turning = 720.0, foresight = 1.0, slack = 0.45,
 		burst = 3.0, rest = 0.1, restless = 0.9, ideas = 12, looks_away = true, dashes = 0.9,
-		knifes = 0.8, strikes_hard = true, keeps_time = true, fills_up = true, runs_light = true,
+		abilities = 0.95, knifes = 0.8, strikes_hard = true, keeps_time = true, fills_up = true, runs_light = true,
 		aims_high = true})
 
 

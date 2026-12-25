@@ -71,13 +71,12 @@ func go_on(who: Fighter, use: AbilityUse, _move: MoveCommand, _trigger: GunComma
 
 
 func _trade(who: Fighter, target: Fighter) -> void:
-	var there := target.position
 	var hit := Hit.new()
 	hit.ability = self
 	hit.shooter = who
 	hit.from = who.position
+	who.put_at(target.position)
 	target.take(hit)
-	who.put_at(there)
 
 
 func touch(target: Fighter, hit: Hit) -> void:

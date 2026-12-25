@@ -66,11 +66,15 @@ func watch(who: Fighter, notes: Dictionary, _delta: float) -> void:
 		moments.pop_front()
 
 
-func aim(who: Fighter, _way: Vector3) -> AbilityUse:
+## What it would take them back to right now. Null if they have only just appeared.
+func where_it_leads(who: Fighter) -> Moment:
 	var moments: Array = notes_of(who).get(&"moments", [])
-	if moments.size() < LEAST * TICKS / EVERY:
-		return AbilityUse.new(who.position, who.position, false)
-	return AbilityUse.new(who.position, moments[0].state.position)
+	return moments[0] if moments.size() >= LEAST * TICKS / EVERY else null
+
+
+func aim(who: Fighter, _way: Vector3) -> AbilityUse:
+	var then := where_it_leads(who)
+	return AbilityUse.new(who.position, then.state.position if then else who.position, then != null)
 
 
 func start(who: Fighter, use: AbilityUse) -> void:
