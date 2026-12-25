@@ -277,11 +277,12 @@ static func _tip(limp: Dictionary[StringName, Remains], spin: Vector3, around: V
 
 ## The knees give way first, and after so many seconds all of it tips over that way.
 func _kneel(stand: Remains, way: Vector3, seconds: float, speed: float) -> void:
-	var trunk := _go_limp(stand)[&"Trunk"]
+	var limp := _go_limp(stand)
+	var trunk := limp[&"Trunk"]
 	trunk.lock_rotation = true
 	_after(seconds, func() -> void:
 		trunk.lock_rotation = false
-		trunk.angular_velocity = _over(way.slide(Vector3.UP)) * speed)
+		_tip(limp, _over(way) * speed, Vector3(trunk.global_position.x, feet.y, trunk.global_position.z)))
 
 
 ## Around that axis, something falls over that way.

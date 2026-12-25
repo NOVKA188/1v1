@@ -10,7 +10,7 @@ const SLIM := 3.2
 const SEAM := 0.02
 const PUSHES := 1.4
 const KNEELS := 0.36
-const TIPS := 3.4
+const TIPS := 3.6
 
 var _holes := PackedVector4Array()
 

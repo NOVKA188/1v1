@@ -306,6 +306,28 @@ func test_everybody_wears_their_paint_in_a_replay() -> void:
 	_drop_folder()
 
 
+func test_a_replay_shows_the_same_body_as_the_match() -> void:
+	var recording := _made_up(3.0)
+	for which: int in _settings.guns.size():
+		var gun: Gun = _settings.guns[which]
+		var push := Vector3.RIGHT * 6.0
+		var death := [60, What.DEATH, 1, 0, which, push, Vector3.UP, false, false, DeadlyPlace.Kind.NONE, 0]
+		recording.events = [death] as Array[Array]
+		var screen: Variant = _show(recording, 50.0)
+		await _wait(0.5)
+		var bodies: Array = screen.find_children("*", "DeadBody", true, false)
+		_check(bodies.size() == 1 and bodies[0].get_script() == gun.leaves, "%s" % gun.title)
+		if gun is Revolver:
+			_check(bodies[0].looks.size() == 3, "that was hit by four bullets")
+		screen.hold(true)
+		await _wait(DeadBody.SECONDS)
+		_check(is_instance_valid(bodies[0]), "it stays while time stands still")
+		screen.hold(false)
+		screen.jump_to(40.0)
+		_check(screen.find_children("*", "DeadBody", true, false).is_empty(), "and is not there before it happens")
+		screen.free()
+
+
 ## Up to version 0.12 every shot was a single one, so the files did not say how many.
 func test_shots_in_older_files_are_single_ones() -> void:
 	var recording := _made_up(1.0)

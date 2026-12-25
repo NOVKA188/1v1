@@ -27,8 +27,15 @@ var bend := 0.0
 
 
 func _fall() -> void:
-	# The blade that did it only starts to move when everything is decided.
-	_come_apart.call_deferred()
+	_wait_for_the_blade.call_deferred()
+
+
+## It only starts to move when everything is decided. Whoever holds it may be gone by then.
+func _wait_for_the_blade() -> void:
+	if is_instance_valid(hit.shooter):
+		_come_apart()
+	else:
+		queue_free()
 
 
 @abstract func _come_apart() -> void
