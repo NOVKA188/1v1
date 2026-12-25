@@ -35,8 +35,9 @@ const TREMBLE_PACE := 34.0
 ## ones go in.
 const TIPPED_UP := Vector3(36.0, 8.0, -26.0)
 const TIPPED_DOWN := Vector3(-16.0, 12.0, -40.0)
-## The cylinder swings out that far.
+## The cylinder swings out that far. Once it is shut, it goes around one more time.
 const OPEN := 1.26
+const SHUT := 0.85
 ## Where rims of new rounds are once they are in, seen from the cylinder.
 const SEAT := Vector3(0.0, 0.0, 0.0432)
 ## The left hand holds the ring from below, or it would hide it from you.
@@ -47,6 +48,7 @@ var _turns := 0
 var _angle := 0.0
 var _burst := 1
 var _last_rested := 1.0
+var _last_filled := 1.0
 var _since_last := INF
 var _cocked := 0.0
 var _full := 0.0
@@ -86,7 +88,10 @@ func work(state: GunState, gun: Gun) -> void:
 func _show(rested: float, filled: float, _loaded: int) -> void:
 	if _last_rested < 0.12 and rested >= 0.12:
 		_turns += _burst
+	if _last_filled < SHUT and filled >= SHUT:
+		_turns += CHAMBERS
 	_last_rested = rested
+	_last_filled = filled
 	_turn()
 	_light_up()
 	_pull_back(rested)
@@ -130,7 +135,7 @@ func _tremble() -> void:
 
 func _load(filled: float) -> void:
 	_tilt = TIPPED_UP.lerp(TIPPED_DOWN, smoothstep(0.26, 0.42, filled))
-	_crane.rotation.z = OPEN * _between(0.05, 0.13, 0.76, 0.85, filled)
+	_crane.rotation.z = OPEN * _between(0.05, 0.13, 0.76, SHUT, filled)
 	var is_empty := filled > 0.18 and filled < 0.58
 	for part in _rounds_in:
 		part.visible = not is_empty

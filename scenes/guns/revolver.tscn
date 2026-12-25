@@ -74,7 +74,7 @@ radial_segments = 24
 rings = 0
 
 [sub_resource type="BoxMesh" id="mesh_5"]
-size = Vector3(0.014, 0.06, 0.0055)
+size = Vector3(0.014, 0.06, 0.005)
 
 [sub_resource type="CylinderMesh" id="mesh_6"]
 top_radius = 0.005
@@ -93,7 +93,7 @@ rings = 0
 [sub_resource type="CylinderMesh" id="mesh_8"]
 top_radius = 0.0107
 bottom_radius = 0.0107
-height = 0.087
+height = 0.088
 radial_segments = 24
 rings = 0
 
@@ -211,7 +211,7 @@ mesh = SubResource("mesh_4")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.004, -0.0825)
 
 [node name="Arm" type="MeshInstance3D" parent="Held/Crane"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0335, -0.0443)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0335, -0.0452)
 material_override = SubResource("mid")
 mesh = SubResource("mesh_5")
 
@@ -245,37 +245,37 @@ material_override = SubResource("mid")
 mesh = ExtResource("revolver_primers")
 
 [node name="Light1" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.0275, 0.002)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.0275, 0.0018)
 visible = false
 material_override = SubResource("light")
 mesh = SubResource("mesh_8")
 
 [node name="Light2" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.023816, 0.01375, 0.002)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.023816, 0.01375, 0.0018)
 visible = false
 material_override = SubResource("light")
 mesh = SubResource("mesh_8")
 
 [node name="Light3" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.023816, -0.01375, 0.002)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.023816, -0.01375, 0.0018)
 visible = false
 material_override = SubResource("light")
 mesh = SubResource("mesh_8")
 
 [node name="Light4" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -0.0275, 0.002)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -0.0275, 0.0018)
 visible = false
 material_override = SubResource("light")
 mesh = SubResource("mesh_8")
 
 [node name="Light5" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.023816, -0.01375, 0.002)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.023816, -0.01375, 0.0018)
 visible = false
 material_override = SubResource("light")
 mesh = SubResource("mesh_8")
 
 [node name="Light6" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.023816, 0.01375, 0.002)
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.023816, 0.01375, 0.0018)
 visible = false
 material_override = SubResource("light")
 mesh = SubResource("mesh_8")
