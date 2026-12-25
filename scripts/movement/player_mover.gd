@@ -1008,16 +1008,29 @@ func _try_rail(s: MoveState, cmd: MoveCommand) -> bool:
 	if s.rail_lock > 0.0 or cmd.slide or s.dash_left > 0.0:
 		return false
 	for i in _rails.size():
-		var rail := _rails[i]
-		if not rail.may_catch(s.position, RAIL_ABOVE):
-			continue
-		var at := rail.nearest(s.position)
-		var off := s.position - rail.place(at)
-		if off.y < -RAIL_ABOVE or off.y > RAIL_BELOW or _flat(off).length() > RAIL_CATCH:
-			continue
-		_get_onto_rail(s, cmd, i, at, off)
-		return true
+		var at := caught_at(_rails[i], s.position)
+		if at < INF:
+			_get_onto_rail(s, cmd, i, at, s.position - _rails[i].place(at))
+			return true
 	return false
+
+
+## How many metres along a rail it catches somebody who has their feet there. INF if they are
+## too far away.
+static func caught_at(rail: ArenaRail, feet: Vector3) -> float:
+	if not rail.may_catch(feet, RAIL_ABOVE):
+		return INF
+	var at := rail.nearest(feet)
+	var off := feet - rail.place(at)
+	if off.y < -RAIL_ABOVE or off.y > RAIL_BELOW or _flat(off).length() > RAIL_CATCH:
+		return INF
+	return at
+
+
+## Where somebody on a rail is after that many seconds, or where it ends before that.
+func ridden(s: MoveState, seconds: float) -> Vector3:
+	var rail := _rails[s.rail]
+	return rail.place(s.rail_at + s.velocity.dot(rail.way(s.rail_at)) * seconds)
 
 
 ## They keep the speed they have over the ground, whatever angle they come from.

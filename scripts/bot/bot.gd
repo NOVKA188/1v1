@@ -178,7 +178,7 @@ func _ready() -> void:
 	_noise.frequency = 1.0
 	_pick_blade()
 	super()
-	_pilot = Pilot.new(get_world_3d().direct_space_state, paths)
+	_pilot = Pilot.new(get_world_3d().space, paths)
 	_runner = Runner.new(get_world_3d().space, tuning, paths)
 	_runner.ideas = skill.ideas
 	_runner.mouse = skill.turning

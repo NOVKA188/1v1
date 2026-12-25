@@ -37,7 +37,7 @@ func test_it_gets_wherever_it_wants() -> void:
 func _travel(paths: ArenaPaths, from: Vector3, to: int) -> float:
 	var world := tree.root.get_world_3d()
 	var mover := PlayerMover.new(world.space, MoveTuning.new())
-	var pilot := Pilot.new(world.direct_space_state, paths)
+	var pilot := Pilot.new(world.space, paths)
 	var state := MoveState.new()
 	var command := MoveCommand.new()
 	mover.place(state, from + Vector3.UP * 0.01)

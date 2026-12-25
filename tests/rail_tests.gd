@@ -334,3 +334,102 @@ func test_a_ride_can_be_heard_and_seen() -> void:
 	rider.jump()
 	await _wait(0.2)
 	_check(rider.state.mode == Mode.AIR and loop.volume_linear < 0.01, "and falls silent once they jump off")
+
+
+# --- Opponents ------------------------------------------------------------
+
+
+## Two rows of spots with a rail between them, along +x. The first row ends in front of the
+## rail and the second one begins where somebody lands who lets go near its end.
+func _paths_with_a_ride(rail: ArenaRail) -> ArenaPaths:
+	var paths := ArenaPaths.new()
+	for start: float in [-14.0, 36.0]:
+		for i in 10:
+			paths.spots.append(_origin() + Vector3(start + i * 1.5, 0, 0))
+	paths.prepare()
+	for row in 2:
+		for i in 9:
+			paths.add_link(row * 10 + i, row * 10 + i + 1, ArenaPaths.Way.WALK)
+	var number := ArenaRail.in_space(tree.root.get_world_3d().space).find(rail)
+	paths.add_link(9, 10, ArenaPaths.Way.RAIL, Vector3(number, 3.0, 30.0))
+	paths.prepare()
+	return paths
+
+
+## After the place to let go it climbs out of reach.
+func _long_rail(high := 1.8) -> ArenaRail:
+	return _rail([Vector3(1.5, high, 0), Vector3(18, high + 1.0, 4), Vector3(32, high, 0), Vector3(44, high + 5.0, -9)])
+
+
+func test_a_ride_counts_as_shorter_than_the_way_on_foot() -> void:
+	var paths := _paths_with_a_ride(_long_rail())
+	var ride := paths.spots[9].distance_to(paths.spots[10])
+	_near(paths.length(0, 19), 9 * 1.5 * 2 + ride * ArenaPaths.RAIL_SHARE, 0.1, "metres to the far end")
+	_check(paths.length(10, 9) == INF, "one way only")
+	_check(paths.wander(9, 8) < 10, "whoever wanders about stays on foot")
+
+
+func test_the_opponent_rides_where_it_wants_to_go() -> void:
+	for high: float in [0.5, 1.2, 2.1]:
+		var rail := _long_rail(high)
+		var paths := _paths_with_a_ride(rail)
+		var sim := await _somebody()
+		var pilot := Pilot.new(tree.root.get_world_3d().space, paths)
+		sim.at(paths.spots[0] + Vector3.UP * 0.01)
+		_check(pilot.go_to(sim.s.position, 19), "there is a way")
+		var off := sim.run_until(func() -> bool:
+			pilot.follow(sim.s, sim.cmd, TICK)
+			_check(not pilot.is_stuck(), "it never gets stuck")
+			return pilot.has_arrived(), 9.0)
+		_check(off, "%.1f m up: it gets there" % high)
+		_check(sim.count(Event.RAIL) == 1, "%.1f m up: it gets on once (%d)" % [high, sim.count(Event.RAIL)])
+		_check(sim.time < 5.5, "%.1f m up: in %.1f s" % [high, sim.time])
+		rail.free()
+
+
+func test_a_good_opponent_rides_too() -> void:
+	var rail := _long_rail()
+	var paths := _paths_with_a_ride(rail)
+	var sim := await _somebody()
+	seed(5)
+	var runner := Runner.new(tree.root.get_world_3d().space, sim.mover.tuning, paths)
+	runner.start_over(-PI * 0.5)
+	sim.at(paths.spots[0] + Vector3.UP * 0.01)
+	runner.go_to(19)
+	var ridden := 0.0
+	while not runner.has_arrived(sim.s) and sim.time < 9.0:
+		runner.follow(sim.s, sim.cmd, TICK)
+		sim.tick()
+		ridden += TICK if _rides(sim) else 0.0
+	_check(sim.time < 5.5, "it gets there in %.1f s" % sim.time)
+	_check(ridden > 1.0 and ridden < 2.5, "%.1f s of them on the rail" % ridden)
+
+
+func test_the_opponent_turns_around_if_it_rides_the_wrong_way() -> void:
+	var rail := _long_rail()
+	var paths := _paths_with_a_ride(rail)
+	var sim := await _riding(rail, 16.0, Vector3(-12, 0, 0))
+	var pilot := Pilot.new(tree.root.get_world_3d().space, paths)
+	pilot.take([9, 10, 11])
+	_check(sim.run_until(func() -> bool:
+		pilot.follow(sim.s, sim.cmd, TICK)
+		return pilot.has_arrived(), 5.0), "it gets there")
+	_check(sim.count(Event.RAIL) == 1, "without getting off")
+
+
+func test_the_opponent_leaves_a_rail_it_never_wanted_only_over_a_floor() -> void:
+	var rail := _rail_here([Vector3(-150, 2, 0), Vector3(-100, 2, 0), Vector3(-60, 2, 0)])
+	_block(Vector3(0, -1, 0), Vector3(200, 1, 60))
+	var paths := ArenaPaths.new()
+	paths.spots = [_origin() + Vector3(-90, 0, 0), _origin() + Vector3(-91.5, 0, 0)]
+	paths.prepare()
+	paths.add_link(0, 1, ArenaPaths.Way.WALK)
+	paths.prepare()
+	var sim := await _riding(rail, 10.0, Vector3(17, 0, 0))
+	var pilot := Pilot.new(tree.root.get_world_3d().space, paths)
+	pilot.take([0, 1])
+	_check(sim.run_until(func() -> bool:
+		pilot.follow(sim.s, sim.cmd, TICK)
+		return not _rides(sim), 5.0), "it lets go")
+	_check(sim.run_until(sim.grounded, 2.0), "and lands")
+	_near(sim.s.position.y - _origin().y, 0.0, 0.05, "metres above the floor")

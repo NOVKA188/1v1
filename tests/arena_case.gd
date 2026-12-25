@@ -141,7 +141,7 @@ func _check_no_way_leads_into_death(least: int) -> void:
 	for i in range(0, _paths.links.size(), 3):
 		var from := _paths.spots[_paths.links[i]]
 		var to := _paths.spots[_paths.links[i + 1]]
-		if _paths.links[i + 2] in [Way.GATE, Way.LAUNCH] or not _leads_over_death(from, to):
+		if _paths.links[i + 2] in [Way.GATE, Way.LAUNCH, Way.RAIL] or not _leads_over_death(from, to):
 			continue
 		risky += 1
 		_check(_paths.links[i + 2] != Way.WALK, "there is no floor from %v to %v" % [from, to])
@@ -340,7 +340,7 @@ func _leads_over_death(from: Vector3, to: Vector3) -> bool:
 func _travel(from: Vector3, to: int, limit: float) -> float:
 	var world := tree.root.get_world_3d()
 	var mover := PlayerMover.new(world.space, MoveTuning.new())
-	var pilot := Pilot.new(world.direct_space_state, _paths)
+	var pilot := Pilot.new(world.space, _paths)
 	var state := MoveState.new()
 	var command := MoveCommand.new()
 	mover.place(state, from + Vector3.UP * 0.01)

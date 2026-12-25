@@ -31,6 +31,25 @@ const GATE_CLEAR := 0.6
 const BRINK := 0.5
 ## Runs onto a launch pad begin at most this far from it.
 const LAUNCH_RUN_UP := 4.0
+## People get onto a rail and off it in places so many metres apart. They come from this far
+## away, and the rail may be that far below or above their feet.
+const RAIL_EVERY := 3.0
+const RAIL_RUN_UP := Vector2(1.5, 5.0)
+const RAIL_BELOW := -1.2
+const RAIL_ABOVE := 2.2
+## How well the run-up has to point along the rail, from 0 to 1.
+const RAIL_ALONG := 0.35
+## So many places to come from for each place to get on, and rides from each of them.
+const RUN_UPS := 2
+const RIDES := 4
+## A ride may take detours, but not more than so many times the straight way. The ends of two
+## rides from the same place are this far apart.
+const RAIL_DETOUR := 1.6
+const RIDES_APART := 9.0
+## Nobody rides more than this share of a loop.
+const LOOP_SHARE := 0.8
+## A ride has to save this much compared to going around.
+const RIDE_SAVES := 6.0
 ## Whoever jumps over a deadly place needs strength to spare. They have to get there with
 ## only this share of the usual speed and height.
 const CLUMSY := 0.88
@@ -77,7 +96,7 @@ func _write(file: String) -> void:
 	tired.jump_height *= CLUMSY
 	tired.pad_height *= CLUMSY
 	_clumsy = PlayerMover.new(root.get_world_3d().space, tired)
-	_pilot = Pilot.new(_space)
+	_pilot = Pilot.new(root.get_world_3d().space)
 	var body := CylinderShape3D.new()
 	body.radius = PlayerMover.RADIUS - 0.02
 	body.height = PlayerMover.STAND_HEIGHT - 0.1
@@ -95,16 +114,17 @@ func _write(file: String) -> void:
 	_drop_shaky_links()
 	_link_gates(arena)
 	_link_launch_pads(arena)
+	_link_rails()
 	_keep_what_connects(arena.get_node("SpawnA").global_position)
 	_paths.made_for = ArenaPaths.fingerprint(arena)
 	var target := file.replace(".tscn", "_paths.res")
 	ResourceSaver.save(_paths, target, ResourceSaver.FLAG_COMPRESS)
 
-	var ways := [0, 0, 0, 0, 0, 0]
+	var ways := [0, 0, 0, 0, 0, 0, 0]
 	for i in range(2, _paths.links.size(), 3):
 		ways[_paths.links[i]] += 1
-	print("%s: %d spots, links to walk %d, drop %d, jump %d, fly %d, gates %d, launch pads %d, in %.0f s" % [
-			target, _paths.spots.size(), ways[0], ways[1], ways[2], ways[3], ways[4], ways[5],
+	print("%s: %d spots, links to walk %d, drop %d, jump %d, fly %d, gates %d, launch pads %d, rides %d, in %.0f s" % [
+			target, _paths.spots.size(), ways[0], ways[1], ways[2], ways[3], ways[4], ways[5], ways[6],
 			(Time.get_ticks_msec() - started) / 1000.0])
 	arena.free()
 
@@ -313,7 +333,7 @@ func _link_gates(arena: Node3D) -> void:
 			var to := _spot_near(gate.partner.to_global(Vector3(0.0, 0.0, -side * GATE_EXIT)), func(at: Vector3) -> bool:
 				return gate.partner.to_local(at).z * side < -ArenaGate.CLEAR)
 			var aim := gate.to_global(Vector3(0.0, 0.0, -side * GATE_AIM))
-			if from >= 0 and to >= 0 and _gets_there(from, to, Way.GATE, aim):
+			if from >= 0 and to >= 0 and _gets_there(from, to, Way.GATE, aim, aim):
 				_paths.add_link(from, to, Way.GATE, aim)
 			else:
 				push_warning("No way through %s from side %d" % [gate.name, side])
@@ -329,7 +349,7 @@ func _link_launch_pads(arena: Node3D) -> void:
 		var links := 0
 		for from in _paths.spots.size():
 			var run_up := _paths.spots[from].distance_to(at)
-			if run_up > edge and run_up < LAUNCH_RUN_UP and _gets_there(from, to, Way.LAUNCH, at):
+			if run_up > edge and run_up < LAUNCH_RUN_UP and _gets_there(from, to, Way.LAUNCH, at, at):
 				_paths.add_link(from, to, Way.LAUNCH, at)
 				links += 1
 		if links == 0:
@@ -348,27 +368,152 @@ func _spot_near(place: Vector3, will_do: Callable) -> int:
 	return best
 
 
-## Tries out one single link, from a standstill and from a run.
-func _gets_there(from: int, to: int, way: Way, aim: Vector3) -> bool:
+## Tries out one single link, from a standstill and from a run towards its beginning.
+func _gets_there(from: int, to: int, way: Way, aim: Vector3, beginning: Vector3) -> bool:
 	var trial := ArenaPaths.new()
 	trial.spots = [_paths.spots[from], _paths.spots[to]]
 	trial.prepare()
 	trial.add_link(0, 1, way, aim)
-	var pilot := Pilot.new(_space, trial)
-	for speed: float in [0.0, 9.0]:
+	var pilot := Pilot.new(root.get_world_3d().space, trial)
+	for speed: float in [0.0, 9.0, 16.0] if way == Way.RAIL else [0.0, 9.0]:
 		var s := MoveState.new()
 		var cmd := MoveCommand.new()
 		_mover.place(s, trial.spots[0] + Vector3.UP * 0.01)
-		s.velocity = (aim - trial.spots[0]).normalized() * speed
+		s.velocity = ((beginning - trial.spots[0]) * Vector3(1, 0, 1)).normalized() * speed
 		pilot.take([0, 1])
-		for i in roundi(5.0 / TICK):
+		for i in roundi((9.0 if way == Way.RAIL else 5.0) / TICK):
 			pilot.follow(s, cmd, TICK)
 			if pilot.has_arrived():
 				break
+			if pilot.is_stuck() or _is_dead(s):
+				return false
 			_mover.step(s, cmd, TICK)
 		if not pilot.has_arrived():
 			return false
 	return true
+
+
+# --- Rails ----------------------------------------------------------------
+
+
+func _link_rails() -> void:
+	var rails := ArenaRail.in_space(root.get_world_3d().space)
+	for number in rails.size():
+		var links := 0
+		for way: float in [1.0, -1.0]:
+			var ends := _ways_off(rails[number], number, way)
+			for beginning: Array in _ways_on(rails[number], way):
+				links += _link_rides(rails[number], number, way, beginning, ends)
+		if links == 0:
+			push_warning("Nobody rides on %s" % rails[number].name)
+
+
+## Where somebody who rides that way could let go and then lands: how far along the rail
+## that is, and the spot.
+func _ways_off(rail: ArenaRail, number: int, way: float) -> Array[Array]:
+	var found: Array[Array] = []
+	var s := MoveState.new()
+	var cmd := MoveCommand.new()
+	var at := 0.0 if way > 0.0 else rail.length
+	_mover.place(s, rail.place(at))
+	s.mode = MoveState.Mode.RAIL
+	s.rail = number
+	s.rail_at = at
+	s.velocity = rail.way(at) * way * _mover.tuning.rail_speed
+	var next := RAIL_EVERY
+	var gone := 0.0
+	while gone < rail.length:
+		_mover.step(s, cmd, TICK)
+		gone += s.velocity.length() * TICK
+		if s.mode != MoveState.Mode.RAIL and gone < rail.length - 1.0:
+			push_warning("Something stands in the way on %s, %.0f m along" % [rail.name, s.rail_at])
+			break
+		if gone < next:
+			continue
+		next += RAIL_EVERY
+		var spot := _falls_onto(s)
+		if spot >= 0:
+			found.append([s.rail_at if s.mode == MoveState.Mode.RAIL else (rail.length if way > 0.0 else 0.0), spot])
+	return found
+
+
+## The spot where somebody lands who lets go there. -1 if there is none, or a deadly one.
+func _falls_onto(rider: MoveState) -> int:
+	var s := MoveState.new()
+	s.become(rider)
+	var cmd := MoveCommand.new()
+	cmd.slide = true
+	cmd.slide_pressed = true
+	for i in roundi(2.0 / TICK):
+		_mover.step(s, cmd, TICK)
+		cmd.slide = false
+		cmd.slide_pressed = false
+		if _is_dead(s):
+			return -1
+		if s.on_ground():
+			var spot := _spot_near(s.position, func(at: Vector3) -> bool: return absf(at.y - s.position.y) < 0.5)
+			return spot if spot >= 0 and _paths.spots[spot].distance_to(s.position) < _grid else -1
+	return -1
+
+
+## Where somebody could come from to ride that way: how far along the rail they get on, and
+## the spot.
+func _ways_on(rail: ArenaRail, way: float) -> Array[Array]:
+	var found: Array[Array] = []
+	for i in floori(rail.length / RAIL_EVERY):
+		var at := (i + 0.5) * RAIL_EVERY
+		var there := rail.place(at)
+		var heading := (rail.way(at) * way * Vector3(1, 0, 1)).normalized()
+		var here: Array[Array] = []
+		for spot in _paths.spots.size():
+			var to := there - _paths.spots[spot]
+			var far := Vector2(to.x, to.z).length()
+			if (to.y < RAIL_BELOW or to.y > RAIL_ABOVE or far < RAIL_RUN_UP.x or far > RAIL_RUN_UP.y
+					or Vector3(to.x, 0.0, to.z).dot(heading) < far * RAIL_ALONG):
+				continue
+			here.append([absf(far - 3.0), at, spot])
+		here.sort()
+		for place in here.slice(0, RUN_UPS):
+			if _ray(_paths.spots[place[2]] + Vector3.UP, there + Vector3.UP).is_empty():
+				found.append([place[1], place[2]])
+	return found
+
+
+## The rides from there that save the most, until none is worth it any more. Returns how many
+## that are.
+func _link_rides(rail: ArenaRail, number: int, way: float, beginning: Array, ends: Array[Array]) -> int:
+	var from: int = beginning[1]
+	var worth: Array[Array] = []
+	for end in ends:
+		var length: float = (end[0] - beginning[0]) * way
+		if rail.is_loop:
+			length = fposmod(length, rail.length)
+		var to: int = end[1]
+		var direct := _paths.spots[from].distance_to(_paths.spots[to])
+		if (length <= 0.0 or direct <= ArenaPaths.FAR or length > direct * RAIL_DETOUR
+				or rail.is_loop and length > rail.length * LOOP_SHARE):
+			continue
+		var saved := minf(_paths.length(from, to), 500.0) - direct * ArenaPaths.RAIL_SHARE
+		if saved > RIDE_SAVES:
+			worth.append([-saved, to, length])
+	worth.sort()
+	var links := 0
+	var there: Array[Vector3] = []
+	for ride in worth:
+		var to: int = ride[1]
+		if (links == RIDES or there.any(func(at: Vector3) -> bool: return at.distance_to(_paths.spots[to]) < RIDES_APART)
+				or _paths.length(from, to) - _paths.spots[from].distance_to(_paths.spots[to]) * ArenaPaths.RAIL_SHARE < RIDE_SAVES):
+			continue
+		var aim := Vector3(number, beginning[0], beginning[0] + ride[2] * way)
+		if _gets_there(from, to, Way.RAIL, aim, rail.place(beginning[0])):
+			_paths.add_link(from, to, Way.RAIL, aim)
+			there.append(_paths.spots[to])
+			links += 1
+	return links
+
+
+func _is_dead(s: MoveState) -> bool:
+	return _deadly.any(func(place: DeadlyPlace) -> bool: return place.holds(s.position))
 
 
 # --- Cleaning up ----------------------------------------------------------
@@ -385,7 +530,7 @@ func _drop_shaky_links() -> void:
 
 
 func _works_running(from: int, to: int) -> bool:
-	var pilot := Pilot.new(_space, _paths)
+	var pilot := Pilot.new(root.get_world_3d().space, _paths)
 	var speed := MoveTuning.new().run_speed
 	for before in _paths._map.get_point_connections(from):
 		if _paths.way(before, from) != Way.WALK or _paths.way(from, before) != Way.WALK:

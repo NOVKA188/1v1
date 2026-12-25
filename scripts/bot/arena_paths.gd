@@ -6,14 +6,15 @@ extends Resource
 ## after changing an arena.
 
 ## Walking works both ways. All others lead only one way: a jump, a drop, a flight off a
-## jump pad, a gate and a flight off a launch pad.
-enum Way { WALK, DROP, JUMP, PAD, GATE, LAUNCH }
+## jump pad, a gate, a flight off a launch pad and a ride on a rail.
+enum Way { WALK, DROP, JUMP, PAD, GATE, LAUNCH, RAIL }
 
-## A gate takes no longer than so many metres on foot, and a launch pad only this share of
-## the way.
+## A gate takes no longer than so many metres on foot, a launch pad and a rail only this
+## share of the way.
 const GATE_LENGTH := 1.0
 const LAUNCH_SHARE := 0.45
-## Links longer than this are gates and launch pads.
+const RAIL_SHARE := 0.6
+## Links longer than this are gates, launch pads and rails.
 const FAR := 15.0
 ## The search for a way expects every goal to be as far as it is in a straight line. Where
 ## there are gates, it had better expect less, or it would never look at them. This is by
@@ -23,8 +24,9 @@ const CAUTION := 4.0
 @export var spots := PackedVector3Array()
 ## Three numbers for each link: from, to and which way it is.
 @export var links := PackedInt32Array()
-## For each gate and each launch pad, in the same order: what to head for to take it. That
-## is a place right behind the gate, or the pad.
+## For each gate, launch pad and ride, in the same order: what to head for to take it. That
+## is a place right behind the gate, or the pad. For a ride it is three numbers: which rail,
+## and how many metres along it to get on and off. See ArenaRail.
 @export var aims := PackedVector3Array()
 ## What the arena looked like when this was made.
 @export var made_for := 0
@@ -32,8 +34,8 @@ const CAUTION := 4.0
 var _map := AStar3D.new()
 var _ways := {}
 var _aims := {}
-## How long the far links are for somebody on foot, by the place they lead to.
-var _shortened := {}
+## How short the far links are for somebody on foot, by the place they lead to.
+var _shares := {}
 
 
 ## Has to be called once, after the lists are filled.
@@ -42,7 +44,7 @@ func prepare() -> void:
 	_map.reserve_space(maxi(spots.size(), 8))
 	_ways.clear()
 	_aims.clear()
-	_shortened.clear()
+	_shares.clear()
 	for i in spots.size():
 		_map.add_point(i, spots[i], 1.0 if aims.is_empty() else CAUTION)
 	var next_aim := 0
@@ -63,7 +65,7 @@ func add_link(from: int, to: int, way: Way, aim := Vector3.ZERO) -> void:
 
 
 static func needs_aim(way: Way) -> bool:
-	return way == Way.GATE or way == Way.LAUNCH
+	return way in [Way.GATE, Way.LAUNCH, Way.RAIL]
 
 
 func nearest(at: Vector3) -> int:
@@ -123,7 +125,7 @@ func length(from: int, to: int) -> float:
 	var total := 0.0
 	for i in path.size() - 1:
 		var step := path[i].distance_to(path[i + 1])
-		total += step if step < FAR else _shortened.get(path[i + 1], step)
+		total += step if step < FAR else step * _shares.get(path[i + 1], 1.0)
 	return total
 
 
@@ -142,6 +144,8 @@ static func fingerprint(arena: Node3D) -> int:
 			parts.append("%v %.3f" % [pad.landing(), pad.flight])
 	for gate: ArenaGate in arena.find_children("*", "ArenaGate", true, false):
 		parts.append("%v %s %s" % [gate.size, gate.global_transform, gate.partner.name])
+	for rail: ArenaRail in arena.find_children("*", "ArenaRail", true, false):
+		parts.append("%s %s %s" % [rail.corners, rail.is_loop, rail.global_transform])
 	parts.sort()
 	return "\n".join(parts).hash()
 
@@ -154,7 +158,10 @@ func _connect_spots(from: int, to: int, way_there: Way) -> void:
 
 func _aim_at(from: int, to: int, way_there: Way, aim_there: Vector3) -> void:
 	_aims[Vector2i(from, to)] = aim_there
-	var far := maxf(spots[from].distance_to(spots[to]), GATE_LENGTH)
-	var on_foot := GATE_LENGTH if way_there == Way.GATE else far * LAUNCH_SHARE
-	_shortened[spots[to]] = on_foot
-	_map.set_point_weight_scale(to, CAUTION * on_foot / far)
+	var share := RAIL_SHARE
+	if way_there == Way.GATE:
+		share = GATE_LENGTH / maxf(spots[from].distance_to(spots[to]), GATE_LENGTH)
+	elif way_there == Way.LAUNCH:
+		share = LAUNCH_SHARE
+	_shares[spots[to]] = share
+	_map.set_point_weight_scale(to, CAUTION * share)
