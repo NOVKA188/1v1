@@ -99,8 +99,8 @@ back it always kills, however much health they have. With a blade in hand you ar
 faster on your feet, and hops and slides take you to a higher speed.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
-every map. Your own blasts only do a quarter of the damage to you, but throw you
-just as far.
+every map. With less than 20 left, the edges of the screen turn red. Your own blasts
+only do a quarter of the damage to you, but throw you just as far.
 
 ## The match
 

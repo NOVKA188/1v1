@@ -199,6 +199,29 @@ func test_a_kill_is_felt() -> void:
 	_check(marks._kill_left == 0.0, "for a moment")
 
 
+func test_the_screen_turns_red_while_you_are_almost_dead() -> void:
+	await _play()
+	var red: Control = _game.get_node("Hud/Screen/Sight/Critical")
+	_player.health = 20.0
+	await _wait(0.5)
+	_check(not red.visible, "not with 20 health")
+	_player.health = 19.0
+	await _wait(0.5)
+	var at_first: float = red.strength
+	_check(red.visible and at_first > 0.5, "but with less")
+	_player.health = 2.0
+	await _wait(0.5)
+	_check(red.strength > at_first + 0.2, "and more so when next to nothing is left")
+	_player.heal(50.0)
+	await _wait(0.5)
+	_check(not red.visible, "it goes away when you heal")
+	_player.health = 2.0
+	await _wait(0.5)
+	_player.die(_hit(_game.rival(), RIFLE))
+	await _wait(0.5)
+	_check(not red.visible, "or when you die")
+
+
 func test_the_view_kicks_only_as_much_as_you_like() -> void:
 	await _play()
 	var camera: Camera3D = _player.get_node("View/Camera")

@@ -32,6 +32,7 @@ const CHAPTERS := {
 		["Desert Eagle", "One shot to the head has enough for three of them, and two to the body kill. It only shoots straight while you zoom in, and throws your aim up, so wait for it or pull it back down"],
 		["Rocket launcher", "Fire at your feet and jump: the blast throws you up"],
 		["White cross", "Heals you. Its ring fills up until it is back"],
+		["Red screen", "You have less than 20 health left. The redder it is, the closer you are to death"],
 	],
 	"The match": [
 		["First to {goal}", "One point for every kill. With only two of you, also when they blow themselves up"],

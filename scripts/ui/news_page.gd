@@ -8,6 +8,7 @@ const NEWS := {
 		["Katana", "It hits harder and reaches further than the karambit, but swings slower. Whoever it kills falls apart in two halves"],
 		["Butterfly knife", "It stabs faster than anything else, but only right in front of you, and each stab hurts less"],
 		["Your blade", "Choose one of the three on the page Guns. {reload} shows it off. The computer brings any of them, too"],
+		["Red screen", "With less than 20 health left, the screen turns red. The middle stays clear, so that you can still aim"],
 	],
 	"0.10.0": [
 		["Killcam", "You now wait 5 seconds until you are back, and see through their eyes how they got you. {jump} brings you back early, and the page Settings has a switch for it"],
