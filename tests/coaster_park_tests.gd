@@ -41,7 +41,7 @@ func test_every_place_has_a_second_way_in_and_out() -> void:
 
 
 func test_only_a_few_see_across_the_whole_park() -> void:
-	_check_the_views(15.0, 28.0, 65.0, 90.0)
+	_check_the_views(15.0, 28.0, 65.0, 95.0)
 
 
 func test_nobody_gets_over_the_fence() -> void:

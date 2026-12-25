@@ -413,6 +413,13 @@ func test_the_friend_sees_everything_you_do() -> void:
 	await _meet_with(GRAPPLE)
 	_net.delay = 0.0
 	await _wait(_game.GET_READY)
+	# This map has no rails of its own, so you begin on this one.
+	var rail := ArenaRail.new()
+	rail.corners = PackedVector3Array([Vector3(-4, 1.5, -4), Vector3(4, 1.5, -4), Vector3(4, 1.5, 4), Vector3(-4, 1.5, 4)])
+	rail.is_loop = true
+	rail.position = _player.position
+	_game.arena.add_child(rail)
+	_player.state.position = rail.place(0.0) + Vector3.UP * 0.2
 	_pictures.clear()
 	_places.clear()
 	var random := RandomNumberGenerator.new()
@@ -439,6 +446,7 @@ func test_the_friend_sees_everything_you_do() -> void:
 		if _pictures[i]:
 			furthest = maxf(furthest, _pictures[i].position.distance_to(_places[i]))
 	_check(furthest < 0.5, "you were at most %.2f m from where they saw you" % furthest)
+	rail.free()
 	await _part_without_abilities()
 
 

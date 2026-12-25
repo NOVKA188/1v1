@@ -4,7 +4,7 @@ extends Resource
 
 const HELP := {
 	mode = "Three guns and a blade, or one gun, a blade and two abilities. You choose them on their own pages",
-	map = "The Octagon is the smallest, and Yin Yang comes with abilities. Temple Town and Coaster Park have room for five",
+	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",

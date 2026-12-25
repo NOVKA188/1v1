@@ -35,6 +35,8 @@ const VIEW := 50.0
 ## Metres it drops at most, and how bad it is to have nothing below.
 const DROP := 12.0
 const ABYSS := 1000.0
+## What a ride on a rail is worth to it. Otherwise it would hardly ever stay on one.
+const RIDES := 5.0
 ## Everything below this score may make it fall.
 const RISKY := -100.0
 ## How much worse it is for every metre to the nearest place to stand on.
@@ -502,6 +504,8 @@ func _judge() -> void:
 		score -= ABYSS * 0.25
 	if taste.dodge > 0.0:
 		score += taste.dodge * _hard_to_hit()
+	if _state.mode == MoveState.Mode.RAIL:
+		score += RIDES
 	if _aims_at < INF:
 		score -= taste.view * _unseen / taste.ahead
 		if taste.sight > 0.0:
