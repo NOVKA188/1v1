@@ -6,8 +6,14 @@ extends RefCounted
 const STEPS := 60
 ## Paint also reaches around edges, but not through to the far side of a thin blade.
 const SAME_WAY := -0.3
-## Texels of two sides that are closer than this lie next to each other. In texels.
-const NEXT_TO := 1.3
+## Half of the thinnest line that you can draw, in texels.
+const THINNEST := 0.75
+## Filling never steps further than the thinnest line is wide, so it does not get across. On
+## the side that a surface faces the most, it is never more than 1.42 to the next texel.
+const NEXT_TO := THINNEST * 2.0
+## Every place on a sheet fits into this many, see Painting.LARGEST.
+const BITS := 10
+const MOST := (1 << BITS) - 1
 
 var sheet: PaintSheet
 var painting: Painting
@@ -127,39 +133,66 @@ func _dab_side(part: PaintSheet.Part, side: int, point: Vector3, radius: float, 
 				painting.texels[_place(part, side, Vector2i(x, y))] = number
 
 
-## Goes from texel to texel, also around the edges onto the other sides.
+## Goes from texel to texel, also around the edges onto the other sides. There are tens of
+## thousands of them, so it looks everything up before, and a texel is only one number.
 func _fill(hit: Dictionary, number: int) -> void:
 	var part := sheet.parts[hit.part]
 	var start := _texel_at(part, hit.side, hit.point)
 	var old := painting.texels[_place(part, hit.side, start)]
 	if old == number:
 		return
-	var close := sheet.texel * NEXT_TO
-	var waiting: Array[Vector3i] = [Vector3i(start.x, start.y, hit.side)]
-	painting.texels[_place(part, hit.side, start)] = number
-	while waiting:
-		var at: Vector3i = waiting.pop_back()
-		var across := part.area(at.z).size
-		var here := Vector2i(at.x, at.y)
-		var point := part.points(at.z)[here.y * across.x + here.x]
-		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var there := here + step
-			if Rect2i(Vector2i.ZERO, across).has_point(there):
-				_fill_next(part, at.z, there, old, number, waiting)
-		if not point.is_finite():
-			continue
-		for side in PaintSheet.SIDES:
-			if side / 2 != at.z / 2:
-				var there := _texel_at(part, side, point)
-				if part.points(side)[there.y * part.area(side).size.x + there.x].distance_to(point) < close:
-					_fill_next(part, side, there, old, number, waiting)
+	var points: Array[PackedVector3Array] = []
+	var across: Array[Vector2i] = []
+	var along: Array[Vector2i] = []
+	var corners: Array[int] = []
+	for side in PaintSheet.SIDES:
+		points.append(part.points(side))
+		across.append(part.area(side).size)
+		along.append(part.axes(side))
+		corners.append(_place(part, side, Vector2i.ZERO))
+	var inward := part.place.affine_inverse()
+	var close := (part.widest_texel() * NEXT_TO) ** 2
+	var texels := painting.texels
+	texels[_place(part, hit.side, start)] = number
+	var edge := PackedInt32Array([_packed(start.x, start.y, hit.side)])
+	while edge:
+		var beyond := PackedInt32Array()
+		for at in edge:
+			var x := at & MOST
+			var y := at >> BITS & MOST
+			var side := at >> BITS * 2
+			var area := across[side]
+			var point := points[side][y * area.x + x]
+			var beside := PackedInt32Array()
+			if x > 0:
+				beside.append(at - 1)
+			if x < area.x - 1:
+				beside.append(at + 1)
+			if y > 0:
+				beside.append(at - (1 << BITS))
+			if y < area.y - 1:
+				beside.append(at + (1 << BITS))
+			var share := (inward * point - part.box.position) / part.box.size
+			for other in PaintSheet.SIDES:
+				if other / 2 != side / 2:
+					var room := across[other]
+					var axes := along[other]
+					beside.append(_packed(clampi(int(share[axes.x] * room.x), 0, room.x - 1),
+							clampi(int(share[axes.y] * room.y), 0, room.y - 1), other))
+			for next in beside:
+				var other := next >> BITS * 2
+				var place := corners[other] + (next >> BITS & MOST) * sheet.size.x + (next & MOST)
+				if texels[place] == old and points[other][(next >> BITS & MOST) * across[other].x + (next & MOST)]\
+						.distance_squared_to(point) < close:
+					texels[place] = number
+					beyond.append(next)
+		edge = beyond
+	painting.texels = texels
 
 
-func _fill_next(part: PaintSheet.Part, side: int, texel: Vector2i, old: int, number: int, waiting: Array[Vector3i]) -> void:
-	var place := _place(part, side, texel)
-	if painting.texels[place] == old and part.points(side)[texel.y * part.area(side).size.x + texel.x].is_finite():
-		painting.texels[place] = number
-		waiting.append(Vector3i(texel.x, texel.y, side))
+## A texel of a side as one number.
+static func _packed(x: int, y: int, side: int) -> int:
+	return side << BITS * 2 | y << BITS | x
 
 
 ## The texel of a side that is closest to a point of the model.

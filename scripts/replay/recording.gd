@@ -42,6 +42,8 @@ const FORMS := {
 	What.PACK: [TYPE_INT],
 	What.SCORE: [TYPE_PACKED_INT32_ARRAY],
 }
+## A role in a file. From version 0.12.0 on, there is also what they have painted.
+const ROLE_FORM := [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_INT, TYPE_PACKED_BYTE_ARRAY]
 ## Ticks from one picture to the next.
 const EVERY := 2
 const SECOND := 120.0
@@ -57,6 +59,8 @@ class Role:
 	## When the first picture was taken.
 	var start := 0
 	var pictures := PackedByteArray()
+	## What they had painted in the end.
+	var paintwork := Paintwork.new()
 
 	## The last two that somebody looked at, by their place.
 	var _seen := {}
@@ -192,7 +196,7 @@ func forget_before(at: int) -> void:
 ## Everything in plain values.
 func to_data() -> Dictionary:
 	var cast_list := roles.map(func(role: Role) -> Array:
-		return [role.seat, role.title, role.is_person, role.start, role.pictures])
+		return [role.seat, role.title, role.is_person, role.start, role.pictures, role.paintwork.to_values()])
 	return {map = map, values = values, roles = cast_list, events = events, start = start, length = length, own = own,
 			began = began}
 
@@ -212,10 +216,13 @@ static func from_data(data: Variant) -> Recording:
 	made.own = data.own
 	made.began = data.began
 	for one: Variant in data.roles:
-		if not one is Array or not Form.fits(one, [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_INT, TYPE_PACKED_BYTE_ARRAY])\
+		var paint: Variant = one.pop_back() if one is Array and one.size() > ROLE_FORM.size() else {}
+		var paintwork := Paintwork.from_values(paint) if paint is Dictionary else null
+		if not one is Array or not Form.fits(one, ROLE_FORM) or paintwork == null\
 				or one[0] not in range(Seat.MOST) or one[4].size() % Snapshot.SIZE:
 			return null
 		var role := Role.new()
+		role.paintwork = paintwork
 		role.seat = one[0]
 		role.title = Seat.clean_name(one[1])
 		role.is_person = one[2]

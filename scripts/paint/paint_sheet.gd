@@ -115,6 +115,11 @@ class Part extends Spot:
 			all += (corners[i + 1] - corners[i]).cross(corners[i + 2] - corners[i]).length() * 0.5
 		return 4.0 * all * absf(place.basis.determinant()) ** (2.0 / 3.0)
 
+	## Small parts do not come out even, so their texels are a little longer or shorter.
+	func widest_texel() -> float:
+		var widths := extent() / Vector3(count)
+		return widths[widths.max_axis_index()]
+
 	## Tells the shader where the paint for this shape is.
 	func show_on(instance: MeshInstance3D) -> void:
 		show_piece_on(instance, box)

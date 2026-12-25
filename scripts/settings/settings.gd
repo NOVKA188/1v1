@@ -254,6 +254,10 @@ func _load_paint() -> void:
 	var saved := Paintwork.from_bytes(FileAccess.get_file_as_bytes(_paint_file()))
 	if saved:
 		paintwork = saved
+	_watch_paint()
+
+
+func _watch_paint() -> void:
 	paintwork.changed.connect(func() -> void: _is_repainted = true)
 
 

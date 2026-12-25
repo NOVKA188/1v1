@@ -100,7 +100,7 @@ func to_values() -> Array:
 	var bytes := PackedByteArray()
 	for color in colors:
 		bytes.append_array([color.r8, color.g8, color.b8])
-	return [bytes, size, plan, texels]
+	return [bytes, size, plan, texels.duplicate()]
 
 
 ## Null unless the values can be those of a painting. They may come from anywhere.

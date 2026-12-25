@@ -81,6 +81,7 @@ func _take_pictures() -> void:
 		if not _roles.has(who):
 			_give_role(who)
 		recording.add_picture(_roles[who], Snapshot.of(who, recording.length / Recording.SECOND))
+		recording.roles[_roles[who]].paintwork = who.paintwork
 
 
 ## The packs of an arena that was just put in place.
@@ -167,7 +168,7 @@ func _keep() -> void:
 		return
 	_is_kept = true
 	_wait_for_file()
-	_writing = WorkerThreadPool.add_task(Archive.keep.bind(recording))
+	_writing = WorkerThreadPool.add_task(Archive.write.bind(Archive.about(recording), recording.to_data()))
 
 
 func _wait_for_file() -> void:

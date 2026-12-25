@@ -62,6 +62,7 @@ func _initialize() -> void:
 		settings.rules.map = MatchRules.Map.TEMPLE_TOWN
 	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
 	settings.change(settings.loadout, &"blade", BLADES[_number % BLADES.size()])
+	_paint(settings.paintwork)
 
 	if _number == 0:
 		_online.host()
@@ -211,6 +212,19 @@ func _let_go() -> void:
 		Input.action_release(action)
 
 
+## Everybody has something else on them, as much as after a few minutes of painting.
+func _paint(paintwork: Paintwork) -> void:
+	_random.seed = _number
+	for file: String in [Paintwork.FIGURE, "res://scenes/guns/rifle.tscn"]:
+		var painter := Painter.new(PaintSheet.of(file), paintwork.painting_for(file))
+		var box := painter.sheet.extent()
+		for i in 60:
+			var way := Vector3(_random.randfn(), _random.randfn(), _random.randfn()).normalized()
+			var hit := painter.meet(box.position + box.size * Vector3(_random.randf(), _random.randf(), _random.randf()) - way * 10.0, way)
+			if hit:
+				painter.dab(hit.point, hit.normal, box.size.length() * 0.04, Color.from_hsv(_random.randf(), 0.8, 0.9))
+
+
 ## Everybody in the match, by their seats.
 func _what_is_seen() -> Dictionary:
 	var fighters := {}
@@ -221,6 +235,7 @@ func _what_is_seen() -> Dictionary:
 			health = who.health,
 			counts = tally.counts(),
 			accuracy = tally.accuracy(),
+			paint = who.paintwork.to_bytes().hex_encode().md5_text() if not who.paintwork.is_blank() else "none",
 		}
 	return fighters
 
@@ -266,6 +281,8 @@ func _compare(all: Array) -> Array[String]:
 				problems.append("%s: another score, %s" % [whom, there.counts])
 			if there.accuracy != truth.accuracy:
 				problems.append("%s: another accuracy, %s" % [whom, there.accuracy])
+			if there.paint != truth.paint or there.paint == "none":
+				problems.append("%s: another paint" % whom)
 			if absf(there.health - truth.health) > 0.01:
 				problems.append("%s: another health, %.2f" % [whom, there.health])
 		for section: String in own.rules:

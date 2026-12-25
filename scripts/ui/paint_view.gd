@@ -178,9 +178,8 @@ func _under(at: Vector2) -> Dictionary:
 	return painter.meet(_camera.project_ray_origin(at), _camera.project_ray_normal(at))
 
 
-## Never less than one texel.
 func _radius() -> float:
-	return maxf(_box.size.length() * width * 0.5, painter.sheet.texel * 0.75)
+	return maxf(_box.size.length() * width * 0.5, painter.sheet.texel * Painter.THINNEST)
 
 
 func _radius_in_pixels() -> float:

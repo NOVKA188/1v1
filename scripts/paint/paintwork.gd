@@ -6,8 +6,8 @@ signal changed
 
 const FORMAT := 1
 const FIGURE := "res://scenes/player_body.tscn"
-## More does not go to friends. A few drawings on every weapon take far less.
-const MOST_BYTES := 100000
+## More does not go to friends. A hundred strokes on each weapon take half of that.
+const MOST_BYTES := 250000
 ## No sheets are larger than this altogether, whatever the bytes say.
 const MOST_UNPACKED := 4000000
 
@@ -72,35 +72,45 @@ func forget_blank() -> void:
 			paintings.erase(file)
 
 
-## If it takes more bytes than that, some of the weapons are left out. Those that come first
-## in the list are the most important ones.
-func to_bytes(most := MOST_BYTES, weapons: Array[String] = []) -> PackedByteArray:
-	var names: Array[String] = [FIGURE]
-	names.append_array(weapons)
-	for title in paintings:
-		if not title in names:
-			names.append(title)
-	names = names.filter(func(title: String) -> bool:
-		return paintings.has(title) and not paintings[title].is_blank())
-	while names:
-		var values := {}
-		for title in names:
-			values[title] = paintings[title].to_values()
+## Everything that is not blank, in plain values. Painting on does not change them.
+func to_values() -> Dictionary:
+	var values := {}
+	for file in paintings:
+		if not paintings[file].is_blank():
+			values[file] = paintings[file].to_values()
+	return values
+
+
+## Null if they are not a paintwork. They may come from anywhere.
+static func from_values(values: Dictionary) -> Paintwork:
+	var paintwork := Paintwork.new()
+	for file: Variant in values:
+		var painting := Painting.from_values(values[file])
+		if not file is String or painting == null:
+			return null
+		paintwork.paintings[file] = painting
+	return paintwork
+
+
+## If it takes more bytes than that, some of the weapons are left out.
+func to_bytes(most := MOST_BYTES) -> PackedByteArray:
+	var values := to_values()
+	while values:
 		var bytes := var_to_bytes([FORMAT, values])
 		var packed := PackedByteArray([0, 0, 0, 0])
 		packed.encode_u32(0, bytes.size())
 		packed.append_array(bytes.compress(FileAccess.COMPRESSION_ZSTD))
 		if packed.size() <= most:
 			return packed
-		names.pop_back()
+		var weapons := values.keys().filter(func(file: String) -> bool: return file != FIGURE)
+		values.erase(weapons.back() if weapons else FIGURE)
 	return PackedByteArray()
 
 
-## Null if they are not a paintwork. They may come from anywhere. Nothing at all is a blank one.
+## Null if they are not a paintwork. Nothing at all is a blank one.
 static func from_bytes(packed: PackedByteArray) -> Paintwork:
-	var paintwork := Paintwork.new()
 	if packed.is_empty():
-		return paintwork
+		return Paintwork.new()
 	var length := packed.decode_u32(0) if packed.size() > 4 else 0
 	if length < 1 or length > MOST_UNPACKED:
 		return null
@@ -108,12 +118,7 @@ static func from_bytes(packed: PackedByteArray) -> Paintwork:
 	var values: Variant = bytes_to_var(bytes) if bytes.size() == length else null
 	if not values is Array or not Form.fits(values, [TYPE_INT, TYPE_DICTIONARY]) or values[0] != FORMAT:
 		return null
-	for title: Variant in values[1]:
-		var painting := Painting.from_values(values[1][title])
-		if not title is String or painting == null:
-			return null
-		paintwork.paintings[title] = painting
-	return paintwork
+	return from_values(values[1])
 
 
 func _parts_for(painting: Painting, file: String) -> Array[PaintSheet.Part]:

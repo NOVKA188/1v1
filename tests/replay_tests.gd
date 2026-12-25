@@ -267,6 +267,37 @@ func test_a_file_brings_everything_back() -> void:
 	_drop_folder()
 
 
+func test_everybody_wears_their_paint_in_a_replay() -> void:
+	_use_folder()
+	var recording := _made_up(1.0)
+	recording.own = 0
+	recording.note([60, What.DEATH, 1, 0, 0, Vector3.ZERO, Vector3.ZERO, false, false, 0, 0])
+	for role: int in 2:
+		var painting := recording.roles[role].paintwork.painting_for(Paintwork.FIGURE)
+		Painter.new(PaintSheet.of(Paintwork.FIGURE), painting).fill_all([Color.RED, Color.BLUE][role])
+	var paints: Array = recording.roles.map(func(role: Recording.Role) -> Dictionary: return role.paintwork.to_values())
+	var again := Archive.bring(Archive.keep(recording))
+	var worn := func(screen: Variant) -> Array:
+		return range(2).map(func(role: int) -> Dictionary: return screen.actor(role).paintwork.to_values())
+	var screen: Variant = _show(again, 0.5)
+	_check(worn.call(screen) == paints, "out of a file, too")
+	screen.free()
+	_settings.change(_settings.options, &"others_paint", false)
+	screen = _show(again, 0.5)
+	_check(worn.call(screen) == [paints[0], {}], "or only yours, if you do not want to see that of others")
+	screen.free()
+	_settings.change(_settings.options, &"others_paint", true)
+
+	# Up to version 0.11 nobody could paint.
+	var data := recording.to_data()
+	data.roles = data.roles.map(func(role: Array) -> Array: return role.slice(0, 5))
+	var old := Recording.from_data(data)
+	_check(old != null and old.roles[1].paintwork.is_blank(), "older files still open")
+	data.roles[0].append({Paintwork.FIGURE: "paint"})
+	_check(Recording.from_data(data) == null, "broken paint does not go through")
+	_drop_folder()
+
+
 func test_only_the_last_ones_are_kept() -> void:
 	_use_folder()
 	var recording := _made_up(1.0)

@@ -75,7 +75,10 @@ var seat := Seat.FIRST:
 
 var paintwork := Paintwork.new():
 	set(value):
+		if paintwork.changed.is_connected(_on_repainted):
+			paintwork.changed.disconnect(_on_repainted)
 		paintwork = value
+		paintwork.changed.connect(_on_repainted)
 		repainted.emit()
 
 var tuning: MoveTuning
@@ -336,6 +339,10 @@ func color() -> Color:
 
 func _paint() -> void:
 	_body.paint(color())
+
+
+func _on_repainted() -> void:
+	repainted.emit()
 
 
 ## Draws their shape in front of every wall, as clearly as the colour is solid.
