@@ -40,8 +40,9 @@ func _ready() -> void:
 	_fighter.happened.connect(_on_happened)
 	_fighter.fired.connect(_on_fired)
 	_fighter.swapped.connect(_on_swapped)
-	_fighter.wound_up.connect($Twirl.stop)
+	_fighter.wound_up.connect(_on_wound_up)
 	_fighter.twirled.connect(func() -> void: _play_new($Twirl, _fighter.gun().trick_sound))
+	_fighter.sheathed.connect(func() -> void: _play($Sheathed))
 	_fighter.clicked.connect(func() -> void: _play($Click))
 	_fighter.died.connect(func(_hit: Hit) -> void: _play($FallApart))
 	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
@@ -112,6 +113,14 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Dash)
 		Event.DIVE:
 			_play($Dive)
+
+
+## A quick strike comes before there is anything to hear.
+func _on_wound_up() -> void:
+	$Twirl.stop()
+	var ready_sound := (_fighter.gun() as Blade).ready_sound
+	if ready_sound:
+		_play_new($Twirl, ready_sound)
 
 
 func _on_fired(gun: Gun) -> void:

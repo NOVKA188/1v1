@@ -12,11 +12,12 @@ func _init() -> void:
 	trick_time = 4.2
 	color = Color("ff3345")
 	model = preload("res://scenes/guns/katana.tscn")
-	sound = preload("res://audio/slash.wav")
-	draw_sound = preload("res://audio/draw_blade.wav")
-	heavy_sound = preload("res://audio/slash_heavy.wav")
-	trick_sound = preload("res://audio/twirl.wav")
-	volume_db = -7.0
+	sound = preload("res://audio/katana_cut.wav")
+	draw_sound = preload("res://audio/katana_draw.wav")
+	ready_sound = preload("res://audio/katana_ready.wav")
+	heavy_sound = preload("res://audio/katana_heavy.wav")
+	trick_sound = preload("res://audio/katana_show.wav")
+	volume_db = -10.0
 	heft = 0.3
 	best_from = 0.0
 	best_to = 2.8

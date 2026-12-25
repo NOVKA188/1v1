@@ -12,10 +12,10 @@ func _init() -> void:
 	trick_time = 3.1
 	color = Color("e66bff")
 	model = preload("res://scenes/guns/butterfly_knife.tscn")
-	sound = preload("res://audio/slash.wav")
-	draw_sound = preload("res://audio/draw_blade.wav")
-	heavy_sound = preload("res://audio/slash_heavy.wav")
-	trick_sound = preload("res://audio/twirl.wav")
+	sound = preload("res://audio/knife_stab.wav")
+	draw_sound = preload("res://audio/knife_draw.wav")
+	heavy_sound = preload("res://audio/knife_heavy.wav")
+	trick_sound = preload("res://audio/knife_flips.wav")
 	volume_db = -9.0
 	heft = 0.08
 	best_from = 0.0

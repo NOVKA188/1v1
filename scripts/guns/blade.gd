@@ -26,8 +26,9 @@ var attack := "slash"
 var trick := "spins it"
 ## Seconds that takes.
 var trick_time := 1.6
-## What you hear when it comes out, when a heavy strike lands and when it is shown off.
+## What you hear when it comes out, while and when it strikes hard, and when it is shown off.
 var draw_sound: AudioStream
+var ready_sound: AudioStream
 var heavy_sound: AudioStream
 var trick_sound: AudioStream
 
