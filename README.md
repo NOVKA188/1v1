@@ -1,7 +1,7 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
-guns, a karambit and four maps. Play a duel or a free for all with up to four others:
+guns, three blades and four maps. Play a duel or a free for all with up to four others:
 friends online, the computer, or both. And watch your matches again afterwards.
 
 ## Play
@@ -34,12 +34,12 @@ folder and run it with Vulkan instead of Direct3D 12:
 | Ctrl or C | Slide. Twice in the air: dash straight down |
 | Shift or mouse 4 | Dash where your keys for running point |
 | E or mouse 5 | Hold to grab a wall |
-| Left mouse | Fire, or slash with the karambit. Hold it to go on |
-| Right mouse | Hold to zoom in. With the karambit: a heavy strike |
+| Left mouse | Fire, or slash or stab with your blade. Hold it to go on |
+| Right mouse | Hold to zoom in. With a blade: a heavy strike |
 | 1 to 3, mouse wheel | Take out one of your three guns |
-| 4 or F | Take out the karambit |
+| 4 or F | Take out your blade |
 | Q | Back to what you had out last |
-| R | Reload the gun in your hand, or spin the karambit |
+| R | Reload the gun in your hand, or show off your blade |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
@@ -84,15 +84,23 @@ again.
 | Plasma gun | Fills the air with bolts that are hard to run through |
 | Desert Eagle | One shot to the head has enough for three of them, and two to the body kill. Zoom in for that, because from the hip it strays. Each shot throws your aim far up |
 
-You always have the **karambit** with you as well, and it never runs out. It reaches
-2.4 m. A slash takes 30 health, or twice that from behind. A heavy strike with the right
-mouse button takes 65 but needs a moment to land, and in the back it always kills,
-however much health they have. With it in hand you are 15 % faster on your feet, and hops
-and slides take you to a higher speed.
+You always have a **blade** with you as well, and it never runs out. Choose yours on the
+same page:
+
+| Blade | Good at |
+| --- | --- |
+| Karambit | A bit of everything. A slash takes 30 health. It reaches 2.4 m, and slashes 2.5 times a second |
+| Katana | Keeping them at a distance. A cut takes 45 health and reaches 2.9 m, but there are only 1.3 of them in a second. Whoever it kills falls apart in two halves |
+| Butterfly knife | Right in their face. A stab only takes 20 health and reaches 2 m, but there are 5.5 of them in a second |
+
+From behind, each takes twice as much. A heavy strike with the right mouse button takes
+65, 90 or 50 health, but needs a moment to land, the longest one with the katana. In the
+back it always kills, however much health they have. With a blade in hand you are 15 %
+faster on your feet, and hops and slides take you to a higher speed.
 
 You have 100 health and get it back when you respawn, or from the white crosses on
-every map. Your own blasts only do a quarter of the damage to you, but throw you
-just as far.
+every map. With less than 20 left, the edges of the screen turn red. Your own blasts
+only do a quarter of the damage to you, but throw you just as far.
 
 ## The match
 
@@ -103,7 +111,7 @@ times out of three. All of them play by your rules. They move with the same move
 know what they can see or hear, and need a moment to react. They have trained to stay
 fast without going straight on for long, so lead your shots and watch for the next turn.
 The easy one takes it slower. They take three other guns in each life. The better ones
-dash out of the way of your rockets and come from behind with the karambit. They load
+dash out of the way of your rockets and come from behind with their blade. They load
 their guns while nobody is around, and come for you while you do.
 
 **Opponents** on the same page is how many you fight, from one to four. With more than
@@ -112,7 +120,7 @@ one it is a free for all: everybody against everybody, each in a colour of their
 Hold Tab for the board. **K** counts the times your hit killed somebody, **D** how often
 you died, and **A** the times something else killed somebody you had hurt in that life.
 **Accuracy** is how many of your shots hit, which also stands under the score: a shotgun's
-pellets are one shot, and the karambit does not count.
+pellets are one shot, and blades do not count.
 The score at the top counts your kills. In a duel, blowing yourself up gives the other
 one the point as well, and in a free for all nobody gets one for it. After the last
 kill, the board stays until the next match starts.
@@ -346,7 +354,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |
 | `release` | What players load: the whole game, the small part that changes with each version, and the update file that gets it. |
-| `tools` | Makes the sounds, the shapes of the karambit and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
+| `tools` | Makes the sounds, the shapes of the blades and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
 
 ## Test and build
 
@@ -383,10 +391,11 @@ godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10
 ```
 
 Every gun meets every other one for 10 minutes, with nothing else to use. Then both
-sides carry three guns and the karambit, and the last column shows how much a gun helps
+sides carry three guns and a blade, and the last column shows how much a gun helps
 whoever has it against somebody who does not. All maps get the same share of that. The lines
-below the table tell what the karambit is worth. It takes more than an hour. Computers
-aim and move in other ways than people, so take it as a hint.
+below the table tell what a blade is worth, and how the three do against each other. It
+takes more than an hour. Computers aim and move in other ways than people, so take it as
+a hint.
 
 After changing how players move, let the opponent train again:
 

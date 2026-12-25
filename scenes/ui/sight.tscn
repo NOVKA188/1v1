@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="crosshair"]
 [ext_resource type="Script" path="res://scripts/ui/hit_marks.gd" id="hit_marks"]
 [ext_resource type="Script" path="res://scripts/ui/scope.gd" id="scope"]
+[ext_resource type="Script" path="res://scripts/ui/critical.gd" id="critical"]
+[ext_resource type="Shader" path="res://scripts/ui/critical.gdshader" id="critical_look"]
 [ext_resource type="Script" path="res://scripts/ui/gun_sign.gd" id="gun_sign"]
 [ext_resource type="Script" path="res://scripts/ui/vitals.gd" id="vitals"]
 [ext_resource type="AudioStream" path="res://audio/hit.wav" id="hit"]
@@ -12,6 +14,9 @@
 [ext_resource type="AudioStream" path="res://audio/kill.wav" id="kill"]
 [ext_resource type="AudioStream" path="res://audio/kill_special.wav" id="kill_special"]
 [ext_resource type="AudioStream" path="res://audio/hurt.wav" id="hurt"]
+
+[sub_resource type="ShaderMaterial" id="critical_look"]
+shader = ExtResource("critical_look")
 
 [node name="Sight" type="Control"]
 layout_mode = 3
@@ -29,6 +34,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("scope")
+
+[node name="Critical" type="ColorRect" parent="."]
+visible = false
+material = SubResource("critical_look")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.86, 0.09, 0.06, 0.75)
+script = ExtResource("critical")
 
 [node name="Crosshair" type="Control" parent="."]
 unique_name_in_owner = true

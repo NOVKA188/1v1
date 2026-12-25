@@ -20,13 +20,13 @@ func _init() -> void:
 	volume_db = -10.0
 	heft = 0.3
 	best_from = 0.0
-	best_to = 2.8
-	damage = 50.0
+	best_to = 2.7
+	damage = 45.0
 	fire_rate = 1.3
 	heavy_damage = 90.0
 	heavy_delay = 0.35
 	heavy_pause = 1.3
-	reach = 3.0
+	reach = 2.9
 	push = 3.0
-	width = 60.0
+	width = 55.0
 	heavy_width = 40.0

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Lets two equal opponents fight each other, to find guns that are too strong or too
 ## weak. Every gun meets every other one, with nothing else to use. Then both carry
-## three guns and the karambit, as in a real match: does a gun help whoever has it
-## against somebody who does not?
+## three guns and a blade, as in a real match: does a gun help whoever has it against
+## somebody who does not? And in the end each side has a blade of its own.
 ## Run it after changing a gun:
 ##   godot --headless --fixed-fps 120 --path . -s tools/balance.gd -- extra_hard 10
 ## The level is easy, medium, hard or extra_hard. The number is how many minutes each
@@ -16,7 +16,7 @@ const SPAWNS := ["SpawnA", "SpawnB"]
 const TICKS := 120
 ## Fights with three guns go on for as long as this many pairs.
 const REAL_MATCHES := 12
-## And those of somebody with a karambit against somebody without for this many.
+## And those of somebody with a blade against somebody without for this many.
 const BLADE_MATCHES := 4
 
 var _level := MatchRules.Opponent.EXTRA_HARD
@@ -46,7 +46,8 @@ func _initialize() -> void:
 	var everything: Array[Gun] = []
 	for gun: Gun in root.get_node("Settings").guns:
 		everything.append(gun.get_script().new())
-	var guns := everything.filter(func(gun: Gun) -> bool: return not gun is Karambit)
+	var guns := everything.filter(func(gun: Gun) -> bool: return not gun is Blade)
+	var blades := everything.filter(func(gun: Gun) -> bool: return gun is Blade)
 
 	# How many kills each gun got against each other one.
 	var kills := []
@@ -67,7 +68,16 @@ func _initialize() -> void:
 	var armed := Vector2i.ZERO
 	for part in BLADE_MATCHES:
 		armed += await _compare(everything, guns)
+	# The kills that each blade got against the others, and theirs.
+	var duels: Array[Vector2i] = []
+	duels.resize(blades.size())
+	for i in blades.size():
+		for j in range(i + 1, blades.size()):
+			var score := await _compare(guns + [blades[i]], guns + [blades[j]])
+			duels[i] += score
+			duels[j] += Vector2i(score.y, score.x)
 	_show(guns, kills, deaths, armed)
+	_show_blades(blades, duels)
 	_paths = null
 	quit()
 
@@ -166,14 +176,20 @@ func _show(guns: Array, kills: Array, deaths: Array[Death], armed: Vector2i) -> 
 		var in_a_set := _with_and_without(guns[i].title, deaths)
 		fewest = minf(fewest, minf(seen, in_a_set.x + in_a_set.y))
 		print(line, "%9.0f" % (100.0 * sum / (guns.size() - 1)), "%9s" % _percent(in_a_set))
-	print("\nIn a set: both carry three guns and the karambit, and only one of them has this gun.")
+	print("\nIn a set: both carry three guns and a blade, and only one of them has this gun.")
 	print("Chance alone moves these two by up to %.0f, and a single pair by more." % (98.0 / sqrt(maxf(fewest, 1.0))))
-	var cuts := deaths.filter(func(death: Death) -> bool: return death.gun is Karambit).size()
-	print("The karambit made %s percent of the %d kills with sets. With it you get %s percent" % [
+	var cuts := deaths.filter(func(death: Death) -> bool: return death.gun is Blade).size()
+	print("Blades made %s percent of the %d kills with sets. With one you get %s percent" % [
 			_percent(Vector2i(cuts, deaths.size() - cuts)), deaths.size(), _percent(armed)])
 	print("of the kills against somebody who has none (%d kills)." % (armed.x + armed.y))
 	print("The red half got %s percent of all %d kills." % [
 			_percent(Vector2i(_halves[0], _halves[1])), _halves[0] + _halves[1]])
+
+
+func _show_blades(blades: Array, duels: Array[Vector2i]) -> void:
+	print("With the same guns, but another blade than the other side:")
+	for i in blades.size():
+		print("  %-16s %s percent of %d kills" % [blades[i].title, _percent(duels[i]), duels[i].x + duels[i].y])
 
 
 func _percent(score: Vector2i) -> String:
