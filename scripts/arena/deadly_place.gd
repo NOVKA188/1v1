@@ -120,8 +120,14 @@ static func kind_at(feet: Vector3, near: Node3D) -> Kind:
 
 ## Whether somebody who falls from there ends in this place, unless a floor catches them.
 func lies_below(at: Vector3) -> bool:
+	return is_near(at, 0.0)
+
+
+## The same for anybody who is that many metres closer.
+func is_near(at: Vector3, metres: float) -> bool:
 	var inside := to_local(at)
-	return absf(inside.x) < size.x * 0.5 and absf(inside.z) < size.z * 0.5 and inside.y > -size.y
+	return (absf(inside.x) < size.x * 0.5 + metres and absf(inside.z) < size.z * 0.5 + metres
+			and inside.y > -size.y)
 
 
 func _add_glow() -> void:

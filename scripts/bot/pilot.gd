@@ -28,8 +28,10 @@ const FLIGHT_PATIENCE := 3.0
 ## far below in the air.
 const DEEPEST_DASH := 1.0
 const DEEPEST_AIR_DASH := 3.0
-## A dash still carries it this many metres on.
-const RUN_OUT := 1.5
+## A dash still carries it this many metres on, unless a wall is in the way.
+const RUN_OUT := 3.0
+## Metres between two places where it looks for the floor. A gap may not be wider.
+const LOOK_EVERY := 0.8
 ## A jump that misses its goal by more than this needs help, and a dash gets no
 ## further than that.
 const SHORT := 0.5
@@ -214,13 +216,10 @@ func has_room(s: MoveState, way: Vector3, metres: float) -> bool:
 	var chest := s.position + Vector3.UP * PlayerMover.CHEST_HEIGHT
 	if _blocked(chest, chest + way * (metres + PlayerMover.RADIUS)):
 		return false
-	var deepest := PlayerMover.CHEST_HEIGHT + (DEEPEST_DASH if s.on_ground() else DEEPEST_AIR_DASH)
-	var farthest := metres if _blocked(chest, chest + way * (metres + RUN_OUT)) else metres + RUN_OUT
-	for far: float in [metres * 0.5, metres, farthest]:
-		var over := chest + way * far
-		if not _blocked(over, over + Vector3.DOWN * deepest):
-			return false
-	return true
+	var is_stopped := _blocked(chest, chest + way * (metres + RUN_OUT))
+	var end := chest + way * (metres if is_stopped else metres + RUN_OUT)
+	var deepest := DEEPEST_DASH if s.on_ground() else DEEPEST_AIR_DASH
+	return _has_floor(chest, end, PlayerMover.CHEST_HEIGHT + deepest)
 
 
 ## Whether it can walk straight from one place to another nearby.
@@ -228,11 +227,7 @@ func is_open(from: Vector3, to: Vector3) -> bool:
 	for height: float in [0.5, PlayerMover.CHEST_HEIGHT]:
 		if _blocked(from + Vector3.UP * height, to + Vector3.UP * height):
 			return false
-	for share: float in [0.25, 0.5, 0.75, 1.0]:
-		var over := from.lerp(to, share) + Vector3.UP * 0.5
-		if not _blocked(over, over + Vector3.DOWN):
-			return false
-	return true
+	return _has_floor(from + Vector3.UP * 0.5, to + Vector3.UP * 0.5, 1.0)
 
 
 ## In the middle of a jump that falls short: the way a dash has to go. Zero if it gets
@@ -259,6 +254,16 @@ func _has_to_jump(s: MoveState, dir: Vector3) -> bool:
 	var knee := s.position + Vector3.UP * 0.5
 	var ahead := knee + dir * DROP_AHEAD
 	return _blocked(knee, knee + dir * WALL_AHEAD) or not _blocked(ahead, ahead + Vector3.DOWN)
+
+
+## Whether there is one everywhere below a line, at most so deep.
+func _has_floor(from: Vector3, to: Vector3, deepest: float) -> bool:
+	var looks := ceili(from.distance_to(to) / LOOK_EVERY)
+	for i in looks:
+		var over := from.lerp(to, (i + 1.0) / looks)
+		if not _blocked(over, over + Vector3.DOWN * deepest):
+			return false
+	return true
 
 
 func _blocked(from: Vector3, to: Vector3) -> bool:
