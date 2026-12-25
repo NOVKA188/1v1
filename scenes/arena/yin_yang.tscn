@@ -169,14 +169,14 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 team_color = Color(0.184314, 0.654902, 0.627451, 1)
 
 [node name="Island" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, 0)
 script = ExtResource("block")
 shape = 2
 role = 2
 size = Vector3(6.8, 0.5, 6.8)
 
 [node name="IslandRock" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -10.5, 0)
 script = ExtResource("block")
 shape = 2
 size = Vector3(6, 8, 6)
@@ -199,7 +199,7 @@ size = Vector3(6, 3.5, 6)
 paint = Color(0.9098, 0.3765, 0.298, 1)
 
 [node name="BigHealth" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
 script = ExtResource("pack")
 most = 150
 back_after = 30
@@ -212,9 +212,23 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -25, 3, 0)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25, 3, 0)
 
 [node name="Drop" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, 0)
 script = ExtResource("deadly")
-size = Vector3(56, 8, 56)
+size = Vector3(34, 8, 18.8)
+clouds_light = Color(0.25, 0.22, 0.42, 1)
+clouds_shade = Color(0.13, 0.11, 0.26, 1)
+
+[node name="DropNorth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, -8, -15.65)
+script = ExtResource("deadly")
+size = Vector3(17, 8, 12.5)
+clouds_light = Color(0.25, 0.22, 0.42, 1)
+clouds_shade = Color(0.13, 0.11, 0.26, 1)
+
+[node name="DropSouth" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, -8, 15.65)
+script = ExtResource("deadly")
+size = Vector3(17, 8, 12.5)
 clouds_light = Color(0.25, 0.22, 0.42, 1)
 clouds_shade = Color(0.13, 0.11, 0.26, 1)
 
