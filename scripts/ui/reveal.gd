@@ -19,8 +19,10 @@ const BOTTOM := 200.0
 ## How far the arrow slides down at the side for somebody straight behind you.
 const LOWER := 0.35
 const ARROW := 13.0
-## From the arrow to the middle of the text.
+## From the arrow to the middle of the text. At its side, a text wider than this needs
+## more room.
 const TEXT_AWAY := 30.0
+const TEXT_WIDE := 36.0
 const POPS_FOR := 0.25
 
 ## The eye, below the crosshair.
@@ -39,6 +41,8 @@ class Way:
 	var pop := 0.0
 	var clearness := 0.0
 	var distance: Label
+	## Around the arrow. With more than two of you it is their colour.
+	var rim := SHADE
 
 
 ## By their seats.
@@ -110,8 +114,14 @@ func _point(way: Way, who: Fighter, delta: float) -> void:
 
 	_find(way, who.head() + Vector3.UP * ABOVE)
 	way.distance.text = "%d m" % roundi(who.position.distance_to(_player.position))
+	way.rim = SHADE
+	if not _match.is_duel():
+		way.distance.text = "%s %s" % [_match.name_of(who), way.distance.text]
+		way.rim = who.color()
 	way.distance.modulate = Color(COLOR, way.clearness)
-	way.distance.position = way.spot - way.points * TEXT_AWAY - way.distance.size * 0.5
+	way.distance.reset_size()
+	var away := TEXT_AWAY + absf(way.points.x) * maxf(way.distance.size.x - TEXT_WIDE, 0.0) * 0.5
+	way.distance.position = way.spot - way.points * away - way.distance.size * 0.5
 
 
 ## The place on the screen, or the closest one at its edge.
@@ -145,21 +155,23 @@ func _find(way: Way, there: Vector3) -> void:
 func _draw() -> void:
 	for seat in Seat.MOST:
 		if _ways[seat].clearness > 0.0:
-			_arrow(_ways[seat], _match.fighters[seat].color())
+			_arrow(_ways[seat])
 	if $Warning.visible:
 		var open := 1.0 if _player.is_revealed else 1.0 - _reveals.left / WARNING
 		_eye(size * 0.5 + EYE, clampf(open, 0.0, 1.0), $Warning.modulate)
 
 
-## Its rim has their colour.
-func _arrow(way: Way, theirs: Color) -> void:
+func _arrow(way: Way) -> void:
 	var big := ARROW * (1.0 + way.pop * 0.9)
 	var aside := way.points.orthogonal()
 	var corners := PackedVector2Array([way.spot + way.points * big * 0.7,
 			way.spot - way.points * big * 0.5 + aside * big, way.spot - way.points * big * 0.5 - aside * big])
 	var line := corners.duplicate()
 	line.append(corners[0])
-	draw_polyline(line, Color(SHADE, SHADE.a * way.clearness), 6.0, true)
+	if way.rim != SHADE:
+		draw_polyline(line, Color(SHADE, SHADE.a * way.clearness), 14.0, true)
+		draw_polyline(line, Color(way.rim, way.clearness), 9.0, true)
+	draw_polyline(line, Color(SHADE, SHADE.a * way.clearness), 6.0 if way.rim == SHADE else 3.0, true)
 	draw_colored_polygon(corners, Color(COLOR, way.clearness))
 
 
