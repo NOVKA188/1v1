@@ -2,7 +2,8 @@ extends SceneTree
 ## Lets real games fight each other over the real network of this PC, and compares what
 ## they saw. The other tests only use a pretend network. From the project folder:
 ##   godot --headless -s tests/real_games.gd
-## That is two of them. With "-- 5" at the end it is five, all against all, on the big map.
+## That is two of them. With "-- 5" at the end it is five, all against all, in the amusement
+## park, and each begins on the roller coaster.
 ## With "-- 2 abilities" they have those, too.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
@@ -71,7 +72,7 @@ func _initialize() -> void:
 	settings.rules.kills_to_win = 50
 	settings.rules.opponents = 0
 	if count > 2:
-		settings.rules.map = MatchRules.Map.TEMPLE_TOWN
+		settings.rules.map = MatchRules.Map.COASTER_PARK
 	if _with_abilities:
 		settings.rules.mode = MatchRules.Mode.ABILITIES
 		settings.rules.map = MatchRules.Map.OCTAGON
@@ -96,6 +97,9 @@ func _initialize() -> void:
 		return
 
 	_game.get_node("Menu")._set_open(false)
+	if count > 2:
+		var rail: ArenaRail = _game.arena.find_child("RailLoop", true, false)
+		_player.state.position = rail.place(rail.length * _number / count) + Vector3.UP * 0.3
 	var silence := 0.0
 	var orders := ORDERS.duplicate() if _number == 1 else {}
 	var began := Time.get_ticks_msec()
@@ -240,9 +244,13 @@ func _hold(action: String, on: bool) -> void:
 		Input.action_release(action)
 
 
+## Nobody gets off a roller coaster without the key to slide.
 func _let_go() -> void:
 	for action in InputMap.get_actions():
-		Input.action_release(action)
+		if action != &"slide" or _player.state.on_ground():
+			Input.action_release(action)
+	if _player.state.mode == MoveState.Mode.RAIL:
+		Input.action_press(&"slide")
 
 
 ## Everybody has something else on them, as much as after a few minutes of painting.
