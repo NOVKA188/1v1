@@ -58,6 +58,15 @@ func _ready() -> void:
 	_apply_keys()
 
 
+## A sound that moves gets new volumes in every step of the match. The engine throws the
+## old ones away two pictures later, even if its thread that mixes the sounds is still
+## reading them, and that crashed the game on an overloaded PC. Waiting for the thread once
+## a picture rules it out, and takes next to no time.
+func _process(_delta: float) -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
+
+
 ## Runs ahead of the menu, so Alt+Enter does not also press a button there.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_fullscreen"):
