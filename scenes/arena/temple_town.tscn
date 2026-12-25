@@ -66,10 +66,20 @@ pattern = 5
 accent = Color(0.7647, 0.8549, 0.8627, 1)
 
 [node name="Quay" type="StaticBody3D" parent="Ground"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.15, -3.4, -38.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.65, -3.4, -42.75)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(0.15, 0, -6.75, 0.15, 3.4, -6.75, 1.35, 0, -6.75, 1.35, 3.4, -6.75, -0.15, 0, 6.75, -0.15, 3.4, 6.75, -1.35, 0, 6.75, -1.35, 3.4, 6.75)
+corners = PackedVector3Array(-0.35, 0, -2.25, -0.35, 3.4, -2.25, 0.85, 0, -2.25, 0.85, 3.4, -2.25, 0.35, 0, 2.25, 0.35, 3.4, 2.25, -0.85, 0, 2.25, -0.85, 3.4, 2.25)
+joined = 14
+paint = Color(0.6471, 0.6118, 0.5529, 1)
+pattern = 4
+accent = Color(0.5216, 0.4902, 0.4471, 1)
+
+[node name="Quay2" type="StaticBody3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.7333, -3.4, -33)
+script = ExtResource("block")
+shape = 3
+corners = PackedVector3Array(-0.4333, 0, -1.5, -0.4333, 3.4, -1.5, 0.7667, 0, -1.5, 0.7667, 3.4, -1.5, 0.4333, 0, 1.5, 0.4333, 3.4, 1.5, -0.7667, 0, 1.5, -0.7667, 3.4, 1.5)
 joined = 14
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 pattern = 4
@@ -95,7 +105,7 @@ paint = Color(0.5255, 0.6824, 0.7255, 1)
 pattern = 5
 accent = Color(0.7647, 0.8549, 0.8627, 1)
 
-[node name="Quay2" type="StaticBody3D" parent="Ground"]
+[node name="Quay3" type="StaticBody3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.65, -3.4, -27)
 script = ExtResource("block")
 shape = 3
@@ -125,7 +135,7 @@ paint = Color(0.5255, 0.6824, 0.7255, 1)
 pattern = 5
 accent = Color(0.7647, 0.8549, 0.8627, 1)
 
-[node name="Quay3" type="StaticBody3D" parent="Ground"]
+[node name="Quay4" type="StaticBody3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.4, -3.4, -17.25)
 script = ExtResource("block")
 shape = 3
@@ -174,7 +184,7 @@ paint = Color(0.5255, 0.6824, 0.7255, 1)
 pattern = 5
 accent = Color(0.7647, 0.8549, 0.8627, 1)
 
-[node name="Quay4" type="StaticBody3D" parent="Ground"]
+[node name="Quay5" type="StaticBody3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.65, -3.4, -6)
 script = ExtResource("block")
 shape = 3
@@ -223,7 +233,7 @@ paint = Color(0.5255, 0.6824, 0.7255, 1)
 pattern = 5
 accent = Color(0.7647, 0.8549, 0.8627, 1)
 
-[node name="Quay5" type="StaticBody3D" parent="Ground"]
+[node name="Quay6" type="StaticBody3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.65, -3.4, 6)
 script = ExtResource("block")
 shape = 3
@@ -265,14 +275,14 @@ paint = Color(0.7529, 0.651, 0.5176, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.25, -16, 16.5)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(1.85, 0, -4.5, 1.85, 13.6, -4.5, -6.35, 0, -4.5, -6.35, 13.6, -4.5, -2.35, 0, 4.5, -2.35, 13.6, 4.5, 6.35, 0, 4.5, 6.35, 13.6, 4.5)
+corners = PackedVector3Array(1.85, 0, -4.5, 1.85, 13.6, -4.5, -6.35, 0, -4.5, -6.35, 13.6, -4.5, -1.75, 0, 4.5, -1.75, 13.6, 4.5, 6.35, 0, 4.5, 6.35, 13.6, 4.5)
 role = 0
 trimmed = false
 paint = Color(0.5255, 0.6824, 0.7255, 1)
 pattern = 5
 accent = Color(0.7647, 0.8549, 0.8627, 1)
 
-[node name="Quay6" type="StaticBody3D" parent="Ground"]
+[node name="Quay7" type="StaticBody3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.15, -3.4, 16.5)
 script = ExtResource("block")
 shape = 3
@@ -310,6 +320,15 @@ role = 0
 trimmed = false
 paint = Color(0.7529, 0.651, 0.5176, 1)
 
+[node name="CanalEnd" type="StaticBody3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.95, -3.4, -45.5)
+script = ExtResource("block")
+size = Vector3(11.1, 3.4, 1)
+trimmed = false
+paint = Color(0.6471, 0.6118, 0.5529, 1)
+pattern = 4
+accent = Color(0.5216, 0.4902, 0.4471, 1)
+
 [node name="CanalFall" type="StaticBody3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.75, -16, 25.5)
 script = ExtResource("block")
@@ -321,7 +340,7 @@ paint = Color(0.5255, 0.6824, 0.7255, 1)
 pattern = 5
 accent = Color(0.7647, 0.8549, 0.8627, 1)
 
-[node name="Quay7" type="StaticBody3D" parent="Ground"]
+[node name="Quay8" type="StaticBody3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, -3.4, 22.5)
 script = ExtResource("block")
 shape = 3
@@ -364,8 +383,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.55, -16, 21.75)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-7.95, 0, -0.75, -7.95, 16, -0.75, 7.95, 0, -0.75, 7.95, 16, -0.75, 5.55, 0, 0.75, 5.55, 16, 0.75, -7.95, 0, 0.75, -7.95, 16, 0.75)
-role = 0
-trimmed = false
+joined = 7
 paint = Color(0.5412, 0.498, 0.4784, 1)
 
 [node name="CliffSouth" type="StaticBody3D" parent="Ground"]
@@ -373,8 +391,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.5, -16, 36.75)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-1.5, 0, -6.75, -1.5, 16, -6.75, 6, 0, -6.75, 6, 16, -6.75, 6, 0, 6.75, 6, 16, 6.75, -1.5, 0, 6.75, -1.5, 16, 6.75, -6, 0, 0.75, -6, 16, 0.75, -4, 0, -3.75, -4, 16, -3.75)
-role = 0
-trimmed = false
+joined = 10
 paint = Color(0.5412, 0.498, 0.4784, 1)
 
 [node name="StreetGround" type="StaticBody3D" parent="Ground"]
@@ -428,9 +445,9 @@ trimmed = false
 paint = Color(0.8392, 0.8039, 0.7333, 1)
 
 [node name="GardenSouth" type="StaticBody3D" parent="Ground"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -1, -12.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, -1, -12.75)
 script = ExtResource("block")
-size = Vector3(33, 1, 10.5)
+size = Vector3(30, 1, 10.5)
 role = 0
 trimmed = false
 paint = Color(0.5765, 0.6275, 0.4235, 1)
@@ -444,9 +461,17 @@ trimmed = false
 paint = Color(0.5765, 0.6275, 0.4235, 1)
 
 [node name="GardenWest" type="StaticBody3D" parent="Ground"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -1, -24.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, -1, -28.5)
 script = ExtResource("block")
-size = Vector3(15, 1, 13.5)
+size = Vector3(15, 1, 6)
+role = 0
+trimmed = false
+paint = Color(0.5765, 0.6275, 0.4235, 1)
+
+[node name="GardenWest2" type="StaticBody3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, -1, -21.75)
+script = ExtResource("block")
+size = Vector3(12, 1, 7.5)
 role = 0
 trimmed = false
 paint = Color(0.5765, 0.6275, 0.4235, 1)
@@ -795,10 +820,10 @@ pattern = 2
 accent = Color(0.3333, 0.2588, 0.2275, 1)
 
 [node name="EavePost" type="StaticBody3D" parent="Pagoda"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.2, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 1.2, -8.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.5, 3.6, 0.5)
+size = Vector3(0.5, 3.8, 0.5)
 trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
@@ -829,10 +854,10 @@ pattern = 2
 accent = Color(0.3333, 0.2588, 0.2275, 1)
 
 [node name="EavePost2" type="StaticBody3D" parent="Pagoda"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.2, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 1.2, 8.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.5, 3.6, 0.5)
+size = Vector3(0.5, 3.8, 0.5)
 trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
@@ -863,10 +888,10 @@ pattern = 2
 accent = Color(0.3333, 0.2588, 0.2275, 1)
 
 [node name="EavePost3" type="StaticBody3D" parent="Pagoda"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.2, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 1.2, -8.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.5, 3.6, 0.5)
+size = Vector3(0.5, 3.8, 0.5)
 trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
@@ -897,10 +922,10 @@ pattern = 2
 accent = Color(0.3333, 0.2588, 0.2275, 1)
 
 [node name="EavePost4" type="StaticBody3D" parent="Pagoda"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.2, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 1.2, 8.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.5, 3.6, 0.5)
+size = Vector3(0.5, 3.8, 0.5)
 trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
@@ -1497,7 +1522,7 @@ pattern = 1
 accent = Color(0.2902, 0.3176, 0.3451, 1)
 
 [node name="StoneLantern" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -19.4)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.42, 1.05, 0.42)
@@ -1505,7 +1530,7 @@ trimmed = false
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 
 [node name="StoneLanternFoot" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -19.4)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.8, 0.2, 0.8)
@@ -1514,7 +1539,7 @@ paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="StoneLanternLight" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 1.05, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1.05, -19.4)
 script = ExtResource("block")
 size = Vector3(0.48, 0.4, 0.48)
 trimmed = false
@@ -1522,7 +1547,7 @@ paint = Color(1, 0.902, 0.6588, 1)
 glow = 0.85
 
 [node name="StoneLanternRoof" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 1.43, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1.43, -19.4)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.5, 0, -0.5, -0.5, 0.12, -0.5, -0.5, 0, 0.5, -0.5, 0.12, 0.5, 0.5, 0, -0.5, 0.5, 0.12, -0.5, 0.5, 0, 0.5, 0.5, 0.12, 0.5, 0, 0.47, 0)
@@ -1530,7 +1555,7 @@ trimmed = false
 paint = Color(0.5216, 0.4902, 0.4471, 1)
 
 [node name="StoneLantern2" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -19.4)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.42, 1.05, 0.42)
@@ -1538,7 +1563,7 @@ trimmed = false
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 
 [node name="StoneLanternFoot2" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -19.4)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.8, 0.2, 0.8)
@@ -1547,7 +1572,7 @@ paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="StoneLanternLight2" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 1.05, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.05, -19.4)
 script = ExtResource("block")
 size = Vector3(0.48, 0.4, 0.48)
 trimmed = false
@@ -1555,7 +1580,7 @@ paint = Color(1, 0.902, 0.6588, 1)
 glow = 0.85
 
 [node name="StoneLanternRoof2" type="StaticBody3D" parent="Shrine"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 1.43, -17)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1.43, -19.4)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.5, 0, -0.5, -0.5, 0.12, -0.5, -0.5, 0, 0.5, -0.5, 0.12, 0.5, 0.5, 0, -0.5, 0.5, 0.12, -0.5, 0.5, 0, 0.5, 0.5, 0.12, 0.5, 0, 0.47, 0)
@@ -2423,28 +2448,44 @@ pattern = 3
 accent = Color(0.3529, 0.2392, 0.1765, 1)
 
 [node name="Mooring" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.2, -3.4, -19.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.4, -3.4, -19.8)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.3, 4.3, 0.3)
+size = Vector3(0.36, 3.75, 0.36)
 trimmed = false
 paint = Color(0.4196, 0.2902, 0.2157, 1)
 
 [node name="Mooring2" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.2, -3.4, -13.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.4, -3.4, -16.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.3, 4.3, 0.3)
+size = Vector3(0.36, 3.75, 0.36)
 trimmed = false
 paint = Color(0.4196, 0.2902, 0.2157, 1)
 
 [node name="Mooring3" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.2, -3.4, -0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.4, -3.4, -13.4)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.3, 4.3, 0.3)
+size = Vector3(0.36, 3.75, 0.36)
 trimmed = false
 paint = Color(0.4196, 0.2902, 0.2157, 1)
+
+[node name="Crate" type="StaticBody3D" parent="CanalQuarter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.4, 0, 17.5)
+script = ExtResource("block")
+size = Vector3(2.4, 2.54, 2)
+paint = Color(0.5804, 0.4118, 0.2902, 1)
+pattern = 3
+accent = Color(0.4353, 0.2902, 0.2, 1)
+
+[node name="Crate2" type="StaticBody3D" parent="CanalQuarter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.6, 0, 17.5)
+script = ExtResource("block")
+size = Vector3(2, 1.27, 2)
+paint = Color(0.5804, 0.4118, 0.2902, 1)
+pattern = 3
+accent = Color(0.4353, 0.2902, 0.2, 1)
 
 [node name="Shutters" type="StaticBody3D" parent="CanalQuarter"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.53, 0.3, -9.75)
@@ -2615,7 +2656,7 @@ paint = Color(0.4784, 0.2902, 0.3608, 1)
 solid = false
 
 [node name="StoneLantern3" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 0, 6.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 0, 5.9)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.42, 1.05, 0.42)
@@ -2623,7 +2664,7 @@ trimmed = false
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 
 [node name="StoneLanternFoot3" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 0, 6.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 0, 5.9)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.8, 0.2, 0.8)
@@ -2632,7 +2673,7 @@ paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="StoneLanternLight3" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 1.05, 6.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 1.05, 5.9)
 script = ExtResource("block")
 size = Vector3(0.48, 0.4, 0.48)
 trimmed = false
@@ -2640,7 +2681,7 @@ paint = Color(1, 0.902, 0.6588, 1)
 glow = 0.85
 
 [node name="StoneLanternRoof3" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 1.43, 6.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 1.43, 5.9)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.5, 0, -0.5, -0.5, 0.12, -0.5, -0.5, 0, 0.5, -0.5, 0.12, 0.5, 0.5, 0, -0.5, 0.5, 0.12, -0.5, 0.5, 0, 0.5, 0.5, 0.12, 0.5, 0, 0.47, 0)
@@ -2648,7 +2689,7 @@ trimmed = false
 paint = Color(0.5216, 0.4902, 0.4471, 1)
 
 [node name="StoneLantern4" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 0, -0.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 0, 0.1)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.42, 1.05, 0.42)
@@ -2656,7 +2697,7 @@ trimmed = false
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 
 [node name="StoneLanternFoot4" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 0, -0.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 0, 0.1)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.8, 0.2, 0.8)
@@ -2665,7 +2706,7 @@ paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="StoneLanternLight4" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 1.05, -0.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 1.05, 0.1)
 script = ExtResource("block")
 size = Vector3(0.48, 0.4, 0.48)
 trimmed = false
@@ -2673,7 +2714,7 @@ paint = Color(1, 0.902, 0.6588, 1)
 glow = 0.85
 
 [node name="StoneLanternRoof4" type="StaticBody3D" parent="CanalQuarter"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.6, 1.43, -0.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.7, 1.43, 0.1)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.5, 0, -0.5, -0.5, 0.12, -0.5, -0.5, 0, 0.5, -0.5, 0.12, 0.5, 0.5, 0, -0.5, 0.5, 0.12, -0.5, 0.5, 0, 0.5, 0.5, 0.12, 0.5, 0, 0.47, 0)
@@ -2956,10 +2997,10 @@ corners = PackedVector3Array(1.4107, 14.7, 0.5423, 0.4272, 14.7, 1.3024, -0.7744
 paint = Color(0.5412, 0.498, 0.4784, 1)
 
 [node name="TreasureRock" type="StaticBody3D" parent="CloudSide"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.1093, -16, 35.7874)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.4028, -16, 35.1936)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(2.2516, 16.3, 1.312, 0.2747, 16.3, 2.6098, -2.1678, 16.3, 2.0851, -2.6063, 16.3, -0.3138, -1.7788, 16.3, -2.6447, 0.7194, 16.3, -2.5804, 2.5701, 16.3, -1.086, 2.8371, 0, 1.6619, 0.366, 0, 3.284, -2.687, 0, 2.6282, -3.2353, 0, -0.3704, -2.2008, 0, -3.284, 0.9219, 0, -3.2037, 3.2353, 0, -1.3356)
+corners = PackedVector3Array(2.4124, 16.5, 1.4058, 0.2943, 16.5, 2.7962, -2.3226, 16.5, 2.234, -2.7925, 16.5, -0.3362, -1.9058, 16.5, -2.8336, 0.7707, 16.5, -2.7647, 2.7536, 16.5, -1.1635, 3.0398, 0, 1.7806, 0.3922, 0, 3.5186, -2.879, 0, 2.8159, -3.4663, 0, -0.3969, -2.358, 0, -3.5186, 0.9877, 0, -3.4325, 3.4663, 0, -1.431)
 paint = Color(0.5412, 0.498, 0.4784, 1)
 
 [node name="RockWest" type="StaticBody3D" parent="CloudSide"]
@@ -2977,7 +3018,7 @@ corners = PackedVector3Array(0.7631, 16.1, 1.4539, -0.663, 16.1, 1.4502, -1.4922
 paint = Color(0.5412, 0.498, 0.4784, 1)
 
 [node name="PineTrunk3" type="StaticBody3D" parent="CloudSide"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.6, 0.3, 37)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.9, 0.5, 36.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.55, 4.2, 0.55)
@@ -2985,7 +3026,7 @@ trimmed = false
 paint = Color(0.4314, 0.3137, 0.2745, 1)
 
 [node name="PineCloud9" type="StaticBody3D" parent="CloudSide"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.6419, 3.5, 36.9373)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.9419, 3.7, 36.4373)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.983, 0, 0.9625, -0.0748, 0, 1.3595, -1.0447, 0, 0.78, -1.1964, 0, -0.3396, -0.4156, 0, -1.1563, 0.7097, 0, -1.055, 1.3321, 0, -0.112, 0.7798, 0.462, 2.0288, -1.0352, 0.462, 1.8655, -2.0391, 0.462, 0.3446, -1.476, 0.462, -1.3885, 0.2301, 0.462, -2.0288, 1.7945, 0.462, -1.0942, 2.0391, 0.462, 0.7117, 0.9526, 1.1, 0.9335, -0.0711, 1.1, 1.3177, -1.0097, 1.1, 0.7569, -1.1564, 1.1, -0.3266, -0.4008, 1.1, -1.1169, 0.6881, 1.1, -1.0189, 1.2905, 1.1, -0.1064)
@@ -2993,7 +3034,7 @@ trimmed = false
 paint = Color(0.4078, 0.5176, 0.4157, 1)
 
 [node name="PineCloud10" type="StaticBody3D" parent="CloudSide"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.6389, 2.5, 36.516)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.9389, 2.7, 36.016)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.6351, 0, 0.7314, -0.1548, 0, 0.8968, -0.7766, 0, 0.3824, -0.7621, 0, -0.4245, -0.1222, 0, -0.9162, 0.6612, 0, -0.7226, 0.9983, 0, 0.0107, 0.3759, 0.462, 1.4622, -0.8877, 0.462, 1.1498, -1.4313, 0.462, -0.0329, -0.8456, 0.462, -1.1953, 0.4284, 0.462, -1.4622, 1.4313, 0.462, -0.6325, 1.408, 0.462, 0.669, 0.6168, 1.1, 0.7076, -0.1476, 1.1, 0.8677, -0.7493, 1.1, 0.3699, -0.7353, 1.1, -0.411, -0.1161, 1.1, -0.8869, 0.6421, 1.1, -0.6995, 0.9683, 1.1, 0.0102)
@@ -3001,7 +3042,7 @@ trimmed = false
 paint = Color(0.3333, 0.4392, 0.3529, 1)
 
 [node name="PineCloud11" type="StaticBody3D" parent="CloudSide"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.7224, 2.75, 37.4237)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.0224, 2.95, 36.9237)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.4349, 0, 0.7078, -0.3172, 0, 0.7483, -0.8178, 0, 0.1855, -0.69, 0, -0.5567, -0.03, 0, -0.9196, 0.6653, 0, -0.6298, 0.8722, 0, 0.0944, 0.0921, 0.462, 1.3451, -1.0292, 0.462, 0.8777, -1.3629, 0.462, -0.2905, -0.6577, 0.462, -1.2797, 0.5554, 0.462, -1.3451, 1.3629, 0.462, -0.4374, 1.1567, 0.462, 0.7598, 0.4214, 1.1, 0.6832, -0.3064, 1.1, 0.7225, -0.7909, 1.1, 0.1779, -0.6672, 1.1, -0.5405, -0.0284, 1.1, -0.8917, 0.6444, 1.1, -0.6112, 0.8446, 1.1, 0.0897)
@@ -3009,7 +3050,7 @@ trimmed = false
 paint = Color(0.4078, 0.5176, 0.4157, 1)
 
 [node name="PineCloud12" type="StaticBody3D" parent="CloudSide"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.5168, 4.6, 37.2531)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.8168, 4.8, 36.7531)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.2479, 0, 0.7209, -0.4481, 0, 0.6519, -0.8282, 0, 0.0648, -0.6061, 0, -0.5985, 0.0509, 0, -0.8383, 0.6481, 0, -0.4742, 0.7358, 0, 0.2197, -0.1567, 0.462, 1.2574, -1.1198, 0.462, 0.6701, -1.2612, 0.462, -0.4491, -0.4744, 0.462, -1.2574, 0.6482, 0.462, -1.1462, 1.2612, 0.462, -0.1992, 0.903, 0.462, 0.8705, 0.239, 1.1, 0.6964, -0.4346, 1.1, 0.6297, -0.8024, 1.1, 0.0615, -0.5874, 1.1, -0.5803, 0.0484, 1.1, -0.8125, 0.6263, 1.1, -0.4601, 0.7111, 1.1, 0.2114)
@@ -3457,7 +3498,7 @@ solid = false
 [node name="Smith" type="StaticBody3D" parent="Market"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 0, 33)
 script = ExtResource("block")
-size = Vector3(6, 3.3, 6)
+size = Vector3(6, 3.2, 6)
 trimmed = false
 paint = Color(0.9373, 0.902, 0.8353, 1)
 pattern = 2
@@ -3472,7 +3513,7 @@ paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="SmithRoof" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 3.15, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 3.05, 33)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-3.35, 0, -3.6, -3.35, 0.25, -3.6, -3.35, 0, 3.6, -3.35, 0.25, 3.6, -3.35, 2.05, 0, 3.35, 0, -3.6, 3.35, 0.25, -3.6, 3.35, 0, 3.6, 3.35, 0.25, 3.6, 3.35, 2.05, 0)
@@ -3481,7 +3522,7 @@ pattern = 1
 accent = Color(0.5137, 0.3412, 0.2706, 1)
 
 [node name="SmithRidge" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 5.08, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 4.98, 33)
 script = ExtResource("block")
 size = Vector3(7, 0.25, 0.4)
 trimmed = false
@@ -3489,7 +3530,7 @@ paint = Color(0.2196, 0.1882, 0.1804, 1)
 solid = false
 
 [node name="SmithGable" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.14, 3.38, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.14, 3.28, 33)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.01, 0, -2.7, 0.01, 0, 2.7, 0.01, 1.4, 0, -0.01, 0, -2.7, -0.01, 0, 2.7, -0.01, 1.4, 0)
@@ -3498,7 +3539,7 @@ paint = Color(0.9373, 0.902, 0.8353, 1)
 solid = false
 
 [node name="SmithGable2" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.86, 3.38, 33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.86, 3.28, 33)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.01, 0, -2.7, -0.01, 0, 2.7, -0.01, 1.4, 0, 0.01, 0, -2.7, 0.01, 0, 2.7, 0.01, 1.4, 0)
@@ -3523,17 +3564,24 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, 18.75)
 script = ExtResource("pad")
 is_drum = true
 
-[node name="LaneStack" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.1, 0, 39.9)
+[node name="Crate3" type="StaticBody3D" parent="Market"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.3, 0, 37)
 script = ExtResource("block")
-size = Vector3(3, 1.6, 3)
-trimmed = false
+size = Vector3(2.2, 2.54, 2)
+paint = Color(0.5804, 0.4118, 0.2902, 1)
+pattern = 3
+accent = Color(0.4353, 0.2902, 0.2, 1)
+
+[node name="Crate4" type="StaticBody3D" parent="Market"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 0, 37)
+script = ExtResource("block")
+size = Vector3(2, 1.27, 2)
 paint = Color(0.5804, 0.4118, 0.2902, 1)
 pattern = 3
 accent = Color(0.4353, 0.2902, 0.2, 1)
 
 [node name="Barrel" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0, 36.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.3, 0, 29.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(1, 1.05, 1)
@@ -3541,7 +3589,7 @@ trimmed = false
 paint = Color(0.851, 0.7647, 0.5608, 1)
 
 [node name="BarrelHoop" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0.18, 36.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.3, 0.18, 29.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(1.03, 0.09, 1.03)
@@ -3550,7 +3598,7 @@ paint = Color(0.4196, 0.2902, 0.2157, 1)
 solid = false
 
 [node name="BarrelHoop2" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0.78, 36.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.3, 0.78, 29.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(1.03, 0.09, 1.03)
@@ -3559,7 +3607,7 @@ paint = Color(0.4196, 0.2902, 0.2157, 1)
 solid = false
 
 [node name="Barrel2" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, 36.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 29.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(1, 1.05, 1)
@@ -3567,7 +3615,7 @@ trimmed = false
 paint = Color(0.851, 0.7647, 0.5608, 1)
 
 [node name="BarrelHoop3" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0.18, 36.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.18, 29.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(1.03, 0.09, 1.03)
@@ -3576,163 +3624,7 @@ paint = Color(0.4196, 0.2902, 0.2157, 1)
 solid = false
 
 [node name="BarrelHoop4" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0.78, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="Barrel3" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 0, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1, 1.05, 1)
-trimmed = false
-paint = Color(0.851, 0.7647, 0.5608, 1)
-
-[node name="BarrelHoop5" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 0.18, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="BarrelHoop6" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 0.78, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="Barrel4" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 1.05, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1, 1.05, 1)
-trimmed = false
-paint = Color(0.851, 0.7647, 0.5608, 1)
-
-[node name="BarrelHoop7" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 1.23, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="BarrelHoop8" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 1.83, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="Barrel5" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 1.05, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1, 1.05, 1)
-trimmed = false
-paint = Color(0.851, 0.7647, 0.5608, 1)
-
-[node name="BarrelHoop9" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 1.23, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="BarrelHoop10" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 1.83, 36.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="Barrel6" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.9, 0, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1, 1.05, 1)
-trimmed = false
-paint = Color(0.851, 0.7647, 0.5608, 1)
-
-[node name="BarrelHoop11" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.9, 0.18, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="BarrelHoop12" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.9, 0.78, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="Barrel7" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.9, 1.05, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1, 1.05, 1)
-trimmed = false
-paint = Color(0.851, 0.7647, 0.5608, 1)
-
-[node name="BarrelHoop13" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.9, 1.23, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="BarrelHoop14" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.9, 1.83, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="Barrel8" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1, 1.05, 1)
-trimmed = false
-paint = Color(0.851, 0.7647, 0.5608, 1)
-
-[node name="BarrelHoop15" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0.18, 29.4)
-script = ExtResource("block")
-shape = 2
-size = Vector3(1.03, 0.09, 1.03)
-trimmed = false
-paint = Color(0.4196, 0.2902, 0.2157, 1)
-solid = false
-
-[node name="BarrelHoop16" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0.78, 29.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.78, 29.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(1.03, 0.09, 1.03)
@@ -4824,11 +4716,18 @@ trimmed = false
 paint = Color(0.4784, 0.2902, 0.3608, 1)
 solid = false
 
-[node name="LaneStack2" type="StaticBody3D" parent="Market"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 37.95)
+[node name="Crate5" type="StaticBody3D" parent="Market"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.1, 0, 37)
 script = ExtResource("block")
-size = Vector3(3, 1.6, 2.1)
-trimmed = false
+size = Vector3(2.4, 2.54, 2)
+paint = Color(0.5804, 0.4118, 0.2902, 1)
+pattern = 3
+accent = Color(0.4353, 0.2902, 0.2, 1)
+
+[node name="Crate6" type="StaticBody3D" parent="Market"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.3, 0, 37)
+script = ExtResource("block")
+size = Vector3(2, 1.27, 2)
 paint = Color(0.5804, 0.4118, 0.2902, 1)
 pattern = 3
 accent = Color(0.4353, 0.2902, 0.2, 1)
@@ -4904,7 +4803,7 @@ trimmed = false
 paint = Color(0.3333, 0.4392, 0.3529, 1)
 
 [node name="CedarTrunk6" type="StaticBody3D" parent="Screens"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -15.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0, -15.1)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.7, 7.98, 0.7)
@@ -4912,7 +4811,7 @@ trimmed = false
 paint = Color(0.4314, 0.3137, 0.2745, 1)
 
 [node name="Cedar16" type="StaticBody3D" parent="Screens"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 3.4, -15.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 3.4, -15.1)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(2.3539, 0, 0.4682, 1.3334, 0, 1.9955, -0.4682, 0, 2.3539, -1.9955, 0, 1.3334, -2.3539, 0, -0.4682, -1.3334, 0, -1.9955, 0.4682, 0, -2.3539, 1.9955, 0, -1.3334, 0.9886, 4.125, 0.1967, 0.56, 4.125, 0.8381, -0.1967, 4.125, 0.9886, -0.8381, 4.125, 0.56, -0.9886, 4.125, -0.1967, -0.56, 4.125, -0.8381, 0.1967, 4.125, -0.9886, 0.8381, 4.125, -0.56)
@@ -4920,7 +4819,7 @@ trimmed = false
 paint = Color(0.3333, 0.4392, 0.3529, 1)
 
 [node name="Cedar17" type="StaticBody3D" parent="Screens"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 6.37, -15.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 6.37, -15.1)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(1.8182, 0, 0.7531, 0.7531, 0, 1.8182, -0.7531, 0, 1.8182, -1.8182, 0, 0.7531, -1.8182, 0, -0.7531, -0.7531, 0, -1.8182, 0.7531, 0, -1.8182, 1.8182, 0, -0.7531, 0.7636, 4.125, 0.3163, 0.3163, 4.125, 0.7636, -0.3163, 4.125, 0.7636, -0.7636, 4.125, 0.3163, -0.7636, 4.125, -0.3163, -0.3163, 4.125, -0.7636, 0.3163, 4.125, -0.7636, 0.7636, 4.125, -0.3163)
@@ -4928,7 +4827,7 @@ trimmed = false
 paint = Color(0.2941, 0.3882, 0.3294, 1)
 
 [node name="Cedar18" type="StaticBody3D" parent="Screens"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 9.34, -15.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 9.34, -15.1)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(1.1973, 0, 0.8, 0.2809, 0, 1.4123, -0.8, 0, 1.1973, -1.4123, 0, 0.2809, -1.1973, 0, -0.8, -0.2809, 0, -1.4123, 0.8, 0, -1.1973, 1.4123, 0, -0.2809, 0.5029, 4.125, 0.336, 0.118, 4.125, 0.5932, -0.336, 4.125, 0.5029, -0.5932, 4.125, 0.118, -0.5029, 4.125, -0.336, -0.118, 4.125, -0.5932, 0.336, 4.125, -0.5029, 0.5932, 4.125, -0.118)
@@ -4971,7 +4870,7 @@ paint = Color(0.3333, 0.4392, 0.3529, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 0, 15)
 script = ExtResource("block")
 shape = 2
-size = Vector3(0.7, 7.98, 0.7)
+size = Vector3(0.7, 5.88, 0.7)
 trimmed = false
 paint = Color(0.4314, 0.3137, 0.2745, 1)
 
@@ -4979,23 +4878,23 @@ paint = Color(0.4314, 0.3137, 0.2745, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 3.4, 15)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(1.9955, 0, 1.3334, 0.4682, 0, 2.3539, -1.3334, 0, 1.9955, -2.3539, 0, 0.4682, -1.9955, 0, -1.3334, -0.4682, 0, -2.3539, 1.3334, 0, -1.9955, 2.3539, 0, -0.4682, 0.8381, 4.125, 0.56, 0.1967, 4.125, 0.9886, -0.56, 4.125, 0.8381, -0.9886, 4.125, 0.1967, -0.8381, 4.125, -0.56, -0.1967, 4.125, -0.9886, 0.56, 4.125, -0.8381, 0.9886, 4.125, -0.1967)
+corners = PackedVector3Array(1.9955, 0, 1.3334, 0.4682, 0, 2.3539, -1.3334, 0, 1.9955, -2.3539, 0, 0.4682, -1.9955, 0, -1.3334, -0.4682, 0, -2.3539, 1.3334, 0, -1.9955, 2.3539, 0, -0.4682, 0.8381, 2.6667, 0.56, 0.1967, 2.6667, 0.9886, -0.56, 2.6667, 0.8381, -0.9886, 2.6667, 0.1967, -0.8381, 2.6667, -0.56, -0.1967, 2.6667, -0.9886, 0.56, 2.6667, -0.8381, 0.9886, 2.6667, -0.1967)
 trimmed = false
 paint = Color(0.3333, 0.4392, 0.3529, 1)
 
 [node name="Cedar23" type="StaticBody3D" parent="Screens"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 6.37, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 5.32, 15)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(1.3916, 0, 1.3916, 0, 0, 1.968, -1.3916, 0, 1.3916, -1.968, 0, 0, -1.3916, 0, -1.3916, 0, 0, -1.968, 1.3916, 0, -1.3916, 1.968, 0, 0, 0.5845, 4.125, 0.5845, 0, 4.125, 0.8266, -0.5845, 4.125, 0.5845, -0.8266, 4.125, 0, -0.5845, 4.125, -0.5845, 0, 4.125, -0.8266, 0.5845, 4.125, -0.5845, 0.8266, 4.125, 0)
+corners = PackedVector3Array(1.3916, 0, 1.3916, 0, 0, 1.968, -1.3916, 0, 1.3916, -1.968, 0, 0, -1.3916, 0, -1.3916, 0, 0, -1.968, 1.3916, 0, -1.3916, 1.968, 0, 0, 0.5845, 2.6667, 0.5845, 0, 2.6667, 0.8266, -0.5845, 2.6667, 0.5845, -0.8266, 2.6667, 0, -0.5845, 2.6667, -0.5845, 0, 2.6667, -0.8266, 0.5845, 2.6667, -0.5845, 0.8266, 2.6667, 0)
 trimmed = false
 paint = Color(0.2941, 0.3882, 0.3294, 1)
 
 [node name="Cedar24" type="StaticBody3D" parent="Screens"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 9.34, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.4, 7.24, 15)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(0.8, 0, 1.1973, -0.2809, 0, 1.4123, -1.1973, 0, 0.8, -1.4123, 0, -0.2809, -0.8, 0, -1.1973, 0.2809, 0, -1.4123, 1.1973, 0, -0.8, 1.4123, 0, 0.2809, 0.336, 4.125, 0.5029, -0.118, 4.125, 0.5932, -0.5029, 4.125, 0.336, -0.5932, 4.125, -0.118, -0.336, 4.125, -0.5029, 0.118, 4.125, -0.5932, 0.5029, 4.125, -0.336, 0.5932, 4.125, 0.118)
+corners = PackedVector3Array(0.8, 0, 1.1973, -0.2809, 0, 1.4123, -1.1973, 0, 0.8, -1.4123, 0, -0.2809, -0.8, 0, -1.1973, 0.2809, 0, -1.4123, 1.1973, 0, -0.8, 1.4123, 0, 0.2809, 0.336, 2.6667, 0.5029, -0.118, 2.6667, 0.5932, -0.5029, 2.6667, 0.336, -0.5932, 2.6667, -0.118, -0.336, 2.6667, -0.5029, 0.118, 2.6667, -0.5932, 0.5029, 2.6667, -0.336, 0.5932, 2.6667, 0.118)
 trimmed = false
 paint = Color(0.3333, 0.4392, 0.3529, 1)
 
@@ -5186,19 +5085,19 @@ pattern = 1
 accent = Color(0.2902, 0.3176, 0.3451, 1)
 
 [node name="YardWall2" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.25, 0, 10.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.25, 0, 10.5)
 script = ExtResource("block")
-size = Vector3(7.5, 2.9, 0.8)
+size = Vector3(3.5, 2.9, 0.8)
 trimmed = false
 paint = Color(0.9373, 0.902, 0.8353, 1)
 pattern = 2
 accent = Color(0.3333, 0.2588, 0.2275, 1)
 
 [node name="YardWallCap2" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.25, 2.9, 10.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.25, 2.9, 10.5)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(-3.8, 0, -0.45, -3.8, 0.25, -0.45, -3.8, 0, 0.45, -3.8, 0.25, 0.45, -3.8, 0.6, 0, 3.8, 0, -0.45, 3.8, 0.25, -0.45, 3.8, 0, 0.45, 3.8, 0.25, 0.45, 3.8, 0.6, 0)
+corners = PackedVector3Array(-1.8, 0, -0.45, -1.8, 0.25, -0.45, -1.8, 0, 0.45, -1.8, 0.25, 0.45, -1.8, 0.6, 0, 1.8, 0, -0.45, 1.8, 0.25, -0.45, 1.8, 0, 0.45, 1.8, 0.25, 0.45, 1.8, 0.6, 0)
 paint = Color(0.3725, 0.4039, 0.4314, 1)
 pattern = 1
 accent = Color(0.2902, 0.3176, 0.3451, 1)
@@ -5290,111 +5189,102 @@ script = ExtResource("pad")
 is_drum = true
 
 [node name="Raked" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, 0.004, 6.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, -0.048, 6.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(6.6, 0.004, 6.6)
+size = Vector3(6.6, 0.06, 6.6)
 trimmed = false
 paint = Color(0.7882, 0.749, 0.6824, 1)
 solid = false
 
 [node name="Raked2" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, 0.008, 6.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, -0.036, 6.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(6, 0.004, 6)
+size = Vector3(6, 0.06, 6)
 trimmed = false
 paint = Color(0.8392, 0.8039, 0.7333, 1)
 solid = false
 
 [node name="Raked3" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, 0.012, 6.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, -0.024, 6.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(5.2, 0.004, 5.2)
+size = Vector3(5.2, 0.06, 5.2)
 trimmed = false
 paint = Color(0.7882, 0.749, 0.6824, 1)
 solid = false
 
 [node name="Raked4" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, 0.016, 6.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.2, -0.012, 6.6)
 script = ExtResource("block")
 shape = 2
-size = Vector3(4.6, 0.004, 4.6)
+size = Vector3(4.6, 0.06, 4.6)
 trimmed = false
 paint = Color(0.8392, 0.8039, 0.7333, 1)
 solid = false
 
 [node name="Raked5" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, 0.004, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, -0.048, -1)
 script = ExtResource("block")
 shape = 2
-size = Vector3(5.6, 0.004, 5.6)
+size = Vector3(5.6, 0.06, 5.6)
 trimmed = false
 paint = Color(0.7882, 0.749, 0.6824, 1)
 solid = false
 
 [node name="Raked6" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, 0.008, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, -0.036, -1)
 script = ExtResource("block")
 shape = 2
-size = Vector3(5, 0.004, 5)
+size = Vector3(5, 0.06, 5)
 trimmed = false
 paint = Color(0.8392, 0.8039, 0.7333, 1)
 solid = false
 
 [node name="Raked7" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, 0.012, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, -0.024, -1)
 script = ExtResource("block")
 shape = 2
-size = Vector3(4.2, 0.004, 4.2)
+size = Vector3(4.2, 0.06, 4.2)
 trimmed = false
 paint = Color(0.7882, 0.749, 0.6824, 1)
 solid = false
 
 [node name="Raked8" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, 0.016, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.2, -0.012, -1)
 script = ExtResource("block")
 shape = 2
-size = Vector3(3.6, 0.004, 3.6)
+size = Vector3(3.6, 0.06, 3.6)
 trimmed = false
 paint = Color(0.8392, 0.8039, 0.7333, 1)
 solid = false
 
 [node name="Raked9" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.6, 0.004, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.9, -0.048, 7.7)
 script = ExtResource("block")
 shape = 2
-size = Vector3(5.8, 0.004, 5.8)
+size = Vector3(5.2, 0.06, 5.2)
 trimmed = false
 paint = Color(0.7882, 0.749, 0.6824, 1)
 solid = false
 
 [node name="Raked10" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.6, 0.008, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.9, -0.036, 7.7)
 script = ExtResource("block")
 shape = 2
-size = Vector3(5.2, 0.004, 5.2)
+size = Vector3(4.6, 0.06, 4.6)
 trimmed = false
 paint = Color(0.8392, 0.8039, 0.7333, 1)
 solid = false
 
 [node name="Raked11" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.6, 0.012, 7.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.9, -0.024, 7.7)
 script = ExtResource("block")
 shape = 2
-size = Vector3(4.4, 0.004, 4.4)
+size = Vector3(3.9, 0.06, 3.9)
 trimmed = false
 paint = Color(0.7882, 0.749, 0.6824, 1)
-solid = false
-
-[node name="Raked12" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.6, 0.016, 7.6)
-script = ExtResource("block")
-shape = 2
-size = Vector3(3.8, 0.004, 3.8)
-trimmed = false
-paint = Color(0.8392, 0.8039, 0.7333, 1)
 solid = false
 
 [node name="Rock3" type="StaticBody3D" parent="Court"]
@@ -5414,10 +5304,10 @@ trimmed = false
 paint = Color(0.5216, 0.4902, 0.4471, 1)
 
 [node name="Rock5" type="StaticBody3D" parent="Court"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.492, 0, 7.6867)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.7992, 0, 7.7809)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(0.7589, 0, 1.1166, -0.7085, 0, 0.7929, -1.5033, 0, -0.2358, -0.4427, 0, -1.1047, 1.0647, 0, -1.1171, 1.5033, 0, 0.0425, 0.0134, 0.99, 1.1171, -1.0205, 0.99, 0.3615, -1.135, 0.99, -0.7473, 0.1881, 0.99, -1.1052, 1.4302, 0.99, -0.6117, 1.1843, 0.99, 0.4854, -0.5426, 2.2, 0.1911, -0.3359, 2.2, -0.4286, 0.4271, 2.2, -0.6119, 0.7261, 2.2, -0.0179, 0.2344, 2.2, 0.482)
+corners = PackedVector3Array(0.7083, 0, 1.0421, -0.6612, 0, 0.74, -1.4031, 0, -0.2201, -0.4132, 0, -1.0311, 0.9937, 0, -1.0427, 1.4031, 0, 0.0397, 0.0125, 0.99, 1.0427, -0.9524, 0.99, 0.3374, -1.0593, 0.99, -0.6975, 0.1756, 0.99, -1.0315, 1.3349, 0.99, -0.5709, 1.1054, 0.99, 0.4531, -0.5065, 2.2, 0.1783, -0.3135, 2.2, -0.4, 0.3986, 2.2, -0.5711, 0.6776, 2.2, -0.0167, 0.2188, 2.2, 0.4499)
 trimmed = false
 paint = Color(0.5216, 0.4902, 0.4471, 1)
 
@@ -6149,7 +6039,7 @@ trimmed = false
 paint = Color(0.5216, 0.4902, 0.4471, 1)
 
 [node name="StoneLantern5" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.4, 0, -16.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 0, -17)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.42, 1.05, 0.42)
@@ -6157,7 +6047,7 @@ trimmed = false
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 
 [node name="StoneLanternFoot5" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.4, 0, -16.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 0, -17)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.8, 0.2, 0.8)
@@ -6166,7 +6056,7 @@ paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="StoneLanternLight5" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.4, 1.05, -16.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 1.05, -17)
 script = ExtResource("block")
 size = Vector3(0.48, 0.4, 0.48)
 trimmed = false
@@ -6174,7 +6064,7 @@ paint = Color(1, 0.902, 0.6588, 1)
 glow = 0.85
 
 [node name="StoneLanternRoof5" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.4, 1.43, -16.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 1.43, -17)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.5, 0, -0.5, -0.5, 0.12, -0.5, -0.5, 0, 0.5, -0.5, 0.12, 0.5, 0.5, 0, -0.5, 0.5, 0.12, -0.5, 0.5, 0, 0.5, 0.5, 0.12, 0.5, 0, 0.47, 0)
@@ -6182,7 +6072,7 @@ trimmed = false
 paint = Color(0.5216, 0.4902, 0.4471, 1)
 
 [node name="StoneLantern6" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.2, 0, -32.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, -32.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.42, 1.05, 0.42)
@@ -6190,7 +6080,7 @@ trimmed = false
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 
 [node name="StoneLanternFoot6" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.2, 0, -32.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, -32.5)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.8, 0.2, 0.8)
@@ -6199,7 +6089,7 @@ paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="StoneLanternLight6" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.2, 1.05, -32.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.05, -32.5)
 script = ExtResource("block")
 size = Vector3(0.48, 0.4, 0.48)
 trimmed = false
@@ -6207,7 +6097,7 @@ paint = Color(1, 0.902, 0.6588, 1)
 glow = 0.85
 
 [node name="StoneLanternRoof6" type="StaticBody3D" parent="Garden"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.2, 1.43, -32.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.43, -32.5)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.5, 0, -0.5, -0.5, 0.12, -0.5, -0.5, 0, 0.5, -0.5, 0.12, 0.5, 0.5, 0, -0.5, 0.5, 0.12, -0.5, 0.5, 0, 0.5, 0.5, 0.12, 0.5, 0, 0.47, 0)
@@ -6354,19 +6244,19 @@ pattern = 1
 accent = Color(0.2902, 0.3176, 0.3451, 1)
 
 [node name="YardSide2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 35.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 34.7)
 script = ExtResource("block")
-size = Vector3(0.8, 2.9, 4.5)
+size = Vector3(0.8, 2.9, 3.4)
 trimmed = false
 paint = Color(0.9373, 0.902, 0.8353, 1)
 pattern = 2
 accent = Color(0.3333, 0.2588, 0.2275, 1)
 
 [node name="YardSideCap2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2.9, 35.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2.9, 34.7)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(-0.45, 0, -2.3, -0.45, 0.25, -2.3, 0.45, 0, -2.3, 0.45, 0.25, -2.3, 0, 0.6, -2.3, -0.45, 0, 2.3, -0.45, 0.25, 2.3, 0.45, 0, 2.3, 0.45, 0.25, 2.3, 0, 0.6, 2.3)
+corners = PackedVector3Array(-0.45, 0, -1.75, -0.45, 0.25, -1.75, 0.45, 0, -1.75, 0.45, 0.25, -1.75, 0, 0.6, -1.75, -0.45, 0, 1.75, -0.45, 0.25, 1.75, 0.45, 0, 1.75, 0.45, 0.25, 1.75, 0, 0.6, 1.75)
 paint = Color(0.3725, 0.4039, 0.4314, 1)
 pattern = 1
 accent = Color(0.2902, 0.3176, 0.3451, 1)
@@ -6382,7 +6272,7 @@ accent = Color(0.5216, 0.4902, 0.4471, 1)
 [node name="Causeway" type="StaticBody3D" parent="Foundry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, -8, 27)
 script = ExtResource("block")
-size = Vector3(2, 8, 3)
+size = Vector3(2, 8, 4)
 joined = 3
 paint = Color(0.6471, 0.6118, 0.5529, 1)
 pattern = 4
@@ -6508,25 +6398,25 @@ kind = 2
 size = Vector3(7.5, 6, 13.5)
 
 [node name="BellBase" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, 27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.6, 0, 27)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(-3.6, 0, -3.6, -3.6, 0, 3.6, 3.6, 0, -3.6, 3.6, 0, 3.6, -2.7, 4.2, -2.7, -2.7, 4.2, 2.7, 2.7, 4.2, -2.7, 2.7, 4.2, 2.7)
+corners = PackedVector3Array(-3, 0, -3, -3, 0, 3, 3, 0, -3, 3, 0, 3, -2.3, 4.2, -2.3, -2.3, 4.2, 2.3, 2.3, 4.2, -2.3, 2.3, 4.2, 2.3)
 trimmed = false
 paint = Color(0.4196, 0.2902, 0.2157, 1)
 pattern = 3
 accent = Color(0.3529, 0.2392, 0.1765, 1)
 
 [node name="BellFloor" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 4.1, 27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.6, 4.1, 27)
 script = ExtResource("block")
-size = Vector3(7.2, 0.4, 7.2)
+size = Vector3(6, 0.4, 6)
 paint = Color(0.5804, 0.4118, 0.2902, 1)
 pattern = 3
 accent = Color(0.4353, 0.2902, 0.2, 1)
 
 [node name="BellPost" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 4.5, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.9, 4.5, 24.3)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.45, 3.8, 0.45)
@@ -6534,7 +6424,7 @@ trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
 [node name="BellPost2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 4.5, 30)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.9, 4.5, 29.7)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.45, 3.8, 0.45)
@@ -6542,7 +6432,7 @@ trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
 [node name="BellPost3" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 4.5, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.3, 4.5, 24.3)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.45, 3.8, 0.45)
@@ -6550,7 +6440,7 @@ trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
 [node name="BellPost4" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 4.5, 30)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.3, 4.5, 29.7)
 script = ExtResource("block")
 shape = 2
 size = Vector3(0.45, 3.8, 0.45)
@@ -6558,19 +6448,19 @@ trimmed = false
 paint = Color(0.7686, 0.2784, 0.1804, 1)
 
 [node name="BellRoof" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 8.15, 27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.6, 8.15, 27)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(-4.8, 0, -4.8, -4.8, 0.25, -4.8, -4.8, 0, 4.8, -4.8, 0.25, 4.8, 4.8, 0, -4.8, 4.8, 0.25, -4.8, 4.8, 0, 4.8, 4.8, 0.25, 4.8, -1, 2.95, 0, 1, 2.95, 0)
+corners = PackedVector3Array(-4.2, 0, -4.2, -4.2, 0.25, -4.2, -4.2, 0, 4.2, -4.2, 0.25, 4.2, 4.2, 0, -4.2, 4.2, 0.25, -4.2, 4.2, 0, 4.2, 4.2, 0.25, 4.2, -1, 2.75, 0, 1, 2.75, 0)
 paint = Color(0.3725, 0.4039, 0.4314, 1)
 pattern = 1
 accent = Color(0.2902, 0.3176, 0.3451, 1)
 
 [node name="Bell" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 6.8, 27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.6, 6.8, 27)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(0.6929, 0, 0.287, 0.287, 0, 0.6929, -0.287, 0, 0.6929, -0.6929, 0, 0.287, -0.6929, 0, -0.287, -0.287, 0, -0.6929, 0.287, 0, -0.6929, 0.6929, 0, -0.287, 0.5081, 1.3, 0.2105, 0.2105, 1.3, 0.5081, -0.2105, 1.3, 0.5081, -0.5081, 1.3, 0.2105, -0.5081, 1.3, -0.2105, -0.2105, 1.3, -0.5081, 0.2105, 1.3, -0.5081, 0.5081, 1.3, -0.2105)
+corners = PackedVector3Array(0.6929, 0, 0.287, 0.287, 0, 0.6929, -0.287, 0, 0.6929, -0.6929, 0, 0.287, -0.6929, 0, -0.287, -0.287, 0, -0.6929, 0.287, 0, -0.6929, 0.6929, 0, -0.287, 0.5081, 1.4, 0.2105, 0.2105, 1.4, 0.5081, -0.2105, 1.4, 0.5081, -0.5081, 1.4, 0.2105, -0.5081, 1.4, -0.2105, -0.2105, 1.4, -0.5081, 0.2105, 1.4, -0.5081, 0.5081, 1.4, -0.2105)
 trimmed = false
 paint = Color(0.4314, 0.498, 0.4157, 1)
 
@@ -6659,14 +6549,14 @@ trimmed = false
 paint = Color(0.6588, 0.5176, 0.2471, 1)
 
 [node name="BellSkid2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 0, 36.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0, 38.6)
 script = ExtResource("block")
 size = Vector3(2, 0.3, 2)
 trimmed = false
 paint = Color(0.4196, 0.2902, 0.2157, 1)
 
 [node name="NewBell2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 0.3, 36.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.3, 38.6)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.8322, 0, 0.2704, 0.5143, 0, 0.7079, 0, 0, 0.875, -0.5143, 0, 0.7079, -0.8322, 0, 0.2704, -0.8322, 0, -0.2704, -0.5143, 0, -0.7079, 0, 0, -0.875, 0.5143, 0, -0.7079, 0.8322, 0, -0.2704, 0.6182, 1.7, 0.2009, 0.3821, 1.7, 0.5259, 0, 1.7, 0.65, -0.3821, 1.7, 0.5259, -0.6182, 1.7, 0.2009, -0.6182, 1.7, -0.2009, -0.3821, 1.7, -0.5259, 0, 1.7, -0.65, 0.3821, 1.7, -0.5259, 0.6182, 1.7, -0.2009)
@@ -6674,7 +6564,7 @@ trimmed = false
 paint = Color(0.6588, 0.5176, 0.2471, 1)
 
 [node name="BellBand2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 0.55, 36.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.55, 38.6)
 script = ExtResource("block")
 shape = 2
 size = Vector3(1.76, 0.17, 1.76)
@@ -6683,7 +6573,7 @@ paint = Color(0.4902, 0.3843, 0.1882, 1)
 solid = false
 
 [node name="NewBellTop2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 2, 36.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 2, 38.6)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.6182, 0, 0.2009, 0.3821, 0, 0.5259, 0, 0, 0.65, -0.3821, 0, 0.5259, -0.6182, 0, 0.2009, -0.6182, 0, -0.2009, -0.3821, 0, -0.5259, 0, 0, -0.65, 0.3821, 0, -0.5259, 0.6182, 0, -0.2009, 0.2378, 0.3, 0.0773, 0.1469, 0.3, 0.2023, 0, 0.3, 0.25, -0.1469, 0.3, 0.2023, -0.2378, 0.3, 0.0773, -0.2378, 0.3, -0.0773, -0.1469, 0.3, -0.2023, 0, 0.3, -0.25, 0.1469, 0.3, -0.2023, 0.2378, 0.3, -0.0773)
@@ -6733,7 +6623,7 @@ paint = Color(0.7255, 0.5529, 0.2902, 1)
 solid = false
 
 [node name="Shutters19" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2, 0.3, 37.77)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0.3, 37.77)
 script = ExtResource("block")
 size = Vector3(3.6, 2.05, 0.04)
 trimmed = false
@@ -6743,7 +6633,7 @@ accent = Color(0.4353, 0.2902, 0.2, 1)
 solid = false
 
 [node name="ShopBeam19" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2, 2.35, 37.735)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 2.35, 37.735)
 script = ExtResource("block")
 size = Vector3(3.9, 0.2, 0.11)
 trimmed = false
@@ -6751,7 +6641,7 @@ paint = Color(0.3333, 0.2588, 0.2275, 1)
 solid = false
 
 [node name="Cloth55" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 1.75, 37.745)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.3, 1.75, 37.745)
 script = ExtResource("block")
 size = Vector3(1.1, 0.65, 0.09)
 trimmed = false
@@ -6759,7 +6649,7 @@ paint = Color(0.4784, 0.2902, 0.3608, 1)
 solid = false
 
 [node name="Cloth56" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.2, 1.75, 37.745)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 1.75, 37.745)
 script = ExtResource("block")
 size = Vector3(1.1, 0.65, 0.09)
 trimmed = false
@@ -6767,7 +6657,7 @@ paint = Color(0.4784, 0.2902, 0.3608, 1)
 solid = false
 
 [node name="Cloth57" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.4, 1.75, 37.745)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.7, 1.75, 37.745)
 script = ExtResource("block")
 size = Vector3(1.1, 0.65, 0.09)
 trimmed = false
@@ -6775,62 +6665,62 @@ paint = Color(0.4784, 0.2902, 0.3608, 1)
 solid = false
 
 [node name="Ingots" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, 0, 17.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.6, 0, 13.7)
 script = ExtResource("block")
-size = Vector3(1.2, 0.33, 2)
+size = Vector3(1.2, 0.33, 2.2)
 trimmed = false
 paint = Color(0.5412, 0.5608, 0.5882, 1)
 
 [node name="Ingots2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, 0.35, 17.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.55, 0.35, 13.7)
+script = ExtResource("block")
+size = Vector3(1.1, 0.33, 2)
+trimmed = false
+paint = Color(0.5412, 0.5608, 0.5882, 1)
+
+[node name="Ingots3" type="StaticBody3D" parent="Foundry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.7, 13.7)
 script = ExtResource("block")
 size = Vector3(1, 0.33, 1.8)
 trimmed = false
 paint = Color(0.5412, 0.5608, 0.5882, 1)
 
-[node name="Ingots3" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, 0.7, 17.6)
-script = ExtResource("block")
-size = Vector3(0.8, 0.33, 1.6)
-trimmed = false
-paint = Color(0.5412, 0.5608, 0.5882, 1)
-
 [node name="Shed" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.25, 0, 39.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.65, 0, 39.6)
 script = ExtResource("block")
-size = Vector3(7.5, 2.9, 3.6)
+size = Vector3(6.3, 2.9, 3.6)
 trimmed = false
 paint = Color(0.9373, 0.902, 0.8353, 1)
 pattern = 2
 accent = Color(0.3333, 0.2588, 0.2275, 1)
 
 [node name="ShedBase" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.25, 0, 39.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.65, 0, 39.6)
 script = ExtResource("block")
-size = Vector3(7.56, 0.35, 3.66)
+size = Vector3(6.36, 0.35, 3.66)
 trimmed = false
 paint = Color(0.5216, 0.4902, 0.4471, 1)
 solid = false
 
 [node name="ShedRoof" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.25, 2.75, 39.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.65, 2.75, 39.6)
 script = ExtResource("block")
 shape = 3
-corners = PackedVector3Array(-4.1, 0, -2.4, -4.1, 0.25, -2.4, -4.1, 0, 2.4, -4.1, 0.25, 2.4, -4.1, 1.65, 0, 4.1, 0, -2.4, 4.1, 0.25, -2.4, 4.1, 0, 2.4, 4.1, 0.25, 2.4, 4.1, 1.65, 0)
+corners = PackedVector3Array(-3.5, 0, -2.4, -3.5, 0.25, -2.4, -3.5, 0, 2.4, -3.5, 0.25, 2.4, -3.5, 1.65, 0, 3.5, 0, -2.4, 3.5, 0.25, -2.4, 3.5, 0, 2.4, 3.5, 0.25, 2.4, 3.5, 1.65, 0)
 paint = Color(0.6275, 0.4392, 0.3529, 1)
 pattern = 1
 accent = Color(0.5137, 0.3412, 0.2706, 1)
 
 [node name="ShedRidge" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.25, 4.28, 39.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.65, 4.28, 39.6)
 script = ExtResource("block")
-size = Vector3(8.5, 0.25, 0.4)
+size = Vector3(7.3, 0.25, 0.4)
 trimmed = false
 paint = Color(0.2196, 0.1882, 0.1804, 1)
 solid = false
 
 [node name="ShedGable" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.14, 2.98, 39.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.14, 2.98, 39.6)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(0.01, 0, -1.5, 0.01, 0, 1.5, 0.01, 1, 0, -0.01, 0, -1.5, -0.01, 0, 1.5, -0.01, 1, 0)
@@ -6839,7 +6729,7 @@ paint = Color(0.9373, 0.902, 0.8353, 1)
 solid = false
 
 [node name="ShedGable2" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.36, 2.98, 39.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.16, 2.98, 39.6)
 script = ExtResource("block")
 shape = 3
 corners = PackedVector3Array(-0.01, 0, -1.5, -0.01, 0, 1.5, -0.01, 1, 0, 0.01, 0, -1.5, 0.01, 0, 1.5, 0.01, 1, 0)
@@ -6848,7 +6738,7 @@ paint = Color(0.9373, 0.902, 0.8353, 1)
 solid = false
 
 [node name="DrumYard" type="StaticBody3D" parent="Foundry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.5, 0, 34.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, 33.6)
 script = ExtResource("pad")
 is_drum = true
 
@@ -7688,12 +7578,33 @@ shape = SubResource("side12")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 31, 20)
 shape = SubResource("top")
 
+[node name="TileLane" type="StaticBody3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0, 40.2)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)
+
+[node name="TileCanal" type="StaticBody3D" parent="Outside"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -33.4, -2.4, -14.5)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)
+
+[node name="TileHill" type="StaticBody3D" parent="Outside"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 6.02, -37.5)
+script = ExtResource("pad")
+kind = 1
+size = Vector2(4, 2.6)
+
 [node name="Spawns" type="Node3D" parent="."]
 
 [node name="SpawnA" type="Marker3D" parent="." groups=["spawns"]]
-transform = Transform3D(0.6459, 0, -0.7634, 0, 1, 0, 0.7634, 0, 0.6459, -40.5, 0, 19.5)
+transform = Transform3D(0.1322, 0, 0.9912, 0, 1, 0, -0.9912, 0, 0.1322, 7.5, 0, 39)
 
 [node name="SpawnB" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(-0.4472, 0, 0.8944, 0, 1, 0, -0.8944, 0, -0.4472, 39, 0, -4.5)
+
+[node name="SpawnGarden" type="Marker3D" parent="." groups=["spawns"]]
 transform = Transform3D(-0.9029, 0, 0.4299, 0, 1, 0, -0.4299, 0, -0.9029, 33, 0, -40.5)
 
 [node name="SpawnShrineWest" type="Marker3D" parent="." groups=["spawns"]]
@@ -7706,19 +7617,19 @@ transform = Transform3D(-0.356, 0, 0.9345, 0, 1, 0, -0.9345, 0, -0.356, 10.5, 6.
 transform = Transform3D(0.3162, 0, -0.9487, 0, 1, 0, 0.9487, 0, 0.3162, 27, 0, -9)
 
 [node name="SpawnCourt" type="Marker3D" parent="." groups=["spawns"]]
-transform = Transform3D(-0.4472, 0, 0.8944, 0, 1, 0, -0.8944, 0, -0.4472, 39, 0, -4.5)
+transform = Transform3D(-0.2249, 0, -0.9744, 0, 1, 0, 0.9744, 0, -0.2249, 25.5, 0, 1.5)
 
-[node name="SpawnYardNorth" type="Marker3D" parent="." groups=["spawns"]]
+[node name="SpawnYard" type="Marker3D" parent="." groups=["spawns"]]
 transform = Transform3D(-0.6, 0, 0.8, 0, 1, 0, -0.8, 0, -0.6, 42, 0, 13.5)
 
-[node name="SpawnYardSouth" type="Marker3D" parent="." groups=["spawns"]]
-transform = Transform3D(0.4472, 0, 0.8944, 0, 1, 0, -0.8944, 0, 0.4472, 36, 0, 39)
+[node name="SpawnStreet" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15, 0, 27)
 
-[node name="SpawnLane" type="Marker3D" parent="." groups=["spawns"]]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.5, 0, 39)
+[node name="SpawnMarket" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(0.7936, 0, 0.6084, 0, 1, 0, -0.6084, 0, 0.7936, 6.9, 0, 21)
 
-[node name="SpawnLaneWest" type="Marker3D" parent="." groups=["spawns"]]
-transform = Transform3D(0.1644, 0, -0.9864, 0, 1, 0, 0.9864, 0, 0.1644, -15, 0, 39)
+[node name="SpawnTeaShop" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(0.3644, 0, -0.9312, 0, 1, 0, 0.9312, 0, 0.3644, -13.5, 0, 16.5)
 
 [node name="SpawnCanalWest" type="Marker3D" parent="." groups=["spawns"]]
 transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, -42, 0, -6)
@@ -7728,9 +7639,6 @@ transform = Transform3D(-0.9977, 0, -0.068, 0, 1, 0, 0.068, 0, -0.9977, -34.5, -
 
 [node name="SpawnQuay" type="Marker3D" parent="." groups=["spawns"]]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -24, 0, -18)
-
-[node name="SpawnStreet" type="Marker3D" parent="." groups=["spawns"]]
-transform = Transform3D(-0.0712, 0, 0.9975, 0, 1, 0, -0.9975, 0, -0.0712, 21, 0, 25.5)
 
 [node name="HealthShrine" type="Node3D" parent="Spawns"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.02, -41.4)
@@ -7782,7 +7690,7 @@ back_after = 15
 width = 0.8
 
 [node name="Treasure" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.3, 0.3, 34.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0.5, 34.5)
 script = ExtResource("pack")
 amount = 75
 back_after = 30

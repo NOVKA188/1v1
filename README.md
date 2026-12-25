@@ -193,6 +193,24 @@ whoever is on its roof sees the most.
 - Two bridges lead over to galleries along the walls. Their long slides take you back
   down, and a pink tile with a kicker behind it throws you up onto the next one.
 
+**Temple Town** is by far the biggest one, about 90 m across, for up to five of you. A
+pagoda stands in the middle of it, with a shrine on a hill in the north, the canal in the
+west, the market in the south, and a garden, a court and a bell foundry in the east.
+
+- Walk into a gate that shines, and you come out of the other one of its colour, as fast
+  as you went in. The blue ones lead from the shrine to the market, and the violet ones
+  from the canal to the court.
+- The big drum on the island in the foundry throws you across the town, onto the first
+  floor of the pagoda. The small ones are jump pads.
+- Nobody survives the molten metal around that island, or the clouds in the south-west,
+  where the town wall is missing. Whoever hit you in the five seconds before gets the
+  kill. A white line marks the edge, and a dash can still take you back.
+- The big white cross lies on the top floor of the pagoda and gives 100 health, up to
+  200. It is back after 45 seconds. One with 75 waits on a rock over the clouds, a leap
+  away from the red bridge.
+- The roofs are a way of their own. Drums and crates lead up to them, and most are close
+  enough to jump from one to the next.
+
 **Playground** has long ramps, a canyon and towers for trying out every move. The big
 white cross stands on the crate in the middle, in everybody's sight. The small ones wait
 on the lower round stone beside the deck, one leap away from it, and behind the canyon,

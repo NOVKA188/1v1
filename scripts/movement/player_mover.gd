@@ -343,6 +343,7 @@ func _follow_ground(s: MoveState) -> void:
 
 func _go_airborne(s: MoveState) -> void:
 	s.mode = MoveState.Mode.AIR
+	s.thrown_with = Vector2.ZERO
 	s.air_time = 0.0
 	s.ground_normal = Vector3.UP
 
@@ -443,9 +444,11 @@ func _fly(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 
 
 func _steer_in_air(s: MoveState, cmd: MoveCommand, dt: float) -> void:
-	var wish := cmd.wish()
-	if wish == Vector3.ZERO:
+	if cmd.move != s.thrown_with:
+		s.thrown_with = Vector2.ZERO
+	if cmd.move == s.thrown_with:
 		return
+	var wish := cmd.wish()
 	var dir := wish.normalized()
 	var flat := _flat(s.velocity)
 	var before := flat.length()
@@ -840,7 +843,7 @@ func _touch_pad(s: MoveState, cmd: MoveCommand) -> void:
 			ArenaPad.Kind.SPEED:
 				_speed_up(s, cmd)
 			ArenaPad.Kind.LAUNCH:
-				_launch(s)
+				_launch(s, cmd)
 
 
 func _throw_up(s: MoveState, pad_height: float) -> void:
@@ -852,12 +855,14 @@ func _throw_up(s: MoveState, pad_height: float) -> void:
 	happened.emit(Event.JUMP_PAD, s.velocity.y)
 
 
-## Off to where the pad points, whichever way and however fast they came.
-func _launch(s: MoveState) -> void:
+## Off to where the pad points, whichever way and however fast they came. The keys that took
+## them onto it would only brake the flight.
+func _launch(s: MoveState, cmd: MoveCommand) -> void:
 	s.on_pad = true
 	var time := last_pad.flight
 	s.velocity = (last_pad.landing() - s.position) / time + Vector3.UP * tuning.gravity * time * 0.5
 	_take_off(s)
+	s.thrown_with = cmd.move
 	happened.emit(Event.LAUNCH, s.velocity.length())
 
 

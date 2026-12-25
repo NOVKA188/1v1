@@ -54,6 +54,9 @@ var turned := 0.0
 
 ## Already used the pad under the feet. It works again after leaving it.
 var on_pad := false
+## The keys they held when a launch pad threw them. Those do not steer until they change, or
+## until the flight is over.
+var thrown_with := Vector2.ZERO
 ## Time left in which the ground takes no speed away.
 var glide := 0.0
 

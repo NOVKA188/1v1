@@ -123,7 +123,7 @@ func test_words_and_a_value_change_something() -> void:
 			_check(entry.title == case[1] and read.orders[entry] == case[2], "%s to %s" % [entry.title, read.orders[entry]])
 	for case: Array in [
 			["damage 80", "Add a word"], ["blast damage 80", "Which one"], ["rail damage 60", "already"],
-			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground or Octagon"],
+			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground, Octagon or Temple Town"],
 			["reset rail", "Nothing is changed"], ["reset banana", "No value fits"]]:
 		var read: Variant = _read(case[0])
 		_check(read.orders.is_empty() and case[1] in read.answer, "\"%s\": %s" % [case[0], read.answer])

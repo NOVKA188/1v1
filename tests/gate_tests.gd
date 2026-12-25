@@ -386,6 +386,7 @@ func test_a_launch_pad_throws_everybody_to_the_same_place() -> void:
 		["fast and from the side", Vector3(0.4, 0.01, -5), Vector3(0, 0, 21)],
 		["the other way", Vector3(6, 0.01, 0.5), Vector3(-14, 0, 0)],
 		["from above", Vector3(0.5, 9, -0.7), Vector3.ZERO],
+		["on and on", Vector3(6, 0.01, 0.5), Vector3(-9, 0, 0)],
 	]:
 		var sim := await _on_floor()
 		_block(Vector3(24, 0, 8), Vector3(6, 5, 6))
@@ -398,7 +399,8 @@ func test_a_launch_pad_throws_everybody_to_the_same_place() -> void:
 			sim.cmd.yaw = atan2(-arrival[2].x, -arrival[2].z)
 			sim.forward()
 		_check(sim.run_until(func() -> bool: return sim.count(Event.LAUNCH) > 0, 2.0), "%s: it works" % arrival[0])
-		sim.forward(0.0)
+		if arrival[0] != "on and on":
+			sim.forward(0.0)
 		_check(sim.s.kicks_left == sim.mover.tuning.wall_kicks, "%s: with all wall kicks" % arrival[0])
 		var start := sim.time
 		_check(sim.run_until(sim.grounded, 3.0), "%s: it lands" % arrival[0])
@@ -406,6 +408,23 @@ func test_a_launch_pad_throws_everybody_to_the_same_place() -> void:
 		var off := sim.s.position - (_origin() + Vector3(24, 5, 8))
 		_check(off.length() < 0.4, "%s: %.2f m beside the goal" % [arrival[0], off.length()])
 		_check(sim.count(Event.LAUNCH) == 1, "%s: once" % arrival[0])
+
+
+func test_after_a_launch_only_new_keys_steer() -> void:
+	var ends: Array[Vector3] = []
+	for keys: Vector2 in [Vector2(0, 1), Vector2(0, 0), Vector2(0, -1)]:
+		var sim := await _on_floor()
+		_launch_pad(Vector3(4, 0, 0), Vector3(24, 0, 0), 1.3)
+		await _settle()
+		sim.at(_origin() + Vector3(0, 0.01, 0))
+		sim.forward()
+		sim.run_until(func() -> bool: return sim.count(Event.LAUNCH) > 0, 2.0)
+		sim.run(0.2)
+		sim.cmd.move = keys
+		sim.run_until(sim.grounded, 3.0)
+		ends.append(sim.s.position - _origin())
+	_near(ends[0].distance_to(ends[1]), 0.0, 0.01, "metres between holding on and letting go")
+	_check(ends[2].x < ends[0].x - 8.0, "and with the other key it lands %.1f m earlier" % (ends[0].x - ends[2].x))
 
 
 func test_a_dash_or_a_dive_onto_a_launch_pad_changes_nothing() -> void:

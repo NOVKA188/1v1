@@ -25,6 +25,10 @@ const GATE_RUN_UP := 3.2
 const GATE_EXIT := 1.6
 ## This far behind the gate is what to head for.
 const GATE_AIM := 1.2
+## Nobody waits this close to the middle of a gate: a step to the side takes them through it.
+const GATE_CLEAR := 0.6
+## Nor this close to a deadly place, where a push is enough.
+const BRINK := 0.5
 ## Runs onto a launch pad begin at most this far from it.
 const LAUNCH_RUN_UP := 4.0
 ## Whoever jumps over a deadly place needs strength to spare. They have to get there with
@@ -51,7 +55,7 @@ var _columns := {}
 func _initialize() -> void:
 	await process_frame
 	var files := OS.get_cmdline_user_args()
-	for file in files if files else PackedStringArray(["figure_eight", "playground", "octagon"]):
+	for file in files if files else PackedStringArray(["figure_eight", "playground", "octagon", "temple_town"]):
 		await _write("res://scenes/arena/%s.tscn" % file)
 	# It has probes in the physics server, which is gone soon.
 	_mover = null
@@ -129,7 +133,7 @@ func _find_spots(arena: Node3D) -> void:
 
 ## Drops somebody onto the floor there and sees whether they come to rest.
 func _try_spot(column: Vector2i, at: Vector3) -> void:
-	if not _has_room(at + Vector3.UP * 0.45):
+	if not _has_room(at + Vector3.UP * 0.45) or _is_in_a_gate(at) or _is_on_the_brink(at):
 		return
 	var s := MoveState.new()
 	_mover.place(s, at + Vector3.UP * 0.45)
@@ -141,6 +145,20 @@ func _try_spot(column: Vector2i, at: Vector3) -> void:
 	if s.on_ground() and Vector2(s.position.x - at.x, s.position.z - at.z).length() < 0.05:
 		_columns.get_or_add(column, []).append(_paths.spots.size())
 		_paths.spots.append(s.position)
+
+
+func _is_in_a_gate(at: Vector3) -> bool:
+	return ArenaGate.in_space(root.get_world_3d().space).any(func(gate: ArenaGate) -> bool:
+		var off := gate.to_local(at)
+		return absf(off.z) < GATE_CLEAR and absf(off.x) < gate.size.x * 0.5 and absf(off.y) < gate.size.y)
+
+
+func _is_on_the_brink(at: Vector3) -> bool:
+	for i in 8:
+		var beside := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * BRINK
+		if _is_deadly_below(at + beside + Vector3.UP * 0.5):
+			return true
+	return false
 
 
 func _has_room(feet: Vector3) -> bool:
@@ -162,7 +180,7 @@ func _link_neighbours() -> void:
 
 func _can_walk(from: int, to: int) -> bool:
 	var rise := absf(_paths.spots[to].y - _paths.spots[from].y)
-	return rise < _grid * 1.6 and _try_out(from, to, Way.WALK, 0.6 * _grid)
+	return rise < _grid * 1.6 and not _is_dangerous(from, to) and _try_out(from, to, Way.WALK, 0.6 * _grid)
 
 
 func _link_pads(arena: Node3D) -> void:
@@ -232,11 +250,14 @@ func _is_dangerous(from: int, to: int) -> bool:
 	var start := _paths.spots[from]
 	var goal := _paths.spots[to]
 	for i in range(1, ceili(start.distance_to(goal) * 2.0)):
-		var at := start.move_toward(goal, i * 0.5)
-		for place in _deadly:
-			if place.lies_below(at) and _ray(at, at + Vector3.DOWN * DEEPEST_DROP).is_empty():
-				return true
+		if _is_deadly_below(start.move_toward(goal, i * 0.5) + Vector3.UP * 0.1):
+			return true
 	return false
+
+
+func _is_deadly_below(at: Vector3) -> bool:
+	return (_deadly.any(func(place: DeadlyPlace) -> bool: return place.lies_below(at))
+			and _ray(at, at + Vector3.DOWN * DEEPEST_DROP).is_empty())
 
 
 ## Rules out most links without trying them.
