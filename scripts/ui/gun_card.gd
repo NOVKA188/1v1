@@ -4,7 +4,7 @@ extends PanelContainer
 ## you choose one: how it looks, what it is good for, and a button for each place you can
 ## put it in.
 
-const PICTURE := Vector2(0.0, 78.0)
+const PICTURE := Vector2(0.0, 66.0)
 ## The gun turns this far to both sides, in radians, and this fast.
 const SWING := 0.5
 const PACE := 0.7
@@ -132,9 +132,9 @@ func _show() -> void:
 func _sum_up() -> String:
 	var blade := gun as Blade
 	if blade:
-		return Settings.keys.fill_in("%d damage a %s, %s from behind, %s/\u2060s, reaches %s m. A heavy strike with {zoom}: %d after %s s. {all knife} again %s." % [
-				blade.damage, blade.attack, _short(blade.damage * blade.behind_bonus), _short(blade.fire_rate),
-				_short(blade.reach), blade.heavy_damage, _short(blade.heavy_delay), blade.trick])
+		return Settings.keys.fill_in("%d damage, %s from behind, %s/\u2060s, reaches %s m. Heavy with {zoom}: %d after %s s" % [
+				blade.damage, _short(blade.damage * blade.behind_bonus), _short(blade.fire_rate),
+				_short(blade.reach), blade.heavy_damage, _short(blade.heavy_delay)])
 	var many: int = gun.pellets if gun is RayGun else 1
 	var head: float = gun.head_bonus if gun is RayGun else 1.0
 	# The sign after the stroke keeps a line from breaking there.

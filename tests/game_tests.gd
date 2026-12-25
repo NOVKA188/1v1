@@ -348,7 +348,7 @@ func test_shakes_look_no_worse_through_a_scope() -> void:
 	await _wait(1.0)
 	_press(MOUSE_BUTTON_RIGHT)
 	await _wait(0.5)
-	_near(plain.turn / _shoot(120.0).turn, _settings.guns[3].zoom, 0.8, "times less than without")
+	_near(plain.turn / _shoot(120.0).turn, _settings.guns[3].zoom, 0.1, "times less than without")
 	_release(MOUSE_BUTTON_RIGHT)
 	await _wait(1.0)
 
@@ -699,7 +699,8 @@ func _shoot(rate: float) -> Dictionary:
 	for i in roundi(rate * 1.5):
 		view._process(1.0 / rate)
 		gun._process(1.0 / rate)
-		knocked.turn = maxf(knocked.turn, rad_to_deg(camera.rotation.length()))
+		# Without how far it leans over, which looks the same from closer by.
+		knocked.turn = maxf(knocked.turn, rad_to_deg(Vector2(camera.rotation.x, camera.rotation.y).length()))
 		knocked.gun = maxf(knocked.gun, gun.position.distance_to(rest))
 	return knocked
 

@@ -126,7 +126,7 @@ func _fill() -> void:
 		row.wrap()
 		%List.add_child(row)
 		_rows[entry] = row
-	var titles := ["Match", "Movement"] + Settings.guns.map(func(gun: Gun) -> String: return gun.title)
+	var titles := ["Match", "Movement"] + Settings.guns_then_blades.map(func(gun: Gun) -> String: return gun.title)
 	for title: String in [KeyBinds.capitalised(ConsoleLine.CHANGED)] + titles:
 		var button := Button.new()
 		button.theme_type_variation = &"Choice"

@@ -172,7 +172,7 @@ func _follow(now: Snapshot) -> void:
 	_is_beyond = now.is_beyond
 	_hold(now.gun)
 	# Their shot is heard of before the last pictures of it getting ready.
-	guns.charged = now.charged if guns.fire_wait[guns.current] <= 0.0 else 0
+	guns.charged = now.charged if gun() is Revolver and guns.fire_wait[guns.current] <= 0.0 else 0
 
 
 func _hold(which: int) -> void:
