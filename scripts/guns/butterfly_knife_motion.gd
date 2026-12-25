@@ -104,19 +104,20 @@ const READY := [0.0, Vector3(-0.03, 0.0, 0.07), Vector3(-0.3, 0.42, -0.86), Vect
 const IN_FRONT := Vector3(-0.12, 0.05, 0.5)
 const THEIR_STABS := [
 	[
-		[0.02, Vector3(0.12, 0.05, 0.16), Vector3(-0.1, 0.1, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
-		[0.035, Vector3(0.04, 0.08, 0.0), Vector3(-0.1, 0.05, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
-		[0.05, Vector3(-0.05, 0.1, -0.15), Vector3(-0.1, 0.02, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
-		[0.09, Vector3(-0.05, 0.1, -0.16), Vector3(-0.1, 0.02, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.03, Vector3(0.06, 0.04, 0.1), Vector3(-0.1, 0.1, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.045, Vector3(0.0, 0.07, -0.03), Vector3(-0.1, 0.05, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.06, Vector3(-0.05, 0.1, -0.14), Vector3(-0.1, 0.02, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.1, Vector3(-0.05, 0.1, -0.16), Vector3(-0.1, 0.02, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
 		[0.4, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
 	], [
-		[0.02, Vector3(-0.27, 0.04, 0.12), Vector3(0.15, 0.1, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
-		[0.035, Vector3(-0.24, 0.07, -0.01), Vector3(0.15, 0.05, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
-		[0.05, Vector3(-0.2, 0.09, -0.13), Vector3(0.15, 0.02, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
-		[0.09, Vector3(-0.2, 0.09, -0.14), Vector3(0.15, 0.02, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.03, Vector3(-0.17, 0.03, 0.08), Vector3(0.15, 0.1, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.045, Vector3(-0.19, 0.06, -0.03), Vector3(0.15, 0.05, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.06, Vector3(-0.2, 0.09, -0.12), Vector3(0.15, 0.02, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.1, Vector3(-0.2, 0.09, -0.14), Vector3(0.15, 0.02, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
 		[0.4, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
 	],
 ]
+const THEIR_CUTS := Vector2(0.03, 0.06)
 ## Back beside the ear, and out as far as the arm goes.
 const THEIR_WIND_UP := [
 	[0.08, Vector3(0.2, 0.22, 0.24), Vector3(-0.15, 0.1, -0.98), Vector3(0.7, 0.7, 0.0), 0.0, 0.0, 0.0],
@@ -124,9 +125,10 @@ const THEIR_WIND_UP := [
 	[1.1, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
 ]
 const THEIR_STRIKE := [
-	[0.02, Vector3(0.16, 0.2, 0.16), Vector3(-0.1, 0.05, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
-	[0.04, Vector3(0.05, 0.16, -0.02), Vector3(-0.08, 0.0, -1.0), Vector3(0.5, 0.86, 0.0), 0.0, 0.0, 0.0],
-	[0.06, Vector3(-0.07, 0.1, -0.17), Vector3(-0.05, -0.05, -1.0), Vector3(0.4, 0.9, 0.0), 0.0, 0.0, 0.0],
+	[0.03, Vector3(0.16, 0.2, 0.14), Vector3(-0.1, 0.05, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+	[0.045, Vector3(0.05, 0.16, 0.0), Vector3(-0.08, 0.0, -1.0), Vector3(0.5, 0.86, 0.0), 0.0, 0.0, 0.0],
+	[0.06, Vector3(-0.05, 0.11, -0.13), Vector3(-0.05, -0.05, -1.0), Vector3(0.4, 0.9, 0.0), 0.0, 0.0, 0.0],
+	[0.09, Vector3(-0.07, 0.1, -0.17), Vector3(-0.05, -0.05, -1.0), Vector3(0.4, 0.9, 0.0), 0.0, 0.0, 0.0],
 	[0.16, Vector3(-0.07, 0.1, -0.17), Vector3(-0.05, -0.05, -1.0), Vector3(0.4, 0.9, 0.0), 0.0, 0.0, 0.0],
 	[0.3, Vector3(-0.05, 0.05, -0.03), Vector3(-0.1, 0.9, -0.4), Vector3(0.95, 0.2, 0.0), -0.139, -0.333, 0.2],
 	[0.44, Vector3(-0.04, 0.02, 0.04), Vector3(-0.2, 0.8, -0.55), Vector3(0.8, 0.5, 0.2), -0.056, -0.111, 0.0],
@@ -144,8 +146,10 @@ func draw() -> void:
 
 
 func _attack(number: int) -> void:
-	var stabs := STABS if is_own else THEIR_STABS
-	_start(stabs[number % stabs.size()], STAB_CUTS)
+	if is_own:
+		_start(STABS[number % STABS.size()], STAB_CUTS)
+	else:
+		_start(THEIR_STABS[number % THEIR_STABS.size()], THEIR_CUTS)
 
 
 func wind_up() -> void:
@@ -153,7 +157,10 @@ func wind_up() -> void:
 
 
 func _strike() -> void:
-	_start(STRIKE if is_own else THEIR_STRIKE, STRIKE_CUTS)
+	if is_own:
+		_start(STRIKE, STRIKE_CUTS)
+	else:
+		_start(THEIR_STRIKE, THEIR_CUTS)
 
 
 func show_off() -> void:

@@ -3,8 +3,9 @@ extends Node3D
 ## How a gun looks: a few plain shapes. The hand holds it at the origin and it
 ## points along -z.
 
-## Where the elbow is in first person when the hand moves around, seen from where the hand
-## holds a gun.
+## Where your own hand holds a gun, seen from your eyes, and where the elbow is when the hand
+## moves around, seen from there.
+const IN_YOUR_HAND := Vector3(0.27, -0.265, -0.7)
 const ELBOW := Vector3(0.16, -0.42, 0.62)
 
 ## Off for the gun in the hands of your own shadow.

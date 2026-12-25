@@ -3,8 +3,6 @@ extends Node3D
 ## Your own gun and the arm that holds it, in first person. It trails behind the
 ## mouse, bobs with your steps, floats up while you fall and jumps when you fire.
 
-## Where the hand is, seen from the eyes.
-const REST := Vector3(0.27, -0.265, -0.7)
 ## Degrees from top to bottom that the gun is drawn with, whatever your own
 ## field of view is.
 const FIELD := 52.0
@@ -92,7 +90,7 @@ func _process(delta: float) -> void:
 	_kick.step(delta)
 
 	var low := ease(_player.guns.raise_left / GunHandler.SWAP_TIME, 0.6)
-	position = REST + (bob + _drift + Vector3(-_lag.x, -_lag.y, 0.0)) * motion
+	position = GunModel.IN_YOUR_HAND + (bob + _drift + Vector3(-_lag.x, -_lag.y, 0.0)) * motion
 	var recoil := _player.gun().recoil
 	position += LOWERED * low
 	position += Vector3(0.0, RECOIL_LIFT * recoil, KICK_BACK + RECOIL_BACK * recoil) * _kick.value

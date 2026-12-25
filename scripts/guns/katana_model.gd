@@ -17,7 +17,7 @@ const AT_THE_HIP := Vector3(-0.19, 0.06, -0.14)
 func _init() -> void:
 	_motion = KatanaMotion.new()
 	size = 1.1
-	closer = -GunView.REST
+	closer = -IN_YOUR_HAND
 	tip = Vector3(-0.112, -LENGTH, 0.0)
 	trail = 0.26
 	trail_width = 0.26

@@ -18,7 +18,7 @@ func _init() -> void:
 	_motion = ButterflyKnifeMotion.new()
 	size = 2.0
 	own_size = 1.35
-	closer = -GunView.REST
+	closer = -IN_YOUR_HAND
 	tip = Vector3(0.0022, -0.0986, 0.0)
 	trail = 0.1
 	trail_width = 0.05
