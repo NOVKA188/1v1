@@ -78,6 +78,8 @@ const NEAR_MISS := 0.5
 const MISSED := 1.5
 ## Somebody cloaked could be anywhere, unless they are as close as this.
 const CLOAKED := 5.0
+## Cloaked, it goes for the back of anybody who is closer than this and looks away.
+const SNEAKING := 14.0
 ## Whoever fell for a swap only finds out so many seconds later where they are now.
 const CONFUSED := 0.3
 ## Falling faster than this with no floor below, it is lost unless an ability helps.
@@ -446,6 +448,11 @@ func _would_rather_hide() -> bool:
 	return health < rules.health * LOW_HEALTH or not skill.shoots or (skill.fills_up and guns.is_loading)
 
 
+## Nobody sees it coming.
+func _is_sneaking() -> bool:
+	return is_hidden() and not _would_rather_hide()
+
+
 ## With its blade out, straight at them. A good one goes past them, to be behind
 ## them when it strikes. Returns false if something is in the way.
 func _goes_for_them() -> bool:
@@ -468,7 +475,7 @@ func _make_plan() -> void:
 	if pack:
 		_plan_left = 2.0
 		_runner.go_to(paths.nearest(pack.global_position))
-	elif gun() is Blade and _unseen_for < 0.6:
+	elif (gun() is Blade or _is_sneaking()) and _unseen_for < 0.6:
 		_plan_left = 0.3
 		_runner.go_to(paths.nearest(_known))
 	elif _is_told() and not _sees:
@@ -827,10 +834,11 @@ func _shoot(delta: float) -> void:
 	if _swap_left <= 0.0 or guns.loaded[guns.current] == 0:
 		_swap_left = randf_range(0.8, 1.8)
 		_trigger.choose = _best_gun()
-	if not _firing:
-		return
 	var goal := _aim_point()
 	var distance := eyes().distance_to(goal)
+	# A shot from too far away would only give it away.
+	if not _firing or (is_hidden() and distance > gun().best_to):
+		return
 	var off := look().angle_to(goal - eyes()) * distance
 	# Something that can fire on and on does not have to be right on target.
 	var slack := skill.slack * (2.5 if gun().fire_rate > 5.0 else 1.0)
@@ -972,6 +980,8 @@ func _blade_pays_off() -> bool:
 	var far := _known.distance_to(position)
 	if gun() is Blade:
 		far -= STAY_OUT
+	if _is_sneaking() and skill.strikes_hard and far < SNEAKING and _their_look().dot(_known - position) > 0.0:
+		return true
 	var beyond := far - blade.reach
 	if beyond < CREEP and (_blade_left > 0.0 or (skill.strikes_hard and _behind_for > NOT_TURNING)):
 		return true

@@ -1,9 +1,10 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eight
-guns, three blades and four maps. Play a duel or a free for all with up to four others:
-friends online, the computer, or both. Draw on your figure and your weapons for them to
-see, and watch your matches again afterwards.
+guns, three blades, eight abilities and five maps. Play a duel with guns or with
+abilities, or a free for all, with up to four others: friends online, the computer, or
+both. Draw on your figure and your weapons for them to see, and watch your matches again
+afterwards.
 
 ## Play
 
@@ -41,6 +42,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | 4 or F | Take out your blade. With it in hand, show it off |
 | Q | Back to what you had out last |
 | R | Reload the gun in your hand |
+| X or middle mouse, G | Use your first or your second [ability](#abilities) |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
@@ -104,6 +106,28 @@ faster on your feet, and hops and slides take you to a higher speed.
 You have 100 health and get it back when you respawn, or from the white crosses on
 every map. With less than 20 left, the edges of the screen turn red. Your own blasts
 only do a quarter of the damage to you, but throw you just as far.
+
+## Abilities
+
+Set **Mode** on the Match page to **Abilities** for another kind of match. Everybody then
+has one gun, the first one they chose, their blade, and two of these eight abilities. Press
+Esc and open the Abilities page to choose yours. With friends, new ones come with your next
+life.
+
+| Ability | What it does | Ready again after |
+| --- | --- | --- |
+| Grapple | Pulls you to any wall or roof within 30 m while you hold the key, for 2 seconds at most. Let go on the way, and you fly on | 7 s |
+| Shockwave | Throws everybody within 7 m away from you and takes 10 health. Shots that fly there turn around and go where you look. Aim it at a floor or a wall right in front of you, and it throws you off it | 8 s |
+| Blink | Takes you 9 m ahead at once, where your keys for running point, also over gaps | 6 s |
+| Rewind | Takes you back along your own way to where you were 3 seconds ago, with up to 40 of the health you have lost since then. Nothing hits you on the way | 13 s |
+| Barrier | Raises a wall up to 12 m away, 5 m wide and 3 m high. It stands for 6 seconds unless 150 damage break it, and you can run, hang and jump on it | 11 s |
+| Swap | Throws a ball, and whoever it meets trades places with you. Both of you keep your speed, so try it while you fall | 9 s |
+| Cloak | Leaves hardly anything of you to see for 4 seconds, or until you fire, strike or use your other ability. The faster and the closer you are, the more they see | 12 s |
+| Overdrive | For 4 seconds, you move a quarter faster, fire, load and change guns almost a third faster, and never get tired | 14 s |
+
+None of them kills anybody by itself. They get you to a better place or the others to a
+worse one, and your aim does the rest. Two signs next to your shots show when they are
+ready again.
 
 ## Painting
 
