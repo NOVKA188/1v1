@@ -1,6 +1,6 @@
 extends "res://tests/fight_case.gd"
 ## How the figure holds its arms and legs. It goes through every way of moving, from one
-## straight into another, with a gun and with everything the karambit can do. After each
+## straight into another, with a gun and with everything the blades can do. After each
 ## step it is measured from the chest: x to its right, y up and z to its back.
 
 const BONE := 0.3
@@ -133,7 +133,7 @@ func test_loading_keeps_the_arms_right_too() -> void:
 
 ## Every way of moving three times, each time after another one.
 func _go_through_everything() -> void:
-	if _worst.has("neck moved") and _fighter_shown.guns.current == KARAMBIT:
+	if _worst.has("neck moved") and _fighter_shown.guns.current == BUTTERFLY:
 		return
 	await _empty_floor()
 	_worst.clear()
@@ -144,16 +144,16 @@ func _go_through_everything() -> void:
 		part.set_physics_process(false)
 	var ways := _ways_to_move()
 	var visit := 0
-	for which: int in [RIFLE, KARAMBIT]:
+	for which: int in [RIFLE, KARAMBIT, KATANA, BUTTERFLY]:
 		_take_out(which)
 		for stride: int in [1, 7, 31]:
 			for i in ways.size():
 				var way: Array = ways[(i * stride) % ways.size()]
 				visit += 1
 				_move(way, [-60.0, 0.0, 60.0][visit % 3])
-				var what := ""
+				var what := "with the %s, " % _guns[which].title.to_lower()
 				for tick in VISIT:
-					if which == KARAMBIT and tick % 20 == BUSY:
+					if which >= KARAMBIT and tick % 20 == BUSY:
 						what = _play_with_it(visit + tick / 20)
 					_doing = "%s%s after %s, looking %d" % [what, way[0], ways[((i - 1) * stride + ways.size() * stride) % ways.size()][0],
 							rad_to_deg(_looking)]
@@ -172,20 +172,20 @@ func _play_with_it(turn: int) -> String:
 	match turn % 5:
 		0:
 			it.swapped.emit(it.gun())
-			return "taking it out, "
+			return "taking the %s out, " % it.gun().title.to_lower()
 		1, 2:
 			it.fired.emit(it.gun())
-			return "slashing, "
+			return "one %s of the %s, " % [it.gun().attack, it.gun().title.to_lower()]
 		3:
 			it.wound_up.emit()
 			it.guns.is_heavy = true
-			return "winding up, "
+			return "winding up the %s, " % it.gun().title.to_lower()
 	if turn % 2:
 		it.guns.is_heavy = true
 		it.fired.emit(it.gun())
-		return "striking, "
+		return "striking with the %s, " % it.gun().title.to_lower()
 	it.twirled.emit()
-	return "spinning it, "
+	return "showing off the %s, " % it.gun().title.to_lower()
 
 
 ## Name, mode, velocity, and the wall there may be, all seen from the way they look.

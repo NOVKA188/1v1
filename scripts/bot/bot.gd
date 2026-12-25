@@ -47,15 +47,15 @@ const PACK_WAIT := 2.0
 
 ## Among the three guns it takes along, one has to be good at each of these distances.
 const DISTANCES: Array[float] = [5.0, 12.0, 24.0]
-## It creeps up on somebody's back from this close, if they have not turned around for
-## this many seconds. It goes at whoever faces it from this close once its guns are
-## empty. Next to you is closer still.
-const CREEP := 5.0
+## It creeps up on somebody's back from this far beyond the reach of its blade, if they
+## have not turned around for this many seconds. It goes at whoever faces it from this far
+## beyond once its guns are empty. Next to you is within reach, and a bit closer still.
+const CREEP := 2.6
 const NOT_TURNING := 0.1
-const LAST_RESORT := 4.5
-const NEXT_TO_YOU := 2.2
-## The karambit stays out for this many seconds, and until you are this much further
-## away, so that it is not out for nothing.
+const LAST_RESORT := 2.1
+const NEXT_TO_YOU := -0.2
+## The blade stays out for this many seconds, and until you are this much further away, so
+## that it is not out for nothing.
 const COMMITTED := 0.7
 const STAY_OUT := 1.5
 ## It goes past you, to a place this far behind your back.
@@ -85,7 +85,7 @@ const NEARLY_LOADED := 0.5
 ## Loading makes a noise that carries this far. A good one then comes this close.
 const LOADING_HEARD := 14.0
 const PUNISHING := 4.0
-## It runs with the karambit in hand once it has not seen you for this many seconds.
+## It runs with its blade in hand once it has not seen you for this many seconds.
 const ALONE := 2.5
 const FLAT := Vector3(1.0, 0.0, 1.0)
 
@@ -141,10 +141,12 @@ var _burst_left := 0.0
 var _swap_left := 0.0
 ## How much it likes each gun right now, so it does not always take the same.
 var _moods: Array[float] = []
+## The one blade it has with it, by its number in the arsenal. Empty if there is none.
+var _blade: Array[int] = []
 var _likes_blade := false
 var _blade_left := 0.0
 var _behind_for := 0.0
-## It got you with the karambit and wants to show off with it.
+## It got you with its blade and wants to show off with it.
 var _is_proud := false
 
 var _dash_wait := 0.0
@@ -157,6 +159,7 @@ var _plan_left := 0.0
 func _ready() -> void:
 	_noise.seed = randi()
 	_noise.frequency = 1.0
+	_pick_blade()
 	super()
 	_pilot = Pilot.new(get_world_3d().direct_space_state, paths)
 	_runner = Runner.new(get_world_3d().space, tuning, paths)
@@ -164,13 +167,19 @@ func _ready() -> void:
 	_runner.mouse = skill.turning
 	spawned.connect(_on_spawned)
 	was_hit.connect(_on_was_hit)
-	killed.connect(func(_target: Fighter, _hit: Hit) -> void: _is_proud = gun() is Karambit)
+	killed.connect(func(_target: Fighter, _hit: Hit) -> void: _is_proud = gun() is Blade)
 	fired.connect(func(_which: Gun) -> void: _fired_at = _now)
+
+
+## With another blade in every match, perhaps.
+func start_over(held := 0.0) -> void:
+	_pick_blade()
+	super(held)
 
 
 ## With three other guns each time.
 func appear_at(spot: Node3D) -> void:
-	carry(_pick_guns())
+	carry(_pick_guns() + _blade)
 	super(spot)
 
 
@@ -325,7 +334,7 @@ func _is_told() -> bool:
 
 
 func _on_shot_heard(which: Gun, rival: Rival) -> void:
-	_hear(rival, BLADE_HEARING if which is Karambit else GUN_HEARING)
+	_hear(rival, BLADE_HEARING if which is Blade else GUN_HEARING)
 	if which is RailGun and rival.who == _enemy:
 		_rail_ready = _now + 1.0 / which.fire_rate
 
@@ -384,7 +393,7 @@ func _tell_runner() -> void:
 func _aims_in() -> float:
 	if not skill.shoots or (_unseen_for > AIMS_ON and not (_is_told() and gun() is GrenadeLauncher)):
 		return INF
-	if not skill.looks_away or gun() is Karambit:
+	if not skill.looks_away or gun() is Blade:
 		return 0.0
 	return maxf(maxf(guns.fire_wait[guns.current], _loading_left()) - LOOK_BACK, 0.0)
 
@@ -393,10 +402,10 @@ func _would_rather_hide() -> bool:
 	return health < rules.health * LOW_HEALTH or not skill.shoots or (skill.fills_up and guns.is_loading)
 
 
-## With the karambit out, straight at them. A good one goes past them, to be behind
+## With its blade out, straight at them. A good one goes past them, to be behind
 ## them when it strikes. Returns false if something is in the way.
 func _goes_for_them() -> bool:
-	if not gun() is Karambit or _unseen_for > 0.6:
+	if not gun() is Blade or _unseen_for > 0.6:
 		return false
 	var goal := _where_they_are()
 	if skill.strikes_hard and _pilot.is_open(position, goal - _their_look() * PAST_YOU):
@@ -415,7 +424,7 @@ func _make_plan() -> void:
 	if pack:
 		_plan_left = 2.0
 		_runner.go_to(paths.nearest(pack.global_position))
-	elif gun() is Karambit and _unseen_for < 0.6:
+	elif gun() is Blade and _unseen_for < 0.6:
 		_plan_left = 0.3
 		_runner.go_to(paths.nearest(_known))
 	elif _is_told() and not _sees:
@@ -596,8 +605,8 @@ func _way_out_of_a_line() -> Vector3:
 func _way_closer() -> Vector3:
 	var way := (_where_they_are() - position) * FLAT
 	var far := way.length()
-	var is_blade := gun() is Karambit
-	var is_worth_it := far > 3.5 if is_blade else (gun().best_to < 8.0 and _is_loaded(guns.current)
+	var blade := gun() as Blade
+	var is_worth_it := far > blade.reach + 1.1 if blade else (gun().best_to < 8.0 and _is_loaded(guns.current)
 			and far > gun().best_to + 1.0 and far < gun().best_to + tuning.dash_length)
 	if not _sees or not is_worth_it or not _pilot.has_room(state, way / far, minf(far, tuning.dash_length)):
 		return Vector3.ZERO
@@ -698,7 +707,7 @@ func _shoot(delta: float) -> void:
 	_blade_left -= delta
 	if _blade_pays_off():
 		_is_proud = false
-		if gun() is Karambit:
+		if gun() is Blade:
 			_swing()
 		else:
 			_blade_left = COMMITTED
@@ -706,7 +715,7 @@ func _shoot(delta: float) -> void:
 		return
 	if _fills_up():
 		return
-	if gun() is Karambit:
+	if gun() is Blade:
 		_put_blade_away()
 		return
 	if _runs_light():
@@ -793,7 +802,7 @@ func _loading_left() -> float:
 	return guns.load_left if guns.is_loading else 0.0
 
 
-## The karambit makes it faster, and there is nobody to shoot at anyway.
+## A blade makes it faster, and there is nobody to shoot at anyway.
 func _runs_light() -> bool:
 	return skill.runs_light and _unseen_for > ALONE and not _is_told()
 
@@ -813,13 +822,20 @@ func _pick_guns() -> Array[int]:
 	return three
 
 
+## Any of them, whether it goes well with the guns or not.
+func _pick_blade() -> void:
+	_blade.assign(range(arsenal.size()).filter(func(i: int) -> bool: return arsenal[i] is Blade))
+	_blade.shuffle()
+	_blade.resize(mini(_blade.size(), 1))
+
+
 func _has_one_for(some: Array[int], distance: float) -> bool:
 	return some.any(func(i: int) -> bool:
 		return arsenal[i].best_from <= distance and distance <= arsenal[i].best_to)
 
 
 func _carried_guns() -> Array[int]:
-	return carried.filter(func(i: int) -> bool: return not arsenal[i] is Karambit)
+	return carried.filter(func(i: int) -> bool: return not arsenal[i] is Blade)
 
 
 ## Enough for more than a shot or two.
@@ -829,26 +845,28 @@ func _is_loaded(i: int) -> bool:
 
 ## At their back, with nothing left to shoot, or right next to them.
 func _blade_pays_off() -> bool:
-	if not skill.shoots or _unseen_for > 0.6 or _enemy.down or not arsenal[carried[-1]] is Karambit:
+	var blade := arsenal[carried[-1]] as Blade
+	if not skill.shoots or _unseen_for > 0.6 or _enemy.down or blade == null:
 		return false
 	var far := _known.distance_to(position)
-	if gun() is Karambit:
+	if gun() is Blade:
 		far -= STAY_OUT
-	if far < CREEP and (_blade_left > 0.0 or (skill.strikes_hard and _behind_for > NOT_TURNING)):
+	var beyond := far - blade.reach
+	if beyond < CREEP and (_blade_left > 0.0 or (skill.strikes_hard and _behind_for > NOT_TURNING)):
 		return true
 	var loaded := _carried_guns().filter(_is_loaded)
 	if loaded.is_empty():
-		return far < LAST_RESORT
-	return _likes_blade and far < NEXT_TO_YOU and not _has_one_for(loaded, far)
+		return beyond < LAST_RESORT
+	return _likes_blade and beyond < NEXT_TO_YOU and not _has_one_for(loaded, far)
 
 
 func _is_behind_them() -> bool:
-	return _their_look().angle_to((_known - position) * FLAT) < deg_to_rad(Karambit.BEHIND)
+	return _their_look().angle_to((_known - position) * FLAT) < deg_to_rad(Blade.BEHIND)
 
 
 ## The heavy strike takes a moment to land, so they have to be there until then.
 func _swing() -> void:
-	var blade: Karambit = gun()
+	var blade: Blade = gun()
 	var way := _where_they_are() - position
 	if not _firing or absf(way.y) > PlayerMover.STAND_HEIGHT:
 		return
@@ -860,7 +878,7 @@ func _swing() -> void:
 		_trigger.fire = _reaches(blade, way)
 
 
-func _reaches(blade: Karambit, way: Vector3) -> bool:
+func _reaches(blade: Blade, way: Vector3) -> bool:
 	return (way * FLAT).length() < blade.reach + PlayerMover.RADIUS * 0.5
 
 

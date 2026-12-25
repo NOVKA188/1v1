@@ -58,8 +58,8 @@ const ABOUT_A_FIGHTER := {
 	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT,
 			TYPE_VECTOR2],
 	Say.PACK: [TYPE_INT, TYPE_INT],
-	# Whether they wind up for a heavy strike, or only spin it for show.
-	Say.KNIFE: [TYPE_INT, TYPE_BOOL],
+	# Blade, and whether they wind up for a heavy strike or only show it off.
+	Say.KNIFE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	# In which match, how many shots they fired and how many of them hit.
 	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT],
 }
@@ -264,8 +264,8 @@ func _speak_for(who: Fighter) -> void:
 	who.load_changed.connect(func() -> void:
 		var guns := who.guns
 		_tell_all([Say.LOAD, who.seat, guns.current, guns.loaded[guns.current], guns.is_loading]))
-	who.wound_up.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, true]))
-	who.twirled.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, false]))
+	who.wound_up.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, who.guns.current, true]))
+	who.twirled.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, who.guns.current, false]))
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell_all([Say.BURST, who.seat, number, at]))
 	who.died.connect(func(hit: Hit) -> void:
 		var clocks := hit.clocks if hit.clocks else _clocks(hit.shooter, who)
@@ -478,8 +478,8 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			who.die_in(message[3] & 255, last)
 		Say.PACK when message[2] in range(_packs().size()):
 			_packs()[message[2]].go_away(from.link.ping * 0.5)
-		Say.KNIFE:
-			who.show_knife(message[2])
+		Say.KNIFE when _is_gun(message[2]) and Settings.guns[message[2]] is Blade:
+			who.show_knife(message[3], message[2])
 		Say.ACCURACY when message[2] == _round:
 			_match.tally_of(who).shots = message[3]
 			_match.tally_of(who).hits = message[4]

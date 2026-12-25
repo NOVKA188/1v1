@@ -306,8 +306,8 @@ func _show(event: Array) -> void:
 			who.show_loading(event[3], event[4], event[5])
 		What.BURST:
 			who.show_burst(event[3], event[4])
-		What.KNIFE:
-			who.show_knife(event[4])
+		What.KNIFE when _is_gun(event[3]) and Settings.guns[event[3]] is Blade:
+			who.show_knife(event[4], event[3])
 		What.WOUND when not who.down:
 			var hit := _hit(who, event[3], event[4], event[7])
 			hit.amount = event[5]

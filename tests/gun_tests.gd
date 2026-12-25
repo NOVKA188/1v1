@@ -249,7 +249,7 @@ func test_showing_off_with_the_karambit_stops_for_a_fight() -> void:
 	handler.refill(state)
 	trigger.choose = KARAMBIT
 	trigger.reload = true
-	_run(handler, state, trigger, GunHandler.SWAP_TIME + GunHandler.TWIRL_TIME * 2.0 + 0.1)
+	_run(handler, state, trigger, GunHandler.SWAP_TIME + _guns[KARAMBIT].trick_time * 2.0 + 0.1)
 	_check(twirls[0] == 3, "it goes on as long as you hold the key (%d)" % twirls[0])
 	_check(state.twirl_left > 0.0, "the third time")
 	trigger.reload = false

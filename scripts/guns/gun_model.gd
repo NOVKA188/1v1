@@ -3,6 +3,11 @@ extends Node3D
 ## How a gun looks: a few plain shapes. The hand holds it at the origin and it
 ## points along -z.
 
+## Where your own hand holds a gun, seen from your eyes, and where the elbow is when the hand
+## moves around, seen from there.
+const IN_YOUR_HAND := Vector3(0.27, -0.265, -0.7)
+const ELBOW := Vector3(0.16, -0.42, 0.62)
+
 ## Off for the gun in the hands of your own shadow.
 var can_flash := true
 
@@ -65,6 +70,16 @@ func extent() -> AABB:
 ## Where the hand is, seen from where the model was put.
 func hand() -> Vector3:
 	return Vector3.ZERO
+
+
+func elbow() -> Vector3:
+	return ELBOW
+
+
+## For what a figure wears at its hips. Tells where they are, seen from where the model was
+## put, and how high above the floor.
+func hang(_hips: Transform3D, _height: float) -> void:
+	pass
 
 
 func flash(gun: Gun) -> void:

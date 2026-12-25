@@ -21,7 +21,7 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var gun := _player.gun()
-	if _player.down or gun is Karambit:
+	if _player.down or gun is Blade:
 		return
 	var guns := _player.guns
 	var middle: Vector2 = %Crosshair.center()

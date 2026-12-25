@@ -127,7 +127,7 @@ func _on_died(hit: Hit) -> void:
 
 
 func _on_shot_landed(gun: Gun, where: Trace) -> void:
-	if gun is Karambit:
+	if gun is Blade:
 		_on_cut(where)
 		return
 	if gun is RailGun:
@@ -220,7 +220,7 @@ func _color_at(where: Trace) -> Color:
 	return where.block.color() if where.block is ArenaBlock else Color.WHITE
 
 
-## The karambit leaves a scratch in a wall.
+## A blade leaves a scratch in a wall.
 func _on_cut(where: Trace) -> void:
 	if where.target:
 		Effects.chips(_fighter, where.point, where.point - where.target.middle(), Color.WHITE, 8)

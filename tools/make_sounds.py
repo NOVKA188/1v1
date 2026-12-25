@@ -626,6 +626,137 @@ def charge():
     return mix(hum, later(1.54, tone(0.12, 1480, 1400, 0.02) * envelope(0.12, 0.001, 0.025)), later(1.54, crack(0.04, 1500, 6000, 0.006)))
 
 
+# The katana.
+
+
+def out_of_the_sheath(seconds):
+    """Steel along the inside of a sheath, which rings when it is free."""
+    along = band_noise(seconds, 2600, 9500) * envelope(seconds, seconds * 0.7, 0.02) * flutter(seconds, 90, 0.6)
+    return mix(along * 1.1, later(seconds * 0.75, ring(0.6, 2150.0, 0.2)))
+
+
+def katana_draw():
+    """Out, around the hand and across."""
+    return mix(
+        out_of_the_sheath(0.12),
+        later(0.1, whoosh(0.3, 700, 3600, 1100, width=0.65) * envelope(0.3, 0.1, 0.07) * 1.3),
+    )
+
+
+def katana_cut():
+    """Long and wide, with a hiss that stays in the air as long as its light does."""
+    return pressed(mix(
+        whoosh(0.4, 700, 5200, 1500, width=0.75) * envelope(0.4, 0.045, 0.07) * 1.2,
+        tone(0.2, 260, 90, 0.05) * envelope(0.2, 0.015, 0.045) * 0.35,
+        ring(0.4, 1900.0, 0.12) * 0.14,
+        later(0.05, band_noise(0.3, 4500, 11000) * envelope(0.3, 0.02, 0.09) * 0.35),
+    ), 2.2)
+
+
+def katana_heavy():
+    """Down with everything, and the floor hums along."""
+    return pressed(mix(
+        whoosh(0.6, 380, 4400, 700, width=0.85) * envelope(0.6, 0.05, 0.12) * 1.3,
+        tone(0.45, 170, 46, 0.06) * envelope(0.45, 0.02, 0.11) * 0.8,
+        ring(0.6, 1450.0, 0.2) * 0.2,
+        later(0.06, band_noise(0.4, 4000, 10000) * envelope(0.4, 0.02, 0.12) * 0.35),
+    ), 1.7)
+
+
+def katana_in():
+    """A short slide and a solid click."""
+    return pressed(mix(
+        band_noise(0.1, 2400, 8000) * envelope(0.1, 0.085, 0.01) * 0.5,
+        later(0.1, crack(0.06, 700, 5200, 0.011) * 1.2),
+        later(0.1, tone(0.12, 520, 330, 0.012) * envelope(0.12, 0.001, 0.03) * 0.9),
+        later(0.1, ring(0.35, 2150.0, 0.09) * 0.35),
+    ), 3.0)
+
+
+def glint(seconds):
+    """Light that runs along steel."""
+    t = times(seconds)
+    swell = np.sin(np.pi * t / seconds) ** 2
+    return sum(tone(seconds, pitch, pitch * 1.25, seconds) * swell for pitch in [2480.0, 3720.0, 4960.0]) * 0.12
+
+
+def katana_ready():
+    """Light that runs up to the tip while the sword is over the head."""
+    return mix(glint(0.3), later(0.2, ring(0.4, 2480.0, 0.12) * 0.5))
+
+
+def katana_show():
+    """Out, once around the hand, and light along both sides."""
+    return mix(
+        out_of_the_sheath(0.16) * 0.8,
+        later(0.42, round_the_finger(0.42) * 1.6),
+        later(1.0, glint(0.45)),
+        later(2.35, glint(0.35)),
+        later(2.8, glint(0.35)),
+    )
+
+
+# The butterfly knife.
+
+
+def clack(loud=1.0, pitch=3150.0):
+    """One of its handles stops at the other or at the blade."""
+    return mix(
+        crack(0.04, 1700, 7500, 0.0055),
+        tone(0.05, 1250, 900, 0.008) * envelope(0.05, 0.0006, 0.009) * 0.6,
+        ring(0.16, pitch, 0.035) * 0.45,
+    ) * loud
+
+
+def knife_draw():
+    """The handle flies out, the blade follows, and both handles meet."""
+    return pressed(mix(
+        later(0.08, clack(0.4, 3900.0)),
+        later(0.12, round_the_finger(0.18) * 0.5),
+        later(0.29, clack(0.75)),
+        later(0.31, round_the_finger(0.2) * 0.5),
+        later(0.5, clack(0.8, 2700.0)),
+        later(0.545, clack(1.0)),
+    ), 3.0)
+
+
+def knife_stab():
+    """There and back before you know it."""
+    return mix(
+        whoosh(0.15, 2100, 7600, 3300, width=0.5) * envelope(0.15, 0.014, 0.028),
+        tone(0.08, 330, 140, 0.02) * envelope(0.08, 0.004, 0.018) * 0.25,
+        ring(0.12, 4300.0, 0.03) * 0.08,
+    )
+
+
+def knife_heavy():
+    """The whole arm, and the handles on the way back."""
+    return mix(
+        pressed(mix(
+            whoosh(0.26, 1100, 6800, 2000, width=0.6) * envelope(0.26, 0.02, 0.05) * 1.2,
+            tone(0.16, 240, 80, 0.03) * envelope(0.16, 0.006, 0.035) * 0.6,
+        ), 2.0),
+        later(0.36, clack(0.3)),
+        later(0.5, clack(0.35, 2700.0)),
+        later(0.58, clack(0.45)),
+    )
+
+
+def knife_flips():
+    """Every time something stops while it is being shown off."""
+    flips = [(0.17, 0.5), (0.31, 1.0), (0.5, 0.45), (0.64, 0.6), (0.72, 1.0), (1.12, 0.6), (1.3, 0.9),
+            (2.86, 0.7), (2.98, 0.5), (3.18, 0.6), (3.3, 1.0), (3.42, 0.6), (3.5, 0.9)]
+    return pressed(mix(
+        *[later(when, clack(loud, 3150.0 - 450.0 * (i % 3))) for i, (when, loud) in enumerate(flips)],
+        later(0.08, round_the_finger(0.24) * 0.4),
+        later(0.44, round_the_finger(0.26) * 0.4),
+        later(0.72, round_the_finger(0.4) * 0.6),
+        later(1.3, glint(0.35)),
+        later(2.2, glint(0.35)),
+        later(2.88, round_the_finger(0.36) * 0.4),
+    ), 3.0)
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -648,5 +779,7 @@ if __name__ == "__main__":
     for seed, make in enumerate([
         shotgun, rail, desert_eagle, kill, kill_special, rail_hit,
         load_out, load_in, load_snap, pump, shot_in, charge, shotgun_hit, hit_hard,
+        katana_draw, katana_cut, katana_heavy, katana_in, katana_show,
+        knife_draw, knife_stab, knife_heavy, knife_flips, katana_ready,
     ]):
         save_changed(make, seed)

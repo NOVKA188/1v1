@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/guns/butterfly_knife_model.gd" id="model"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+[ext_resource type="Shader" path="res://scripts/guns/cut.gdshader" id="cut"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_back.res" id="back"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_side.res" id="side"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_edge.res" id="edge"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_handle.res" id="handle"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_holes.res" id="holes"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_pins.res" id="pins"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/butterfly_latch.res" id="latch"]
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.15, 0.15, 0.2, 1)
+
+[sub_resource type="ShaderMaterial" id="inlay"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.27, 0.4, 1)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.95, 0.71, 0.32, 1)
+
+[sub_resource type="ShaderMaterial" id="back"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.86, 0.5, 0.2, 1)
+shader_parameter/fades = true
+shader_parameter/halfway = Color(0.82, 0.2, 0.5, 1)
+shader_parameter/at_the_end = Color(0.42, 0.24, 0.82, 1)
+
+[sub_resource type="ShaderMaterial" id="side"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.68, 0.28, 1)
+shader_parameter/fades = true
+shader_parameter/halfway = Color(1, 0.3, 0.6, 1)
+shader_parameter/at_the_end = Color(0.56, 0.36, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="edge"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.88, 0.62, 1)
+shader_parameter/fades = true
+shader_parameter/halfway = Color(1, 0.68, 0.84, 1)
+shader_parameter/at_the_end = Color(0.82, 0.74, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="trail"]
+shader = ExtResource("cut")
+shader_parameter/color = Color(1, 0.42, 0.78, 1)
+
+[sub_resource type="ImmediateMesh" id="trail_mesh"]
+resource_local_to_scene = true
+
+[node name="ButterflyKnife" type="Node3D"]
+script = ExtResource("model")
+
+[node name="Hand" type="Node3D" parent="."]
+
+[node name="Blade" type="Node3D" parent="Hand"]
+
+[node name="Handle" type="MeshInstance3D" parent="Hand/Blade"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0064, 0, 0)
+material_override = SubResource("dark")
+mesh = ExtResource("handle")
+
+[node name="Holes" type="MeshInstance3D" parent="Hand/Blade"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0064, 0, 0)
+material_override = SubResource("inlay")
+mesh = ExtResource("holes")
+
+[node name="Steel" type="Node3D" parent="Hand/Blade"]
+
+[node name="Back" type="MeshInstance3D" parent="Hand/Blade/Steel"]
+material_override = SubResource("back")
+mesh = ExtResource("back")
+
+[node name="Side" type="MeshInstance3D" parent="Hand/Blade/Steel"]
+material_override = SubResource("side")
+mesh = ExtResource("side")
+
+[node name="Edge" type="MeshInstance3D" parent="Hand/Blade/Steel"]
+material_override = SubResource("edge")
+mesh = ExtResource("edge")
+
+[node name="Pins" type="MeshInstance3D" parent="Hand/Blade/Steel"]
+material_override = SubResource("gold")
+mesh = ExtResource("pins")
+
+[node name="Loose" type="Node3D" parent="Hand/Blade/Steel"]
+
+[node name="Handle" type="MeshInstance3D" parent="Hand/Blade/Steel/Loose"]
+material_override = SubResource("dark")
+mesh = ExtResource("handle")
+
+[node name="Holes" type="MeshInstance3D" parent="Hand/Blade/Steel/Loose"]
+material_override = SubResource("inlay")
+mesh = ExtResource("holes")
+
+[node name="Latch" type="MeshInstance3D" parent="Hand/Blade/Steel/Loose"]
+material_override = SubResource("gold")
+mesh = ExtResource("latch")
+
+[node name="Trail" type="MeshInstance3D" parent="."]
+material_override = SubResource("trail")
+custom_aabb = AABB(-2.5, -2.5, -2.5, 5, 5, 5)
+mesh = SubResource("trail_mesh")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)

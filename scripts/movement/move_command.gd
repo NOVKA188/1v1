@@ -17,7 +17,7 @@ var latch := false
 var dash_pressed := false
 ## Straight down, for somebody in the air or on a wall.
 var dive_pressed := false
-## They have nothing but the karambit in their hands, which makes them faster.
+## They have nothing but a blade in their hands, which makes them faster.
 var light := false
 ## Off a wall they jump where their keys point, and not where they look.
 var kick_by_keys := false

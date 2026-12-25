@@ -15,11 +15,10 @@ signal clicked
 signal load_changed
 ## A heavy strike has begun and lands in a moment.
 signal wound_up
-## The karambit spins around the finger, just for show.
+## A blade is shown off.
 signal twirled
 
 const SWAP_TIME := 0.22
-const TWIRL_TIME := 1.6
 
 var guns: Array[Gun]
 
@@ -59,9 +58,9 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 
 	# Half a tick early is closer to the right moment than half a tick late.
 	var is_ready := s.raise_left <= 0.0 and s.fire_wait[s.current] <= dt * 0.5
-	var knife := guns[s.current] as Karambit
-	if knife:
-		_handle_knife(s, knife, cmd, is_ready, dt)
+	var blade := guns[s.current] as Blade
+	if blade:
+		_handle_blade(s, blade, cmd, is_ready, dt)
 	else:
 		_handle_gun(s, guns[s.current], cmd, is_ready, dt)
 	s.was_pulled = cmd.fire
@@ -124,29 +123,29 @@ func _fire(s: GunState) -> void:
 	fired.emit(guns[s.current], s.fired)
 
 
-# --- The karambit ---------------------------------------------------------
+# --- Blades ---------------------------------------------------------------
 
 
-func _handle_knife(s: GunState, knife: Karambit, cmd: GunCommand, is_ready: bool, dt: float) -> void:
+func _handle_blade(s: GunState, blade: Blade, cmd: GunCommand, is_ready: bool, dt: float) -> void:
 	if s.strike_wait > 0.0:
 		s.strike_wait -= dt
 		if s.strike_wait <= dt * 0.5:
 			s.strike_wait = 0.0
 			_fire(s)
 	elif is_ready and cmd.fire:
-		_pull_trigger(s, knife, true)
+		_pull_trigger(s, blade, true)
 	elif is_ready and cmd.second:
-		_wind_up(s, knife)
+		_wind_up(s, blade)
 	elif is_ready and cmd.reload and s.twirl_left == 0.0:
-		s.twirl_left = TWIRL_TIME
+		s.twirl_left = blade.trick_time
 		twirled.emit()
 
 
 ## A heavy strike lands after a moment.
-func _wind_up(s: GunState, knife: Karambit) -> void:
+func _wind_up(s: GunState, blade: Blade) -> void:
 	s.is_heavy = true
-	s.fire_wait[s.current] = maxf(knife.heavy_pause, knife.heavy_delay)
-	s.strike_wait = knife.heavy_delay
+	s.fire_wait[s.current] = maxf(blade.heavy_pause, blade.heavy_delay)
+	s.strike_wait = blade.heavy_delay
 	s.twirl_left = 0.0
 	wound_up.emit()
 	if s.strike_wait == 0.0:

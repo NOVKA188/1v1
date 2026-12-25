@@ -15,9 +15,11 @@ signal swapped(gun: Gun)
 signal clicked
 ## Loading the gun in hand began or ended, or one more shot is in.
 signal load_changed
-## A heavy strike with the karambit has begun, or it spins just for show.
+## A heavy strike with the blade has begun, or it is shown off.
 signal wound_up
 signal twirled
+## Your own sword slid back into its sheath, which only you see and hear.
+signal sheathed
 ## A shot that arrives at once met something, or nothing.
 signal shot_landed(gun: Gun, where: Trace)
 ## A shot that takes its time went off here.
@@ -71,7 +73,7 @@ var rules: MatchRules
 ## Every gun there is.
 var arsenal: Array[Gun] = []
 ## The ones this fighter has with them, by their numbers in the arsenal and in the
-## order of their keys. The karambit comes last.
+## order of their keys. The blade comes last.
 var carried: Array[int] = []
 
 var state := MoveState.new()
@@ -149,7 +151,7 @@ func _physics_process(delta: float) -> void:
 	if held_left > 0.0:
 		held_left -= delta
 		_do_nothing()
-	_command.light = gun() is Karambit and guns.raise_left <= 0.0
+	_command.light = gun() is Blade and guns.raise_left <= 0.0
 	_mover.step(state, _command, delta)
 	position = state.position
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN] and state.dash_left <= 0.0:
@@ -191,15 +193,15 @@ func gun() -> Gun:
 	return arsenal[guns.current]
 
 
-## Takes these guns along, and the karambit on top. Whatever takes the place of the gun
-## in hand is in hand then.
+## Takes these along. Nobody goes without a blade, so the first there is comes on top if
+## there is none among them. Whatever takes the place of the gun in hand is in hand then.
 func carry(which: Array[int]) -> void:
 	var place := maxi(carried.find(guns.current), 0)
 	var before := guns.current
 	carried = which.duplicate()
-	for i in arsenal.size():
-		if arsenal[i] is Karambit:
-			carried.append(i)
+	var blade := arsenal.find_custom(func(each: Gun) -> bool: return each is Blade)
+	if blade >= 0 and not carried.any(func(i: int) -> bool: return arsenal[i] is Blade):
+		carried.append(blade)
 	if guns.current not in carried:
 		guns.current = carried[mini(place, carried.size() - 1)]
 	if guns.last not in carried or guns.last == guns.current:
@@ -211,7 +213,7 @@ func carry(which: Array[int]) -> void:
 func _all_guns() -> Array[int]:
 	var all: Array[int] = []
 	for i in arsenal.size():
-		if not arsenal[i] is Karambit:
+		if not arsenal[i] is Blade:
 			all.append(i)
 	return all
 

@@ -333,7 +333,7 @@ func _on_fired(which: Gun, who: Fighter) -> void:
 
 ## How well a friend aims, their own game knows best.
 func _counts_for_accuracy(who: Fighter, which: Gun) -> bool:
-	return not (who is Friend or which is Karambit or _is_over or others().is_empty())
+	return not (who is Friend or which is Blade or _is_over or others().is_empty())
 
 
 func _on_died(hit: Hit, who: Fighter) -> void:

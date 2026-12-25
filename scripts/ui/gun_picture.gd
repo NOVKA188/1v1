@@ -38,7 +38,7 @@ func _ready() -> void:
 		part.material_override = light
 
 	var box := _model.extent()
-	var is_blade := _gun is Karambit
+	var is_blade := _gun is Blade
 	var area := Vector2(box.size.x if is_blade else box.size.z, box.size.y)
 	area = area.max(Vector2(0.01, 0.01))
 	var pixels := minf(clampf(area.x * PER_METRE, SHORTEST, LONGEST) / area.x, TALLEST / area.y)

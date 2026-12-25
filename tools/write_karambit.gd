@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tools/shaper.gd"
 ## Shapes the karambit from a few curves and saves its parts, one for each colour.
 ## Run it after changing a number here:
 ##   godot --headless --path . -s tools/write_karambit.gd
@@ -6,8 +6,6 @@ extends SceneTree
 ## The proportions are those of a real one. Handle and ring together are a little
 ## shorter than the blade, which is a third as wide as it is long where it begins, and
 ## bends by about 60 degrees on its way to the tip.
-
-const FOLDER := "res://scenes/guns/karambit_%s.res"
 
 ## Seen from the side, with the middle of the ring at 0. The handle goes down from
 ## there and the blade bends to the left. Four points for each curve.
@@ -39,12 +37,12 @@ const SIDES := 20
 
 
 func _initialize() -> void:
-	_save(_handle(HANDLE_DEPTH, 0.0), "handle")
-	_save(_handle(FRAME_DEPTH, FRAME), "frame")
-	_save(_guard(), "guard")
-	_save(_blade(0), "blade")
-	_save(_blade(1), "bevel")
-	_save(_blade(2), "edge")
+	_save(_handle(HANDLE_DEPTH, 0.0), "karambit_handle")
+	_save(_handle(FRAME_DEPTH, FRAME), "karambit_frame")
+	_save(_guard(), "karambit_guard")
+	_save(_blade(0), "karambit_blade")
+	_save(_blade(1), "karambit_bevel")
+	_save(_blade(2), "karambit_edge")
 	quit()
 
 
@@ -144,49 +142,3 @@ func _section(step: int) -> PackedVector3Array:
 		points.append(Vector3(bright.x, bright.y, side * BLADE_DEPTH * 0.34 * thin))
 	points.append(Vector3(edge.x, edge.y, 0.0))
 	return points
-
-
-# --- Helpers --------------------------------------------------------------
-
-
-func _on(curve: Array[Vector2], along: float) -> Vector2:
-	return curve[0].bezier_interpolate(curve[1], curve[2], curve[3], along)
-
-
-func _middle(points: PackedVector3Array) -> Vector3:
-	var sum := Vector3.ZERO
-	for point in points:
-		sum += point
-	return sum / points.size()
-
-
-func _start() -> SurfaceTool:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return tool
-
-
-## Adds a flat piece that faces away from a point inside. Pieces of the same group
-## look like one round surface.
-func _face(tool: SurfaceTool, group: int, points: Array, inside: Vector3) -> void:
-	for i in points.size() - 2:
-		var corners: Array[Vector3] = [points[0], points[i + 1], points[i + 2]]
-		var out := (corners[2] - corners[0]).cross(corners[1] - corners[0])
-		if out.length() < 1e-12:
-			continue
-		if out.dot((corners[0] + corners[1] + corners[2]) / 3.0 - inside) < 0.0:
-			corners.reverse()
-		for corner in corners:
-			tool.set_smooth_group(group)
-			tool.add_vertex(corner)
-
-
-func _finish(tool: SurfaceTool) -> ArrayMesh:
-	tool.generate_normals()
-	tool.index()
-	return tool.commit()
-
-
-func _save(mesh: ArrayMesh, part: String) -> void:
-	var failed := ResourceSaver.save(mesh, FOLDER % part, ResourceSaver.FLAG_COMPRESS)
-	print("%s: %d corners%s" % [part, mesh.surface_get_array_len(0), "" if failed == OK else ", could not be saved"])

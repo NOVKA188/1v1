@@ -7,9 +7,16 @@ stencil_mode write, 1;
 // without any lights.
 
 uniform vec3 color : source_color = vec3(0.5);
+// A blade may turn into two more colours on its way from the top of its sheet to the
+// bottom.
+uniform bool fades = false;
+uniform vec3 halfway : source_color = vec3(0.5);
+uniform vec3 at_the_end : source_color = vec3(0.5);
 // Above 0 for the gun in your own hands: how much bigger it is drawn than the
 // camera would. It then also stays in front of every wall.
 instance uniform float close_up = 0.0;
+// Light runs along a blade, and is that far down its sheet right now.
+instance uniform float shine = -1.0;
 
 const vec3 LIGHT_FROM = vec3(-0.35, 0.9, 0.25);
 
@@ -27,5 +34,10 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = color * light;
+	vec3 plain = color;
+	if (fades) {
+		plain = mix(mix(color, halfway, smoothstep(0.0, 0.5, UV.y)), at_the_end, smoothstep(0.45, 1.0, UV.y));
+	}
+	float lit = max(1.0 - abs(UV.y - shine) * 5.0, 0.0);
+	ALBEDO = mix(plain * light, vec3(1.0), lit * lit);
 }

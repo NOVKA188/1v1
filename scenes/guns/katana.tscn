@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/guns/katana_model.gd" id="model"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+[ext_resource type="Shader" path="res://scripts/guns/cut.gdshader" id="cut"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_back.res" id="back"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_side.res" id="side"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_edge.res" id="edge"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_collar.res" id="collar"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_guard.res" id="guard"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_handle.res" id="handle"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_diamonds.res" id="diamonds"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_ends.res" id="ends"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_sheath.res" id="sheath"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_mouth.res" id="mouth"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_foot.res" id="foot"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/katana_cord.res" id="cord"]
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.17, 0.18, 0.24, 1)
+
+[sub_resource type="ShaderMaterial" id="lacquer"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.2, 0.21, 0.29, 1)
+
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.2, 0.27, 1)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.95, 0.71, 0.32, 1)
+
+[sub_resource type="ShaderMaterial" id="steel"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.72, 0.08, 0.17, 1)
+
+[sub_resource type="ShaderMaterial" id="ground"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.24, 0.29, 1)
+
+[sub_resource type="ShaderMaterial" id="edge"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.9, 0.88, 1)
+
+[sub_resource type="ShaderMaterial" id="trail"]
+shader = ExtResource("cut")
+shader_parameter/color = Color(1, 0.13, 0.18, 1)
+
+[sub_resource type="ImmediateMesh" id="trail_mesh"]
+resource_local_to_scene = true
+
+[node name="Katana" type="Node3D"]
+script = ExtResource("model")
+
+[node name="Hand" type="Node3D" parent="."]
+
+[node name="Blade" type="Node3D" parent="Hand"]
+
+[node name="Back" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("steel")
+mesh = ExtResource("back")
+
+[node name="Side" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("ground")
+mesh = ExtResource("side")
+
+[node name="Edge" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("edge")
+mesh = ExtResource("edge")
+
+[node name="Collar" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("gold")
+mesh = ExtResource("collar")
+
+[node name="Guard" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("color")
+mesh = ExtResource("guard")
+
+[node name="Handle" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("dark")
+mesh = ExtResource("handle")
+
+[node name="Diamonds" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("color")
+mesh = ExtResource("diamonds")
+
+[node name="Ends" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("gold")
+mesh = ExtResource("ends")
+
+[node name="Sheath" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Sheath"]
+material_override = SubResource("lacquer")
+mesh = ExtResource("sheath")
+
+[node name="Mouth" type="MeshInstance3D" parent="Sheath"]
+material_override = SubResource("gold")
+mesh = ExtResource("mouth")
+
+[node name="Foot" type="MeshInstance3D" parent="Sheath"]
+material_override = SubResource("gold")
+mesh = ExtResource("foot")
+
+[node name="Cord" type="MeshInstance3D" parent="Sheath"]
+material_override = SubResource("color")
+mesh = ExtResource("cord")
+
+[node name="Trail" type="MeshInstance3D" parent="."]
+material_override = SubResource("trail")
+custom_aabb = AABB(-2.5, -2.5, -2.5, 5, 5, 5)
+mesh = SubResource("trail_mesh")
+
+[node name="Muzzle" type="Marker3D" parent="Hand/Blade"]

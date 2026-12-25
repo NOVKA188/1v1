@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	%ShotsBar.modulate = gun.color
 	%GunName.text = "Loading" if _player.guns.is_loading else "Free shots" if is_free else gun.title
 	# A blade never runs out.
-	var counts := not gun is Karambit
+	var counts := not gun is Blade
 	if not counts:
 		%GunName.text = gun.title
 	%Shots.self_modulate.a = 1.0 if counts else 0.0

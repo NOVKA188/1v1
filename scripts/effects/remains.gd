@@ -25,7 +25,7 @@ const HEADLESS := 0.55
 static func scatter(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 	var arena := body.get_parent().get_parent()
 	var force := force_of(hit)
-	var lost_head := hit.is_special and not hit.gun is Karambit
+	var lost_head := hit.is_special and not hit.gun is Blade
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D"):
 		var is_head := part.mesh is SphereMesh
 		for along: float in _pieces(part):
