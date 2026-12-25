@@ -15,7 +15,7 @@ signal happened(event: Event, amount: float)
 
 enum Event {
 	JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK,
-	JUMP_PAD, SPEED_TILE, DASH, DIVE, GATE, LAUNCH,
+	JUMP_PAD, SPEED_TILE, DASH, DIVE, GATE, LAUNCH, BLINK,
 }
 
 const PAD_EVENTS := [Event.JUMP_PAD, Event.SPEED_TILE, Event.LAUNCH]
@@ -96,6 +96,9 @@ const LIFTING_SHOVE := 2.0
 const TEARING_SHOVE := 4.0
 ## A blast ends a dash. Your own guns kick less hard than this.
 const STOPPING_SHOVE := 8.0
+
+## A jump ahead goes there in pieces of at most this many metres.
+const BLINK_PIECE := 0.5
 
 ## Slower than this there is no meaningful edge timing.
 const EDGE_MIN_SPEED := 4.0
@@ -207,6 +210,33 @@ func shove(s: MoveState, push: Vector3) -> void:
 			s.velocity = s.velocity.slide(s.ground_normal)
 	elif s.mode != MoveState.Mode.AIR and push.length() > TEARING_SHOVE:
 		_let_go(s)
+
+
+## Takes a player that far ahead at once, or as far as there is room. They stay as high as
+## they are and go on that way with the speed they had, but no longer down.
+func blink(s: MoveState, way: Vector3, distance: float) -> void:
+	_end_dash(s)
+	s.diving = false
+	var speed := maxf(s.flat_speed(), tuning.run_speed * s.pace)
+	var rise := 0.0 if s.on_ground() else maxf(s.velocity.y, 0.0)
+	if s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+		if way.dot(s.wall_normal) < 0.0:
+			way = way.slide(s.wall_normal).normalized()
+		_let_go(s)
+	s.velocity = _bend(way, s.ground_normal) * speed
+	var gone := 0.0
+	var pieces := ceili(distance / BLINK_PIECE)
+	for i in pieces:
+		var before := s.position
+		_move(s, distance / pieces / speed)
+		if s.on_ground():
+			_follow_ground(s)
+		gone += before.distance_to(s.position)
+		_pass_gate(s, before)
+	if s.mode == MoveState.Mode.AIR:
+		s.velocity.y = rise
+	s.gates += 1
+	happened.emit(Event.BLINK, gone)
 
 
 func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
