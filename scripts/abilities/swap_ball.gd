@@ -6,6 +6,7 @@ const SIZE := 0.2
 ## A piece of its tail every so many ticks.
 const EVERY := 2
 const TAIL_SECONDS := 0.22
+const TAIL := 0.09
 ## It flies from the eyes, but comes out of the free hand. After this many seconds the two
 ## ways have met.
 const JOIN_TIME := 0.15
@@ -49,7 +50,7 @@ func _physics_process(_delta: float) -> void:
 	global_position = at
 	_ticks += 1
 	if _ticks % EVERY == 0:
-		Effects.streak(self, _last, at, _swap.color, SIZE * 1.1, TAIL_SECONDS)
+		Effects.streak(self, _last, at, _swap.color, TAIL, TAIL_SECONDS)
 		_last = at
 
 

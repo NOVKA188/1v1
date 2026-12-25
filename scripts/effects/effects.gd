@@ -227,8 +227,8 @@ static func ball(near: Node, at: Vector3, color: Color, from: float, to: float, 
 		_round_mesh = SphereMesh.new()
 		_round_mesh.radius = 1.0
 		_round_mesh.height = 2.0
-		_round_mesh.radial_segments = 32
-		_round_mesh.rings = 16
+		_round_mesh.radial_segments = 64
+		_round_mesh.rings = 32
 	var round_shape := _shape(near, _round_mesh, color, true)
 	round_shape.global_position = at
 	_swell(round_shape, from, to, solid, seconds)
@@ -240,7 +240,7 @@ static func ring(near: Node, at: Vector3, normal: Vector3, color: Color, radius:
 		_ring_mesh = TorusMesh.new()
 		_ring_mesh.inner_radius = 0.86
 		_ring_mesh.outer_radius = 1.0
-		_ring_mesh.rings = 40
+		_ring_mesh.rings = 72
 		_ring_mesh.ring_segments = 6
 	var band := _shape(near, _ring_mesh, color, true)
 	band.global_transform = Transform3D(_lying(normal, 0.0), at)

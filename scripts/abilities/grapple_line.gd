@@ -3,8 +3,9 @@ extends Node3D
 ## The line of a grapple: from the free hand of whoever threw it to where it holds on, with
 ## a hook at the end.
 
-const THICK := 0.025
-const HOOK := 0.09
+const SHADER := preload("res://scripts/abilities/grapple_line.gdshader")
+const THICK := 0.006
+const HOOK := 0.08
 ## The hook gets there this fast, in m/s.
 const THROWN := 160.0
 
@@ -27,9 +28,9 @@ func _init(who: Fighter, use: AbilityUse, color: Color) -> void:
 	ball.radial_segments = 12
 	ball.rings = 6
 	_hook.mesh = ball
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter(&"color", color)
 	for part: MeshInstance3D in [_line, _hook]:
 		part.material_override = material
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
