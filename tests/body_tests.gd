@@ -123,7 +123,10 @@ func test_a_grenade_throws_them_high_up() -> void:
 			highest = maxf(highest, whole.global_position.y)
 			seconds += TICK
 			await _physics_ticks(1)
-		_check(body.pieces.size() > 8, "it comes apart after %.2f s" % seconds)
+		var count := body.pieces.size()
+		_check(count > 8, "it comes apart after %.2f s" % seconds)
+		await _physics_ticks(roundi(HurledBody.SECONDS_UP / TICK))
+		_check(body.pieces.size() == count, "but only once")
 		if ceiling:
 			_check(highest < ceiling and seconds < 0.6, "at the ceiling (%.1f m)" % highest)
 		else:

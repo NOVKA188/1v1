@@ -14,21 +14,27 @@ const STAR := {
 }
 const SPREADS := 0.16
 
+## All of it, until it comes apart.
+var _whole: Remains
+
 
 func _fall() -> void:
 	Effects.leftovers(self, middle, aim, color, 0.8)
-	var whole := _gather(looks.keys())
-	_spread(whole)
-	whole.linear_velocity = velocity * 0.5 + aim.slide(Vector3.UP) * 2.0 + Vector3.UP * RISES
-	whole.angular_velocity = _over(aim) * SPINS
-	_after(SECONDS_UP, _come_apart.bind(whole))
-	_after(LEAVES, func() -> void:
-		whole.contact_monitor = true
-		whole.max_contacts_reported = 1
-		whole.body_entered.connect(func(_what: Node) -> void: _come_apart.call_deferred(whole)))
+	_whole = _gather(looks.keys())
+	_spread()
+	_whole.linear_velocity = velocity * 0.5 + aim.slide(Vector3.UP) * 2.0 + Vector3.UP * RISES
+	_whole.angular_velocity = _over(aim) * SPINS
+	_after(SECONDS_UP, _come_apart)
+	_after(LEAVES, _come_apart_at_a_touch)
 
 
-func _spread(whole: Remains) -> void:
+func _come_apart_at_a_touch() -> void:
+	_whole.contact_monitor = true
+	_whole.max_contacts_reported = 1
+	_whole.body_entered.connect(func(_what: Node) -> void: _come_apart.call_deferred())
+
+
+func _spread() -> void:
 	var shoulders := [_ends(looks[&"UpperArmL"])[0], _ends(looks[&"UpperArmR"])[0]]
 	var hips := [_ends(looks[&"ThighL"])[0], _ends(looks[&"ThighR"])[0]]
 	var side: Vector3 = (shoulders[1] - shoulders[0]).normalized()
@@ -41,17 +47,18 @@ func _spread(whole: Remains) -> void:
 			var ends := _ends(looks[part])
 			var bone := ends[1] - ends[0]
 			var goal := Transform3D(Basis(Quaternion(bone.normalized(), way)) * looks[part].global_basis, from + way * bone.length() * 0.5)
-			tween.tween_property(looks[part], "transform", whole.looks.global_transform.affine_inverse() * goal, SPREADS)
+			tween.tween_property(looks[part], "transform", _whole.looks.global_transform.affine_inverse() * goal, SPREADS)
 			from += way * bone.length()
 
 
-func _come_apart(whole: Remains) -> void:
-	if whole not in pieces:
+func _come_apart() -> void:
+	if not _whole:
 		return
-	_flash(Effects.burst, whole.global_position, 0.8)
+	_flash(Effects.burst, _whole.global_position, 0.8)
 	for title: StringName in looks:
 		var piece := _gather([title])
-		var out := (piece.global_position - whole.global_position).normalized()
-		piece.fly(whole.linear_velocity + out * randf_range(3.0, 7.0) + Vector3.UP * randf_range(0.0, 3.0), any_way() * 14.0)
-	pieces.erase(whole)
-	whole.queue_free()
+		var out := (piece.global_position - _whole.global_position).normalized()
+		piece.fly(_whole.linear_velocity + out * randf_range(3.0, 7.0) + Vector3.UP * randf_range(0.0, 3.0), any_way() * 14.0)
+	pieces.erase(_whole)
+	_whole.queue_free()
+	_whole = null
