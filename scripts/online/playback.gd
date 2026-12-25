@@ -57,7 +57,11 @@ func step(delta: float) -> Snapshot:
 	if _waiting.size() > 1:
 		var next := _waiting[1]
 		# Nobody runs from one life to the next.
-		return last.towards(next, inverse_lerp(last.time, next.time, now)) if next.life == last.life else last
+		if next.life != last.life:
+			return last
+		if next.is_beyond == last.is_beyond:
+			return last.towards(next, inverse_lerp(last.time, next.time, now))
+	# Also up to a gate they went into. The next place is behind the other one.
 	var guessed := last.towards(last, 0.0)
 	guessed.time = now
 	guessed.position += last.velocity * minf(now - last.time, GUESS)

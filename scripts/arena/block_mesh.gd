@@ -1,0 +1,333 @@
+class_name BlockMesh
+extends RefCounted
+## Draws many blocks as one mesh. That costs hardly more than drawing one, no matter how
+## many there are.
+##
+## Every corner carries the colour of its block, how far it is to an edge with a trim and
+## where it is on its face, and the shader does the rest.
+
+const Shape := ArenaBlock.Shape
+const Pattern := ArenaBlock.Pattern
+const SHADER := preload("res://scripts/arena/arena_painter.gdshader")
+## Sides of a pillar, or more of them for each metre of a wide one's radius.
+const ROUND := 14
+const ROUNDER := 10.0
+## For faces without a trim.
+const NO_EDGE := 1000.0
+## Metres between two ribs of a roof, about so many between two posts of a wall, and the
+## same for boards and slabs.
+const SPACING := {
+	Pattern.TILES: 0.9, Pattern.BEAMS: 2.6, Pattern.BOARDS: 0.5, Pattern.SLABS: 3.0, Pattern.WAVES: 1.6,
+}
+
+static var _material: ShaderMaterial
+
+var _points := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _colors := PackedColorArray()
+## Metres along the face and up it.
+var _places := PackedVector2Array()
+## Metres to the nearest trimmed edge, and the number of the pattern.
+var _edges := PackedVector2Array()
+## The colour of the pattern, and how much the block glows.
+var _accents := PackedByteArray()
+## Metres between the lines of the pattern, and how high the face is.
+var _measures := PackedFloat32Array()
+
+var _block: ArenaBlock
+var _place: Transform3D
+var _color: Color
+var _accent := PackedByteArray([0, 0, 0, 0])
+
+
+## One flat face of a block: its corners in order, and which of the edges from one corner
+## to the next have a trim.
+class Face:
+	var points: PackedVector3Array
+	var normal: Vector3
+	var trims: Array[bool] = []
+
+
+func add(block: ArenaBlock, place: Transform3D) -> void:
+	_block = block
+	_place = place
+	_color = block.color()
+	_accent.encode_u32(0, block.accent.to_abgr32())
+	_accent[3] = roundi(block.glow * 255.0)
+	if block.shape == Shape.PILLAR:
+		_add_pillar()
+		return
+	for face in _faces_of(block):
+		_add_face(face)
+
+
+## Null if nothing was added.
+func finish() -> ArrayMesh:
+	if _points.is_empty():
+		return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _points
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _places
+	arrays[Mesh.ARRAY_TEX_UV2] = _edges
+	arrays[Mesh.ARRAY_CUSTOM0] = _accents
+	arrays[Mesh.ARRAY_CUSTOM1] = _measures
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+			| Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = SHADER
+		_material.set_shader_parameter(&"trim", ArenaBlock.TRIM)
+	mesh.surface_set_material(0, _material)
+	return mesh
+
+
+# --- Faces ----------------------------------------------------------------
+
+
+static func _faces_of(block: ArenaBlock) -> Array[Face]:
+	match block.shape:
+		Shape.BOX:
+			return _box_faces(block)
+		Shape.RAMP:
+			var raised := PackedVector3Array()
+			for point in block._ramp_points():
+				raised.append(point + Vector3.UP * block.size.y * 0.5)
+			var faces := _hull_faces(raised)
+			for face in faces:
+				_trim_ramp(face, block)
+			return faces
+	var found := _hull_faces(block.corners)
+	if block.has_trim():
+		_trim_hull(found, block.joined)
+	return found
+
+
+static func _box_faces(block: ArenaBlock) -> Array[Face]:
+	var h := block.size * 0.5
+	var faces: Array[Face] = []
+	# For each face the way it points, its two sides and what the edges there belong to.
+	for way: Array in [
+		[Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, [8, 2, 4, 1]],
+		[Vector3.DOWN, Vector3.RIGHT, Vector3.BACK, [0, 0, 0, 0]],
+		[Vector3.RIGHT, Vector3.FORWARD, Vector3.UP, [0, 4, 16, 8]],
+		[Vector3.LEFT, Vector3.BACK, Vector3.UP, [0, 8, 16, 4]],
+		[Vector3.BACK, Vector3.RIGHT, Vector3.UP, [0, 2, 16, 1]],
+		[Vector3.FORWARD, Vector3.LEFT, Vector3.UP, [0, 1, 16, 2]],
+	]:
+		var face := Face.new()
+		face.normal = way[0]
+		var middle: Vector3 = way[0] * h + Vector3.UP * h.y
+		var across: Vector3 = way[1] * h
+		var up: Vector3 = way[2] * h
+		face.points = [middle - across - up, middle + across - up, middle + across + up, middle - across + up]
+		for side: int in way[3]:
+			face.trims.append(block.has_trim() and side > 0 and not block.joined & side)
+		faces.append(face)
+	return faces
+
+
+## The slope ends in a trim at the top, and so does the back.
+static func _trim_ramp(face: Face, block: ArenaBlock) -> void:
+	var top := block.size.y - 0.001
+	var counts := block.has_trim() and (face.normal.y > 0.1 or face.normal.x > 0.9)
+	for i in face.points.size():
+		face.trims[i] = (counts and face.points[i].y > top
+				and face.points[(i + 1) % face.points.size()].y > top)
+
+
+## Tries every three corners. If all others are on one side of them, that is a face.
+static func _hull_faces(corners: PackedVector3Array) -> Array[Face]:
+	var faces: Array[Face] = []
+	var known: Array[Plane] = []
+	for i in corners.size():
+		for j in range(i + 1, corners.size()):
+			for k in range(j + 1, corners.size()):
+				var normal := (corners[j] - corners[i]).cross(corners[k] - corners[i])
+				if normal.length_squared() < 1e-8:
+					continue
+				var plane := Plane(normal.normalized(), corners[i])
+				var side := 0
+				for corner in corners:
+					var off := plane.distance_to(corner)
+					if absf(off) > 0.001:
+						if side == 0:
+							side = 1 if off > 0.0 else -1
+						elif (off > 0.0) != (side > 0):
+							side = 2
+							break
+				if side == 0 or side == 2:
+					continue
+				if side == 1:
+					plane = -plane
+				if known.any(func(other: Plane) -> bool:
+					return other.normal.dot(plane.normal) > 0.9999 and absf(other.d - plane.d) < 0.002):
+					continue
+				known.append(plane)
+				faces.append(_face_on(plane, corners))
+	return faces
+
+
+## The corners on that plane, in order around their middle.
+static func _face_on(plane: Plane, corners: PackedVector3Array) -> Face:
+	var on := PackedVector3Array()
+	var middle := Vector3.ZERO
+	for corner in corners:
+		if absf(plane.distance_to(corner)) < 0.002:
+			on.append(corner)
+			middle += corner
+	middle /= on.size()
+	var right := (on[0] - middle).normalized()
+	var up := plane.normal.cross(right)
+	var order := Array(on)
+	order.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return (atan2((a - middle).dot(up), (a - middle).dot(right))
+				< atan2((b - middle).dot(up), (b - middle).dot(right))))
+	var face := Face.new()
+	face.normal = plane.normal
+	face.points = PackedVector3Array(order)
+	face.trims.resize(on.size())
+	return face
+
+
+## Where something to walk on ends and it goes straight down.
+static func _trim_hull(faces: Array[Face], joined: int) -> void:
+	for face in faces:
+		if face.normal.y < PlayerMover.WALKABLE:
+			continue
+		for i in face.points.size():
+			var a := face.points[i]
+			var b := face.points[(i + 1) % face.points.size()]
+			for other in faces:
+				if other == face or other.normal.y > 0.3:
+					continue
+				var n := other.points.size()
+				for k in n:
+					if a.distance_squared_to(other.points[(k + 1) % n]) + b.distance_squared_to(other.points[k]) < 1e-5:
+						var is_open := not joined & _side_of(other.normal)
+						face.trims[i] = is_open
+						other.trims[k] = is_open
+
+
+static func _side_of(normal: Vector3) -> int:
+	if absf(normal.x) > absf(normal.z):
+		return 1 if normal.x < 0.0 else 2
+	return 4 if normal.z < 0.0 else 8
+
+
+# --- Corners --------------------------------------------------------------
+
+
+func _add_face(face: Face) -> void:
+	var points: Array[Vector3] = []
+	var middle := Vector3.ZERO
+	for point in face.points:
+		points.append(_place * point)
+		middle += points[-1]
+	middle /= points.size()
+	var normal := (_place.basis * face.normal).normalized()
+	var on := _find_axes(face, points, normal)
+	if not face.trims.any(func(marked: bool) -> bool: return marked):
+		for i in range(1, points.size() - 1):
+			for point: Vector3 in [points[0], points[i + 1], points[i]]:
+				_add_corner(point, normal, on, NO_EDGE)
+		return
+	for i in points.size():
+		var a := points[i]
+		var b := points[(i + 1) % points.size()]
+		var far := NO_EDGE
+		if face.trims[i]:
+			far = Geometry3D.get_closest_point_to_segment_uncapped(middle, a, b).distance_to(middle)
+		_add_corner(middle, normal, on, far)
+		_add_corner(b, normal, on, 0.0 if face.trims[i] else NO_EDGE)
+		_add_corner(a, normal, on, 0.0 if face.trims[i] else NO_EDGE)
+
+
+## What the lines of a pattern run along on one face.
+class Axes:
+	var origin := Vector3.ZERO
+	var along := Vector3.RIGHT
+	var up := Vector3.UP
+	var pattern := 0
+	var spacing := 1.0
+	var height := 0.0
+
+
+func _find_axes(face: Face, points: Array[Vector3], normal: Vector3) -> Axes:
+	var on := Axes.new()
+	var pattern := _block.pattern
+	var is_flat := absf(normal.y) > 0.99
+	if pattern == Pattern.NONE or normal.y < -0.5:
+		return on
+	if pattern == Pattern.BEAMS and absf(normal.y) > 0.3 or pattern == Pattern.TILES and normal.y < 0.3:
+		return on
+	if pattern in [Pattern.BOARDS, Pattern.SLABS, Pattern.WAVES] and normal.y < 0.3:
+		return on
+	on.pattern = pattern
+	on.spacing = SPACING[pattern]
+	if is_flat:
+		on.along = (_place.basis.x).normalized() if pattern == Pattern.BOARDS else Vector3.RIGHT
+		on.up = on.along.cross(Vector3.DOWN)
+		return on
+	on.along = Vector3.UP.cross(normal).normalized()
+	on.up = normal.cross(on.along)
+	if pattern == Pattern.BOARDS and absf(_place.basis.x.normalized().dot(on.along)) < 0.7:
+		# Boards lie across the way up a bridge.
+		on.along = on.up
+	# From one end of the face to the other.
+	var least := Vector2.INF
+	var most := -Vector2.INF
+	for point in points:
+		var place := Vector2(point.dot(on.along), point.dot(on.up))
+		least = least.min(place)
+		most = most.max(place)
+	on.origin = on.along * least.x + on.up * least.y
+	on.height = most.y - least.y
+	var width := most.x - least.x
+	if pattern == Pattern.BEAMS or pattern == Pattern.TILES:
+		on.spacing = width / maxf(roundf(width / on.spacing), 1.0)
+	return on
+
+
+func _add_corner(at: Vector3, normal: Vector3, on: Axes, to_edge: float) -> void:
+	var from := at - on.origin
+	_points.append(at)
+	_normals.append(normal)
+	_colors.append(_color)
+	_places.append(Vector2(from.dot(on.along), from.dot(on.up)))
+	_edges.append(Vector2(to_edge, on.pattern))
+	_accents.append_array(_accent)
+	_measures.append(on.spacing)
+	_measures.append(on.height)
+
+
+func _add_pillar() -> void:
+	var radius := minf(_block.size.x, _block.size.z) * 0.5
+	var high := _block.size.y
+	var plain := Axes.new()
+	var up := _place.basis.y.normalized()
+	var rim := NO_EDGE if not _block.has_trim() else 0.0
+	var sides := maxi(ROUND, roundi(radius * ROUNDER))
+	for i in sides:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)
+		var na := _place.basis * a
+		var nb := _place.basis * b
+		var low_a := _place * (a * radius)
+		var low_b := _place * (b * radius)
+		var top_a := _place * (a * radius + Vector3.UP * high)
+		var top_b := _place * (b * radius + Vector3.UP * high)
+		var far := NO_EDGE if rim > 0.0 else high
+		for corner: Array in [[low_a, na, far], [top_a, na, rim], [top_b, nb, rim],
+				[low_a, na, far], [top_b, nb, rim], [low_b, nb, far]]:
+			_add_corner(corner[0], corner[1], plain, corner[2])
+		_add_corner(_place * (Vector3.UP * high), up, plain, NO_EDGE if rim > 0.0 else radius)
+		_add_corner(top_b, up, plain, rim)
+		_add_corner(top_a, up, plain, rim)
+		_add_corner(_place.origin, -up, plain, NO_EDGE)
+		_add_corner(low_a, -up, plain, NO_EDGE)
+		_add_corner(low_b, -up, plain, NO_EDGE)

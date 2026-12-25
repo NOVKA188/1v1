@@ -626,6 +626,64 @@ def charge():
     return mix(hum, later(1.54, tone(0.12, 1480, 1400, 0.02) * envelope(0.12, 0.001, 0.025)), later(1.54, crack(0.04, 1500, 6000, 0.006)))
 
 
+def gate():
+    """Through a gate: a breath in, a soft clang and the air on the other side."""
+    bell = sum(
+        tone(0.9, pitch * 1.02, pitch, 0.02) * envelope(0.9, 0.003, decay) * loud
+        for pitch, decay, loud in [(392.0, 0.16, 1.0), (588.0, 0.13, 0.7), (1046.0, 0.09, 0.4), (1568.0, 0.06, 0.25)]
+    )
+    return mix(
+        whoosh(0.16, 500, 4200, width=0.7) * envelope(0.16, 0.12, 0.03) * 0.9,
+        later(0.08, bell * 0.55),
+        later(0.08, whoosh(0.6, 5200, 1400, 500) * envelope(0.6, 0.01, 0.15) * 1.1),
+        later(0.08, tone(0.3, 190, 62, 0.05) * envelope(0.3, 0.002, 0.08) * 0.9),
+    )
+
+
+def launch():
+    """One blow on the biggest drum there is, and whoever stood on it is gone."""
+    skin = np.tanh((tone(1.0, 150, 58, 0.05) + tone(1.0, 236, 97, 0.04) * 0.5) * envelope(1.0, 0.002, 0.2) * 2.6)
+    return mix(
+        skin,
+        band_noise(0.08, 300, 2600) * envelope(0.08, 0.0005, 0.016) * 2.4,
+        later(0.02, whoosh(0.8, 700, 3800, 900) * envelope(0.8, 0.05, 0.2) * 0.9),
+    )
+
+
+def lava_loop():
+    """Thick and slow: a deep rumble, and bubbles that burst now and then."""
+    seconds = 6.0
+    out = band_noise(seconds, 40, 180) * flutter(seconds, 1.2, 0.5) * 1.3
+    out = out + band_noise(seconds, 180, 700) * flutter(seconds, 5.0, 0.8) * 0.25
+    for number in range(16):
+        pitch = 90 + 110 * rng.random()
+        bubble = tone(0.16, pitch, pitch * 2.1, 0.05) * envelope(0.16, 0.02, 0.05) * (0.5 + 0.7 * rng.random())
+        start = int((number + 0.8 * rng.random()) / 16 * (len(out) - len(bubble)))
+        out[start:start + len(bubble)] += bubble
+    return out
+
+
+def abyss_loop():
+    """Wind that comes up along a cliff."""
+    low = band_noise(8.0, 60, 260) * flutter(8.0, 0.8, 0.5)
+    howl = band_noise(8.0, 380, 620) * flutter(8.0, 0.6, 0.9)
+    return low + howl * 0.5
+
+
+def lost():
+    """Somebody falls into the clouds: air that rushes away and is gone."""
+    away = whoosh(1.3, 2600, 260, 900) * envelope(1.3, 0.03, 0.4)
+    return mix(away, tone(1.1, 520, 120, 0.8) * envelope(1.1, 0.05, 0.3) * 0.22)
+
+
+def burn_up():
+    """Somebody falls into lava: a heavy gulp, and then it hisses."""
+    gulp = tone(0.4, 170, 46, 0.09) * envelope(0.4, 0.003, 0.1) * 1.5
+    hiss = band_noise(1.1, 2600, 9000) * envelope(1.1, 0.03, 0.26) * 0.8
+    spit = band_noise(0.9, 700, 3000) * flutter(0.9, 26.0, 0.9) * envelope(0.9, 0.02, 0.22) * 0.8
+    return mix(gulp, later(0.05, hiss), later(0.08, spit))
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -648,5 +706,6 @@ if __name__ == "__main__":
     for seed, make in enumerate([
         shotgun, rail, desert_eagle, kill, kill_special, rail_hit,
         load_out, load_in, load_snap, pump, shot_in, charge, shotgun_hit, hit_hard,
+        gate, launch, lava_loop, abyss_loop, lost, burn_up,
     ]):
         save_changed(make, seed)
