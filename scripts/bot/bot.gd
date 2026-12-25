@@ -336,7 +336,7 @@ func _can_see(who: Fighter) -> bool:
 	return Trace.is_clear(self, eyes(), who.eyes()) or Trace.is_clear(self, eyes(), who.middle())
 
 
-## Whoever stays in one spot for too long is shown to everybody, also through walls.
+## Whoever makes no sound for too long is shown to everybody, also through walls.
 func _is_told() -> bool:
 	return is_instance_valid(_enemy) and _enemy.is_revealed and not _enemy.down
 

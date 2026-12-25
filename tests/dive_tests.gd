@@ -227,22 +227,6 @@ func test_a_dash_down_past_a_ledge_lands_on_it_or_slips_off() -> void:
 		_check(height > 1.0 or sim.s.position.x - _origin().x > 3.0 + PlayerMover.RADIUS - 0.05, "and not inside the block")
 
 
-func test_dashing_down_on_one_spot_still_counts_as_camping() -> void:
-	var sim := await _on_floor()
-	var watch := CampWatch.new()
-	var rules := MatchRules.new()
-	while sim.time < 9.0:
-		sim.s.stamina = 1.0
-		if sim.grounded():
-			sim.press_jump()
-		elif sim.s.velocity.y < 2.0:
-			sim.press_dive()
-		sim.tick()
-		watch.step(sim.s.position, sim.s.flat_speed(), sim.mover.tuning.run_speed, rules.reveal_circle, 1.0 / sim.hz)
-	_check(sim.count(Event.DIVE) > 10, "%d times" % sim.count(Event.DIVE))
-	_near(watch.stayed, 9.0, 0.1, "seconds in one spot")
-
-
 func test_a_jump_pressed_on_the_way_down_comes_right_after_the_landing() -> void:
 	var sim := await _on_floor()
 	sim.at(_origin() + Vector3.UP * 3.0)

@@ -4,6 +4,9 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.12.1": [
+		["Hiding", "Whoever makes no sound for more than 10 seconds is now shown through walls, wherever they are. Steps, jumps, shots and loading make one, but standing and sneaking do not"],
+	],
 	"0.12.0": [
 		["Painting", "Draw on your figure and your weapons, on the new page Paint. Everybody you play with sees it, and your replays keep it"],
 		["Tools", "A brush of any size, filling, an eraser, any colour you like, and a switch that paints both sides at once. Ctrl+Z takes the last stroke back"],

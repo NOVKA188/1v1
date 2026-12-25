@@ -100,6 +100,8 @@ var health := 0.0
 var down := false
 ## Goes up each time they appear somewhere new.
 var life := 0
+## Seconds since they last made a sound that others can hear.
+var quiet_for := 0.0
 ## The other side sees where they are, even through walls.
 var is_revealed := false
 ## Seconds they still have to stand still, before a match starts.
@@ -194,6 +196,7 @@ func appear_at(spot: Node3D) -> void:
 	health = rules.health
 	down = false
 	life += 1
+	quiet_for = 0.0
 	_push_left = 0.0
 	_handler.refill(guns)
 	reset_physics_interpolation()

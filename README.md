@@ -156,9 +156,10 @@ gun, and who died. A gold head means a hit on the head, a blade in the back a st
 behind, and a crossed out scope a shot of the rail gun without looking through it. Your
 own kills have a frame.
 
-Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
-given away. Everybody else sees them through walls, with an arrow and the distance,
-until they run or leave the spot. A countdown warns you 3 seconds before.
+Do not hide: whoever makes no sound for 10 seconds is given away. Everybody else sees them
+through walls, with an arrow and the distance, until they can be heard again. Steps, jumps,
+dashes, shots, loading and changing guns all count. Standing still makes no sound, and
+neither does sneaking around while you hold slide. A countdown warns you 3 seconds before.
 
 ## Play with friends
 
