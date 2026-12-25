@@ -12,7 +12,7 @@ const CHAMBERS := 6
 
 func _init() -> void:
 	title = "Revolver"
-	role = "Your choice: single bullets that hit exactly, or hold the button and let go of up to six at once."
+	role = "Close to middle range. Hold, then let go of up to six bullets at once."
 	color = Color("5b8cff")
 	model = preload("res://scenes/guns/revolver.tscn")
 	sound = preload("res://audio/desert_eagle.wav")

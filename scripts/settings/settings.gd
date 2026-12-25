@@ -33,6 +33,11 @@ var guns: Array[Gun] = [
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 	Revolver.new(),
 ]
+## The order of the menus: first everything that shoots, then the blades.
+var guns_then_blades: Array[Gun]:
+	get:
+		return guns.filter(func(gun: Gun) -> bool: return not gun is Blade)\
+				+ guns.filter(func(gun: Gun) -> bool: return gun is Blade)
 
 ## The version whose news you have read. Empty after an update from one that had none yet.
 var news_read := ""

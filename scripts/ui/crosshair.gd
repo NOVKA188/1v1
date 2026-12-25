@@ -1,5 +1,5 @@
 extends Control
-## A dot to aim with. Around it: how far the pellets of a shotgun spread, a ring with
+## A dot to aim with. Around it: how far pellets or several bullets spread, a ring with
 ## the stamina you have left, a faint one when a wall is close enough to grab, and a
 ## mark for each wall kick and dash you have before you must land.
 ##
@@ -66,7 +66,7 @@ func _draw() -> void:
 
 
 func _spread(middle: Vector2) -> void:
-	var degrees := _player.gun().spread_at(_player.zoomed)
+	var degrees := _player.gun().spread_at(_player.zoomed, _player.guns.charged)
 	if degrees < WIDE:
 		return
 	var view := tan(deg_to_rad(_player.field_of_view()) * 0.5)

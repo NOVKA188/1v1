@@ -50,7 +50,7 @@ func _list() -> Control:
 	var box := VBoxContainer.new()
 	var group := ButtonGroup.new()
 	var files := {Paintwork.FIGURE: "You"}
-	for gun in Settings.guns:
+	for gun in Settings.guns_then_blades:
 		files[gun.model.resource_path] = gun.title
 	for file: String in files:
 		var button := _choice(files[file], group)

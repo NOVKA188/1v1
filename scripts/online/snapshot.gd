@@ -105,7 +105,7 @@ static func from_bytes(bytes: PackedByteArray) -> Snapshot:
 	made.is_beyond = flags & BEYOND
 	var hands := data.get_u8()
 	made.gun = hands & ((1 << GUN_BITS) - 1)
-	made.charged = hands >> GUN_BITS
+	made.charged = mini(hands >> GUN_BITS, Revolver.CHAMBERS)
 	made.zoomed = data.get_u8() / 255.0
 	return made if made._makes_sense() else null
 

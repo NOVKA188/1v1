@@ -379,6 +379,34 @@ func test_a_good_one_aims_at_the_head_if_that_is_enough() -> void:
 		_check(_bot._aim_height() < 1.4, "but not with the rifle")
 
 
+func test_it_gets_more_bullets_ready_for_somebody_close() -> void:
+	seed(3)
+	var most := {}
+	for distance: float in [4.0, 24.0]:
+		await _face_to_face([REVOLVER, REVOLVER, REVOLVER], distance)
+		var bursts: Array[int] = []
+		var keep := func(_gun: Gun) -> void: bursts.append(_bot.guns.burst)
+		_bot.fired.connect(keep)
+		for i in 480:
+			_target.health = 10000.0
+			_bot.position = _bot.spawn.global_position
+			_bot.state.position = _bot.position
+			await tree.physics_frame
+		_check(bursts.size() > 1, "%d shots from %.0f m away" % [bursts.size(), distance])
+		most[distance] = bursts.max()
+	_check(most[4.0] >= 4 and most[24.0] < most[4.0], "up to %d bullets at once, and up to %d from far away" % [most[4.0], most[24.0]])
+
+
+func test_it_keeps_hold_of_a_revolver_until_it_sees_somebody() -> void:
+	await _face_to_face([REVOLVER, REVOLVER, REVOLVER], 6.0)
+	_bot.guns.charged = 3
+	_bot._sees = false
+	for unseen: float in [0.2, 3.0]:
+		_bot._unseen_for = unseen
+		_bot._shoot(TICK)
+		_check(_bot._trigger.fire, "%.1f s after it saw them last" % unseen)
+
+
 func test_alone_a_good_one_runs_with_its_blade() -> void:
 	for level: Level in [Level.EASY, Level.EXTRA_HARD]:
 		await _meet(20.0, level)
@@ -605,8 +633,8 @@ func _under_fire(seconds: float) -> void:
 
 
 ## A good one with these guns, in the middle of a fight.
-func _face_to_face(three: Array[int]) -> void:
-	await _meet(12.0, Level.EXTRA_HARD)
+func _face_to_face(three: Array[int], distance := 12.0) -> void:
+	await _meet(distance, Level.EXTRA_HARD)
 	_target.set_physics_process(false)
 	_bot.carry(three)
 	_look_at_each_other()
