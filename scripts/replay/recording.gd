@@ -28,6 +28,8 @@ enum What {
 	PACK,
 	# What each seat has by now. Nobody did this.
 	SCORE,
+	# Whether there are health packs from now on. Nobody did this either.
+	PACKS,
 }
 
 ## What each of them is made of, after who did it. Nothing else gets in from a file.
@@ -41,7 +43,10 @@ const FORMS := {
 	What.DEATH: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT, TYPE_INT],
 	What.PACK: [TYPE_INT],
 	What.SCORE: [TYPE_PACKED_INT32_ARRAY],
+	What.PACKS: [TYPE_BOOL],
 }
+## What stays like that until the next one of its kind.
+const LASTING: Array[What] = [What.SCORE, What.PACKS]
 ## Ticks from one picture to the next.
 const EVERY := 2
 const SECOND := 120.0
@@ -147,13 +152,17 @@ func last_before(at: float, fits: Callable) -> Array:
 	return []
 
 
+func last_of(kind: What, at: float) -> Array:
+	return last_before(at, func(event: Array) -> bool: return event[1] == kind)
+
+
 func deaths() -> Array[Array]:
 	return events.filter(func(event: Array) -> bool: return event[1] == What.DEATH)
 
 
 ## What everybody had at that time, seat by seat. Tally knows how to read it.
 func score(at: float) -> PackedInt32Array:
-	var last := last_before(at, func(event: Array) -> bool: return event[1] == What.SCORE)
+	var last := last_of(What.SCORE, at)
 	if last:
 		return last[3]
 	var nothing := PackedInt32Array()
@@ -183,7 +192,12 @@ func forget_before(at: int) -> void:
 		role.pictures = role.pictures.slice(old * Snapshot.SIZE)
 		role.start += old * EVERY
 		role._seen.clear()
-	events = events.slice(_first_after(at - 1))
+	var still: Array[Array] = []
+	for kind in LASTING:
+		var last := last_of(kind, at - 1)
+		if last:
+			still.append([at] + last.slice(1))
+	events = still + events.slice(_first_after(at - 1))
 
 
 # --- Files ----------------------------------------------------------------
@@ -238,7 +252,7 @@ static func _is_event(event: Variant, cast_size: int) -> bool:
 	match event[1]:
 		What.WOUND, What.DEATH when event[3] >= cast_size:
 			return false
-		What.PACK:
+		What.PACK, What.PACKS:
 			return true
 		What.SCORE:
 			return event[3].size() == Seat.MOST * Tally.COUNTED

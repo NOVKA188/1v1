@@ -346,12 +346,17 @@ func _load_news_read() -> void:
 		news_read = ProjectSettings.get_setting("application/config/version")
 
 
+## What each choice stands for. They are written as "First:0,Second:1".
+static func choice_numbers(property: Dictionary) -> Array:
+	return Array(property.hint_string.split(",")).map(func(text: String) -> int: return text.get_slice(":", 1).to_int())
+
+
 ## Whether the menu could have set this value.
 func _fits(property: Dictionary, value: Variant) -> bool:
 	if typeof(value) != property.type:
 		return false
 	if property.hint == PROPERTY_HINT_ENUM:
-		return value in range(property.hint_string.split(",").size())
+		return value in choice_numbers(property)
 	if property.hint == PROPERTY_HINT_RANGE:
 		var limits: PackedStringArray = property.hint_string.split(",")
 		return value >= limits[0].to_float() - 0.0001 and value <= limits[1].to_float() + 0.0001

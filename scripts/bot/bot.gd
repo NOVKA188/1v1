@@ -183,7 +183,15 @@ func appear_at(spot: Node3D) -> void:
 	super(spot)
 
 
+## A dummy comes back where it stood, so that you can go on trying things out on it.
+func best_spawn() -> Marker3D:
+	return spawn if spawn and not skill.moves else super()
+
+
 func _decide(delta: float) -> void:
+	if not skill.moves:
+		_do_nothing()
+		return
 	_now += delta
 	_choose_left -= delta
 	if _choose_left <= 0.0 or not is_instance_valid(_enemy):
@@ -699,6 +707,7 @@ func _shoot(delta: float) -> void:
 	_trigger.fire = false
 	_trigger.second = false
 	_trigger.reload = false
+	_trigger.show_off = false
 	_swap_left -= delta
 	_burst_left -= delta
 	if _burst_left <= 0.0:
@@ -892,7 +901,7 @@ func _way_within(seconds: float) -> Vector3:
 ## Takes out a gun again, after some showing off if there is time.
 func _put_blade_away() -> void:
 	if _is_proud and not _sees:
-		_trigger.reload = guns.twirl_left <= 0.0
+		_trigger.show_off = guns.twirl_left <= 0.0
 		_is_proud = guns.twirl_left <= 0.0
 	elif not _runs_light() and (guns.twirl_left <= 0.0 or _sees):
 		_is_proud = false

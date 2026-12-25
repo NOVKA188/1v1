@@ -1,12 +1,14 @@
 class_name ConsoleLine
 extends RefCounted
 ## Understands a line typed into the console. Words like "rail damage" find values,
-## "rail damage 80" gives one of them a new value and "reset rail" undoes changes.
+## "rail damage 80" gives one of them a new value and "reset rail" undoes changes. So does
+## "turn health packs off", in any order.
 
 const HINT := "Words find values. \"rail damage 80\" and Enter changes one, \"reset rail\" undoes changes."
 const CHANGED := "changed"
 const RESET := "reset"
 const SET := "set"
+const TURN := "turn"
 ## Other words for the same thing.
 const ALSO := {
 	"rail": ["sniper"],
@@ -100,8 +102,10 @@ func _init(text: String, all: Array[Entry]) -> void:
 	for sign: String in ["=", "_", ":", "^", "`", "´"]:
 		text = text.replace(sign, " ")
 	var words := text.to_lower().split(" ", false)
-	if words and words[0] == SET:
+	if words and words[0] in [SET, TURN]:
 		words.remove_at(0)
+		if words.size() > 1 and words[0] in ["on", "off"]:
+			words = words.slice(1) + words.slice(0, 1)
 	if words.is_empty():
 		found = all
 		answer = HINT
@@ -182,7 +186,7 @@ func _read_order(words: PackedStringArray, all: Array[Entry]) -> void:
 		return
 	if words[0] == CHANGED:
 		answer = "Nothing is changed there." if words.size() > 1 else "Nothing is changed."
-	elif [CHANGED, RESET, SET].any(func(word: String) -> bool: return word.begins_with(words[0])):
+	elif [CHANGED, RESET, SET, TURN].any(func(word: String) -> bool: return word.begins_with(words[0])):
 		# They are not done with the word.
 		answer = HINT
 	else:
@@ -264,7 +268,7 @@ static func _read_value(entry: Entry, text: String) -> Variant:
 	if property.hint == PROPERTY_HINT_ENUM:
 		var names := Array(OptionRow.choices(property)).map(func(each: String) -> String: return each.to_lower())
 		var fitting := names.filter(func(each: String) -> bool: return each.begins_with(text))
-		return names.find(fitting[0]) if fitting.size() == 1 else null
+		return Settings.choice_numbers(property)[names.find(fitting[0])] if fitting.size() == 1 else null
 	var number := text.replace(",", ".").replace(" ", "").rstrip("abcdefghijklmnopqrstuvwxyz%°×/²")
 	if not number.is_valid_float():
 		return null

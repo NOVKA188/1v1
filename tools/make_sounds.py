@@ -778,51 +778,55 @@ def clack(loud=1.0, pitch=3150.0):
 
 
 def knife_draw():
-    """The handle flies out, the blade follows, and both handles meet."""
+    """The handle flies out, the blade follows, and both handles meet. Then the blade stops."""
     return pressed(mix(
-        later(0.08, clack(0.4, 3900.0)),
-        later(0.12, round_the_finger(0.18) * 0.5),
-        later(0.29, clack(0.75)),
-        later(0.31, round_the_finger(0.2) * 0.5),
-        later(0.5, clack(0.8, 2700.0)),
-        later(0.545, clack(1.0)),
+        later(0.11, clack(0.35, 3900.0)),
+        later(0.13, round_the_finger(0.2) * 0.5),
+        later(0.29, clack(0.4)),
+        later(0.32, round_the_finger(0.26) * 0.5),
+        later(0.48, clack(0.8, 2700.0)),
+        later(0.6, clack(1.0)),
     ), 3.0)
 
 
 def knife_stab():
-    """There and back before you know it."""
+    """A quick cut, and the loose handle that comes back to the other one."""
     return mix(
-        whoosh(0.15, 2100, 7600, 3300, width=0.5) * envelope(0.15, 0.014, 0.028),
-        tone(0.08, 330, 140, 0.02) * envelope(0.08, 0.004, 0.018) * 0.25,
-        ring(0.12, 4300.0, 0.03) * 0.08,
+        whoosh(0.2, 1700, 7400, 2700, width=0.55) * envelope(0.2, 0.03, 0.036),
+        tone(0.11, 330, 120, 0.03) * envelope(0.11, 0.012, 0.024) * 0.35,
+        ring(0.14, 4300.0, 0.035) * 0.09,
+        later(0.47, clack(0.16)),
     )
 
 
 def knife_heavy():
-    """The whole arm, and the handles on the way back."""
+    """The whole arm, and then the whole knife flies around once."""
     return mix(
         pressed(mix(
             whoosh(0.26, 1100, 6800, 2000, width=0.6) * envelope(0.26, 0.02, 0.05) * 1.2,
             tone(0.16, 240, 80, 0.03) * envelope(0.16, 0.006, 0.035) * 0.6,
         ), 2.0),
-        later(0.36, clack(0.3)),
-        later(0.5, clack(0.35, 2700.0)),
-        later(0.58, clack(0.45)),
+        later(0.2, round_the_finger(0.3) * 0.25),
+        later(0.52, clack(0.3, 2700.0)),
+        later(0.65, clack(0.45)),
     )
 
 
 def knife_flips():
     """Every time something stops while it is being shown off."""
-    flips = [(0.17, 0.5), (0.31, 1.0), (0.5, 0.45), (0.64, 0.6), (0.72, 1.0), (1.12, 0.6), (1.3, 0.9),
-            (2.86, 0.7), (2.98, 0.5), (3.18, 0.6), (3.3, 1.0), (3.42, 0.6), (3.5, 0.9)]
+    stops = [(0.18, 0.9), (0.23, 0.45), (0.51, 0.5), (0.53, 1.0), (0.85, 0.5), (3.05, 0.45), (3.12, 0.8), (3.3, 0.6),
+            (3.325, 1.0)]
     return pressed(mix(
-        *[later(when, clack(loud, 3150.0 - 450.0 * (i % 3))) for i, (when, loud) in enumerate(flips)],
-        later(0.08, round_the_finger(0.24) * 0.4),
-        later(0.44, round_the_finger(0.26) * 0.4),
-        later(0.72, round_the_finger(0.4) * 0.6),
-        later(1.3, glint(0.35)),
-        later(2.2, glint(0.35)),
-        later(2.88, round_the_finger(0.36) * 0.4),
+        *[later(when, clack(loud, 3150.0 - 450.0 * (i % 3))) for i, (when, loud) in enumerate(stops)],
+        later(0.05, round_the_finger(0.16) * 0.4),
+        later(0.34, round_the_finger(0.22) * 0.6),
+        later(0.56, round_the_finger(0.26) * 0.5),
+        later(0.9, glint(0.25)),
+        later(1.14, round_the_finger(0.2) * 0.3),
+        later(1.28, glint(0.32)),
+        later(2.4, glint(0.32)),
+        later(2.88, round_the_finger(0.24) * 0.5),
+        later(3.16, round_the_finger(0.16) * 0.5),
     ), 3.0)
 
 

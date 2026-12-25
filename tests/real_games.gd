@@ -184,7 +184,7 @@ func _fight(tick: int) -> void:
 		_aside = _random.randi_range(-1, 1)
 		_aim_error = Vector3(_random.randfn(0.0, 0.35), _random.randfn(0.0, 0.3), _random.randfn(0.0, 0.35))
 	for i in KEYS.size():
-		_hold(KEYS[i], tick % 320 == i * 80)
+		_hold(KEYS[i], tick % 320 == i * 80 or i == 3 and tick % 320 == 300)
 	var is_close: bool = _player.gun() is Blade
 	var there: Vector3 = target.middle() + _aim_error - _player.eyes()
 	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
@@ -194,7 +194,6 @@ func _fight(tick: int) -> void:
 	_hold("move_forward", there.length() > (1.5 if is_close else 6.0))
 	_hold("dash", tick % 170 == 0)
 	_hold("zoom", is_close and tick % 640 < 320)
-	_hold("reload", tick % 320 > 300)
 	_hold("jump", tick % 90 < 40)
 	_hold("fire", tick % 240 < 200 and not Input.is_action_pressed("zoom")
 			and Trace.is_clear(_player, _player.eyes(), target.middle()))

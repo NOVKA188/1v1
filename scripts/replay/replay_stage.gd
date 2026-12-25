@@ -108,6 +108,7 @@ func jump_to(when: float) -> void:
 		_actors[role].jump_to(recording.look(role, _time_of(role)))
 	for pack: HealthPack in _packs():
 		pack.renew()
+	_put_packs()
 	for event in recording.between(at - LONGEST_WAIT, at):
 		_go_on_with(event)
 
@@ -294,6 +295,8 @@ func _show_camera() -> void:
 func _show(event: Array) -> void:
 	if event[1] == What.PACK:
 		_take_pack(event)
+	elif event[1] == What.PACKS:
+		_put_packs()
 	var who: Actor = _actors.get(event[2])
 	if who == null:
 		return
@@ -346,6 +349,13 @@ func _go_on_with(event: Array) -> void:
 	if event[1] == What.LOAD and who and event[3] == who.guns.current:
 		who.show_loading(event[3], event[4], event[5])
 		who.guns.load_left = maxf(who.guns.load_left - _seconds_since(event), 0.0)
+
+
+## Only while the match had any. Older files just know the rules it began with.
+func _put_packs() -> void:
+	var last := recording.last_of(What.PACKS, at)
+	for pack: HealthPack in _packs():
+		pack.visible = last[3] if last else rules.health_packs
 
 
 func _take_pack(event: Array) -> void:

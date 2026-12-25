@@ -37,10 +37,14 @@ var runs_light := false
 ## Aims at the head with a gun that needs only one hit there.
 var aims_high := false
 var shoots := true
+## A dummy does not. It does nothing at all.
+var moves := true
 
 
 static func of(level: MatchRules.Opponent) -> BotSkill:
 	match level:
+		MatchRules.Opponent.DUMMY:
+			return _make({shoots = false, moves = false})
 		MatchRules.Opponent.TARGET:
 			return _make({
 				reaction = 0.4, shake = 4.0, turning = 300.0, restless = 1.6, ideas = 5, dashes = 0.25,

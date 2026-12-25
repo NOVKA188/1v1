@@ -33,7 +33,7 @@ func refill(s: GunState) -> void:
 	s.fire_wait.clear()
 	s.raise_left = 0.0
 	s.strike_wait = 0.0
-	s.twirl_left = 0.0
+	s.stop_showing_off()
 	s.stop_loading()
 	for gun in guns:
 		s.loaded.append(gun.shots)
@@ -52,7 +52,7 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 		s.current = cmd.choose
 		s.raise_left = SWAP_TIME
 		s.strike_wait = 0.0
-		s.twirl_left = 0.0
+		s.stop_showing_off()
 		s.stop_loading()
 		swapped.emit(guns[s.current])
 
@@ -119,7 +119,7 @@ func _load(s: GunState, gun: Gun, dt: float) -> void:
 
 func _fire(s: GunState) -> void:
 	s.fired += 1
-	s.twirl_left = 0.0
+	s.stop_showing_off()
 	fired.emit(guns[s.current], s.fired)
 
 
@@ -127,6 +127,8 @@ func _fire(s: GunState) -> void:
 
 
 func _handle_blade(s: GunState, blade: Blade, cmd: GunCommand, is_ready: bool, dt: float) -> void:
+	if cmd.show_off and s.twirl_left == 0.0:
+		s.wants_twirl = true
 	if s.strike_wait > 0.0:
 		s.strike_wait -= dt
 		if s.strike_wait <= dt * 0.5:
@@ -136,7 +138,8 @@ func _handle_blade(s: GunState, blade: Blade, cmd: GunCommand, is_ready: bool, d
 		_pull_trigger(s, blade, true)
 	elif is_ready and cmd.second:
 		_wind_up(s, blade)
-	elif is_ready and cmd.reload and s.twirl_left == 0.0:
+	elif is_ready and s.wants_twirl:
+		s.wants_twirl = false
 		s.twirl_left = blade.trick_time
 		twirled.emit()
 
@@ -146,7 +149,7 @@ func _wind_up(s: GunState, blade: Blade) -> void:
 	s.is_heavy = true
 	s.fire_wait[s.current] = maxf(blade.heavy_pause, blade.heavy_delay)
 	s.strike_wait = blade.heavy_delay
-	s.twirl_left = 0.0
+	s.stop_showing_off()
 	wound_up.emit()
 	if s.strike_wait == 0.0:
 		_fire(s)

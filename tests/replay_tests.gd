@@ -117,6 +117,11 @@ func test_a_recording_loses_its_beginning() -> void:
 	var before := recording.look(1, 251.0)
 	recording.forget_before(200)
 	_check(recording.start == 200 and recording.events.size() == 1, "what happened before is gone")
+	recording.note([210, What.PACKS, -1, true])
+	recording.note([220, What.PACKS, -1, false])
+	recording.forget_before(230)
+	_check(recording.events[0] == [230, What.PACKS, -1, false] and recording.events.size() == 2, "but what still holds is not")
+	recording.forget_before(200)
 	_check(recording.look(1, 150.0) == null, "nobody is there then")
 	_check(recording.look(1, 251.0).position == before.position, "and nothing has moved after that")
 
@@ -419,15 +424,31 @@ func test_a_replay_stops_at_its_end_and_starts_again() -> void:
 
 
 ## You play by other numbers now than you did back then.
+func test_health_packs_only_show_while_the_match_had_them() -> void:
+	_settings.change(_settings.rules, &"health_packs", false)
+	_fight(Level.TARGET)
+	await _physics_ticks(60)
+	_settings.change(_settings.rules, &"health_packs", true)
+	await _physics_ticks(60)
+	var screen: Variant = _show(_game.recorder.recording, 10.0)
+	_check(_packs_in(screen) == [0, 5], "none are there at first (%s)" % [_packs_in(screen)])
+	await _physics_ticks(70)
+	_check(_packs_in(screen) == [5, 0], "until they are switched on (%s)" % [_packs_in(screen)])
+	screen.jump_to(30.0)
+	_check(_packs_in(screen) == [0, 5], "and gone again when you go back (%s)" % [_packs_in(screen)])
+	screen.free()
+
+
 func test_a_replay_has_its_own_rules() -> void:
 	var recording := _made_up(1.0)
 	recording.map = _settings.rules.map
-	recording.values = {"movement": {&"run_speed": 12.5}, "rifle": {&"shots": 7}}
+	recording.values = {"movement": {&"run_speed": 12.5}, "rifle": {&"shots": 7}, "match": {&"health_packs": false}}
 	var speed: float = _settings.tuning.run_speed
 	_menu._set_open(true)
 	_menu._watch(recording)
 	var screen: Variant = _menu._viewer.stage
 	_check(screen.tuning.run_speed == 12.5 and screen.arsenal[0].shots == 7, "those from back then")
+	_check(_packs_in(screen) == [0, 5], "and no health packs if there were none")
 	_check(_settings.tuning.run_speed == speed and _settings.guns[0].shots != 7, "and yours stay the way they are")
 	_menu._set_open(false)
 
@@ -457,6 +478,13 @@ func _show(recording: Recording, from: float) -> Variant:
 	stage.add_child(screen)
 	screen.play(recording, from)
 	return screen
+
+
+## How many health packs you can see there, and how many you cannot.
+func _packs_in(screen: Variant) -> Array:
+	var packs: Array = Nearby.all(HealthPack.GROUP, screen._cast)
+	var seen := packs.filter(func(pack: HealthPack) -> bool: return pack.visible).size()
+	return [seen, packs.size() - seen]
 
 
 ## The stage that the window shows, if there is one.

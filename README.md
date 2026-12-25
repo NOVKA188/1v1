@@ -37,9 +37,9 @@ folder and run it with Vulkan instead of Direct3D 12:
 | Left mouse | Fire, or slash or stab with your blade. Hold it to go on |
 | Right mouse | Hold to zoom in. With a blade: a heavy strike |
 | 1 to 3, mouse wheel | Take out one of your three guns |
-| 4 or F | Take out your blade |
+| 4 or F | Take out your blade. With it in hand, show it off |
 | Q | Back to what you had out last |
-| R | Reload the gun in your hand, or show off your blade |
+| R | Reload the gun in your hand |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
@@ -91,7 +91,7 @@ same page:
 | --- | --- |
 | Karambit | A bit of everything. A slash takes 30 health. It reaches 2.4 m, and slashes 2.5 times a second |
 | Katana | Keeping them at a distance. A cut takes 45 health and reaches 2.9 m, but there are only 1.3 of them in a second. Whoever it kills falls apart in two halves |
-| Butterfly knife | Right in their face. A stab only takes 20 health and reaches 2 m, but there are 5.5 of them in a second |
+| Butterfly knife | Right in their face. A hit only takes 25 health and reaches 2 m, but there are 3 of them in a second: two cuts and a stab |
 
 From behind, each takes twice as much. A heavy strike with the right mouse button takes
 65, 90 or 50 health, but needs a moment to land, the longest one with the katana. In the
@@ -105,9 +105,9 @@ only do a quarter of the damage to you, but throw you just as far.
 ## The match
 
 The first to ten kills wins, and then the next match starts. Press Esc and open the
-Match page to choose the opponent: nobody, a target that only runs away, or an
-easy, medium, hard or extra hard one. Each of them beats the one before it about two
-times out of three. All of them play by your rules. They move with the same moves, only
+Match page to choose the opponent: nobody, a dummy that stands still, a target that
+only runs away, or an easy, medium, hard or extra hard one. Each of the last four beats
+the one before it about two times out of three. All of them play by your rules. They move with the same moves, only
 know what they can see or hear, and need a moment to react. They have trained to stay
 fast without going straight on for long, so lead your shots and watch for the next turn.
 The easy one takes it slower. They take three other guns in each life. The better ones
