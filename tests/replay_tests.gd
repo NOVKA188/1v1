@@ -306,6 +306,17 @@ func test_everybody_wears_their_paint_in_a_replay() -> void:
 	_drop_folder()
 
 
+## Up to version 0.12 every shot was a single one, so the files did not say how many.
+func test_shots_in_older_files_are_single_ones() -> void:
+	var recording := _made_up(1.0)
+	recording.note([60, What.SHOT, 1, 0, 1, Vector3.ZERO, Vector3.FORWARD, false, 0.0, 6])
+	var data := recording.to_data()
+	_check(Recording.from_data(data).events[0][-1] == 6, "six from a revolver stay six")
+	data.events = data.events.map(func(event: Array) -> Array: return event.slice(0, -1))
+	var old := Recording.from_data(data)
+	_check(old != null and old.events[0].size() == 10 and old.events[0][-1] == 1, "older ones still open")
+
+
 func test_only_the_last_ones_are_kept() -> void:
 	_use_folder()
 	var recording := _made_up(1.0)
@@ -352,7 +363,8 @@ func test_broken_files_do_no_harm() -> void:
 		["roles", [[0, "a", true, 0, PackedByteArray([1, 2, 3])]]], ["values", []], ["length", 1.5],
 		["events", [[1, What.MOVE, 7, 1, 1.0]]], ["events", [[1, What.MOVE, 0, 1]]], ["events", [[1, 99, 0]]],
 		["events", [[5, What.MOVE, 0, 1, 1.0], [4, What.MOVE, 0, 1, 1.0]]], ["events", [[1, What.SCORE, -1, PackedInt32Array()]]],
-		["events", [[1, What.SHOT, 0, 0, 1, Vector3.INF, Vector3.ZERO, false, 0.0]]], ["events", [[1, 99, 0, null]]],
+		["events", [[1, What.SHOT, 0, 0, 1, Vector3.INF, Vector3.ZERO, false, 0.0, 1]]], ["events", [[1, 99, 0, null]]],
+		["events", [[1, What.SHOT, 0, 0, 1, Vector3.ZERO, Vector3.ZERO, false]]], ["events", [["a", "b", 0, 0, 0, 0, 0, 0, 0]]],
 		["events", [[1, What.WOUND, 0, 2, 0, 5.0, false, Vector3.ZERO]]],
 	]:
 		var data := good.duplicate()

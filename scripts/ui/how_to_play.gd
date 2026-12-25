@@ -34,6 +34,7 @@ const CHAPTERS := {
 		["{all knife}", "Your blade: {fire} slashes or stabs, {zoom} strikes hard. The same key again shows it off. A hard strike in the back always kills"],
 		["Empty gun", "It loads by itself, but only in your hand. Taking out another one is quicker"],
 		["Desert Eagle", "One shot to the head has enough for three of them, and two to the body kill. It only shoots straight while you zoom in, and throws your aim up, so wait for it or pull it back down"],
+		["Revolver", "Hold {fire}, and one bullet after the other gets ready. Let go, and all of them leave at once. The more there are, the further they spread and the harder they throw you back"],
 		["Rocket launcher", "Fire at your feet and jump: the blast throws you up"],
 		["White cross", "Heals you. Its ring fills up until it is back"],
 		["Red screen", "You have less than 20 health left. The redder it is, the closer you are to death"],

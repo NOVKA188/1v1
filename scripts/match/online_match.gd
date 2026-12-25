@@ -42,9 +42,9 @@ const FROM_A_GUEST := {
 ## The first number is always the seat of whom it is about.
 const ABOUT_A_FIGHTER := {
 	Say.MOVE: [TYPE_INT, TYPE_INT, TYPE_FLOAT],
-	# Gun, number of the shot, from where, which way, whether it is a heavy strike and
-	# how far they have zoomed in.
-	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT],
+	# Gun, number of the shot, from where, which way, whether it is a heavy strike, how
+	# far they have zoomed in and how many bullets it was.
+	Say.SHOT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT, TYPE_INT],
 	# Gun, the shots that are in it, and whether more are going in.
 	Say.LOAD: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
 	Say.BURST: [TYPE_INT, TYPE_INT, TYPE_VECTOR3],
@@ -280,7 +280,8 @@ func _speak_for(who: Fighter) -> void:
 		_tell_all([Say.MOVE, who.seat, event, amount]))
 	who.fired.connect(func(_gun: Gun) -> void:
 		var guns := who.guns
-		_tell_all([Say.SHOT, who.seat, guns.current, guns.fired, who.eyes(), who.aim(), guns.is_heavy, who.zoomed]))
+		_tell_all([Say.SHOT, who.seat, guns.current, guns.fired, who.eyes(), who.aim(), guns.is_heavy, who.zoomed,
+				guns.burst]))
 	who.load_changed.connect(func() -> void:
 		var guns := who.guns
 		_tell_all([Say.LOAD, who.seat, guns.current, guns.loaded[guns.current], guns.is_loading]))
@@ -535,7 +536,8 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 		Say.MOVE when message[2] in PlayerMover.Event.values():
 			who.show_move(message[2], message[3])
 		Say.SHOT when _is_gun(message[2]):
-			who.show_shot(message[2], message[3], message[4], message[5], message[6], clampf(message[7], 0.0, 1.0))
+			who.show_shot(message[2], message[3], message[4], message[5], message[6], clampf(message[7], 0.0, 1.0),
+					message[8])
 		Say.LOAD when _is_gun(message[2]):
 			who.show_loading(message[2], message[3], message[4])
 		Say.BURST:

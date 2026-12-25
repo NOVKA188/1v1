@@ -16,7 +16,7 @@ const CALM := 7.0
 const GUNS := [
 	["Rifle", "Rocket launcher", "Grenade launcher"],
 	["Shotgun", "Rail gun", "Plasma gun"],
-	["Desert Eagle", "Rifle", "Shotgun"],
+	["Desert Eagle", "Revolver", "Shotgun"],
 	["Rail gun", "Rocket launcher", "Rifle"],
 	["Plasma gun", "Grenade launcher", "Desert Eagle"],
 ]

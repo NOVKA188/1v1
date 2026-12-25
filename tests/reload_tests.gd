@@ -3,7 +3,7 @@ extends "res://tests/fight_case.gd"
 
 
 func test_a_magazine_goes_in_all_at_once() -> void:
-	for which: int in [RIFLE, PLASMA, RAIL, EAGLE]:
+	for which: int in [RIFLE, PLASMA, RAIL, EAGLE, REVOLVER]:
 		var gun := _guns[which]
 		var g := Hands.new([gun])
 		g.pull(0.0)
@@ -41,7 +41,8 @@ func test_other_guns_take_one_shot_after_the_other() -> void:
 
 
 func test_an_empty_gun_loads_itself_after_the_last_shot() -> void:
-	for gun in _guns.slice(0, KARAMBIT):
+	for which in SHOOTERS:
+		var gun := _guns[which]
 		var g := Hands.new([gun])
 		g.state.loaded[0] = 1
 		g.pull(0.0)
@@ -128,9 +129,12 @@ func test_shots_in_a_slide_use_up_nothing() -> void:
 
 
 func test_zooming_in_makes_shots_stray_less() -> void:
-	for gun in _guns.slice(0, KARAMBIT):
-		_check(gun.spread_at(1.0) <= gun.spread * 0.5 and (gun.spread == 0.0 or gun.spread_at(1.0) < gun.spread_at(0.5)),
-				"%s: from %.2f to %.2f degrees" % [gun.title, gun.spread, gun.spread_at(1.0)])
+	for which in SHOOTERS:
+		var gun := _guns[which]
+		var spreads := [0.0, 0.5, 1.0].map(func(zoomed: float) -> float: return gun.spread_at(zoomed, gun.shots))
+		_near(spreads[0], gun.spread, 0.01, "%s: degrees from the hip" % gun.title)
+		_check(spreads[2] <= gun.spread * 0.5 and (gun.spread == 0.0 or spreads[2] < spreads[1]),
+				"%.2f degrees when zoomed in" % spreads[2])
 	await _empty_floor()
 	var fighter := _fighter(Vector3.ZERO)
 	await _settle()
@@ -197,38 +201,6 @@ func test_a_desert_eagle_has_enough_for_three_heads() -> void:
 	var gun: DesertEagle = _guns[EAGLE]
 	_check(gun.damage * gun.head_bonus > MatchRules.new().health * 3.0, "%.0f health" % (gun.damage * gun.head_bonus))
 	_check(gun.damage < MatchRules.new().health and gun.damage * 2.0 >= MatchRules.new().health, "and the body takes two")
-
-
-## Hands that hold a few guns, without anybody around them.
-class Hands:
-	var state := GunState.new()
-	var trigger := GunCommand.new()
-	var clicks := 0
-	var _handler: GunHandler
-
-	func _init(guns: Array) -> void:
-		_handler = GunHandler.new(Array(guns, TYPE_OBJECT, &"Resource", Gun))
-		_handler.clicked.connect(func() -> void: clicks += 1)
-		_handler.refill(state)
-
-	func wait(seconds: float) -> void:
-		for i in maxi(roundi(seconds * 120.0), 1):
-			_handler.step(state, trigger, 1.0 / 120.0)
-
-	func pull(seconds: float) -> void:
-		trigger.fire = true
-		wait(seconds)
-		trigger.fire = false
-
-	func press_reload() -> void:
-		trigger.reload = true
-		wait(0.0)
-		trigger.reload = false
-
-	func take_out(which: int) -> void:
-		trigger.choose = which
-		wait(0.0)
-		trigger.choose = -1
 
 
 func test_a_gun_at_rest_has_every_part_in_its_place() -> void:
@@ -325,7 +297,7 @@ class Showing:
 		model = which.model.instantiate()
 		stage.add_child(model)
 		for part: Node3D in model.find_children("*", "Node3D"):
-			_rest[part] = [part.transform, part.visible]
+			_rest[part] = [part.transform, part.is_visible_in_tree()]
 
 	func fire() -> void:
 		hands.pull(0.0)
@@ -345,17 +317,20 @@ class Showing:
 	func tipped() -> float:
 		return model.get_node("Held").basis.get_rotation_quaternion().get_angle()
 
-	## Parts that are not where the scene has them.
+	## Parts that you see somewhere else than the scene has them.
 	func moved() -> PackedStringArray:
 		var names := PackedStringArray()
 		for part: Node3D in _rest:
-			# A drum with four chambers looks the same after a quarter turn.
+			# What turns from chamber to chamber looks the same after every one of them.
 			var now := part.transform
-			if part.name == "Drum":
-				now.basis = Basis(Vector3.BACK, roundf(now.basis.get_euler().z / (PI * 0.5)) * -PI * 0.5) * now.basis
+			var chambers: int = {"Drum": 4, "Cylinder": Revolver.CHAMBERS}.get(String(part.name), 0)
+			if chambers:
+				var turn := TAU / chambers
+				now.basis = Basis(Vector3.BACK, roundf(now.basis.get_euler().z / turn) * -turn) * now.basis
 			var rest: Transform3D = _rest[part][0]
 			var away := now.origin.distance_to(rest.origin) \
 					+ now.basis.x.distance_to(rest.basis.x) + now.basis.z.distance_to(rest.basis.z)
-			if part.visible != _rest[part][1] or part.visible and away > 0.002:
+			var is_seen := part.is_visible_in_tree()
+			if is_seen != _rest[part][1] or is_seen and away > 0.002:
 				names.append(part.name)
 		return names

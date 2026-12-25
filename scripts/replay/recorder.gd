@@ -97,7 +97,8 @@ func watch(who: Fighter) -> void:
 	who.happened.connect(func(event: PlayerMover.Event, amount: float) -> void:
 		_note(What.MOVE, who, [event, amount]))
 	who.shot_left.connect(func(number: int, from: Vector3, way: Vector3) -> void:
-		_note(What.SHOT, who, [who.guns.current, number, from, way, who.guns.is_heavy, who.zoomed]))
+		var guns := who.guns
+		_note(What.SHOT, who, [guns.current, number, from, way, guns.is_heavy, who.zoomed, guns.burst]))
 	who.load_changed.connect(func() -> void:
 		_note(What.LOAD, who, [who.guns.current, who.guns.loaded[who.guns.current], who.guns.is_loading]))
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _note(What.BURST, who, [number, at]))

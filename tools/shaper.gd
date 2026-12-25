@@ -4,6 +4,8 @@ extends SceneTree
 ## also lies flat on a sheet that goes from 0 to 1, with no place used twice.
 
 const FOLDER := "res://scenes/guns/%s.res"
+## The groups of both ends of a tube.
+const LIDS := 100
 
 
 func _on(curve: Array[Vector2], along: float) -> Vector2:
@@ -46,8 +48,10 @@ func _face(tool: SurfaceTool, group: int, points: Array, inside: Vector3, sheet:
 ## Skin around rings that all have the same number of points. At both ends it is closed by
 ## a lid. The sheet goes around once from left to right, and from the middle of one lid to
 ## that of the other from top to bottom. Every ring in the list has a sharp edge. If there
-## are other things on the same sheet, it only gets the column between the last numbers.
-func _tube(tool: SurfaceTool, rings: Array[PackedVector3Array], sharp: Array[int] = [], from := 0.0, to := 1.0) -> void:
+## are other things on the same sheet, it only gets the column between the last numbers. A
+## sharp edge also runs along each of the points in the second list.
+func _tube(tool: SurfaceTool, rings: Array[PackedVector3Array], sharp: Array[int] = [], from := 0.0, to := 1.0,
+		edges: Array[int] = []) -> void:
 	var sides := rings[0].size()
 	var ends := [_middle(rings[0]), _middle(rings[-1])]
 	var down := PackedFloat64Array([0.0, ends[0].distance_to(rings[0][0])])
@@ -61,18 +65,21 @@ func _tube(tool: SurfaceTool, rings: Array[PackedVector3Array], sharp: Array[int
 	var group := 0
 	for i in rings.size() - 1:
 		if i in sharp:
-			group += 1
+			group += LIDS + 2
 		var inside := (_middle(rings[i]) + _middle(rings[i + 1])) * 0.5
+		var strip := 0
 		for side in sides:
 			var next := (side + 1) % sides
-			_face(tool, group, [rings[i][side], rings[i][next], rings[i + 1][next], rings[i + 1][side]], inside,
+			if side in edges:
+				strip += 1
+			_face(tool, group + strip, [rings[i][side], rings[i][next], rings[i + 1][next], rings[i + 1][side]], inside,
 					[place.call(side, i + 1), place.call(side + 1, i + 1), place.call(side + 1, i + 2), place.call(side, i + 2)])
 	var heart: Vector3 = (ends[0] + ends[1]) * 0.5
 	for side in sides:
 		var next := (side + 1) % sides
-		_face(tool, 100, [ends[0], rings[0][side], rings[0][next]], heart,
+		_face(tool, LIDS, [ends[0], rings[0][side], rings[0][next]], heart,
 				[place.call(side + 0.5, 0), place.call(side, 1), place.call(side + 1, 1)])
-		_face(tool, 101, [ends[1], rings[-1][side], rings[-1][next]], heart,
+		_face(tool, LIDS + 1, [ends[1], rings[-1][side], rings[-1][next]], heart,
 				[place.call(side + 0.5, down.size() - 1), place.call(side, down.size() - 2), place.call(side + 1, down.size() - 2)])
 
 

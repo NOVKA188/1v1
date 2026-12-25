@@ -11,7 +11,11 @@ const DEGREES_PER_COUNT := 0.022
 const NEAREST_AIM := 1.0
 
 ## The menu is open while the game goes on, so the keys are not meant for you.
-var hands_off := false
+var hands_off := false:
+	set(on):
+		hands_off = on
+		# Nor does a revolver go off because its trigger is let go now.
+		guns.charged = 0
 
 var _slide_key := DoublePress.new()
 ## You do not want to wait any longer.
@@ -26,6 +30,8 @@ func _ready() -> void:
 	rules = Settings.rules
 	arsenal = Settings.guns
 	paintwork = Settings.paintwork
+	carry(Settings.loadout.packed(arsenal))
+	guns.current = carried[0]
 	super()
 	Settings.changed.connect(_on_settings_changed)
 
@@ -117,7 +123,7 @@ func _decide(delta: float) -> void:
 	_trigger.show_off = Input.is_action_just_pressed("knife") and gun() is Blade
 	_trigger.choose = _chosen_gun()
 	zoomed = clampf(inverse_lerp(1.0, maxf(gun().zoom, 1.01), _view.closer), 0.0, 1.0)
-	if _trigger.fire or guns.wants_fire or gun() is Blade:
+	if _trigger.fire or guns.wants_fire or guns.charged > 0 or gun() is Blade:
 		_trigger.aim = _aim()
 
 

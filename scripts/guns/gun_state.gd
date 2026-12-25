@@ -22,6 +22,11 @@ var wants_load := false
 var wants_fire := false
 ## The trigger was already down in the last tick.
 var was_pulled := false
+## How many bullets of a revolver are ready to go, and the time until there is one more.
+var charged := 0
+var charge_left := 0.0
+## How many bullets the last shot let go at once.
+var burst := 1
 ## Whether the last strike with a blade was a heavy one, and the time until it lands.
 var is_heavy := false
 var strike_wait := 0.0
@@ -54,6 +59,7 @@ func stop_loading() -> void:
 	load_left = 0.0
 	wants_load = false
 	wants_fire = false
+	charged = 0
 
 
 ## An attack or another gun comes first.

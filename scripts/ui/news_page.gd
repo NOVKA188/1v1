@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.13.0": [
+		["Revolver", "A new gun. Click for one exact bullet, or hold {fire} until up to six are ready. Let go, and all of them leave at once"],
+		["How many", "The small ring around the dot has a piece for each bullet. Those that are ready light up. The more there are, the further they spread, and the harder they throw you back"],
+		["What others notice", "Each bullet that gets ready lights up a chamber and clicks a little higher than the one before. Whoever is near you sees and hears how many are coming"],
+		["The computer", "It uses the revolver, too, and gets more bullets ready the closer you are"],
+		["Your first gun", "A match now begins with the gun of key {gun_1} in hand"],
+	],
 	"0.12.1": [
 		["Hiding", "Whoever makes no sound for more than 10 seconds is now shown through walls, wherever they are. Steps, jumps, shots and loading make one, but standing and sneaking do not"],
 		["Paint: fixed", "Undo after filling the katana no longer turns it black, and what you paint on it shows on the page. If one painting cannot be read, you keep the others"],

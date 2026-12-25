@@ -98,9 +98,9 @@ func side_of_cut(_eye: Vector3) -> Vector3:
 	return Vector3.DOWN
 
 
-func flash(gun: Gun) -> void:
+func flash(gun: Gun, bullets := 1) -> void:
 	if can_flash:
-		_flash.burst(gun)
+		_flash.burst(gun, 1.0, bullets)
 
 
 ## Where shots come out.
