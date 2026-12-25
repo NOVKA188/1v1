@@ -9,7 +9,7 @@ const HELP := {
 	field_of_view = "Side to side, on a 16:9 screen",
 	third_person = "See your player from behind. {switch_view} also switches this",
 	killcam = "See how they got you, through their eyes, while you wait to be back",
-	others_paint = "See what the others have painted on themselves and their weapons",
+	paint_of_others = "See what the others have painted on themselves and their weapons",
 	camera_motion = "Zoom, leaning, dips, shakes and wind lines. 0 keeps the view steady",
 	volume = "All sounds",
 	fullscreen = "F11 and Alt+Enter also switch this",
@@ -31,7 +31,7 @@ enum WallJump { LOOK, KEYS }
 @export_range(70.0, 120.0, 1.0, "suffix:°") var field_of_view := 103.0
 @export var third_person := false
 @export var killcam := true
-@export var others_paint := true
+@export var paint_of_others := true
 @export_range(0.0, 200.0, 5.0, "suffix:%") var camera_motion := 100.0
 @export_range(0.0, 100.0, 5.0, "suffix:%") var volume := 60.0
 @export var fullscreen := true

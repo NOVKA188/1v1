@@ -278,7 +278,7 @@ func _bring_actors() -> void:
 ## In the paint that they had, unless you do not want to see that of others.
 func _dress(role: int) -> void:
 	var paint := recording.roles[role].paintwork
-	if role != recording.own and not Settings.options.others_paint:
+	if role != recording.own and not Settings.options.paint_of_others:
 		paint = Paintwork.new()
 	if _actors[role].paintwork != paint:
 		_actors[role].paintwork = paint

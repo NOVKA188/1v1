@@ -4,6 +4,11 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.12.0": [
+		["Painting", "Draw on your figure and your weapons, on the new page Paint. Everybody you play with sees it, and your replays keep it"],
+		["Tools", "A brush of any size, filling, an eraser, any colour you like, and a switch that paints both sides at once. Ctrl+Z takes the last stroke back"],
+		["Paint of others", "The page Settings has a switch for it, if you do not want to see what they have drawn"],
+	],
 	"0.11.2": [
 		["Butterfly knife", "It looks and moves like a real one now: a longer blade, shorter handles, two cuts and a stab, and new ways to flip it. It attacks 3 times a second instead of 5.5, and each hit takes 25 health instead of 20"],
 		["Showing off", "With your blade in hand, press {all knife} again. {reload} no longer does it"],

@@ -2,7 +2,8 @@
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
 guns, three blades and four maps. Play a duel or a free for all with up to four others:
-friends online, the computer, or both. And watch your matches again afterwards.
+friends online, the computer, or both. Draw on your figure and your weapons for them to
+see, and watch your matches again afterwards.
 
 ## Play
 
@@ -43,7 +44,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
-| Esc | The menu: settings, match, guns, online play, replays, keys and how to play |
+| Esc | The menu: settings, match, guns, painting, online play, replays, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
 
@@ -101,6 +102,25 @@ faster on your feet, and hops and slides take you to a higher speed.
 You have 100 health and get it back when you respawn, or from the white crosses on
 every map. With less than 20 left, the edges of the screen turn red. Your own blasts
 only do a quarter of the damage to you, but throw you just as far.
+
+## Painting
+
+Press Esc and open the Paint page. Choose yourself or a weapon on the left, and draw on it
+with the left mouse button. The right one turns it, the wheel brings you closer, and the
+middle one moves it.
+
+| Tool | What it does |
+| --- | --- |
+| Brush | Draws, as wide as **Size of the brush** says |
+| Fill | Colours everything around there that has the same colour, as far as that part goes |
+| Eraser | Brings the plain colour back |
+| Pick a colour | Takes one from what you have painted |
+| Both sides | Paints the other half in the same way |
+
+Ctrl+Z takes back the last thing you did, and Ctrl+Y does it again. Everything is saved at
+once. Everybody you play with sees it, even while you are still drawing in the middle of a
+match, and replays keep it. If you do not want to see what the others have painted, switch
+off **Paint of others** on the Settings page.
 
 ## The match
 
@@ -184,7 +204,8 @@ the host waits, they can go on playing against the computer.
 There is no server for the game. Each friend's PC talks to the host's directly, over UDP
 port 12662 or one of the next three. A duel needs less than 0.1 Mbit/s each way. With
 five players, the host's PC sends about 0.6 Mbit/s, and still less than 0.1 comes from
-each friend.
+each friend. What you have painted goes along in small pieces that leave room for the
+shots, so it can take some seconds until everybody sees it.
 
 The code contains the internet address of whoever made it, so only give it to people
 you trust. To learn that address, the game asks a server of Google and one of
@@ -320,6 +341,7 @@ is the quick way:
 | --- | --- |
 | `rail damage` | Finds values. Every word makes the list shorter |
 | `rail damage 80`, then Enter | Changes one |
+| `health packs off`, then Enter | Switches something off, here the white crosses on every map |
 | `reset rail damage`, `reset rail` or `reset`, then Enter | Puts one value, a whole gun or everything back |
 | `changed` | Shows what you have changed |
 
@@ -349,6 +371,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, and how the guns look. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
+| `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes, sparks and falls apart, and the marks shots leave on walls. |

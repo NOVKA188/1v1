@@ -110,7 +110,7 @@ var _own_paint := Settings.paintwork.to_bytes()
 var _is_repainted := false
 ## What the others have painted, by their seats, and whether you want to see it.
 var _paints: Dictionary[int, PackedByteArray] = {}
-var _shows_paints := Settings.options.others_paint
+var _shows_paints := Settings.options.paint_of_others
 
 
 func _init(player: Player) -> void:
@@ -456,8 +456,8 @@ func _forget_paint(seat: int) -> void:
 
 
 func _on_settings_changed() -> void:
-	if Settings.options.others_paint != _shows_paints:
-		_shows_paints = Settings.options.others_paint
+	if Settings.options.paint_of_others != _shows_paints:
+		_shows_paints = Settings.options.paint_of_others
 		for seat in _paints:
 			_dress(seat)
 

@@ -287,11 +287,11 @@ func test_everybody_wears_their_paint_in_a_replay() -> void:
 	var screen: Variant = _show(again, 0.5)
 	_check(worn.call(screen) == paints, "out of a file, too")
 	screen.free()
-	_settings.change(_settings.options, &"others_paint", false)
+	_settings.change(_settings.options, &"paint_of_others", false)
 	screen = _show(again, 0.5)
 	_check(worn.call(screen) == [paints[0], {}], "or only yours, if you do not want to see that of others")
 	screen.free()
-	_settings.change(_settings.options, &"others_paint", true)
+	_settings.change(_settings.options, &"paint_of_others", true)
 
 	# Up to version 0.11 nobody could paint.
 	var data := recording.to_data()
