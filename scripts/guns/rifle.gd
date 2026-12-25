@@ -6,6 +6,7 @@ func _init() -> void:
 	title = "Rifle"
 	role = "Middle range. Steady fire for whoever keeps the aim on them."
 	color = Color("ffc53d")
+	leaves = LimpBody
 	model = preload("res://scenes/guns/rifle.tscn")
 	sound = preload("res://audio/rifle.wav")
 	volume_db = -7.0

@@ -101,6 +101,9 @@ From behind, each takes twice as much. A heavy strike with the right mouse butto
 back it always kills, however much health they have. With a blade in hand you are 15 %
 faster on your feet, and hops and slides take you to a higher speed.
 
+What is left of somebody shows what killed them. After a shotgun, only two legs still stand
+there, a plasma gun melts them to a puddle, and each bullet of a revolver knocks one part off.
+
 You have 100 health and get it back when you respawn, or from the white crosses on
 every map. With less than 20 left, the edges of the screen turn red. Your own blasts
 only do a quarter of the damage to you, but throw you just as far.
@@ -377,7 +380,8 @@ openssl rsa -in admin.key -pubout
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
-| `scripts/effects` | What flashes, sparks and falls apart, and the marks shots leave on walls. |
+| `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
+| `scripts/bodies` | What each weapon leaves of whoever it kills. |
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |
@@ -414,10 +418,16 @@ The tests have no pictures either. After changing how paint is drawn, compare re
 godot -s tests/painted_pictures.gd
 ```
 
+The same for the dead bodies, which also saves what they look like:
+
+```
+godot -s tests/dead_pictures.gd -- dead.jpg
+```
+
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
-does, starts it, runs all tests, compares painted pictures, and lets two games play each
-other, and then five.
+does, starts it, runs all tests, compares painted pictures, looks at the dead bodies, and
+lets two games play each other, and then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

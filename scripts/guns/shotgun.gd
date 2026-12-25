@@ -6,6 +6,7 @@ func _init() -> void:
 	title = "Shotgun"
 	role = "Right next to them, where one full blast is enough. Then a pause."
 	color = Color("ff8a3d")
+	leaves = TornBody
 	model = preload("res://scenes/guns/shotgun.tscn")
 	sound = preload("res://audio/shotgun.wav")
 	volume_db = -4.0

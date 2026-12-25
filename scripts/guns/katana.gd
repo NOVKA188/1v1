@@ -9,6 +9,7 @@ func _init() -> void:
 	role = "Keeps people at a distance. Wide, hard cuts, one at a time."
 	trick_time = 4.2
 	color = Color("ff3345")
+	leaves = Halves
 	model = preload("res://scenes/guns/katana.tscn")
 	sound = preload("res://audio/katana_cut.wav")
 	draw_sound = preload("res://audio/katana_draw.wav")

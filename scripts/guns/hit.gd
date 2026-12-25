@@ -20,6 +20,8 @@ var from := Vector3.ZERO
 var clocks := Vector2.ZERO
 
 
-## A sword went right through them, and no place did the rest.
-func cuts_in_two() -> bool:
-	return gun is Katana and place == DeadlyPlace.Kind.NONE
+## The kind of dead body that is left of whoever it killed.
+func leaves() -> GDScript:
+	if place != DeadlyPlace.Kind.NONE:
+		return LostBody
+	return gun.leaves if gun else LimpBody

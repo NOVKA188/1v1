@@ -76,6 +76,14 @@ jobs:
       - name: Paint with Direct3D 12
         run: "& $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/painted_pictures.gd"
 
+      # The picture is in the log as text, like the one above.
+      - name: Look at the dead bodies with Direct3D 12
+        run: |
+          & $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/dead_pictures.gd -- dead.jpg
+          $failed = $LASTEXITCODE
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/dead.jpg"), "InsertLineBreaks")
+          exit $failed
+
       - name: Let two games play each other
         run: "& $env:GODOT --headless -s tests/real_games.gd"
 

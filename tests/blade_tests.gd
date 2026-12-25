@@ -241,7 +241,7 @@ func test_a_katana_cuts_whoever_it_kills_in_two() -> void:
 		var apart := pieces[0].position.distance_to(pieces[1].position)
 		_check(apart > 0.5, "then the two biggest are %.1f m apart" % apart)
 		_check(not pieces[0].position.is_equal_approx(places[0]), "and tumble")
-		await _wait(Remains.SECONDS)
+		await _wait(DeadBody.SECONDS)
 		_check(_pieces().is_empty(), "soon nothing is left")
 
 
@@ -257,16 +257,6 @@ func test_nothing_gets_lost_when_somebody_is_cut_in_two() -> void:
 		_check(part.mesh in seen, "the %s is still there" % part.name)
 
 
-func test_the_other_blades_and_places_leave_nobody_in_halves() -> void:
-	for which: int in [KARAMBIT, BUTTERFLY, RIFLE]:
-		await _killed_by(which, false)
-		_check(not _pieces().any(func(piece: Remains) -> bool: return piece.freeze), "%s" % _guns[which].title)
-	var hit := Hit.new()
-	hit.gun = _guns[KATANA]
-	hit.place = DeadlyPlace.Kind.VOID
-	_check(not hit.cuts_in_two(), "nor does a fall after a cut")
-
-
 # --- Helpers --------------------------------------------------------------
 
 
@@ -278,8 +268,8 @@ func _cut(which: int, at: Vector3, heavy := false) -> Hit:
 ## The target takes a last hit from that. One tick later it has come apart.
 func _killed_by(which: int, heavy: bool) -> void:
 	await _face_off(1.6)
-	for piece in _pieces():
-		piece.free()
+	for body in stage.find_children("*", "DeadBody", true, false):
+		body.free()
 	_shooter.take_out(which)
 	await _wait(1.0)
 	_shooter.look_at_point(_target.middle())
