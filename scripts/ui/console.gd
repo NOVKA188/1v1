@@ -1,6 +1,7 @@
 extends CanvasLayer
-## The admin's console: every value that all players of a match share. On any other PC
-## it is gone before it could open, and nothing tells that there is one.
+## The admin's console: every value that all players of a match share. It only opens on the
+## PC with the key, see Admin. On any other one, F1 looks for the key once more and then
+## tells what is missing.
 ##
 ## The line on top finds values and changes them, see ConsoleLine. When a friend
 ## hosts, OnlineMatch passes on what changes here.
@@ -35,10 +36,12 @@ var _said_place := 0
 
 
 func _ready() -> void:
-	if not Settings.admin.is_here():
-		set_process_input(false)
-		queue_free()
-		return
+	%NoteTime.timeout.connect(%Note.hide)
+	if Settings.admin.is_here():
+		_set_up()
+
+
+func _set_up() -> void:
 	_line.text_changed.connect(func(_text: String) -> void: _find())
 	_line.text_submitted.connect(func(_text: String) -> void: _obey())
 	_line.gui_input.connect(_on_line_input)
@@ -56,7 +59,11 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.is_pressed() or menu.is_watching():
 		return
-	if event.physical_keycode in KEYS or (visible and event.physical_keycode == KEY_ESCAPE):
+	if not Settings.admin.is_here():
+		# Whoever uses F1 for something else does not want to hear about it.
+		if event.physical_keycode == KEY_F1 and not event.is_echo() and Settings.is_free("F1"):
+			_look_for_key()
+	elif event.physical_keycode in KEYS or (visible and event.physical_keycode == KEY_ESCAPE):
 		if not event.is_echo():
 			_set_open(not visible)
 		get_viewport().set_input_as_handled()
@@ -64,6 +71,17 @@ func _input(event: InputEvent) -> void:
 		# Whatever you clicked on last, you can always just type.
 		_line.grab_focus()
 		_line.select_all()
+
+
+func _look_for_key() -> void:
+	var is_there := Settings.find_admin()
+	%Note.visible = not is_there
+	if is_there:
+		if _values.is_empty():
+			_set_up()
+		_set_open(true)
+	else:
+		%NoteTime.start()
 
 
 func _set_open(open: bool) -> void:

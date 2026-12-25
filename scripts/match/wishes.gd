@@ -64,9 +64,9 @@ func add(section: String, values: Dictionary) -> void:
 
 
 ## The next bundle to send, with its number and signature. Empty if there is nothing to
-## send, or no ticket yet.
+## send, or no ticket yet, or no key.
 func next() -> Array:
-	if _unsent.is_empty() or ticket.is_empty():
+	if _unsent.is_empty() or ticket.is_empty() or not _admin.is_here():
 		return []
 	_number += 1
 	var bundle := var_to_bytes(_unsent)

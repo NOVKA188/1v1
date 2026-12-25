@@ -1,6 +1,10 @@
 extends ChapterPage
 ## The page of the menu that explains what you can do, and with which keys.
 
+## Only the admin gets to see this one.
+const FOR_THE_ADMIN := [
+	["F1 or the key left of 1", "The console. It changes every value of the game, alone and with friends. It only opens on this PC, because the key is here"],
+]
 ## What to press or to look for, and what it does. Names in braces become your keys.
 const CHAPTERS := {
 	"Moving": [
@@ -54,6 +58,8 @@ func _init() -> void:
 	name = "How to play"
 	for chapter: String in CHAPTERS:
 		_add_chapter(chapter, CHAPTERS[chapter])
+	if Settings.admin.is_here():
+		_add_chapter("Admin", FOR_THE_ADMIN)
 
 
 func _meanings() -> Dictionary:

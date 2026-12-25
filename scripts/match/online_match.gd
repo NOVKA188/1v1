@@ -145,8 +145,7 @@ func meet(seat: int) -> void:
 		_tell([Say.TICKET, contact.wishes.give_ticket()], contact)
 	else:
 		_tell([Say.NAME, _sent_name], contact)
-		if Settings.admin.is_here():
-			Settings.wished.connect(contact.wishes.add)
+		Settings.wished.connect(contact.wishes.add)
 
 
 ## They are gone.

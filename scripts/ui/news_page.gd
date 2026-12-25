@@ -4,6 +4,9 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.11.1": [
+		["Console", "For the admin, also when you play alone. F1 now finds the key by itself: next to the game, in your downloads or on your desktop. If there is none, it says so"],
+	],
 	"0.11.0": [
 		["Katana", "It hits harder and reaches further than the karambit, but swings slower. Whoever it kills falls apart in two halves"],
 		["Butterfly knife", "It stabs faster than anything else, but only right in front of you, and each stab hurts less"],

@@ -506,12 +506,22 @@ func test_the_menu_lists_every_value_that_everybody_can_change() -> void:
 	_check(&"health" not in names and &"damage" not in names and &"run_speed" not in names, "the rest is up to the admin")
 
 
-func test_nothing_tells_of_a_console_without_the_key() -> void:
-	_check(not _game.has_node("Console"), "it is not even there")
-	for key: Key in [KEY_F1, KEY_QUOTELEFT]:
+func test_without_the_key_you_only_hear_what_the_console_needs() -> void:
+	var note: CanvasLayer = _game.get_node("Console").get_node("%Note")
+	for key: Key in [KEY_QUOTELEFT, KEY_F1]:
 		await _tap(key)
 		_check(not tree.paused and not _player.hands_off and _game.get_node("Hud").visible,
-				"%s does nothing" % OS.get_keycode_string(key))
+				"%s opens nothing" % OS.get_keycode_string(key))
+		_check(note.visible == (key == KEY_F1), "and only F1 tells why")
+	await _wait(7.5)
+	_check(not note.visible, "for a few seconds")
+	_settings.change(_settings.keys, &"switch_view", PackedStringArray(["F1"]))
+	await _tap(KEY_F1)
+	await _tap(KEY_F1)
+	_check(not note.visible, "but not if you use that key for something else")
+	_settings.reset(_settings.keys)
+	var words := _game.get_node("Menu").get_node("%Pages").get_node("How to play").find_children("*", "Label", true, false)
+	_check(words.all(func(label: Label) -> bool: return label.text != "Admin"), "and How to play does not talk about it")
 
 
 func test_the_guns_page_puts_a_gun_on_a_key() -> void:

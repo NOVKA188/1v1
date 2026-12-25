@@ -70,6 +70,32 @@ func test_the_key_moves_out_of_the_games_folder() -> void:
 	_check(_look().is_here(), "and it still works after a restart")
 
 
+## Downloads end up somewhere else, and with other names.
+func test_a_key_that_comes_later_is_found_too() -> void:
+	const DOWNLOADS := "user://admin_test_downloads"
+	DirAccess.make_dir_recursive_absolute(DOWNLOADS)
+	var admin := _somebody_with("")
+	admin.look_again([DOWNLOADS, "user://no_such_folder", ""])
+	_check(not admin.is_here(), "there is none yet")
+	var files := {"admin.key": _strange_private, "3f2a-admin.key.txt": _private, "admin key notes.txt": "hello",
+			"big admin.key": _private + "x".repeat(50000)}
+	for file: String in files:
+		FileAccess.open(DOWNLOADS.path_join(file), FileAccess.WRITE).store_string(files[file])
+	admin.look_again([])
+	_check(not admin.is_here(), "and nobody looks there by accident")
+	admin.look_again([DOWNLOADS])
+	_check(admin.is_here() and _look().is_here(), "it is found, also after a restart")
+	_check(DirAccess.get_files_at(DOWNLOADS).size() == files.size(), "all of your downloads are still there")
+	for file: String in files:
+		DirAccess.remove_absolute(DOWNLOADS.path_join(file))
+	DirAccess.remove_absolute(DOWNLOADS)
+
+	admin = _somebody_with("")
+	_put({"admin.key": _private})
+	admin.look_again([])
+	_check(admin.is_here() and _left().is_empty(), "next to the game, too, and that one moves away")
+
+
 func test_the_key_is_never_lost() -> void:
 	_put({"admin.key": _private})
 	var admin := _look("user://no_such_folder/admin.key")
@@ -172,6 +198,29 @@ func test_two_keys_open_it() -> void:
 	await _tap(KEY_F1)
 	_check(not _console.visible and menu.is_watching(), "but nobody needs it during a replay")
 	menu._set_open(false)
+
+
+func test_f1_opens_it_as_soon_as_the_key_is_there() -> void:
+	var admin: Admin = _settings.admin
+	_settings.admin = _somebody_with("")
+	var late: Variant = load("res://scenes/ui/console.tscn").instantiate()
+	for part: String in ["hud", "menu", "player"]:
+		late.set(part, _console.get(part))
+	_console.set_process_input(false)
+	stage.add_child(late)
+	await _tap(KEY_F1)
+	_check(not late.visible and late.get_node("%Note").visible, "without it, you hear what is missing")
+	_put({"admin.key": _private})
+	await _tap(KEY_QUOTELEFT, "`")
+	_check(not late.visible, "only F1 looks for it")
+	await _tap(KEY_F1)
+	_check(late.visible and not late.get_node("%Note").visible and tree.paused, "with it, the console opens")
+	_check(late._values.size() == _all() and late.get_node("%Line").has_focus(), "with everything in it")
+	await _tap(KEY_F1)
+	_check(not late.visible and not tree.paused, "and closes as always")
+	late.free()
+	_console.set_process_input(true)
+	_settings.admin = admin
 
 
 func test_a_typed_line_changes_the_game() -> void:

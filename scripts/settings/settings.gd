@@ -174,6 +174,28 @@ func give_back() -> void:
 		_use(own)
 
 
+## Looks for the admin's key again, see Admin. Once it is there, what the file says about
+## values that only the admin can change counts, too.
+func find_admin() -> bool:
+	admin.look_again([OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)])
+	if not admin.is_here():
+		return false
+	for section: String in _unused:
+		var target: Resource = _sections()[section]
+		for property in exported(target):
+			var value: Variant = _unused[section].get(property.name)
+			if not _fits(property, value):
+				continue
+			if _put_aside:
+				_put_aside[section][property.name] = value
+			else:
+				target.set(property.name, value)
+	_unused.clear()
+	_apply()
+	changed.emit()
+	return true
+
+
 ## The admin's own values, for a match that a friend hosts.
 func use_own() -> void:
 	for section: String in _put_aside:
@@ -362,11 +384,12 @@ func _free_chosen_keys() -> void:
 				keys.set(other.name, _without(keys.get(other.name), chosen[action]))
 	for action: String in KEYS_BEFORE:
 		var key: String = KEYS_BEFORE[action]
-		if not chosen.has(action) and default_of(keys, action)[0] not in keys.get(action) and _is_free(key):
+		if not chosen.has(action) and default_of(keys, action)[0] not in keys.get(action) and is_free(key):
 			keys.set(action, PackedStringArray([key]) + keys.get(action))
 
 
-func _is_free(key: String) -> bool:
+## Whether nothing that you do is on this key.
+func is_free(key: String) -> bool:
 	return exported(keys).all(func(action: Dictionary) -> bool: return key not in keys.get(action.name))
 
 

@@ -307,12 +307,14 @@ running away.
 ## Change how it feels
 
 The numbers behind the movement, the guns and the rules can be changed while playing,
-but only on the admin's PC. That is the one with the file `admin.key`. Put it next to
-`1v1.exe` and start the game. It moves the key to the folder with your settings, so you
-can pass the game's folder on. Never give the key itself to anybody.
+but only on the admin's PC. That is the one with the file `admin.key`. Download it or put
+it next to `1v1.exe`, then press F1 in the game. The key is then kept in the folder with
+your settings. One next to the game is moved there, so you can pass the game's folder on.
+Never give the key itself to anybody.
 
-Press F1, or the key left of 1, for the console. Every value has a slider, a switch or
-a few choices there, and the line on top is the quick way:
+Press F1, or the key left of 1, for the console. It works the same whether you play alone
+or online. Every value has a slider, a switch or a few choices there, and the line on top
+is the quick way:
 
 | Type | What it does |
 | --- | --- |
