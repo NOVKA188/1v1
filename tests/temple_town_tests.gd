@@ -96,6 +96,14 @@ func test_every_health_pack_can_be_reached() -> void:
 # --- Ways up and across ---------------------------------------------------
 
 
+## It would take longer to draw than all the rest.
+func test_the_sky_never_changes() -> void:
+	var sky: Sky = _arena.find_children("*", "WorldEnvironment", true, false)[0].environment.sky
+	var code: String = sky.sky_material.shader.code
+	for word: String in ["TIME", "POSITION", "LIGHT0"]:
+		_check(RegEx.create_from_string("(?m)^[^/]*\\b%s\\b" % word).search(code) == null, "it has nothing to do with %s" % word)
+
+
 func test_drums_lead_up_to_the_roofs() -> void:
 	for route: Array in [
 		# from, over this drum, to, height there

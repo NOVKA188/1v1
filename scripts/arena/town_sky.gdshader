@@ -1,7 +1,9 @@
 shader_type sky;
 
 // The sky over a small town in the evening: plain bands of colour, a big low sun and three
-// rows of hills, drawn like cut paper.
+// rows of hills, drawn like cut paper. Nothing in it moves with TIME, or the engine would
+// work out the light of the whole sky anew for every picture, which takes longer than all
+// the rest of the town.
 
 uniform vec3 high : source_color = vec3(0.36, 0.52, 0.74);
 uniform vec3 middle : source_color = vec3(0.86, 0.80, 0.78);
@@ -47,7 +49,7 @@ void sky() {
 	for (int i = 0; i < 4; i++) {
 		float n = float(i);
 		float y = 0.16 + 0.075 * n;
-		float shape = sin(around * (2.0 + n) + n * 2.4 + TIME * 0.004) + 0.5 * sin(around * (5.0 + n) + n * 4.1);
+		float shape = sin(around * (2.0 + n) + n * 2.4) + 0.5 * sin(around * (5.0 + n) + n * 4.1);
 		float thick = 0.011 * smoothstep(0.35, 1.3, shape);
 		float in_cloud = 1.0 - smoothstep(thick - 0.0012, thick + 0.0012, abs(height - y));
 		color = mix(color, cloud, 0.75 * in_cloud * step(0.0005, thick));

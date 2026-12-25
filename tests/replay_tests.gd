@@ -374,6 +374,16 @@ func test_you_can_watch_a_match_again() -> void:
 	await _wait(0.5)
 	Input.action_release("move_forward")
 	_near((camera.position - from).dot(-camera.basis.z), viewer.FLIGHT * 0.5, 0.5, "you fly where you look")
+	await _key(KEY_V)
+	await _key(KEY_LEFT)
+	await _key(KEY_1)
+	_check(screen.star.is_from_behind, "nobody is there to be seen from behind while you fly")
+	await _key(KEY_V)
+	await _wait(1.0)
+	from = screen.star.eyes()
+	_near(screen.camera().global_position.distance_to(from), 0.0, 0.3, "back in their head")
+	await _key(KEY_F)
+	_check(camera.position.distance_to(from) > 1.0, "a flight does not start in there")
 
 	viewer._set_speed(0.25)
 	held = screen.at

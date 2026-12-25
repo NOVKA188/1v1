@@ -31,6 +31,9 @@ var guns: Array[Gun] = [
 	DesertEagle.new(), Karambit.new(),
 ]
 
+## The version whose news you have read. Empty after an update from one that had none yet.
+var news_read := ""
+
 ## An untouched copy of each kind of values. Exported programs cannot look up
 ## what a script's defaults were.
 var _untouched := {}
@@ -53,6 +56,7 @@ func _enter_tree() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_load(section, sections[section])
+	_load_news_read()
 	_free_chosen_keys()
 	loadout.mend(guns)
 	_apply()
@@ -229,6 +233,7 @@ func save() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_store(file, section, sections[section])
+	file.set_value("news", "read", news_read)
 	file.save(path)
 
 
@@ -308,6 +313,15 @@ func _load(section: String, target: Resource) -> void:
 				_unused.get_or_add(section, {})[property.name] = value
 		elif _fits(property, value):
 			target.set(property.name, value)
+
+
+## Whoever starts the game for the first time has missed nothing.
+func _load_news_read() -> void:
+	var file := ConfigFile.new()
+	if file.load(path) == OK:
+		news_read = str(file.get_value("news", "read", ""))
+	else:
+		news_read = ProjectSettings.get_setting("application/config/version")
 
 
 ## Whether the menu could have set this value.

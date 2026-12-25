@@ -15,6 +15,8 @@ const SPEEDS := {"1/4": 0.25, "1/2": 0.5, "1": 1.0, "2": 2.0, "4": 4.0}
 ## Metres per second while you fly on your own, and how much the mouse wheel changes it.
 const FLIGHT := 12.0
 const FASTER := 1.25
+## Metres. Right at their eyes, you would look at the inside of their head.
+const STEP_BACK := 2.0
 ## Pixels.
 const BAR := 128.0
 const HINT := "Space: stop    Left and Right: 5 seconds    Up and Down: kills    Numbers: whose eyes    {switch_view}: from behind    F: fly    H: hide all this    Esc: back"
@@ -115,7 +117,8 @@ func _on_key(event: InputEventKey) -> void:
 		closed.emit()
 		return
 	if event.is_action("switch_view") and not event.echo:
-		%Behind.button_pressed = not %Behind.button_pressed
+		if stage.star:
+			%Behind.button_pressed = not %Behind.button_pressed
 	elif number in range(_eyes.size()):
 		_watch(_eyes.keys()[number])
 	else:
@@ -203,11 +206,15 @@ func _look_from_behind(on: bool) -> void:
 		stage.watch(stage.star.role, on)
 
 
-## Starts from where you look right now.
+## Starts from where you look right now, or a step behind whoever you watched.
 func _fly() -> void:
-	var from := stage.camera().global_transform
-	var turn := from.basis.get_euler()
-	stage.fly(Transform3D(Basis.from_euler(Vector3(turn.x, turn.y, 0.0)), from.origin))
+	var turn := stage.camera().global_rotation
+	var look := Basis.from_euler(Vector3(turn.x, turn.y, 0.0))
+	var place := stage.camera().global_position
+	if stage.star and not stage.star.view.is_behind():
+		var free := Trace.line(stage.star, place, place + look.z * STEP_BACK, null, 0.0, false).distance
+		place += look.z * maxf(free - PlayerView.CAMERA_SIZE, 0.0)
+	stage.fly(Transform3D(look, place))
 
 
 func _turn(counts: Vector2) -> void:

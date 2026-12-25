@@ -1,4 +1,4 @@
-extends ScrollContainer
+extends ChapterPage
 ## The page of the menu that explains what you can do, and with which keys.
 
 ## What to press or to look for, and what it does. Names in braces become your keys.
@@ -46,73 +46,24 @@ const CHAPTERS := {
 		["Esc", "This menu. With friends, the match goes on while it is open"],
 	],
 }
-const KEY_WIDTH := 190.0
-const GAP := 10
-
-## The texts as written above, by the label that shows each of them.
-var _texts := {}
 
 
 func _init() -> void:
+	super()
 	name = "How to play"
-	horizontal_scroll_mode = SCROLL_MODE_DISABLED
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", GAP)
-	add_child(list)
 	for chapter: String in CHAPTERS:
-		list.add_child(_chapter(chapter, CHAPTERS[chapter]))
+		_add_chapter(chapter, CHAPTERS[chapter])
 
 
-func _ready() -> void:
-	Settings.changed.connect(_fill_in)
-	_fill_in()
-
-
-func _chapter(title: String, lines: Array) -> Control:
-	var box := PanelContainer.new()
-	box.theme_type_variation = &"Box"
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 6)
-	box.add_child(words)
-	var heading := _label(title)
-	heading.theme_type_variation = &"Heading"
-	words.add_child(heading)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 6)
-	words.add_child(grid)
-	for line: Array in lines:
-		var key := _label(line[0])
-		key.theme_type_variation = &"Key"
-		key.custom_minimum_size.x = KEY_WIDTH
-		key.size_flags_vertical = SIZE_SHRINK_BEGIN
-		grid.add_child(key)
-		var what := _label(line[1])
-		what.size_flags_horizontal = SIZE_EXPAND_FILL
-		what.autowrap_mode = TextServer.AUTOWRAP_WORD
-		grid.add_child(what)
-	return box
-
-
-func _label(text: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	_texts[label] = text
-	return label
-
-
-func _fill_in() -> void:
+func _meanings() -> Dictionary:
 	var rules := Settings.rules
 	var camping := "Is fine in this match"
 	if rules.reveal_after > 0.0:
 		camping = "Stay in one spot for %d seconds, and they see you through walls" % rules.reveal_after
 	var by_keys := Settings.options.wall_jump == GameOptions.WallJump.KEYS
-	var kicking := "where your keys for running point" if by_keys else "where you look"
-	for label: Label in _texts:
-		var text: String = _texts[label].replace("{goal}", str(rules.kills_to_win))\
-				.replace("{camping}", camping).replace("{wall_jump}", kicking)\
-				.replace("{push}", str(roundi(Fighter.PUSHED_IN)))
-		label.text = Settings.keys.fill_in(text)
+	return {
+		goal = str(rules.kills_to_win),
+		camping = camping,
+		wall_jump = "where your keys for running point" if by_keys else "where you look",
+		push = str(roundi(Fighter.PUSHED_IN)),
+	}

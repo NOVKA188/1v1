@@ -1,0 +1,36 @@
+extends ChapterPage
+## The page of the menu that tells what each version has brought. The menu opens it by
+## itself when you play a new one for the first time.
+
+## The latest version comes first. A test makes sure that none goes out without its news.
+const NEWS := {
+	"0.10.0": [
+		["Killcam", "You now wait 5 seconds until you are back, and see through their eyes how they got you. {jump} brings you back early, and the page Settings has a switch for it"],
+		["Final kill", "Everybody sees the last kill of a match"],
+		["Replays", "That page keeps your last matches. Watch them through anybody's eyes or from behind, slow them down, jump from kill to kill, or fly around"],
+		["Temple Town", "It runs faster, because its sky is no longer worked out again for every picture"],
+		["News", "After an update, this page opens once and tells you what is new"],
+	],
+	"0.9.0": [
+		["Free for all", "Up to five of you in one match: friends online, the computer, or both. Choose how many you fight on the page Match"],
+		["Temple Town", "A big map with a pagoda, gates that lead to each other, drums that throw you across the town, molten metal and a cliff"],
+		["Plasma gun", "It hits harder, because it lost too many fights"],
+		["Fixed", "The game starts on the map you chose last time. And it no longer crashes when the sound cannot keep up"],
+	],
+}
+
+## The versions you have not read about yet.
+var missed: Array = []
+
+
+func _init() -> void:
+	super()
+	name = "News"
+	var versions := NEWS.keys()
+	missed = versions.slice(0, versions.find(Settings.news_read)) if Settings.news_read in versions else versions
+	for version: String in versions:
+		var top := _add_chapter("Version %s" % version, NEWS[version])
+		if version in missed:
+			var mark := _label("New")
+			mark.theme_type_variation = &"Key"
+			top.add_child(mark)
