@@ -161,6 +161,35 @@ func test_nobody_flies_from_one_gate_to_the_other() -> void:
 # --- Killcam --------------------------------------------------------------
 
 
+## On the rail over the sharks.
+func test_a_ride_looks_the_same_in_a_replay() -> void:
+	var before: MatchRules.Map = _settings.rules.map
+	_settings.change(_settings.rules, &"map", MatchRules.Map.COASTER_PARK)
+	_fight(Level.DUMMY)
+	var rail: ArenaRail = _game.arena.find_child("RailSling", true, false)
+	_player.state.position = rail.place(8.0) + Vector3.UP * 0.3
+	_player.state.velocity = rail.way(8.0) * 17.0
+	await _wait(0.3)
+	var recording: Recording = _game.recorder.recording
+	var began := recording.length
+	await _wait(1.5)
+	_check(_player.state.mode == MoveState.Mode.RAIL, "you have been on it all the time")
+
+	var screen: Variant = _show(recording, began)
+	var rides := 0
+	var worst := 0.0
+	for i in 150:
+		await tree.physics_frame
+		var rider := _actor(screen, _player)
+		rides += int(rider.state.mode == MoveState.Mode.RAIL)
+		worst = maxf(worst, rider.position.distance_to(rail.place(rail.nearest(rider.position))))
+	_check(rides == 150, "they ride in %d of 150 ticks" % rides)
+	_check(worst < 0.1, "and never leave the pipe (%.2f m)" % worst)
+	screen.free()
+	_settings.change(_settings.rules, &"map", before)
+	_game.restart()
+
+
 func test_you_see_through_their_eyes_how_they_got_you() -> void:
 	_fight(Level.TARGET)
 	await _wait(5.0)

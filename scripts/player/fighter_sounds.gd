@@ -44,6 +44,7 @@ var _charged := 0
 @onready var _steps_heard := 0
 @onready var _loudest_scrape: float = $SlideLoop.volume_linear
 @onready var _loudest_wind: float = $Wind.volume_linear
+@onready var _loudest_ride: float = $RailLoop.volume_linear
 @onready var _land_volume: float = $Land.volume_linear
 
 
@@ -64,7 +65,7 @@ func _ready() -> void:
 	_fighter.ready_again.connect(_on_ready_again)
 	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
 		_place(sound)
-	for loop: AudioStreamPlayer3D in [$SlideLoop, $Wind]:
+	for loop: AudioStreamPlayer3D in [$SlideLoop, $RailLoop, $Wind]:
 		loop.volume_linear = 0.0
 		loop.play()
 
@@ -79,10 +80,15 @@ func _process(delta: float) -> void:
 		$SlideLoop.pitch_scale = remap(clampf(speed, 4.0, 22.0), 4.0, 22.0, 0.8, 1.25)
 	_fade($SlideLoop, scrape * _loudest_scrape, delta * 8.0 * _loudest_scrape)
 
+	var ride := 1.0 if s.mode == MoveState.Mode.RAIL and not _fighter.down else 0.0
+	if ride > 0.0:
+		$RailLoop.pitch_scale = remap(clampf(speed, 4.0, 22.0), 4.0, 22.0, 0.65, 1.2)
+	_fade($RailLoop, ride * _loudest_ride, delta * 12.0 * _loudest_ride)
+
 	var wind := clampf(inverse_lerp(WIND_STARTS, WIND_FULL, speed), 0.0, 1.0)
 	$Wind.pitch_scale = lerpf(0.9, 1.3, wind)
 	_fade($Wind, wind * _loudest_wind, delta * 3.0 * _loudest_wind)
-	if scrape > 0.0 or wind > 0.0:
+	if scrape > 0.0 or wind > 0.0 or ride > 0.0:
 		_be_heard()
 
 	_listen_to_gun()
@@ -99,6 +105,8 @@ func _on_died(hit: Hit) -> void:
 			_play($Lost)
 		DeadlyPlace.Kind.LAVA:
 			_play($BurnUp)
+		DeadlyPlace.Kind.SHARKS:
+			_play($Eaten)
 		_:
 			_play($FallApart)
 
@@ -147,6 +155,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Dive)
 		Event.GATE:
 			_be_heard()
+		Event.RAIL:
+			_play($RailOn)
 
 
 func _on_used(use: AbilityUse) -> void:

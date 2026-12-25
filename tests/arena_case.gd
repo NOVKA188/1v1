@@ -68,6 +68,71 @@ func _check_the_starts() -> void:
 	_check(_blocked(eyes[0], eyes[1]), "something stands between the two starts")
 
 
+## Somebody who comes back is not right in front of the next one's gun.
+func _check_the_starts_are_apart() -> void:
+	for spawn: Node3D in _spawns():
+		var nearest := INF
+		var is_seen := false
+		for other: Node3D in _spawns():
+			var apart := spawn.global_position.distance_to(other.global_position)
+			if other != spawn and apart < nearest:
+				nearest = apart
+				is_seen = not _blocked(spawn.global_position + EYES, other.global_position + EYES)
+		_check(nearest > (20.0 if is_seen else 10.0), "%s: the next one is %.1f m away" % [spawn.name, nearest])
+
+
+## So many metres away from every deadly place, on nothing that moves them, and with several
+## ways to go.
+func _check_the_starts_are_safe(least: float) -> void:
+	_check(_spawns().size() >= 14, "%d of them" % _spawns().size())
+	for spawn: Node3D in _spawns():
+		var gap := _metres_to_death(spawn.global_position, least)
+		_check(gap >= least, "%s is %.1f m away from the nearest deadly place" % [spawn.name, gap])
+		for thing: Node3D in _all("ArenaGate") + _all("ArenaPad"):
+			_check(spawn.global_position.distance_to(thing.global_position) > 4.0, "%s is not on %s" % [spawn.name, thing.name])
+		var ways_out := 0
+		for turn in 8:
+			var sim := _player(spawn.global_position, spawn.global_position + _towards(turn / 8.0))
+			sim.forward()
+			sim.run(0.7)
+			ways_out += int(sim.s.position.distance_to(spawn.global_position) > 4.0)
+		_check(ways_out >= 3, "%s: %d of 8 ways are free" % [spawn.name, ways_out])
+
+
+## Not even somebody who comes flying from high above. The line is what the wall looks like
+## from above, and the inside lies to the right of it.
+func _check_nobody_gets_over(wall: PackedVector2Array, is_closed := false) -> void:
+	for i in wall.size() - int(not is_closed):
+		var end := wall[(i + 1) % wall.size()]
+		var along := wall[i].direction_to(end)
+		var out := Vector3(along.y, 0, -along.x)
+		for metres in range(2, int(wall[i].distance_to(end)), 4):
+			var foot := wall[i] + along * metres
+			var there := Vector3(foot.x, 0, foot.y)
+			var sim := _player(there - out * 6.0 + Vector3.UP * 14.0, there + out * 100.0)
+			sim.s.velocity = out * 14.0
+			sim.forward()
+			sim.run(1.5)
+			_check(_is_inside(sim.s.position), "somebody is out at %v" % sim.s.position)
+
+
+func _is_away_from(wall: PackedVector2Array, at: Vector3, is_closed := false) -> bool:
+	const SLACK := 0.05
+	var foot := Vector2(at.x, at.z)
+	for i in wall.size() - int(not is_closed):
+		var nearest := Geometry2D.get_closest_point_to_segment(foot, wall[i], wall[(i + 1) % wall.size()])
+		if nearest.distance_to(foot) < PlayerMover.RADIUS - SLACK:
+			return false
+	return true
+
+
+func _check_the_sky_never_changes() -> void:
+	var sky: Sky = _all("WorldEnvironment")[0].environment.sky
+	var code: String = sky.sky_material.shader.code
+	for word: String in ["TIME", "POSITION", "LIGHT0"]:
+		_check(RegEx.create_from_string("(?m)^[^/]*\\b%s\\b" % word).search(code) == null, "it has nothing to do with %s" % word)
+
+
 ## Puts a plug into the map, by default big enough to fill a door, and looks what it cuts off.
 func _check_every_place_has_a_second_way(radius := 2.1) -> void:
 	var next := {}
@@ -141,7 +206,7 @@ func _check_no_way_leads_into_death(least: int) -> void:
 	for i in range(0, _paths.links.size(), 3):
 		var from := _paths.spots[_paths.links[i]]
 		var to := _paths.spots[_paths.links[i + 1]]
-		if _paths.links[i + 2] in [Way.GATE, Way.LAUNCH] or not _leads_over_death(from, to):
+		if _paths.links[i + 2] in [Way.GATE, Way.LAUNCH, Way.RAIL] or not _leads_over_death(from, to):
 			continue
 		risky += 1
 		_check(_paths.links[i + 2] != Way.WALK, "there is no floor from %v to %v" % [from, to])
@@ -340,7 +405,7 @@ func _leads_over_death(from: Vector3, to: Vector3) -> bool:
 func _travel(from: Vector3, to: int, limit: float) -> float:
 	var world := tree.root.get_world_3d()
 	var mover := PlayerMover.new(world.space, MoveTuning.new())
-	var pilot := Pilot.new(world.direct_space_state, _paths)
+	var pilot := Pilot.new(world.space, _paths)
 	var state := MoveState.new()
 	var command := MoveCommand.new()
 	mover.place(state, from + Vector3.UP * 0.01)

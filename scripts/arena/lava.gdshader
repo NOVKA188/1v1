@@ -2,13 +2,15 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled;
 
 // Lava, or molten metal: dark plates of crust that drift about, and between them the heat.
-// Nothing else in an arena has this colour.
+// Nothing else in an arena has this colour. With other colours it is water in the sun.
 
 uniform vec3 crust : source_color = vec3(0.25, 0.07, 0.06);
 uniform vec3 glow : source_color = vec3(1.0, 0.33, 0.05);
 uniform vec3 hot : source_color = vec3(1.0, 0.78, 0.30);
 // Metres from one plate to the next.
 uniform float plate = 1.9;
+// How wide it is between them, in plates.
+uniform float gap = 0.12;
 
 varying vec2 place;
 
@@ -53,8 +55,8 @@ void fragment() {
 	float edge = to_edge(at);
 	float pixel = max(fwidth(edge), 0.002);
 	float beat = 0.5 + 0.5 * sin(TIME * 0.7 + place.x * 0.6 + place.y * 0.9);
-	float gap = 0.12 + 0.05 * beat;
-	vec3 color = mix(glow, crust, smoothstep(gap - pixel, gap + pixel, edge));
-	color = mix(hot, color, smoothstep(gap * 0.42 - pixel, gap * 0.42 + pixel, edge));
+	float heat = gap * (1.0 + 0.42 * beat);
+	vec3 color = mix(glow, crust, smoothstep(heat - pixel, heat + pixel, edge));
+	color = mix(hot, color, smoothstep(heat * 0.42 - pixel, heat * 0.42 + pixel, edge));
 	ALBEDO = color;
 }

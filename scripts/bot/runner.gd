@@ -35,6 +35,8 @@ const VIEW := 50.0
 ## Metres it drops at most, and how bad it is to have nothing below.
 const DROP := 12.0
 const ABYSS := 1000.0
+## What a ride on a rail is worth to it. Otherwise it would hardly ever stay on one.
+const RIDES := 5.0
 ## Everything below this score may make it fall.
 const RISKY := -100.0
 ## How much worse it is for every metre to the nearest place to stand on.
@@ -261,9 +263,9 @@ func _init(space: RID, tuning: MoveTuning, paths: ArenaPaths) -> void:
 	_space = PhysicsServer3D.space_get_direct_state(space)
 	_deadly = DeadlyPlace.in_space(space)
 	_ray.collision_mask = PlayerMover.WORLD_LAYER
-	_pilot = Pilot.new(_space, paths)
-	_planned = Pilot.new(_space, paths)
-	_ghost = Pilot.new(_space, paths)
+	_pilot = Pilot.new(space, paths)
+	_planned = Pilot.new(space, paths)
+	_ghost = Pilot.new(space, paths)
 
 
 func has_arrived(s: MoveState) -> bool:
@@ -348,6 +350,9 @@ func _remember(s: MoveState, dt: float) -> void:
 
 
 func _lose_patience(s: MoveState) -> void:
+	if s.mode == MoveState.Mode.RAIL:
+		# A rail may well lead away from the goal for a while.
+		return
 	var far := _far(s.position)
 	_careful = maxf(_careful - taste.every, 0.0)
 	if far < _closest - 1.0:
@@ -404,7 +409,9 @@ func _get_ahead(ticks: int, dt: float) -> void:
 	_best = null
 	_best_score = -INF
 	var time := _decides_at - _start_time
-	_enough = 1 if _careful > 0.0 else maxi(roundi(ideas * time / taste.every), mini(ideas, 2))
+	# Whoever rides where they want to go stays on until the end.
+	_enough = 1 if _careful > 0.0 or _planned.ride_left(_start) < INF\
+			else maxi(roundi(ideas * time / taste.every), mini(ideas, 2))
 	_begun = 0
 	_idea = null
 	_is_ready = true
@@ -445,7 +452,7 @@ func _think(steps: int) -> void:
 		if _thought >= TRAIL * (_seen.size() + 1) - THINK * 0.5:
 			_seen.append(_state.position)
 			_seen_speed.append(_state.velocity * _state.lasting(1.0))
-			if floor_under(_state.position) == Vector3.INF:
+			if _state.mode != MoveState.Mode.RAIL and floor_under(_state.position) == Vector3.INF:
 				_hung = true
 				_dares = _dares or not (_idea.is_safe and _ghost.has_leap_ahead())
 			if _aims_at < INF and absf(angle_difference(_look, _towards_them(_state.position))) > deg_to_rad(VIEW):
@@ -481,7 +488,7 @@ func _judge() -> void:
 	var end := _coast(_state)
 	var progress := 0.0
 	if end < Vector3.INF:
-		progress = (_start_far - _far(end)) / (taste.ahead + taste.coast)
+		progress = (_start_far - _far_from(end)) / (taste.ahead + taste.coast)
 	var arrives := _arrives()
 	if arrives < INF:
 		progress = maxf(progress, _start_far / (arrives + taste.coast)) + taste.arrive
@@ -497,6 +504,8 @@ func _judge() -> void:
 		score -= ABYSS * 0.25
 	if taste.dodge > 0.0:
 		score += taste.dodge * _hard_to_hit()
+	if _state.mode == MoveState.Mode.RAIL:
+		score += RIDES
 	if _aims_at < INF:
 		score -= taste.view * _unseen / taste.ahead
 		if taste.sight > 0.0:
@@ -544,8 +553,12 @@ func _room(at: Vector3, way: Vector3) -> float:
 
 
 ## Goes straight on from there, up to the next wall. Returns the farthest place where a floor
-## catches it.
+## catches it. On a rail that is always the case.
 func _coast(s: MoveState) -> Vector3:
+	if s.mode == MoveState.Mode.RAIL:
+		_coasted = taste.coast
+		_is_too_fast = false
+		return _mover.ridden(s, taste.coast)
 	var speed := Vector3(s.velocity.x, 0.0, s.velocity.z) * s.lasting(1.0)
 	var free := _room(s.position, speed * taste.coast) * taste.coast
 	var end := floor_under(_mover.beyond_gates(s.position, s.position + speed * free))
@@ -608,6 +621,16 @@ func _is_near_death(at: Vector3) -> bool:
 func _far(at: Vector3) -> float:
 	var spot := _paths.nearest(at)
 	return minf(_paths.length(spot, goal), 1000.0) + at.distance_to(_paths.spots[spot])
+
+
+## The same from where the idea takes it. If that is on a rail to the next spot, it counts what
+## is left of the ride.
+func _far_from(end: Vector3) -> float:
+	var left := _ghost.ride_left(_state) if _idea.is_safe else INF
+	if left == INF:
+		return _far(end)
+	left = maxf(left - _state.velocity.length() * taste.coast, 0.0)
+	return left * ArenaPaths.RAIL_SHARE + minf(_paths.length(_ghost.next_spot(), goal), 1000.0)
 
 
 ## How often somebody would miss who shoots at where it seems to be going, straight

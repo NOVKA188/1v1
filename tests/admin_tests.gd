@@ -157,7 +157,7 @@ func test_words_and_a_value_change_something() -> void:
 	for case: Array in [
 			["damage 80", "Add a word"], ["blast damage 80", "Which one"], ["melee reach 3", "Which one"],
 			["rail damage 60", "already"],
-			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground, Octagon, Temple Town or Yin Yang"],
+			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground, Octagon, Temple Town, Yin Yang or Coaster Park"],
 			["reset rail", "Nothing is changed"], ["reset banana", "No value fits"]]:
 		var read: Variant = _read(case[0])
 		_check(read.orders.is_empty() and case[1] in read.answer, "\"%s\": %s" % [case[0], read.answer])

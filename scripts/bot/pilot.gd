@@ -23,6 +23,7 @@ const HOP_ROOM := 9.0
 ## After this long without getting to the next spot, something is in the way.
 const PATIENCE := 1.5
 const FLIGHT_PATIENCE := 3.0
+const RIDE_PATIENCE := 9.0
 
 ## It has to come down again at most this far below where it dashes on foot, and this
 ## far below in the air.
@@ -39,19 +40,39 @@ const LOOK_EVERY := 0.8
 const SHORT := 0.5
 const RESCUE := 6.0
 
+## Whoever falls off a rail this close to where they wanted to land has arrived.
+const RIDE_ARRIVED := 3.0
+## It thinks about letting go from so many metres before the end of its ride on, and does it
+## so many metres after that at the latest. A loop has no other way to tell what is past.
+const LET_GO_BEFORE := 8.0
+const LET_GO_AFTER := 3.0
+const PAST := 10.0
+## In its head it follows a jump or a fall in steps of so many seconds, for so long.
+const FALL_STEP := 0.08
+const FALL_STEPS := 16
+
+## Every way was tried out with these.
+static var _usual := MoveTuning.new()
+
 var may_hop := true
 ## How far it can go straight on, on foot. Zero while there is a jump ahead.
 var heading := Vector3.ZERO
 
 var _paths: ArenaPaths
 var _space: PhysicsDirectSpaceState3D
+var _rails: Array[ArenaRail]
+var _deadly: Array[DeadlyPlace]
 ## The spots still ahead. The first one is where the current link started.
 var _route: Array[int] = []
 var _waited := 0.0
+## It has been on the rail that leads to the next spot.
+var _has_ridden := false
 
 
-func _init(space: PhysicsDirectSpaceState3D, paths: ArenaPaths = null) -> void:
-	_space = space
+func _init(space: RID, paths: ArenaPaths = null) -> void:
+	_space = PhysicsServer3D.space_get_direct_state(space)
+	_rails = ArenaRail.in_space(space)
+	_deadly = DeadlyPlace.in_space(space)
 	_paths = paths
 
 
@@ -68,6 +89,7 @@ func go_to(at: Vector3, spot: int) -> bool:
 func take(route: Array) -> void:
 	_route.assign(route)
 	_waited = 0.0
+	_has_ridden = false
 
 
 func stop() -> void:
@@ -78,6 +100,7 @@ func stop() -> void:
 func become(other: Pilot) -> void:
 	_route.assign(other._route)
 	_waited = other._waited
+	_has_ridden = other._has_ridden
 	may_hop = other.may_hop
 
 
@@ -91,7 +114,7 @@ func straight_ahead(at: Vector3) -> Vector3:
 	return _paths.spots[_route[_farthest_straight(at)]] - at
 
 
-## The next spot is one to jump, drop or fly to.
+## The next spot is one to jump, drop, fly or ride to.
 func has_leap_ahead() -> bool:
 	return not has_arrived() and _next_way() not in ON_FOOT
 
@@ -109,6 +132,8 @@ func has_arrived() -> bool:
 func is_stuck() -> bool:
 	if has_arrived():
 		return false
+	if _next_way() == Way.RAIL:
+		return _waited > RIDE_PATIENCE
 	return _waited > (FLIGHT_PATIENCE if has_leap_ahead() else PATIENCE)
 
 
@@ -119,9 +144,16 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	while not has_arrived() and _is_at_next(s):
 		_route.remove_at(0)
 		_waited = 0.0
+		_has_ridden = false
 	if has_arrived():
 		return
 	var way := _next_way()
+	if way == Way.RAIL:
+		_take_rail(s, cmd, _paths.aim(_route[0], _route[1]))
+		return
+	if s.mode == MoveState.Mode.RAIL:
+		_get_off(s, cmd)
+		return
 	if way == Way.GATE:
 		steer(s, cmd, _paths.aim(_route[0], _route[1]) if _is_before_gate(s.position) else _paths.spots[_route[1]], Way.WALK)
 		return
@@ -137,6 +169,11 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if way == Way.WALK:
 		heading = _paths.spots[_route[ahead]] - s.position
 		cmd.jump = may_hop and heading.length() > HOP_ROOM and s.flat_speed() > 7.0
+
+
+## Its number. Only while there is one.
+func next_spot() -> int:
+	return _route[1]
 
 
 func _next_way() -> Way:
@@ -167,6 +204,9 @@ func _farthest_straight(at: Vector3) -> int:
 
 ## Hops may pass over a spot. A jump or a flight has to land on it first.
 func _is_at_next(s: MoveState) -> bool:
+	if _next_way() == Way.RAIL:
+		var off := _paths.spots[_route[1]] - s.position
+		return _has_ridden and s.on_ground() and _flat(off).length() < RIDE_ARRIVED and absf(off.y) < 0.8
 	return ((s.on_ground() or not has_leap_ahead())
 			and _passed(s, _paths.spots[_route[1]]))
 
@@ -208,6 +248,114 @@ func steer(s: MoveState, cmd: MoveCommand, goal: Vector3, way: Way) -> void:
 
 func arrived(s: MoveState, goal: Vector3) -> bool:
 	return s.on_ground() and _passed(s, goal)
+
+
+# --- Rails ----------------------------------------------------------------
+
+
+## Jumps onto a rail, rides along it and lets go where it falls onto the next spot.
+func _take_rail(s: MoveState, cmd: MoveCommand, ride: Vector3) -> void:
+	if s.mode == MoveState.Mode.RAIL and s.rail == int(ride.x):
+		_has_ridden = true
+		_ride(s, cmd, ride)
+	elif s.mode == MoveState.Mode.RAIL:
+		_get_off(s, cmd)
+	elif _has_ridden:
+		if s.on_ground():
+			# Something threw it off on the way.
+			_waited = INF
+		steer(s, cmd, _paths.spots[_route[1]], Way.RAIL)
+	else:
+		var rail := _rails[int(ride.x)]
+		steer(s, cmd, rail.place(ride.y), Way.WALK)
+		cmd.jump_pressed = s.on_ground() and _jumps_onto(s, rail)
+
+
+func _ride(s: MoveState, cmd: MoveCommand, ride: Vector3) -> void:
+	_let_go_of_keys(cmd)
+	var way := _rails[s.rail].way(s.rail_at) * signf(ride.z - ride.y)
+	cmd.yaw = atan2(-way.x, -way.z)
+	if s.velocity.dot(way) < 0.0:
+		# It came from the wrong side, so it turns around.
+		cmd.move = Vector2(0.0, 1.0)
+	elif _has_to_let_go(s, ride_left(s)):
+		_press_slide(cmd)
+
+
+## Metres of the ride that are still ahead. INF if it is not on the way to the next spot by
+## rail.
+func ride_left(s: MoveState) -> float:
+	if has_arrived() or _next_way() != Way.RAIL or s.mode != MoveState.Mode.RAIL:
+		return INF
+	var ride := _paths.aim(_route[0], _route[1])
+	if s.rail != int(ride.x):
+		return INF
+	var left := (ride.z - s.rail_at) * signf(ride.z - ride.y)
+	return fposmod(left + PAST, _rails[s.rail].length) - PAST if _rails[s.rail].is_loop else left
+
+
+## The faster it is, the earlier it has to.
+func _has_to_let_go(s: MoveState, left: float) -> bool:
+	if left > LET_GO_BEFORE:
+		return false
+	var to := _paths.spots[_route[1]] - s.position
+	var speed := _flat(s.velocity)
+	var root := s.velocity.y * s.velocity.y - 2.0 * _usual.gravity * to.y
+	var time := (s.velocity.y + sqrt(maxf(root, 0.0))) / _usual.gravity
+	return left < -LET_GO_AFTER or _flat(to).dot(speed.normalized()) <= speed.length() * time
+
+
+## It is on a rail that it never wanted to ride. It lets go once there is a floor to fall
+## onto.
+func _get_off(s: MoveState, cmd: MoveCommand) -> void:
+	_let_go_of_keys(cmd)
+	var landing := _follow_fall(s.position, s.velocity, func(_at: Vector3) -> bool: return false)
+	if landing < Vector3.INF and not _deadly.any(func(place: DeadlyPlace) -> bool: return place.holds(landing)):
+		_press_slide(cmd)
+
+
+## Whether a jump right now ends on that rail.
+func _jumps_onto(s: MoveState, rail: ArenaRail) -> bool:
+	var velocity := _flat(s.velocity) + Vector3.UP * sqrt(2.0 * _usual.gravity * _usual.jump_height)
+	var caught := [false]
+	_follow_fall(s.position, velocity, func(at: Vector3) -> bool:
+		caught[0] = PlayerMover.caught_at(rail, at) < INF
+		return caught[0])
+	return caught[0]
+
+
+## Where somebody lands who flies off like that. INF if they do not, or if they get somewhere
+## that will do before that.
+func _follow_fall(from: Vector3, velocity: Vector3, will_do: Callable) -> Vector3:
+	var at := from + Vector3.UP * PlayerMover.LIP_HEIGHT
+	for i in FALL_STEPS:
+		var next := at + velocity * FALL_STEP + Vector3.DOWN * _usual.gravity * FALL_STEP * FALL_STEP * 0.5
+		velocity.y -= _usual.gravity * FALL_STEP
+		var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(at, next, PlayerMover.WORLD_LAYER))
+		if hit:
+			return hit.position if hit.normal.y >= PlayerMover.WALKABLE else Vector3.INF
+		at = next
+		if will_do.call(at + Vector3.DOWN * PlayerMover.LIP_HEIGHT):
+			return Vector3.INF
+	return Vector3.INF
+
+
+func _let_go_of_keys(cmd: MoveCommand) -> void:
+	cmd.move = Vector2.ZERO
+	cmd.jump = false
+	cmd.jump_pressed = false
+	cmd.slide = false
+	cmd.slide_pressed = false
+	cmd.latch = false
+
+
+func _press_slide(cmd: MoveCommand) -> void:
+	cmd.slide = true
+	cmd.slide_pressed = true
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
 
 
 # --- Dashes ---------------------------------------------------------------

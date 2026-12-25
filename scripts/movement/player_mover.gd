@@ -10,12 +10,12 @@ extends RefCounted
 ## gained, or for LAND the impact, for BUMP the speed lost, for LATCH and WALL_RUN
 ## the speed carried in, for JUMP_PAD the upward and for DIVE the downward speed, for GATE
 ## the speed kept and for LAUNCH all of it. What a dash itself adds for a moment never
-## counts.
+## counts. For RAIL it is the speed they came with.
 signal happened(event: Event, amount: float)
 
 enum Event {
 	JUMP, HOP, SLIDE_JUMP, EDGE, PERFECT_EDGE, LAND, BUMP, SLIDE, LATCH, WALL_RUN, KICK,
-	JUMP_PAD, SPEED_TILE, DASH, DIVE, GATE, LAUNCH, BLINK,
+	JUMP_PAD, SPEED_TILE, DASH, DIVE, GATE, LAUNCH, BLINK, RAIL,
 }
 
 const PAD_EVENTS := [Event.JUMP_PAD, Event.SPEED_TILE, Event.LAUNCH]
@@ -113,6 +113,26 @@ const HOOK_ONTO := 5.0
 const HOOK_CUT := 0.25
 const HOOK_CLEAR := 0.4
 
+## A rail catches feet this close to it, to the side, below it and above it. They get onto
+## the middle of it this fast.
+const RAIL_CATCH := 0.8
+const RAIL_ABOVE := 0.9
+const RAIL_BELOW := 0.35
+const RAIL_SNAP := 7.0
+## Coming from the side, or with less speed than this, they go where they look.
+const RAIL_CROSSING := 0.25
+const RAIL_LEAST := 1.0
+## It pulls them up to its speed this hard. Whatever is more than that fades at this rate.
+const RAIL_PULL := 40.0
+const RAIL_DRAG := 1.0
+## Keys pressed against the ride slow it down and turn it around.
+const RAIL_BRAKE := 50.0
+## Share of gravity that counts uphill and downhill.
+const RAIL_WEIGHT := 0.5
+## Jumping off with a key to the side takes them this fast to that side.
+const RAIL_ASIDE := 6.0
+const RAIL_LOCK := 0.35
+
 ## A shove upwards faster than this lifts you off the floor. One this hard in any
 ## direction tears you off a wall.
 const LIFTING_SHOVE := 2.0
@@ -146,11 +166,13 @@ var _reach := SphereShape3D.new()
 var _reach_params := PhysicsShapeQueryParameters3D.new()
 var _room_params := PhysicsShapeQueryParameters3D.new()
 var _gates: Array[ArenaGate]
+var _rails: Array[ArenaRail]
 
 
 func _init(space: RID, move_tuning: MoveTuning) -> void:
 	tuning = move_tuning
 	_gates = ArenaGate.in_space(space)
+	_rails = ArenaRail.in_space(space)
 	_space = PhysicsServer3D.space_get_direct_state(space)
 	_stand_probe = _make_probe(space, STAND_HEIGHT)
 	_low_probe = _make_probe(space, LOW_HEIGHT)
@@ -191,7 +213,7 @@ func _change_mode(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_try_jump(s, cmd)
 		MoveState.Mode.AIR:
 			_feel_for_wall(s, dt)
-			if not _try_late_jump(s, cmd) and not _try_kick(s, cmd):
+			if not _try_late_jump(s, cmd) and not _try_kick(s, cmd) and not _try_rail(s, cmd):
 				_try_latch(s, cmd)
 				_try_wall_run(s, cmd)
 		MoveState.Mode.LATCH:
@@ -207,6 +229,8 @@ func _change_mode(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_feel_for_wall(s, dt)
 			if not _try_kick(s, cmd):
 				_try_latch(s, cmd)
+		MoveState.Mode.RAIL:
+			_try_leave_rail(s, cmd)
 
 
 func _move_on(s: MoveState, cmd: MoveCommand, dt: float) -> void:
@@ -223,6 +247,8 @@ func _move_on(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_run_along_wall(s, dt)
 		MoveState.Mode.HOOK:
 			_swing(s, cmd, dt)
+		MoveState.Mode.RAIL:
+			_ride(s, cmd, dt)
 
 
 ## Puts a player down somewhere, at rest.
@@ -310,6 +336,7 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	s.slide_cooldown = maxf(s.slide_cooldown - dt, 0.0)
 	s.slide_time = s.slide_time + dt if s.mode == MoveState.Mode.SLIDE else 0.0
 	s.latch_lock = maxf(s.latch_lock - dt, 0.0)
+	s.rail_lock = maxf(s.rail_lock - dt, 0.0)
 	s.glide = maxf(s.glide - dt, 0.0)
 	s.air_time += dt
 	s.land_time += dt
@@ -427,6 +454,8 @@ func _follow_ground(s: MoveState) -> void:
 
 
 func _go_airborne(s: MoveState) -> void:
+	if s.mode == MoveState.Mode.RAIL:
+		s.rail_lock = RAIL_LOCK
 	s.mode = MoveState.Mode.AIR
 	s.thrown_with = Vector2.ZERO
 	s.air_time = 0.0
@@ -970,6 +999,122 @@ func _climb_on(s: MoveState, left: Vector3) -> void:
 		s.velocity.y = maxf(s.velocity.y, minf(into, HOOK_CLIMB))
 
 
+# --- Rails ----------------------------------------------------------------
+
+
+## Whoever comes close enough to a rail through the air rides it, unless they hold the key to
+## slide.
+func _try_rail(s: MoveState, cmd: MoveCommand) -> bool:
+	if s.rail_lock > 0.0 or cmd.slide or s.dash_left > 0.0:
+		return false
+	for i in _rails.size():
+		var at := caught_at(_rails[i], s.position)
+		if at < INF:
+			_get_onto_rail(s, cmd, i, at, s.position - _rails[i].place(at))
+			return true
+	return false
+
+
+## How many metres along a rail it catches somebody who has their feet there. INF if they are
+## too far away.
+static func caught_at(rail: ArenaRail, feet: Vector3) -> float:
+	if not rail.may_catch(feet, RAIL_ABOVE):
+		return INF
+	var at := rail.nearest(feet)
+	var off := feet - rail.place(at)
+	if off.y < -RAIL_ABOVE or off.y > RAIL_BELOW or _flat(off).length() > RAIL_CATCH:
+		return INF
+	return at
+
+
+## Where somebody on a rail is after that many seconds, or where it ends before that.
+func ridden(s: MoveState, seconds: float) -> Vector3:
+	var rail := _rails[s.rail]
+	return rail.place(s.rail_at + s.velocity.dot(rail.way(s.rail_at)) * seconds)
+
+
+## They keep the speed they have over the ground, whatever angle they come from.
+func _get_onto_rail(s: MoveState, cmd: MoveCommand, number: int, at: float, off: Vector3) -> void:
+	var way := _rails[number].way(at)
+	var speed := maxf(s.flat_speed(), RAIL_LEAST)
+	var heading := s.velocity.dot(way)
+	if absf(heading) < speed * RAIL_CROSSING:
+		heading = cmd.look().dot(way)
+	_refresh_air_moves(s)
+	s.mode = MoveState.Mode.RAIL
+	s.rail = number
+	s.rail_at = at
+	s.rail_off = off
+	s.velocity = way * (speed if heading >= 0.0 else -speed)
+	s.thrown_with = cmd.move
+	s.coyote = 0.0
+	s.diving = false
+	s.wall_time = 1.0
+	s.carried_speed = 0.0
+	happened.emit(Event.RAIL, speed)
+
+
+## Jumping off keeps the speed, and a key takes them to that side. Timed right at the end of
+## the rail it works like the edge of a ledge. The key to slide just lets them fall.
+func _try_leave_rail(s: MoveState, cmd: MoveCommand) -> void:
+	if cmd.slide_pressed:
+		_go_airborne(s)
+	elif s.jump_buffer > 0.0:
+		var way := _flat(s.velocity).normalized()
+		_jump(s, cmd, _edge_quality(_seconds_to_end(s)), false)
+		s.velocity += cmd.wish().slide(way) * RAIL_ASIDE
+
+
+func _seconds_to_end(s: MoveState) -> float:
+	var rail := _rails[s.rail]
+	var speed := s.velocity.dot(rail.way(s.rail_at))
+	if rail.is_loop or absf(speed) < 1.0:
+		return INF
+	return (rail.length - s.rail_at if speed > 0.0 else s.rail_at) / absf(speed)
+
+
+func _ride(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	var rail := _rails[s.rail]
+	var way := rail.way(s.rail_at)
+	var speed := _speed_on_rail(s, cmd, way, dt)
+	var next := s.rail_at + speed * dt
+	s.rail_off = s.rail_off.move_toward(Vector3.ZERO, RAIL_SNAP * dt)
+	var to := rail.place(next) + s.rail_off
+	s.velocity = rail.way(next) * speed
+	if rail.has_end_before(next):
+		s.coyote = tuning.coyote_time
+		s.left_sliding = false
+		s.left_ledge = true
+		_go_airborne(s)
+		_move(s, dt)
+	elif _cast(s.position, to - s.position, s.low):
+		# Something stands on the rail.
+		_go_airborne(s)
+		_move(s, dt)
+	else:
+		s.position = to
+		s.rail_at = rail.along(next)
+
+
+## Along the rail, so it is negative on the way back.
+func _speed_on_rail(s: MoveState, cmd: MoveCommand, way: Vector3, dt: float) -> float:
+	var speed := s.velocity.dot(way)
+	var heading := -1.0 if speed < 0.0 else 1.0
+	if cmd.move != s.thrown_with:
+		s.thrown_with = Vector2.ZERO
+	var pushed := cmd.wish().dot(_flat(way).normalized()) * heading
+	if pushed > 0.5:
+		# From now on they can look around with that key held.
+		s.thrown_with = cmd.move
+	elif pushed < -0.5 and cmd.move != s.thrown_with:
+		return speed - heading * RAIL_BRAKE * dt
+
+	var fastest := maxf(absf(speed), tuning.soft_cap * s.haste)
+	speed = clampf(speed - tuning.gravity * RAIL_WEIGHT * way.y * dt, -fastest, fastest)
+	var pull := RAIL_PULL if absf(speed) < tuning.rail_speed or speed * heading < 0.0 else RAIL_DRAG
+	return move_toward(speed, tuning.rail_speed * heading, pull * dt)
+
+
 func _chest(s: MoveState) -> Vector3:
 	return s.position + Vector3.UP * (CHEST_HEIGHT if not s.low else LOW_HEIGHT * 0.5)
 
@@ -997,7 +1142,7 @@ func _pass_gate(s: MoveState, before: Vector3) -> void:
 
 ## They are somewhere else all at once, and whatever wall or line there was is far away.
 func _leave_place(s: MoveState) -> void:
-	if s.on_wall() or s.mode == MoveState.Mode.HOOK:
+	if s.on_wall() or s.mode in [MoveState.Mode.HOOK, MoveState.Mode.RAIL]:
 		_go_airborne(s)
 	s.wall_time = 1.0
 	s.carried_speed = 0.0

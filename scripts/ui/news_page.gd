@@ -4,6 +4,14 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.16.0": [
+		["Coaster Park", "A new big map for up to five of you: an amusement park at dusk, with a pirate ship, a haunted house, a circus and more. Choose it on the page Match"],
+		["Ride the rails", "Jump onto a rail of the roller coaster, and it carries you through the whole park, faster than you can run. Shoot wherever you like on the way. The computer rides, too"],
+		["On and off", "{jump} takes you off with all your speed, to the side your keys point to. {slide} lets you drop, and a key against the ride turns you around"],
+		["Sharks", "The pool around the ship is full of them. Throw somebody in, and the kill is yours"],
+		["The best health", "It lies on the blue rail, right above the sharks. Ride past to get it"],
+		["Fixed", "On slow computers, the game no longer stops for a moment when somebody dies for the first time"],
+	],
 	"0.15.0": [
 		["Ability duel", "A new mode on the page Match: everybody has one gun, a blade and two of eight abilities. It brings a map of its own, Yin Yang"],
 		["Choose two", "The page Abilities has all eight. {ability_1} uses the first one, {ability_2} the second"],

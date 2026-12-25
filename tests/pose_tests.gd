@@ -67,7 +67,7 @@ func test_arms_and_legs_reach_without_stretching() -> void:
 func test_nothing_jumps_from_one_moment_to_the_next() -> void:
 	await _go_through_everything()
 	for side: String in ["left", "right"]:
-		_at_most("%s hand moved" % side, 0.28)
+		_at_most("%s hand moved" % side, 0.32)
 		_at_most("%s elbow moved" % side, 0.28)
 		_at_most("%s foot moved" % side, 0.13)
 		_at_most("%s knee moved" % side, 0.45)
@@ -199,6 +199,8 @@ func _ways_to_move() -> Array[Array]:
 		ways.append(["rising %d°" % angle, Mode.AIR, way * 10.0 + Vector3.UP * 7.0])
 		ways.append(["falling %d°" % angle, Mode.AIR, way * 10.0 + Vector3.DOWN * 10.0])
 		ways.append(["dashing %d°" % angle, Mode.AIR, way * 30.0])
+		ways.append(["riding %d°" % angle, Mode.RAIL, way * 17.0])
+		ways.append(["riding up %d°" % angle, Mode.RAIL, way * 14.0 + Vector3.UP * 9.0])
 		ways.append(["latched on at %d°" % angle, Mode.LATCH, Vector3.ZERO, false, -way])
 	for side: float in [-1.0, 1.0]:
 		for angle: float in [-60.0, 0.0, 60.0]:

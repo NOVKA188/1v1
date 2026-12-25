@@ -333,7 +333,7 @@ func test_the_opponent_walks_through_a_gate() -> void:
 	var gates := _gates(90.0, Vector3(-30, 0, 8))
 	await _settle()
 	var paths := _paths_with_a_gate(gates)
-	var pilot := Pilot.new(tree.root.get_world_3d().direct_space_state, paths)
+	var pilot := Pilot.new(tree.root.get_world_3d().space, paths)
 	sim.at(paths.spots[0] + Vector3.UP * 0.01)
 	_check(pilot.go_to(sim.s.position, 23), "there is a way")
 	_check(sim.run_until(func() -> bool:

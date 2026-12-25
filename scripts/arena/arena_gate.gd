@@ -15,6 +15,9 @@ const SOUND := "res://audio/gate.wav"
 const FRAME := Color("c9402c")
 const DARK := Color("38302e")
 const POST := 0.5
+## The frame of a mirror.
+const GOLD := Color("ffc857")
+const RIM := 0.3
 ## Whoever comes out stands at least this far from the middle of the gate, so that they
 ## do not go back at once.
 const CLEAR := 0.02
@@ -30,6 +33,8 @@ const FLASH_SECONDS := 0.6
 		_paint()
 ## Width and height of the opening.
 @export var size := Vector2(3.6, 3.4)
+## A big mirror in a golden frame instead of a gate with beams. It fits below a ceiling.
+@export var is_mirror := false
 
 static var _by_space := {}
 
@@ -136,8 +141,18 @@ func _paint() -> void:
 		_sheet.material_override.set_shader_parameter(&"color", color)
 
 
+func _build_mirror() -> void:
+	for side: float in [-1.0, 1.0]:
+		_add_part(ArenaBlock.Shape.BOX, Vector3(side * (size.x + RIM) * 0.5, 0.0, 0.0), Vector3(RIM, size.y + RIM, RIM), GOLD)
+		_add_part(ArenaBlock.Shape.BOX, Vector3(side * (size.x + RIM) * 0.5, 0.0, 0.0), Vector3(RIM + 0.14, 0.3, RIM + 0.14), DARK)
+	_add_part(ArenaBlock.Shape.BOX, Vector3(0.0, size.y, 0.0), Vector3(size.x, RIM, RIM), GOLD)
+
+
 ## Two posts, two beams, and a dark one on top.
 func _build_frame() -> void:
+	if is_mirror:
+		_build_mirror()
+		return
 	var out := (size.x + POST) * 0.5
 	for side: float in [-out, out]:
 		_add_part(ArenaBlock.Shape.PILLAR, Vector3(side, 0.0, 0.0), Vector3(POST, size.y + 0.85, POST), FRAME)

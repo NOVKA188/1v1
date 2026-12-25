@@ -287,6 +287,8 @@ func _physics_process(delta: float) -> void:
 			_run_on_wall(goal, s)
 		MoveState.Mode.HOOK:
 			_swing(goal, s)
+		MoveState.Mode.RAIL:
+			_ride(goal, s)
 	_dash_left = maxf(_dash_left - delta, 0.0)
 	if _dash_left > 0.0:
 		if _stomps or s.velocity.normalized().y < STEEP:
@@ -451,6 +453,23 @@ func _stomp(goal: Pose) -> void:
 		goal.feet[side] = _outward(side) * 0.09 + (Vector3.UP * 0.02 if side == _front else Vector3(0.0, 0.46, 0.12))
 		goal.knees[side] = Vector3.FORWARD
 	goal.hand = Vector3(-0.62, 0.32, -0.1)
+
+
+## Low, one foot behind the other on the pipe, and the arm out to keep the balance.
+func _ride(goal: Pose, s: MoveState) -> void:
+	var way := _turned(s.velocity).normalized()
+	var aside := way.cross(Vector3.UP).normalized()
+	if aside.x < 0.0:
+		aside = -aside
+
+	goal.hips = Vector3.UP * 0.68 - way * 0.04
+	goal.neck = goal.hips + Vector3.UP * 0.5 + way * 0.16
+	for side in 2:
+		# The right foot is in front if the ride goes to the right, so the legs never cross.
+		var ahead := 0.36 if (side == 1) == (way.x > 0.0) else -0.36
+		goal.feet[side] = way * ahead + Vector3.UP * ANKLE
+		goal.knees[side] = Vector3.FORWARD + aside * (side * 2 - 1) * 0.5 + Vector3.UP * 0.2
+	goal.hand = BALANCE
 
 
 ## The hand on the line drags all the rest along, and the legs trail behind.

@@ -11,6 +11,7 @@ const MARK := Vector2(22.0, 24.0)
 const SCOPE := Vector2(26.0, 26.0)
 const PLACE := Vector2(26.0, 26.0)
 const LAVA := Color("ff7a2e")
+const WATER := Color("6cc7e4")
 
 var age := 0.0
 
@@ -55,6 +56,8 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 		row.add_child(_drawn(PLACE, _draw_fall))
 	elif hit.place == DeadlyPlace.Kind.LAVA:
 		row.add_child(_drawn(PLACE, _draw_lava))
+	elif hit.place == DeadlyPlace.Kind.SHARKS:
+		row.add_child(_drawn(PLACE, _draw_shark))
 	row.add_child(_name(victim, victim_color))
 
 
@@ -113,8 +116,19 @@ static func _draw_lava(on: Control) -> void:
 	for i in 13:
 		drop.append(Vector2(13.0, 8.0) + Vector2.from_angle(-0.35 + (PI + 0.7) * i / 12.0) * 4.2)
 	on.draw_colored_polygon(drop, GOLD)
+	_draw_waves(on, LAVA)
+
+
+## A fin over the waves.
+static func _draw_shark(on: Control) -> void:
+	on.draw_colored_polygon(PackedVector2Array([Vector2(4.0, 14.5), Vector2(9.0, 7.0), Vector2(18.5, 0.5),
+			Vector2(17.5, 7.5), Vector2(20.5, 14.5)]), FAINT)
+	_draw_waves(on, WATER)
+
+
+static func _draw_waves(on: Control, color: Color) -> void:
 	for height: float in [18.0, 23.5]:
 		var wave := PackedVector2Array()
 		for i in 25:
 			wave.append(Vector2(1.0 + i, height + sin(i * TAU / 12.0) * 1.8))
-		on.draw_polyline(wave, LAVA, 2.8, true)
+		on.draw_polyline(wave, color, 2.8, true)

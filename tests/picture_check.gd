@@ -18,18 +18,23 @@ var _failed := 0
 var _made := 0
 
 
-## Takes the fighters from another test. The camera sees that many degrees from top to bottom.
-func _open(case: GDScript, degrees: float) -> void:
+## The camera sees that many degrees from top to bottom.
+func _open_view(degrees: float) -> void:
 	print("Drawn with ", RenderingServer.get_current_rendering_driver_name(), " on ", RenderingServer.get_video_adapter_name())
-	_case = case.new()
-	_case.tree = self
-	root.add_child(_case.stage)
 	_view.size = SIZE
 	_view.world_3d = root.world_3d
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_view.add_child(_camera)
 	_camera.fov = degrees
 	root.add_child(_view)
+
+
+## Takes the fighters from another test.
+func _open(case: GDScript, degrees: float) -> void:
+	_open_view(degrees)
+	_case = case.new()
+	_case.tree = self
+	root.add_child(_case.stage)
 	await _case._face_off(5.0)
 	var who: Fighter = _case._shooter
 	_camera.look_at_from_position(_case._target.eyes() + Vector3.BACK * 5.0, who.middle())

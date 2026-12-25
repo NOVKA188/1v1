@@ -12,6 +12,7 @@ const int BEAMS = 2;
 const int BOARDS = 3;
 const int SLABS = 4;
 const int WAVES = 5;
+const int STRIPES = 6;
 
 varying flat vec3 paint;
 varying flat vec3 accent;
@@ -65,6 +66,9 @@ void fragment() {
 		float drift = UV.y + sin(row * 12.9) * 7.0 + TIME * 0.5;
 		float bend = 0.18 * sin(UV.y * 1.3 + TIME * 0.6 + row);
 		line = lines(UV.x + bend, measure.x, 0.045) * smoothstep(0.35, 0.6, sin(drift * 1.1));
+	} else if (pattern == STRIPES) {
+		// As broad as what is left between them.
+		line = lines(UV.x, measure.x, measure.x * 0.25);
 	}
 	ALBEDO = mix(paint, accent, line);
 	ALBEDO = mix(ALBEDO, trim, strip(UV2.x, trim_width));

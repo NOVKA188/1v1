@@ -684,6 +684,30 @@ def burn_up():
     return mix(gulp, later(0.05, hiss), later(0.08, spit))
 
 
+def water_loop():
+    """A pool that laps against its walls."""
+    seconds = 7.0
+    out = band_noise(seconds, 160, 800) * flutter(seconds, 1.6, 0.85) + band_noise(seconds, 900, 3200) * flutter(seconds, 3.0, 0.95) * 0.3
+    for number in range(9):
+        pitch = 260 + 320 * rng.random()
+        plop = tone(0.12, pitch, pitch * 1.9, 0.04) * envelope(0.12, 0.012, 0.035) * (0.25 + 0.3 * rng.random())
+        start = int((number + 0.8 * rng.random()) / 9 * (len(out) - len(plop)))
+        out[start:start + len(plop)] += plop
+    return out
+
+
+def eaten():
+    """Water bursts, two rows of teeth meet, and something heavy goes under."""
+    burst = whoosh(0.5, 500, 3800, 900) * envelope(0.5, 0.05, 0.14) * 1.2
+    snap = mix(
+        band_noise(0.12, 1200, 6500) * envelope(0.12, 0.001, 0.022) * 1.6,
+        tone(0.3, 210, 58, 0.05) * envelope(0.3, 0.001, 0.09) * 1.5,
+    )
+    rain = band_noise(1.2, 1400, 7000) * flutter(1.2, 30.0, 0.9) * envelope(1.2, 0.08, 0.32) * 0.45
+    gulp = tone(0.5, 150, 44, 0.12) * envelope(0.5, 0.03, 0.14) * 1.2
+    return pressed(mix(burst, later(0.2, snap), later(0.25, rain), later(0.42, gulp)), 1.6)
+
+
 # The katana.
 
 
@@ -1102,6 +1126,29 @@ def ready():
     return mix(tone(0.12, 1568.0, 1568.0) * envelope(0.12, 0.002, 0.03), later(0.06, tone(0.2, 2093.0, 2093.0) * envelope(0.2, 0.002, 0.05)))
 
 
+def rail_on():
+    """Two feet slam onto a pipe of steel, and it rings."""
+    bell = sum(
+        tone(0.7, pitch * 1.01, pitch, 0.02) * envelope(0.7, 0.001, decay) * loud
+        for pitch, decay, loud in [(311.0, 0.14, 1.0), (743.0, 0.12, 0.8), (1289.0, 0.09, 0.5), (2417.0, 0.05, 0.35)]
+    )
+    return mix(
+        clack(1.2, 2600.0),
+        bell * 0.5,
+        punch(0.2, 210, 70, 0.05) * 0.9,
+        later(0.03, band_noise(0.3, 2400, 7000) * envelope(0.3, 0.02, 0.08) * 0.7),
+    )
+
+
+def rail_loop():
+    """Soles that scrape along the pipe, and the pipe that hums with it."""
+    seconds = 2.0
+    scrape = band_noise(seconds, 1600, 5200) * flutter(seconds, 19.0, 0.4)
+    # Whole waves only, or the loop would click.
+    hum = sum(np.sin(2.0 * np.pi * pitch * times(seconds)) * loud for pitch, loud in [(311.0, 1.0), (622.5, 0.6), (1289.0, 0.35)])
+    return scrape + band_noise(seconds, 250, 700) * 0.6 + hum * flutter(seconds, 7.0, 0.5) * 0.16
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1131,5 +1178,6 @@ if __name__ == "__main__":
         revolver_open, revolver_cases, revolver_in, revolver_shut,
         grapple, grapple_off, shockwave, blink, rewind, wall_up, wall_down, wall_breaks,
         swap_throw, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
+        rail_on, rail_loop, water_loop, eaten,
     ]):
         save_changed(make, seed)

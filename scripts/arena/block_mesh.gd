@@ -17,7 +17,7 @@ const NO_EDGE := 1000.0
 ## Metres between two ribs of a roof, about so many between two posts of a wall, and the
 ## same for boards and slabs.
 const SPACING := {
-	Pattern.TILES: 0.9, Pattern.BEAMS: 2.6, Pattern.BOARDS: 0.5, Pattern.SLABS: 3.0, Pattern.WAVES: 1.6,
+	Pattern.TILES: 0.9, Pattern.BEAMS: 2.6, Pattern.BOARDS: 0.5, Pattern.SLABS: 3.0, Pattern.WAVES: 1.6, Pattern.STRIPES: 1.6,
 }
 
 static var _material: ShaderMaterial
@@ -46,6 +46,12 @@ class Face:
 	var points: PackedVector3Array
 	var normal: Vector3
 	var trims: Array[bool] = []
+
+	func is_part_of(other: Face) -> bool:
+		for point in points:
+			if not other.points.has(point):
+				return false
+		return true
 
 
 func add(block: ArenaBlock, place: Transform3D) -> void:
@@ -140,10 +146,49 @@ static func _trim_ramp(face: Face, block: ArenaBlock) -> void:
 				and face.points[(i + 1) % face.points.size()].y > top)
 
 
-## Tries every three corners. If all others are on one side of them, that is a face.
+## Begins with one face and turns its plane around each of its edges until it meets the next
+## one.
 static func _hull_faces(corners: PackedVector3Array) -> Array[Face]:
 	var faces: Array[Face] = []
-	var known: Array[Plane] = []
+	var first := _first_plane(corners)
+	if first.normal == Vector3.ZERO:
+		return faces
+	faces.append(_face_on(first, corners))
+	var number := 0
+	while number < faces.size():
+		var rim := _rim(faces[number])
+		var plane := Plane(faces[number].normal, rim[0])
+		for i in rim.size():
+			var beyond := _plane_beyond(rim[i], rim[(i + 1) % rim.size()], plane, corners)
+			if beyond.normal == Vector3.ZERO:
+				continue
+			var next := _face_on(beyond, corners)
+			var is_new := true
+			for face in faces:
+				if face.normal.dot(next.normal) > 0.999 and next.is_part_of(face):
+					is_new = false
+					break
+			if is_new:
+				faces.append(next)
+		number += 1
+	return faces
+
+
+## The points of a face that are not in a dent of it or in the middle of one of its edges.
+static func _rim(face: Face) -> PackedVector3Array:
+	var right := face.points[0].direction_to(face.points[1])
+	var up := face.normal.cross(right)
+	var flat := PackedVector2Array()
+	for point in face.points:
+		flat.append(Vector2((point - face.points[0]).dot(right), (point - face.points[0]).dot(up)))
+	var rim := PackedVector3Array()
+	for at in Geometry2D.convex_hull(flat).slice(1):
+		rim.append(face.points[0] + right * at.x + up * at.y)
+	return rim
+
+
+## Tries three corners after the other, until all others are on one side of them.
+static func _first_plane(corners: PackedVector3Array) -> Plane:
 	for i in corners.size():
 		for j in range(i + 1, corners.size()):
 			for k in range(j + 1, corners.size()):
@@ -151,25 +196,32 @@ static func _hull_faces(corners: PackedVector3Array) -> Array[Face]:
 				if normal.length_squared() < 1e-8:
 					continue
 				var plane := Plane(normal.normalized(), corners[i])
-				var side := 0
+				var above := 0
+				var below := 0
 				for corner in corners:
 					var off := plane.distance_to(corner)
-					if absf(off) > 0.001:
-						if side == 0:
-							side = 1 if off > 0.0 else -1
-						elif (off > 0.0) != (side > 0):
-							side = 2
-							break
-				if side == 0 or side == 2:
-					continue
-				if side == 1:
-					plane = -plane
-				if known.any(func(other: Plane) -> bool:
-					return other.normal.dot(plane.normal) > 0.9999 and absf(other.d - plane.d) < 0.002):
-					continue
-				known.append(plane)
-				faces.append(_face_on(plane, corners))
-	return faces
+					above += int(off > 0.001)
+					below += int(off < -0.001)
+					if above and below:
+						break
+				if above == 0 and below > 0:
+					return plane
+				if below == 0 and above > 0:
+					return -plane
+	return Plane()
+
+
+## The face on the other side of this edge of a face. The edge runs against the clock, seen
+## from outside.
+static func _plane_beyond(from: Vector3, to: Vector3, face: Plane, corners: PackedVector3Array) -> Plane:
+	var beyond := Plane()
+	for corner in corners:
+		if face.distance_to(corner) > -0.002 or beyond.normal != Vector3.ZERO and beyond.distance_to(corner) < 0.001:
+			continue
+		var normal := (from - to).cross(corner - to)
+		if normal.length_squared() > 1e-8:
+			beyond = Plane(normal.normalized(), to)
+	return beyond
 
 
 ## The corners on that plane, in order around their middle.
@@ -296,7 +348,7 @@ func _find_axes(face: Face, points: PackedVector3Array, normal: Vector3) -> Axes
 	on.pattern = pattern
 	on.spacing = SPACING[pattern]
 	if is_flat:
-		on.along = (_place.basis.x).normalized() if pattern == Pattern.BOARDS else Vector3.RIGHT
+		on.along = _place.basis.x.normalized() if pattern in [Pattern.BOARDS, Pattern.STRIPES] else Vector3.RIGHT
 		on.up = on.along.cross(Vector3.DOWN)
 		return on
 	on.along = Vector3.UP.cross(normal).normalized()
@@ -314,7 +366,7 @@ func _find_axes(face: Face, points: PackedVector3Array, normal: Vector3) -> Axes
 	on.origin = on.along * least.x + on.up * least.y
 	on.height = most.y - least.y
 	var width := most.x - least.x
-	if pattern == Pattern.BEAMS or pattern == Pattern.TILES:
+	if pattern in [Pattern.BEAMS, Pattern.TILES, Pattern.STRIPES]:
 		on.spacing = width / maxf(roundf(width / on.spacing), 1.0)
 	return on
 

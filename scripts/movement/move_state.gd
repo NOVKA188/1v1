@@ -4,7 +4,7 @@ extends RefCounted
 ## Copying this object is all it takes to save, restore or rewind a player.
 
 ## Snapshots and replays hold these numbers, so a new one goes to the end.
-enum Mode { GROUND, SLIDE, AIR, LATCH, WALL_RUN, HOOK }
+enum Mode { GROUND, SLIDE, AIR, LATCH, WALL_RUN, HOOK, RAIL }
 
 ## Position of the feet.
 var position := Vector3.ZERO
@@ -57,8 +57,8 @@ var turned := 0.0
 
 ## Already used the pad under the feet. It works again after leaving it.
 var on_pad := false
-## The keys they held when a launch pad threw them. Those do not steer until they change, or
-## until the flight is over.
+## The keys they held when a launch pad threw them, or when they came onto a rail. Those do
+## not steer until they change, or until the flight or the ride is over.
 var thrown_with := Vector2.ZERO
 ## Time left in which the ground takes no speed away.
 var glide := 0.0
@@ -87,6 +87,13 @@ var hook_left := 0.0
 var hook_over := Vector3.ZERO
 ## Time that something has been in the way of the line.
 var hook_blocked := 0.0
+
+## Which rail they ride, how many metres along they are, and how far off it, which is over
+## soon. After leaving one, no rail catches them for a moment.
+var rail := -1
+var rail_at := 0.0
+var rail_off := Vector3.ZERO
+var rail_lock := 0.0
 
 static var _fields: PackedStringArray
 
