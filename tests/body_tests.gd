@@ -134,12 +134,17 @@ func test_a_grenade_throws_them_high_up() -> void:
 
 
 func test_a_rail_gun_burns_them_away_from_where_it_hit() -> void:
-	var body := await _kill(RAIL)
-	var from: Vector3 = body.skin.get_shader_parameter(&"burns_from")
-	_between((body.middle + from).distance_to(_target.middle()), 0.0, 0.5, "it starts at the hit")
-	_between(body.skin.get_shader_parameter(&"burnt"), 0.05, 0.3, "with a hole")
-	await _wait(DissolvedBody.BURNS)
-	_check(body.skin.get_shader_parameter(&"burnt") > 1.4, "until nothing is left")
+	for at_head: bool in [false, true]:
+		var body := await _kill(RAIL, at_head)
+		var from: Vector3 = body.middle + body.skin.get_shader_parameter(&"burns_from")
+		_between(from.distance_to(_target.head() if at_head else _target.middle()), 0.0, 0.5, "it starts at the hit")
+		_between(body.skin.get_shader_parameter(&"burnt"), 0.05, 0.3, "with a hole")
+		var furthest := 0.0
+		for look: MeshInstance3D in body.looks.values():
+			for end in DeadBody._ends(look):
+				furthest = maxf(furthest, from.distance_to(end) + look.mesh.radius)
+		await _wait(DissolvedBody.BURNS)
+		_check(body.skin.get_shader_parameter(&"burnt") > furthest + 0.2, "until nothing is left, %.1f m away" % furthest)
 
 
 func test_a_plasma_gun_leaves_a_puddle() -> void:
@@ -199,6 +204,8 @@ func test_each_bullet_of_a_revolver_knocks_one_part_off() -> void:
 		var body := await _kill(REVOLVER, false, bullets)
 		await _wait(0.4)
 		_check(body.looks.size() == LEFT_OVER[bullets - 1], "%d bullets: %d parts still hang together" % [bullets, body.looks.size()])
+		await _wait(1.0)
+		_check(absf(_piece_with(body, &"Trunk").global_basis.y.y) < 0.7, "%d bullets: the rest falls over" % bullets)
 	var beheaded := await _kill(REVOLVER, true)
 	await _wait(0.1)
 	_check(not beheaded.looks.has(&"Head") and beheaded.looks.size() == 10, "a shot at the head takes only that")

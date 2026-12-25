@@ -17,6 +17,8 @@ const SHRINK := 0.4
 ## A head that was hit goes up and away on its own, this fast in m/s.
 const HEAD_SPEED := 6.0
 const HEAD_RISE := 7.0
+## Further away than any part of a body.
+const FAR := 1000.0
 
 ## Which part hangs on which, and how far it can swing around there, in degrees. Knees and
 ## elbows only bend to one side.

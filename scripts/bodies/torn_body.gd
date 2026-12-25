@@ -16,8 +16,6 @@ const BITS := {
 const RAGGED := 0.09
 const SEAM := 0.04
 const COOLS := 0.5
-## Further away than any part of a body.
-const FAR := 1000.0
 
 
 func _fall() -> void:
