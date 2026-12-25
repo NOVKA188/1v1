@@ -1,12 +1,13 @@
 class_name DissolvedBody
 extends DeadBody
 ## The beam burns a hole through it, and from there it goes up in sparks and ash, which
-## drift on the way the beam went.
+## drift on the way the beam went. A head that was hit flies off before that.
 
 const BURNS := 1.1
-## The hole is this wide at once, and this wide when nothing is left, in metres.
+## The hole is this wide at once, in metres.
 const HOLE := 0.12
-const REACH := 1.55
+## Its edge is rough. So it has to get this much wider than the body is, or crumbs are left.
+const ROUGH := 0.25
 const SEAM := 0.09
 ## Ash leaves in so many batches, with so many flakes from each part.
 const BATCHES := 6
@@ -16,20 +17,30 @@ const FLAKES := 14
 func _fall() -> void:
 	var at := _struck_at()
 	if hit.is_special:
-		_knock_head_off()
+		# It does not burn, as if it had been far away from there.
+		_knock_head_off().looks.get_child(0).set_instance_shader_parameter(&"was_x", Vector4(0, 0, 0, FAR))
 	_tell(&"burns_from", at)
 	_tell(&"seam", SEAM)
 	var whole := _stand()
 	whole.gravity_scale = 0.0
 	whole.linear_damp = 2.5
 	whole.linear_velocity = velocity * 0.5 + aim * 1.5
-	_in_time().tween_method(func(burnt: float) -> void: _tell(&"burnt", burnt), HOLE, REACH, BURNS)
+	_in_time().tween_method(func(burnt: float) -> void: _tell(&"burnt", burnt), HOLE, _reach(at) + ROUGH, BURNS)
 
 	var places := _all_over(at)
 	var batch := ceili(float(places.size()) / BATCHES)
 	for i in BATCHES:
 		_after(BURNS * 0.8 * i / BATCHES, func() -> void:
 			Effects.ash(self, whole.global_transform * places.slice(i * batch, (i + 1) * batch), aim, hit.gun.color))
+
+
+## How far it is from there to the other end of the body.
+func _reach(at: Vector3) -> float:
+	var most := 0.0
+	for look: MeshInstance3D in looks.values():
+		for end in _ends(look):
+			most = maxf(most, (end - middle).distance_to(at) + look.mesh.radius)
+	return most
 
 
 ## Points everywhere on the figure, the closest to that one first.

@@ -9,6 +9,8 @@ const PARTS := [
 ]
 const PAUSE := 0.035
 const SPEED := 9.0
+## The rest tips over backwards, this fast in radians per second.
+const TIPS := 1.5
 
 
 func _fall() -> void:
@@ -20,7 +22,7 @@ func _fall() -> void:
 	var stand := _stand()
 	for i in bullets:
 		_after(PAUSE * i, _knock.bind(parts[i]))
-	_after(PAUSE * (bullets + 1), _go_limp.bind(stand))
+	_after(PAUSE * (bullets + 1), func() -> void: _tip(_go_limp(stand), _over(aim) * TIPS, middle))
 
 
 ## Each of them pushed once, and all of them the same way.
