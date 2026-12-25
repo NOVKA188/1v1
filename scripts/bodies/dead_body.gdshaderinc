@@ -71,6 +71,23 @@ vec3 melt(vec3 world, vec3 was) {
 	return world + ground.xyz * (now - high) + beside * foot;
 }
 
+// Most of a part may be on the other side of a cut. That is pushed together right behind
+// it, along the part, so that hardly any of it has to be drawn. What is left stays as it is.
+vec3 push_together(vec3 p) {
+	float room = 0.06 + ragged * 0.5 + bend * 0.1;
+	if (abs(way_along.y) > 0.3) {
+		float far = dot(way_along, vec4(p, 1.0));
+		float across = dot(way_across, vec4(p, 1.0));
+		far += bend * across * across;
+		p.y += (clamp(far, limits.x - room, limits.y + room) - far) / way_along.y;
+	}
+	if (abs(way_across.x) > 0.3) {
+		float far = dot(way_across, vec4(p, 1.0));
+		p.x += (clamp(far, limits.z - room, limits.w + room) - far) / way_across.x;
+	}
+	return p;
+}
+
 vec2 measure(vec3 p) {
 	vec4 here = vec4(p, 1.0);
 	return vec2(dot(way_along, here), dot(way_across, here));
@@ -88,6 +105,9 @@ float to_cut(vec2 how_far, vec3 was) {
 // The same for the nearest hole.
 float to_hole(vec3 was) {
 	float nearest = 1000.0;
+	if (holes[0].w <= 0.0) {
+		return nearest;
+	}
 	vec3 side = normalize(cross(shot, vec3(0.01, 1.0, 0.02)));
 	vec3 up = cross(side, shot);
 	for (int i = 0; i < MOST_HOLES; i++) {

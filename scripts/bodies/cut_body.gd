@@ -45,6 +45,9 @@ func _wait_for_the_blade() -> void:
 func _aim_at(at: Vector3) -> void:
 	aim = (at - hit.shooter.eyes()).normalized()
 	across = hit.shooter.side_of_cut().slide(aim).normalized()
+	if across == Vector3.ZERO:
+		# They are right above, and already hold something else.
+		across = aim.cross(Vector3.RIGHT).normalized()
 	along = across.cross(aim)
 	through = at - middle
 

@@ -13,6 +13,7 @@ varying float width;
 varying float high;
 
 void vertex() {
+	VERTEX = push_together(VERTEX);
 	spot = VERTEX;
 	was = place_then(VERTEX);
 	vec3 world = melt((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, was);

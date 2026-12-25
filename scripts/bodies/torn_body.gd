@@ -59,6 +59,7 @@ func _bit(part: MeshInstance3D, number: Vector2, count: Vector2) -> Remains:
 	look.set_instance_shader_parameter(&"limits", Vector4(
 			low.y if number.y > 0.0 else -FAR, high.y if number.y < count.y - 1.0 else FAR,
 			low.x if number.x > 0.0 else -FAR, high.x if number.x < count.x - 1.0 else FAR))
+	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	look.reparent(piece.looks)
 	piece.add_solid(part.mesh.radius * 0.8, 0.0)
 	piece.reset_physics_interpolation()

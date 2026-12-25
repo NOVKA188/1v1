@@ -31,11 +31,14 @@ varying vec3 eye;
 varying float high;
 
 void vertex() {
+	VERTEX = push_together(VERTEX);
 	paint_at = paint_place(VERTEX);
 	paint_facing = NORMAL;
 	spot = VERTEX;
 	was = place_then(VERTEX);
-	eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	vec3 off = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz;
+	eye = off * mat3(MODEL_MATRIX) / vec3(dot(MODEL_MATRIX[0], MODEL_MATRIX[0]), dot(MODEL_MATRIX[1], MODEL_MATRIX[1]),
+			dot(MODEL_MATRIX[2], MODEL_MATRIX[2]));
 	vec3 world = melt((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, was);
 	high = dot(world, ground.xyz) - ground.w;
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
@@ -74,11 +77,13 @@ void fragment() {
 	if (FRONT_FACING) {
 		float facing = clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0);
 		shown = painted(color) * mix(rim, 1.0, smoothstep(0.1, 0.6, facing));
-		float patches = hills(was * 6.5) * 0.7 + hills(was * 17.0) * 0.3;
-		float black = smoothstep(0.0, 0.05, soot - patches);
-		shown = mix(shown, BLACK * mix(1.0, 2.6, facing), black);
-		float ember = 1.0 - smoothstep(0.0, 0.06, abs(soot - patches - 0.03));
-		shown = mix(shown, mix(glow, vec3(1.0, 0.85, 0.5), ember * ember), ember * embers);
+		if (soot > 0.0) {
+			float patches = hills(was * 6.5) * 0.7 + hills(was * 17.0) * 0.3;
+			float black = smoothstep(0.0, 0.05, soot - patches);
+			shown = mix(shown, BLACK * mix(1.0, 2.6, facing), black);
+			float ember = 1.0 - smoothstep(0.0, 0.06, abs(soot - patches - 0.03));
+			shown = mix(shown, mix(glow, vec3(1.0, 0.85, 0.5), ember * ember), ember * embers);
+		}
 	} else {
 		// Whatever is cut through looks solid: its far side is drawn where the cut is.
 		vec3 cut = mix(eye, spot, last_cut());
