@@ -9,6 +9,12 @@ const CHAMBERS := 6
 
 @export_range(0.05, 1.0, 0.01, "suffix:s") var charge_time := 0.2
 
+## What more bullets add to the sound of a shot, and what you hear when one gets ready and
+## when all of them are.
+var burst_sound := preload("res://audio/revolver_burst.wav")
+var charge_sound := preload("res://audio/revolver_charge.wav")
+var full_sound := preload("res://audio/revolver_full.wav")
+
 
 func _init() -> void:
 	title = "Revolver"
@@ -16,8 +22,12 @@ func _init() -> void:
 	color = Color("5b8cff")
 	leaves = ShotApartBody
 	model = preload("res://scenes/guns/revolver.tscn")
-	sound = preload("res://audio/desert_eagle.wav")
-	volume_db = -5.0
+	sound = preload("res://audio/revolver.wav")
+	volume_db = -4.0
+	loading_sounds = {
+		0.05: preload("res://audio/revolver_open.wav"), 0.18: preload("res://audio/revolver_cases.wav"),
+		0.51: preload("res://audio/revolver_in.wav"), 0.85: preload("res://audio/revolver_shut.wav"),
+	}
 	heft = 0.6
 	best_from = 4.0
 	best_to = 14.0

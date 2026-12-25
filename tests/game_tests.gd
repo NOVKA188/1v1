@@ -14,16 +14,21 @@ var _game: Node
 var _player: Variant
 var _settings: Variant
 var _seen: Array[Event] = []
+## What was in hand at the very start, with the shotgun on key 1.
+var _first_in_hand := ""
 
 
 func prepare() -> void:
 	_settings = tree.root.get_node("Settings")
 	_settings.rules.opponent = MatchRules.Opponent.NONE
 	_settings.rules.map = MatchRules.Map.PLAYGROUND
+	_settings.loadout.guns = PackedStringArray(["Shotgun", "Rifle", "Rail gun"])
 	_game = load("res://scenes/main.tscn").instantiate()
 	stage.add_child(_game)
 	_player = _game.get_node("Player")
 	_player.happened.connect(func(event: Event, _amount: float) -> void: _seen.append(event))
+	_first_in_hand = _player.gun().title
+	_settings.reset(_settings.loadout)
 	await _wait(0.2)
 
 
@@ -139,6 +144,10 @@ func test_left_mouse_fires_and_keys_swap_guns() -> void:
 	await _tap(KEY_F)
 	_check(_player.guns.current == KARAMBIT, "F is another key for the karambit")
 	await _wait(1.0)
+
+
+func test_you_begin_with_the_gun_of_the_first_key() -> void:
+	_check(_first_in_hand == "Shotgun", "not with the %s" % _first_in_hand)
 
 
 func test_you_carry_the_three_guns_you_choose() -> void:
