@@ -28,8 +28,6 @@ const AIMED := Vector3(-0.09, 0.012, 0.03)
 const LOWERED := Vector3(0.05, -0.32, 0.12)
 const LOWERED_TURN := 55.0
 
-## Where the arm goes when the hand moves around, seen from where it rests.
-const ELBOW := Vector3(0.16, -0.42, 0.62)
 ## The left arm only shows up to help out, and waits out of sight.
 const LEFT_ELBOW := Vector3(-0.62, -0.6, 0.45)
 const LEFT_AWAY := Vector3(-0.45, -0.62, 0.1)
@@ -105,7 +103,7 @@ func _process(delta: float) -> void:
 	_model.step(delta)
 	_model.work(_player.guns, _player.gun())
 	_model.show_close_up(_zoom())
-	_arm.transform = _reach(_model.hand(), ELBOW) if _model.hand() else _arm_rest
+	_arm.transform = _reach(_model.hand(), _model.elbow()) if _model.hand() else _arm_rest
 	_arm.set_instance_shader_parameter(&"close_up", _zoom())
 	_left_arm.visible = _model.help() > 0.01
 	if _left_arm.visible:
@@ -118,6 +116,7 @@ func _take_out(gun: Gun) -> void:
 		_model.free()
 	_model = gun.model.instantiate()
 	add_child(_model)
+	_model.show_close_up(_zoom())
 	_model.belong_to(_player)
 	_kick.rest()
 

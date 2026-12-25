@@ -105,6 +105,11 @@ func cut(longest: float) -> Vector2:
 	return Vector2(maxf(_time - _cuts.y, 0.0), minf(_time - _cuts.x, longest))
 
 
+## How far the cut had got that many seconds ago, from 0 to 1.
+func along_cut(ago: float) -> float:
+	return clampf(inverse_lerp(_cuts.x, _cuts.y, _time - ago), 0.0, 1.0)
+
+
 ## Goes on from wherever the hand is now, and cuts between these two moments.
 func _start(move: Array, cuts := Vector2.INF, from_scratch := false) -> void:
 	var points: Array[Pose] = []

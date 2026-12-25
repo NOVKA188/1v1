@@ -18,6 +18,8 @@ signal load_changed
 ## A heavy strike with the blade has begun, or it is shown off.
 signal wound_up
 signal twirled
+## Your own sword slid back into its sheath, which only you see and hear.
+signal sheathed
 ## A shot that arrives at once met something, or nothing.
 signal shot_landed(gun: Gun, where: Trace)
 ## A shot that takes its time went off here.

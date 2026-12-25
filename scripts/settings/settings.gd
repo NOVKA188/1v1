@@ -24,11 +24,11 @@ var loadout := Loadout.new()
 var profile := Profile.new()
 var tuning := MoveTuning.new()
 var rules := MatchRules.new()
-## The karambit comes last.
+## The blades come last.
 var guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
-	DesertEagle.new(), Karambit.new(),
+	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 ]
 
 ## An untouched copy of each kind of values. Exported programs cannot look up

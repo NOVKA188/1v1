@@ -3,17 +3,19 @@ class_name BladeModel
 extends GunModel
 ## A blade in somebody's fist, which moves as its fighter attacks.
 
+## How many parts the trail of a strike is made of.
+const PARTS := 28
+
 ## The figure has bigger fists than your own, and may need a bigger blade. Your own hand is
 ## that much closer to you.
 var size := 1.0
 var own_size := 1.0
 var closer := Vector3.ZERO
-## Where the blade begins and where it ends, seen from where it is held.
-var heel := Vector3.ZERO
+## The end of the blade, seen from where the node is.
 var tip := Vector3.ZERO
-## Seconds that the trail of a strike lasts, and how many parts it is made of.
+## Seconds that the trail of a strike lasts, and how wide it is in the middle.
 var trail := 0.11
-var trail_parts := 18
+var trail_width := 0.1
 
 var _motion: BladeMotion
 var _is_own := false
@@ -78,20 +80,34 @@ func _hand_at(pose: BladeMotion.Pose) -> Transform3D:
 	return Transform3D(Basis(pose.turn), pose.place + _closer)
 
 
-## A ribbon between the ways that both ends of the blade have just come.
+## The way that the tip has just come, as a cut in the air: wide in the middle, with its
+## glow on the side of the hand. It turns its face to whoever looks.
 func _draw_trail() -> void:
 	_trail.clear_surfaces()
 	var cut := _motion.cut(trail)
 	if cut.y <= cut.x:
 		return
+	var tips := PackedVector3Array()
+	for i in PARTS + 1:
+		tips.append(_tip_at(_motion.pose(lerpf(cut.x, cut.y, float(i) / PARTS))))
+	var camera := get_viewport().get_camera_3d()
+	var eye := to_local(camera.global_position) if camera else Vector3.ZERO
+	var middle := tips[PARTS / 2]
+	var aside := (tips[0] - tips[-1]).cross(middle - eye)
+	var side := signf(aside.dot(_hand.position - middle)) * trail_width
 	_trail.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in trail_parts + 1:
-		var ago := lerpf(cut.x, cut.y, float(i) / trail_parts)
-		var then := _motion.pose(ago)
-		var blade := _hand_at(then) * _blade_at(then)
-		var strength := 1.0 - ago / trail
-		_trail.surface_set_color(Color(1.0, 1.0, 1.0, 0.1 * strength))
-		_trail.surface_add_vertex(blade * heel)
-		_trail.surface_set_color(Color(1.0, 1.0, 1.0, 0.85 * strength))
-		_trail.surface_add_vertex(blade * tip)
+	for i in PARTS + 1:
+		var ago := lerpf(cut.x, cut.y, float(i) / PARTS)
+		var along := _motion.along_cut(ago)
+		var way := tips[maxi(i - 1, 0)] - tips[mini(i + 1, PARTS)]
+		var out := way.cross(tips[i] - eye).normalized() * side * pow(sin(PI * along), 0.8)
+		_trail.surface_set_color(Color(1.0, 1.0, 1.0, 1.0 - ago / trail))
+		_trail.surface_set_uv(Vector2(along, 0.0))
+		_trail.surface_add_vertex(tips[i] - out * 0.16)
+		_trail.surface_set_uv(Vector2(along, 1.0))
+		_trail.surface_add_vertex(tips[i] + out * 0.84)
 	_trail.surface_end()
+
+
+func _tip_at(pose: BladeMotion.Pose) -> Vector3:
+	return _hand_at(pose) * _blade_at(pose) * tip

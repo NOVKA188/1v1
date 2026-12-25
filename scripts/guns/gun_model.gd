@@ -3,6 +3,10 @@ extends Node3D
 ## How a gun looks: a few plain shapes. The hand holds it at the origin and it
 ## points along -z.
 
+## Where the elbow is in first person when the hand moves around, seen from where the hand
+## holds a gun.
+const ELBOW := Vector3(0.16, -0.42, 0.62)
+
 ## Off for the gun in the hands of your own shadow.
 var can_flash := true
 
@@ -65,6 +69,10 @@ func extent() -> AABB:
 ## Where the hand is, seen from where the model was put.
 func hand() -> Vector3:
 	return Vector3.ZERO
+
+
+func elbow() -> Vector3:
+	return ELBOW
 
 
 func flash(gun: Gun) -> void:
