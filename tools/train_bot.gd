@@ -18,7 +18,7 @@ extends SceneTree
 ## much of the damage it does.
 
 const Trail := preload("res://tools/trail.gd")
-const ARENAS: Array[String] = ["figure_eight", "playground", "octagon"]
+const ARENAS: Array[String] = ["figure_eight", "playground", "octagon", "yin_yang"]
 const TICK := 1.0 / 120.0
 
 ## Tries for each round, and how many of the best ones count.

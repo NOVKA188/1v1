@@ -11,6 +11,7 @@ extends SceneTree
 
 const ARENAS: Array[String] = [
 	"res://scenes/arena/figure_eight", "res://scenes/arena/playground", "res://scenes/arena/octagon",
+	"res://scenes/arena/yin_yang",
 ]
 const SPAWNS := ["SpawnA", "SpawnB"]
 const TICKS := 120
