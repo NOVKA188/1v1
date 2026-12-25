@@ -63,5 +63,7 @@ func go_on(who: Fighter, _use: AbilityUse, _move: MoveCommand, trigger: GunComma
 
 
 func stop(who: Fighter, _use: AbilityUse) -> void:
+	# At once, because whatever is left of the dead is not made of glass.
+	who.show_as_clear_as(1.0)
 	if not who.down:
 		Effects.ring(who, who.middle(), Vector3.UP, color, 0.9, 0.25)

@@ -118,6 +118,8 @@ func _meet(as_host := true, rules := {}, away := false) -> void:
 func _part() -> void:
 	_online.stop()
 	_link = null
+	# Whoever died in one test does not count in the next.
+	_game.get_node("Hud/Screen/KillFeed").clear()
 	await _physics_ticks(2)
 
 

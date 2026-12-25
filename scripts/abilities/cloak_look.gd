@@ -9,6 +9,8 @@ const FAINT := 0.05
 const BY_SPEED := 0.1
 const BY_NEAR := 0.22
 const FAST := 16.0
+## At least this much of your own figure, so that you can still play.
+const OWN := 0.4
 ## A hit gives them away for a moment.
 const FLICKER := 0.3
 const FLICKERS := 0.7
@@ -36,7 +38,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(_who):
+	if not is_instance_valid(_who) or is_queued_for_deletion():
 		return
 	_flicker_left -= delta
 	var clear := FAINT + BY_SPEED * minf(_who.state.flat_speed() / FAST, 1.0)
@@ -44,6 +46,8 @@ func _process(delta: float) -> void:
 	if camera and _near > 0.0:
 		var far := camera.global_position.distance_to(_who.middle())
 		clear += BY_NEAR * clampf(1.0 - far / _near, 0.0, 1.0)
+	if _who.is_seen_from_behind():
+		clear = maxf(clear, OWN)
 	if _flicker_left > 0.0:
 		clear = FLICKERS
 	_who.show_as_clear_as(1.0 if _who.is_revealed else snappedf(clear, STEP))

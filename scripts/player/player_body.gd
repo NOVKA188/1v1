@@ -50,6 +50,7 @@ const HAND_SHARE := 0.65
 const HEAD_SHARE := 0.6
 ## What can be seen of somebody behind a wall. The next pass is the line around it.
 const SEEN_THROUGH := preload("res://scenes/seen_through.tres")
+const GLASS := preload("res://scripts/player/glass.gdshader")
 ## How far the shoulders turn, in radians, for each metre the hand moves aside, and as a
 ## share of how far the hips do. The gun has to stay within reach of its shoulder.
 const SHOULDER_TURN := 1.3
@@ -143,11 +144,16 @@ var shadow_only := false:
 			shadow_only = value
 			_show_parts()
 
-## How much of them can be seen, from 0 to 1.
+## How much of them can be seen, from 0 to 1. With less than all of it, they and what they
+## hold are like glass, which has no shadow.
 var clearness := 1.0:
 	set(value):
-		if value != clearness:
-			clearness = value
+		if value == clearness:
+			return
+		var is_new := value == 1.0 or clearness == 1.0
+		clearness = value
+		_glass.set_shader_parameter(&"clearness", value)
+		if is_new:
 			_show_parts()
 
 var _pose := Pose.new()
@@ -176,8 +182,9 @@ var _help := 0.0
 var _chest := Transform3D(Basis.IDENTITY, Vector3(0.0, 1.4, 0.0))
 var _chest_turn := 0.0
 var _flash: Tween
-## Everybody needs one of their own, because they do not all show equally clearly.
+## Everybody needs these for themselves, because they do not all show equally clearly.
 var _shape: ShaderMaterial
+var _glass := ShaderMaterial.new()
 
 @onready var _fighter: Fighter = get_parent()
 @onready var _skin: ShaderMaterial = $Head.material_override
@@ -198,6 +205,7 @@ func _ready() -> void:
 	_fighter.died.connect(_on_died)
 	_fighter.repainted.connect(_dress)
 	_fighter.paintwork.put_on_figure(self, _skin)
+	_glass.shader = GLASS
 	_show_parts()
 
 
@@ -547,14 +555,16 @@ static func _beside(hand: Vector3) -> Vector3:
 
 
 func _show_parts() -> void:
+	var is_solid := clearness == 1.0
 	var shadows := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_only\
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D"):
+	for part: MeshInstance3D in find_children("*", "MeshInstance3D"):
 		part.cast_shadow = shadows
-		part.transparency = 1.0 - clearness
+		part.material_override = _skin if is_solid else _glass
 	if _gun:
 		_gun.cast_shadows(shadows)
 		_gun.can_flash = not shadow_only
+		_gun.turn_into(null if is_solid else _glass)
 
 
 func _dress() -> void:

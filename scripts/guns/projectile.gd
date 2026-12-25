@@ -92,6 +92,23 @@ func on_its_way_for() -> float:
 	return _age - _turned_at
 
 
+## Seconds until it is closest to somebody who is there and moves like this, or goes off by
+## itself. A second at most.
+func time_to(at: Vector3, moving: Vector3) -> float:
+	if gun.fuse > 0.0:
+		return clampf(gun.fuse - _age, 0.0, 0.8)
+	var closing := velocity - moving
+	return clampf((at - global_position).dot(closing) / maxf(closing.length_squared(), 0.01), 0.0, 1.0)
+
+
+## How close it gets to them in that time.
+func gap_to(at: Vector3, moving: Vector3, time: float) -> float:
+	var gap := INF
+	for share: float in [0.25, 0.5, 0.75, 1.0]:
+		gap = minf(gap, (at + moving * time * share).distance_to(global_position + velocity * time * share))
+	return gap
+
+
 ## Somebody sent it another way. From now on it is their shot, and has a new number.
 func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> void:
 	_first_shooter = shooter

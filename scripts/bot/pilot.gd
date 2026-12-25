@@ -28,6 +28,8 @@ const FLIGHT_PATIENCE := 3.0
 ## far below in the air.
 const DEEPEST_DASH := 1.0
 const DEEPEST_AIR_DASH := 3.0
+## After a blink it goes on for at least so many seconds with the speed that it had.
+const GOES_ON := 0.35
 ## A dash still carries it this many metres on, unless a wall is in the way.
 const RUN_OUT := 3.0
 ## Metres between two places where it looks for the floor. A gap may not be wider.
@@ -220,6 +222,16 @@ func has_room(s: MoveState, way: Vector3, metres: float) -> bool:
 	var end := chest + way * (metres if is_stopped else metres + RUN_OUT)
 	var deepest := DEEPEST_DASH if s.on_ground() else DEEPEST_AIR_DASH
 	return _has_floor(chest, end, PlayerMover.CHEST_HEIGHT + deepest)
+
+
+## Whether a blink that way meets no wall, and leaves it over a floor.
+func has_room_to_blink(s: MoveState, way: Vector3, metres: float) -> bool:
+	var chest := s.position + Vector3.UP * PlayerMover.CHEST_HEIGHT
+	var end := chest + way * metres
+	var later := end + Vector3(s.velocity.x, 0.0, s.velocity.z) * GOES_ON
+	var deepest := PlayerMover.CHEST_HEIGHT + DEEPEST_AIR_DASH
+	return (not _blocked(chest, end + way * PlayerMover.RADIUS) and _blocked(end, end + Vector3.DOWN * deepest)
+			and (_blocked(end, later) or _has_floor(end, later, deepest)))
 
 
 ## Whether it can walk straight from one place to another nearby.

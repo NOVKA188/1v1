@@ -8,6 +8,8 @@ extends RefCounted
 const FAR := 13.0
 const BESIDE := 2.5
 const TRIES := 8
+## A gun that only works from closer than this is worth a blink, in metres.
+const SHORT := 8.0
 ## It blinks past somebody to be behind them, so far at least and at most, in metres.
 const BEHIND := Vector2(0.8, 2.6)
 ## Below this share of its health, going back in time is worth it, if so much of it returns.
@@ -37,19 +39,20 @@ var goal := -1
 var hides := false
 ## It falls, and no floor will catch it.
 var is_lost := false
-## A shot is about to go off next to it.
-var in_danger := false
-## Where a jump ahead would help it right now, zero for nowhere.
-var way_out := Vector3.ZERO
+## A shot that will go off next to it, and whether a rail gun is about to fire at it.
+var danger: Projectile
+var is_in_line := false
 
 var _bot: Fighter
 var _paths: ArenaPaths
+var _pilot: Pilot
 var _runner: Runner
 
 
-func _init(bot: Fighter, paths: ArenaPaths, runner: Runner) -> void:
+func _init(bot: Fighter, paths: ArenaPaths, pilot: Pilot, runner: Runner) -> void:
 	_bot = bot
 	_paths = paths
+	_pilot = pilot
 	_runner = runner
 
 
@@ -102,16 +105,42 @@ func _line_to(place: Vector3, reach: float) -> Vector3:
 	return way if is_there and found.point.y > place.y - PlayerMover.HOOK_LEDGE else Vector3.ZERO
 
 
+## Out of trouble, or to where its weapon does the most.
 func _jump_ahead(blink: Blink) -> Vector3:
-	if way_out != Vector3.ZERO:
-		return way_out
-	if not sees or not _bot.gun() is Blade:
-		return Vector3.ZERO
-	# Right behind them, where a blade does the most.
+	if danger or is_in_line or is_lost:
+		return _way_out(blink.distance)
 	var way := (them + their_velocity * 0.1 - _bot.position) * FLAT
 	var past := blink.distance - way.length()
-	var is_facing := their_look.dot(way) < 0.0
-	return way.normalized() if is_facing and past > BEHIND.x and past < BEHIND.y else Vector3.ZERO
+	var gun := _bot.gun()
+	var is_there := gun.best_to < SHORT and -past > gun.best_from and -past < gun.best_to
+	if gun is Blade:
+		# Right behind them.
+		is_there = their_look.dot(way) < 0.0 and past > BEHIND.x and past < BEHIND.y
+	var ahead := way.normalized()
+	return ahead if sees and is_there and _pilot.has_room_to_blink(_bot.state, ahead, blink.distance) else Vector3.ZERO
+
+
+## Of the eight ways that the keys can say, the one that gets it furthest from a shot, and
+## over a floor. If there are several, aside is better than closer to them.
+func _way_out(metres: float) -> Vector3:
+	var at := _bot.middle()
+	var moving := _bot.state.velocity * FLAT
+	var aside := ((them - _bot.position) * FLAT).normalized().cross(Vector3.UP)
+	var side := 1.0 if randf() < 0.5 else -1.0
+	var time := danger.time_to(at, moving) if danger else 0.0
+	var best := Vector3.ZERO
+	var most := danger.gap_to(at, moving, time) + 1.0 if danger else -1.0
+	for i in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, _bot.yaw + side * i * PI * 0.25)
+		if not _pilot.has_room_to_blink(_bot.state, way, metres):
+			continue
+		var gap := absf(way.dot(aside))
+		if danger:
+			gap += minf(danger.gap_to(at + way * metres, moving, time), danger.gun.blast_radius + 1.0)
+		if gap > most:
+			most = gap
+			best = way
+	return best
 
 
 func _should_go_back(rewind: Rewind) -> bool:
@@ -119,7 +148,7 @@ func _should_go_back(rewind: Rewind) -> bool:
 	if then == null:
 		return false
 	if is_lost:
-		return then.state.on_ground()
+		return _runner.floor_under(then.state.position) != Vector3.INF
 	var gain := minf(then.health - _bot.health, rewind.healing) / _bot.rules.health
 	return _bot.health < _bot.rules.health * HURT and gain > WORTH_IT
 
@@ -131,7 +160,7 @@ func _should_go_back(rewind: Rewind) -> bool:
 ## it.
 func _wave(wave: Shockwave) -> Vector3:
 	var way := (them + Vector3.UP - _bot.eyes()).normalized()
-	if in_danger:
+	if danger and danger.global_position.distance_to(_bot.middle()) < wave.reach:
 		return way
 	var far := _far(them)
 	if not sees or far > wave.reach * 0.85:
