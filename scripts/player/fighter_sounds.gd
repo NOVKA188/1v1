@@ -1,6 +1,6 @@
 extends Node3D
 ## A sound for every move and every shot, plus slide and wind noise that follow
-## the fighter's speed.
+## the fighter's speed. Whatever others can hear of it starts Fighter.quiet_for again.
 
 const Event := PlayerMover.Event
 
@@ -42,9 +42,12 @@ func _ready() -> void:
 	_fighter.swapped.connect(_on_swapped)
 	_fighter.wound_up.connect(_on_wound_up)
 	_fighter.twirled.connect(func() -> void: _play_new($Twirl, _fighter.gun().trick_sound))
-	_fighter.sheathed.connect(func() -> void: _play($Sheathed))
-	_fighter.clicked.connect(func() -> void: _play($Click))
 	_fighter.died.connect(_on_died)
+	# The health pack makes a sound of its own, and so do gates.
+	_fighter.healed.connect(func(_amount: float) -> void: _be_heard())
+	# Nobody else hears these two.
+	_fighter.sheathed.connect(func() -> void: $Sheathed.play())
+	_fighter.clicked.connect(func() -> void: $Click.play())
 	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
 		_place(sound)
 	for loop: AudioStreamPlayer3D in [$SlideLoop, $Wind]:
@@ -65,12 +68,15 @@ func _process(delta: float) -> void:
 	var wind := clampf(inverse_lerp(WIND_STARTS, WIND_FULL, speed), 0.0, 1.0)
 	$Wind.pitch_scale = lerpf(0.9, 1.3, wind)
 	_fade($Wind, wind * _loudest_wind, delta * 3.0 * _loudest_wind)
+	if scrape > 0.0 or wind > 0.0:
+		_be_heard()
 
 	_listen_to_gun()
 	if int(_fighter.steps) != _steps_heard:
 		_steps_heard = int(_fighter.steps)
 		if not s.low:
 			$Step.play()
+			_be_heard()
 
 
 func _on_died(hit: Hit) -> void:
@@ -125,6 +131,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Dash)
 		Event.DIVE:
 			_play($Dive)
+		Event.GATE:
+			_be_heard()
 
 
 ## A quick strike comes before there is anything to hear.
@@ -210,10 +218,15 @@ static func _hear_from_inside(sound: AudioStreamPlayer3D, is_inside: bool) -> vo
 	sound.panning_strength = 0.0 if is_inside else 1.0
 
 
+func _be_heard() -> void:
+	_fighter.quiet_for = 0.0
+
+
 ## The same sound twice in a row gets tiring, so each one varies a little.
 func _play(sound: AudioStreamPlayer3D, pitch := 1.0) -> void:
 	sound.pitch_scale = pitch * randf_range(0.96, 1.04)
 	sound.play()
+	_be_heard()
 
 
 ## Every blade sounds different.

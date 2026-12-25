@@ -31,7 +31,7 @@ var zoomed := 0.0
 var down := false
 ## They have the menu open.
 var away := false
-## They stayed in one spot for too long.
+## They made no sound for too long.
 var revealed := false
 ## Changes each time they go through a gate. Nobody was anywhere between the two places.
 var is_beyond := false

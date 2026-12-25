@@ -13,7 +13,7 @@ const FORM := [TYPE_PACKED_BYTE_ARRAY, TYPE_VECTOR2I, TYPE_DICTIONARY, TYPE_PACK
 var colors := PackedColorArray()
 var texels := PackedByteArray()
 var size := Vector2i.ZERO
-## See PaintSheet.plan().
+## See PaintSheet.plan.
 var plan := {}
 
 var _picture_shown: ImageTexture
@@ -23,7 +23,7 @@ var _palette: ImageTexture
 func _init(sheet: PaintSheet = null) -> void:
 	if sheet:
 		size = sheet.size
-		plan = sheet.plan()
+		plan = sheet.plan
 		texels.resize(size.x * size.y)
 
 
@@ -82,7 +82,7 @@ func refresh() -> void:
 
 ## Paint for an older version of a model moves to where the same parts are now.
 func fit(sheet: PaintSheet) -> void:
-	if plan == sheet.plan():
+	if plan == sheet.plan:
 		return
 	var moved := PackedByteArray()
 	moved.resize(sheet.size.x * sheet.size.y)
@@ -92,7 +92,7 @@ func fit(sheet: PaintSheet) -> void:
 			_move(old, part, sheet.size.x, moved)
 	texels = moved
 	size = sheet.size
-	plan = sheet.plan()
+	plan = sheet.plan
 	_picture_shown = null
 
 

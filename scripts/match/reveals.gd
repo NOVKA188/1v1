@@ -1,20 +1,19 @@
 class_name Reveals
 extends Node
-## Gives away whoever stays in one spot for too long: everybody else sees them through
-## walls until they move on. The rules say how long that is and how wide such a spot.
+## Gives away whoever makes no sound for too long: everybody else sees them through walls
+## until they can be heard again. The rules say how long that is.
 ##
 ## It only watches who this game moves. A friend's game does the same for them, and
 ## tells in its snapshots.
 
 const COLOR := Color("ffd23f")
-## Seconds a mark takes to show, and to fade once they move on.
+## Seconds a mark takes to show, and to fade once they are heard.
 const SHOWS := 0.12
 const FADES := 1.0
 
 
 ## What it knows about whoever has a seat.
 class Mark:
-	var watch := CampWatch.new()
 	## How clearly you see where they are, from 0 to 1.
 	var clearness := 0.0
 	## Whose mark it is, and in which of their lives.
@@ -41,7 +40,7 @@ func _physics_process(delta: float) -> void:
 	for who in _match.everybody():
 		if not who is Friend:
 			_watch(who, delta)
-	left = Settings.rules.reveal_after - _marks[_player.seat].watch.stayed if _counts(_player) else INF
+	left = Settings.rules.reveal_after - _player.quiet_for if _counts(_player) else INF
 
 
 func _process(delta: float) -> void:
@@ -64,13 +63,9 @@ func clearness_of(who: Fighter) -> float:
 
 
 func _watch(who: Fighter, delta: float) -> void:
-	var watch := _marks[who.seat].watch
-	if _counts(who):
-		watch.follow(who, delta)
-		who.is_revealed = watch.stayed >= who.rules.reveal_after
-	else:
-		watch.start_over()
-		who.is_revealed = false
+	var counts := _counts(who)
+	who.quiet_for = who.quiet_for + delta if counts else 0.0
+	who.is_revealed = counts and who.quiet_for >= who.rules.reveal_after
 
 
 ## Only in a fight, and only if they could move. With nothing but dummies around it is none.

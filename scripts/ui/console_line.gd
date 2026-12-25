@@ -18,7 +18,7 @@ const ALSO := {
 	"zoom": ["scope"],
 	"health": ["hp"],
 	"shots": ["ammo"],
-	"reveal": ["camping"],
+	"reveal": ["camping", "quiet", "silent"],
 }
 
 

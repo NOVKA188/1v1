@@ -876,7 +876,7 @@ func test_health_packs_are_gone_in_both_games() -> void:
 	_check(packs.all(func(pack: HealthPack) -> bool: return pack.visible), "until you leave")
 
 
-func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:
+func test_a_friend_who_hides_is_given_away_and_so_are_you() -> void:
 	await _meet(true)
 	_settings.rules.reveal_after = 1.0
 	_stand(_player.position)
@@ -886,7 +886,7 @@ func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:
 	var mark: Label = _game.get_node("Hud/Screen/Reveal")._ways[_there].distance
 	_check(not friend.is_revealed and not mark.visible, "nothing shows at first")
 	await _wait(1.0)
-	_check(_player.is_revealed and _pictures[-1].revealed, "after a second in one spot their game hears where you are")
+	_check(_player.is_revealed and _pictures[-1].revealed, "after a second without a sound their game hears where you are")
 	_check(not friend.is_revealed, "which says nothing about them")
 	_look.velocity = Vector3.ZERO
 	await _wait(1.5)
@@ -902,10 +902,10 @@ func test_a_friend_who_camps_is_given_away_and_so_are_you() -> void:
 	_check(not friend.is_revealed and not mark.visible, "nor in their next life")
 	_player.state.velocity = Vector3(20, 0, 0)
 	await _wait(0.1)
-	_check(not _player.is_revealed and not _pictures[-1].revealed, "and once you move on, they no longer see you")
+	_check(not _player.is_revealed and not _pictures[-1].revealed, "and once they can hear you, they no longer see you")
 	_look.revealed = true
 	await _wait(0.3)
-	_check(mark.visible, "they camp again")
+	_check(mark.visible, "they hide again")
 	_settings.reset(_settings.rules)
 	_settings.rules.opponent = MatchRules.Opponent.TARGET
 	await _part()

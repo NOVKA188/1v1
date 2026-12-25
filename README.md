@@ -115,7 +115,7 @@ middle one moves it.
 | Fill | Colours everything around there that has the same colour, as far as that part goes |
 | Eraser | Brings the plain colour back |
 | Pick a colour | Takes one from what you have painted |
-| Both sides | Paints the other half in the same way |
+| Both sides | Paints the other side in the same way |
 
 Ctrl+Z takes back the last thing you did, and Ctrl+Y does it again. Everything is saved at
 once. Everybody you play with sees it, even while you are still drawing in the middle of a
@@ -156,9 +156,10 @@ gun, and who died. A gold head means a hit on the head, a blade in the back a st
 behind, and a crossed out scope a shot of the rail gun without looking through it. Your
 own kills have a frame.
 
-Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
-given away. Everybody else sees them through walls, with an arrow and the distance,
-until they run or leave the spot. A countdown warns you 3 seconds before.
+Do not hide: whoever makes no sound for 10 seconds is given away. Everybody else sees them
+through walls, with an arrow and the distance, until they can be heard again. Steps, jumps,
+dashes, shots, loading and changing guns all count. Standing still makes no sound, and
+neither does sneaking around while you hold slide. A countdown warns you 3 seconds before.
 
 ## Play with friends
 
@@ -405,9 +406,16 @@ godot --headless -s tests/real_games.gd
 godot --headless -s tests/real_games.gd -- 5
 ```
 
+The tests have no pictures either. After changing how paint is drawn, compare real ones:
+
+```
+godot -s tests/painted_pictures.gd
+```
+
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
-does, starts it, runs all tests and lets two games play each other, and then five.
+does, starts it, runs all tests, compares painted pictures, and lets two games play each
+other, and then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

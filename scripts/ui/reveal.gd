@@ -1,5 +1,5 @@
 extends Control
-## Whoever stays in one spot for too long is given away. If that is one of the others, an
+## Whoever makes no sound for too long is given away. If that is one of the others, an
 ## arrow and the distance show you the way, at the edge of the screen while they are out
 ## of view. If it is about to be you, a few words tell you, and an eye that opens.
 
@@ -80,7 +80,7 @@ func _warn() -> void:
 		$Warning.text = "They can see you"
 		$Warning.modulate = COLOR
 	elif second > 0:
-		$Warning.text = "Move or they see you in %d" % second
+		$Warning.text = "Make a sound or they see you in %d" % second
 		$Warning.modulate = Color.WHITE
 	var was_visible: bool = $Warning.visible
 	$Warning.visible = _player.is_revealed or second > 0

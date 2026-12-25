@@ -43,7 +43,7 @@ const CHAPTERS := {
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of everybody"],
 		["When they get you", "After a moment you see through their eyes how they did it. {jump} brings you back early"],
 		["Top right", "Who killed whom, and with what. A gold head, a blade in the back or a crossed out scope tells how"],
-		["Standing around", "{camping}"],
+		["Keeping quiet", "{hiding}"],
 		["Void and lava", "Nobody survives them. Whoever hit you in the {push} seconds before gets the kill"],
 		["{all respawn}", "Start again, with a new match. With friends, only the host can"],
 		["{all switch_view}", "First or third person"],
@@ -65,13 +65,13 @@ func _init() -> void:
 
 func _meanings() -> Dictionary:
 	var rules := Settings.rules
-	var camping := "Is fine in this match"
+	var hiding := "Is fine in this match"
 	if rules.reveal_after > 0.0:
-		camping = "Stay in one spot for %d seconds, and they see you through walls" % rules.reveal_after
+		hiding = "Make no sound for %d seconds, and they see you through walls. Standing and sneaking make none" % rules.reveal_after
 	var by_keys := Settings.options.wall_jump == GameOptions.WallJump.KEYS
 	return {
 		goal = str(rules.kills_to_win),
-		camping = camping,
+		hiding = hiding,
 		wall_jump = "where your keys for running point" if by_keys else "where you look",
 		push = str(roundi(Fighter.PUSHED_IN)),
 	}
