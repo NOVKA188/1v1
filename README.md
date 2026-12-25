@@ -1,7 +1,7 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
-guns, a karambit and three maps. Play a duel or a free for all with up to four others:
+guns, a karambit and four maps. Play a duel or a free for all with up to four others:
 friends online, the computer, or both.
 
 ## Play

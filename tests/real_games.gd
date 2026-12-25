@@ -2,7 +2,7 @@ extends SceneTree
 ## Lets real games fight each other over the real network of this PC, and compares what
 ## they saw. The other tests only use a pretend network. From the project folder:
 ##   godot --headless -s tests/real_games.gd
-## That is two of them. With "-- 5" at the end it is five, all against all.
+## That is two of them. With "-- 5" at the end it is five, all against all, on the big map.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
 const Tests := preload("res://tests/run_tests.gd")
@@ -57,6 +57,8 @@ func _initialize() -> void:
 	_online = root.get_node("Online")
 	settings.rules.kills_to_win = 50
 	settings.rules.opponents = 0
+	if count > 2:
+		settings.rules.map = MatchRules.Map.TEMPLE_TOWN
 	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
 
 	if _number == 0:
@@ -245,7 +247,7 @@ func _compare(all: Array) -> Array[String]:
 			if absf(there.health - truth.health) > 0.01:
 				problems.append("%s: another health, %.2f" % [whom, there.health])
 		for section: String in own.rules:
-			for number: String in ["kills_to_win", "opponents"]:
+			for number: String in ["kills_to_win", "opponents", "map"]:
 				own.rules[section].erase(number)
 			if own.rules[section] != WANTED.get(section, {}):
 				problems.append("%s's game: the %s is not what the admin wanted, %s" % [
