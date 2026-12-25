@@ -228,7 +228,7 @@ func is_open(from: Vector3, to: Vector3) -> bool:
 	for height: float in [0.5, PlayerMover.CHEST_HEIGHT]:
 		if _blocked(from + Vector3.UP * height, to + Vector3.UP * height):
 			return false
-	for share: float in [0.5, 1.0]:
+	for share: float in [0.25, 0.5, 0.75, 1.0]:
 		var over := from.lerp(to, share) + Vector3.UP * 0.5
 		if not _blocked(over, over + Vector3.DOWN):
 			return false

@@ -18,12 +18,20 @@ const LONG := 0.55
 const HEAD_SPEED := 7.0
 const HEAD_RISE := 7.5
 const HEADLESS := 0.55
+## Whoever falls into the clouds turns over at most this fast, in radians a second.
+const TUMBLE := 2.5
+## Lava takes them in at this speed, in m/s, and most of the speed they had.
+const SINKING := 1.5
+const STUCK := 0.12
 
 
 ## Turns every part of a figure into pieces of their own, which fly on the way the shot
 ## went, or away from a blast.
 static func scatter(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 	var arena := body.get_parent().get_parent()
+	if hit.place != DeadlyPlace.Kind.NONE:
+		_let_go(body, velocity, hit.place)
+		return
 	var force := force_of(hit)
 	var lost_head := hit.is_special and not hit.gun is Karambit
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D"):
@@ -41,6 +49,24 @@ static func scatter(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 				piece.linear_velocity = velocity * 0.6 + out * HEAD_SPEED + Vector3.UP * HEAD_RISE
 				piece.physics_material_override.bounce = 0.65
 			piece.angular_velocity = _any_way() * (10.0 + 8.0 * force)
+
+
+## Nothing breaks. The clouds swallow the whole figure as it falls on, and it sinks into
+## lava.
+static func _let_go(body: PlayerBody, velocity: Vector3, place: DeadlyPlace.Kind) -> void:
+	var middle := body.global_position + Vector3.UP * PlayerMover.STAND_HEIGHT * 0.5
+	var turning := _any_way() * TUMBLE if place == DeadlyPlace.Kind.VOID else Vector3.ZERO
+	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D"):
+		var piece := Remains.new(part)
+		piece.collision_mask = 0
+		body.get_parent().get_parent().add_child(piece)
+		piece.global_transform = part.global_transform.orthonormalized()
+		piece.reset_physics_interpolation()
+		piece.angular_velocity = turning
+		piece.linear_velocity = velocity + turning.cross(piece.global_position - middle)
+		if place == DeadlyPlace.Kind.LAVA:
+			piece.gravity_scale = 0.0
+			piece.linear_velocity = velocity * Vector3(STUCK, 0.0, STUCK) + Vector3.DOWN * SINKING
 
 
 ## How hard a hit blows somebody apart: about 0.4 for a light gun and 1.5 for the heaviest.

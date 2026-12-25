@@ -9,7 +9,8 @@ uniform vec3 low : source_color = vec3(1.0, 0.80, 0.56);
 uniform vec3 sun : source_color = vec3(1.0, 0.93, 0.74);
 uniform vec3 far_hills : source_color = vec3(0.80, 0.66, 0.62);
 uniform vec3 near_hills : source_color = vec3(0.50, 0.52, 0.55);
-uniform vec3 below : source_color = vec3(0.47, 0.50, 0.47);
+// The sea of clouds that the hills come out of.
+uniform vec3 below : source_color = vec3(0.95, 0.87, 0.83);
 uniform vec3 cloud : source_color = vec3(1.0, 0.90, 0.82);
 /** Where the sun stands: degrees around, counted like the turn of a light, and up. */
 uniform vec2 sun_place = vec2(0.0, 12.0);
@@ -55,6 +56,6 @@ void sky() {
 	color = mix(mix(far_hills, low, 0.35), color, above(height, ridge(around, 0.105, 0.05, 3.0, 0.4)));
 	color = mix(mix(far_hills, near_hills, 0.45), color, above(height, ridge(around, 0.066, 0.036, 4.0, 2.1)));
 	color = mix(near_hills, color, above(height, ridge(around, 0.03, 0.022, 7.0, 4.0)));
-	color = mix(color, below, smoothstep(0.0, -0.05, height));
+	color = mix(color, below, smoothstep(0.012, -0.012, height));
 	COLOR = color;
 }

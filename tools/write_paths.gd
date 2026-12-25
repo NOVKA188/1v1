@@ -27,12 +27,16 @@ const GATE_EXIT := 1.6
 const GATE_AIM := 1.2
 ## Runs onto a launch pad begin at most this far from it.
 const LAUNCH_RUN_UP := 4.0
+## Whoever jumps over a deadly place needs strength to spare. They have to get there with
+## only this share of the usual speed and height.
+const CLUMSY := 0.88
 ## A link has to save this much compared to going around.
 const SHORTCUT := 1.5
 const SHORTCUT_EXTRA := 2.0
 
 var _paths: ArenaPaths
 var _mover: PlayerMover
+var _clumsy: PlayerMover
 var _pilot: Pilot
 var _space: PhysicsDirectSpaceState3D
 var _hull := PhysicsShapeQueryParameters3D.new()
@@ -50,6 +54,7 @@ func _initialize() -> void:
 		await _write("res://scenes/arena/%s.tscn" % file)
 	# It has probes in the physics server, which is gone soon.
 	_mover = null
+	_clumsy = null
 	quit()
 
 
@@ -61,6 +66,11 @@ func _write(file: String) -> void:
 	await physics_frame
 	_space = root.get_world_3d().direct_space_state
 	_mover = PlayerMover.new(root.get_world_3d().space, MoveTuning.new())
+	var tired := MoveTuning.new()
+	tired.run_speed *= CLUMSY
+	tired.jump_height *= CLUMSY
+	tired.pad_height *= CLUMSY
+	_clumsy = PlayerMover.new(root.get_world_3d().space, tired)
 	_pilot = Pilot.new(_space)
 	var body := CylinderShape3D.new()
 	body.radius = PlayerMover.RADIUS - 0.02
@@ -110,7 +120,8 @@ func _find_spots() -> void:
 				if floor_below.is_empty():
 					break
 				from = floor_below.position + Vector3.DOWN * 0.05
-				if floor_below.normal.y >= PlayerMover.WALKABLE:
+				if (floor_below.normal.y >= PlayerMover.WALKABLE
+						and DeadlyPlace.kind_at(floor_below.position, self) == DeadlyPlace.Kind.NONE):
 					_try_spot(Vector2i(x, z), floor_below.position)
 
 
@@ -192,8 +203,9 @@ func _link_shortcuts(from: int, targets: Array[int], way: Way) -> void:
 	var worth := {}
 	for to in targets:
 		var direct := _paths.spots[from].distance_to(_paths.spots[to])
-		var around := _paths.length(from, to)
-		if around > direct * SHORTCUT + SHORTCUT_EXTRA and _could_fly(from, to, way):
+		# Looking for a way around takes much longer than seeing that nobody could fly there.
+		var around := _paths.length(from, to) if _could_fly(from, to, way) else 0.0
+		if around > direct * SHORTCUT + SHORTCUT_EXTRA:
 			worth[to] = minf(around, 500.0) / direct
 	targets.assign(worth.keys())
 	targets.sort_custom(func(a: int, b: int) -> bool: return worth[a] > worth[b])
@@ -201,10 +213,28 @@ func _link_shortcuts(from: int, targets: Array[int], way: Way) -> void:
 		var direct := _paths.spots[from].distance_to(_paths.spots[to])
 		if _paths.length(from, to) <= direct * SHORTCUT + SHORTCUT_EXTRA:
 			continue
-		if way == Way.JUMP and _paths.spots[to].y < _paths.spots[from].y - 0.5 and _try_out(from, to, Way.DROP, 3.0):
+		if way == Way.JUMP and _paths.spots[to].y < _paths.spots[from].y - 0.5 and _is_sure(from, to, Way.DROP):
 			_paths.add_link(from, to, Way.DROP)
-		elif _try_out(from, to, way, 3.0):
+		elif _is_sure(from, to, way):
 			_paths.add_link(from, to, way)
+
+
+func _is_sure(from: int, to: int, way: Way) -> bool:
+	if not _try_out(from, to, way, 3.0):
+		return false
+	return not _is_dangerous(from, to) or _try_out(from, to, way, 3.0, _clumsy)
+
+
+## Whoever falls short there is dead.
+func _is_dangerous(from: int, to: int) -> bool:
+	var start := _paths.spots[from]
+	var goal := _paths.spots[to]
+	for i in range(1, ceili(start.distance_to(goal) * 2.0)):
+		var at := start.move_toward(goal, i * 0.5)
+		for place: DeadlyPlace in get_nodes_in_group(DeadlyPlace.GROUP):
+			if place.lies_below(at) and _ray(at, at + Vector3.DOWN * DEEPEST_DROP).is_empty():
+				return true
+	return false
 
 
 ## Rules out most links without trying them.
@@ -227,14 +257,14 @@ func _could_fly(from: int, to: int, way: Way) -> bool:
 
 
 ## From a standstill.
-func _try_out(from: int, to: int, way: Way, limit: float) -> bool:
+func _try_out(from: int, to: int, way: Way, limit: float, mover := _mover) -> bool:
 	var goal := _paths.spots[to]
 	var s := MoveState.new()
 	var cmd := MoveCommand.new()
-	_mover.place(s, _paths.spots[from] + Vector3.UP * 0.01)
+	mover.place(s, _paths.spots[from] + Vector3.UP * 0.01)
 	for i in roundi(limit / TICK):
 		_pilot.steer(s, cmd, goal, way)
-		_mover.step(s, cmd, TICK)
+		mover.step(s, cmd, TICK)
 		if way == Way.WALK:
 			if not s.on_ground() and i > 3:
 				return false

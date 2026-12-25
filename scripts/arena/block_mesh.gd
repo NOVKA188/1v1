@@ -9,7 +9,9 @@ extends RefCounted
 const Shape := ArenaBlock.Shape
 const Pattern := ArenaBlock.Pattern
 const SHADER := preload("res://scripts/arena/arena_painter.gdshader")
+## Sides of a pillar, or more of them for each metre of a wide one's radius.
 const ROUND := 14
+const ROUNDER := 10.0
 ## For faces without a trim.
 const NO_EDGE := 1000.0
 ## Metres between two ribs of a roof, about so many between two posts of a wall, and the
@@ -309,9 +311,10 @@ func _add_pillar() -> void:
 	var plain := Axes.new()
 	var up := _place.basis.y.normalized()
 	var rim := NO_EDGE if not _block.has_trim() else 0.0
-	for i in ROUND:
-		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / ROUND)
-		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / ROUND)
+	var sides := maxi(ROUND, roundi(radius * ROUNDER))
+	for i in sides:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)
 		var na := _place.basis * a
 		var nb := _place.basis * b
 		var low_a := _place * (a * radius)

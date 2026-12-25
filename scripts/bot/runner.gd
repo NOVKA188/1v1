@@ -33,6 +33,10 @@ const VIEW := 50.0
 ## Metres it drops at most, and how bad it is to have nothing below.
 const DROP := 12.0
 const ABYSS := 1000.0
+## How much worse it is for every metre to the nearest place to stand on.
+const LOST := 10.0
+## Ways back to the floor it thinks of when everything else makes it fall.
+const WAYS_BACK := 4
 ## Seconds it takes to stop.
 const STOPPING := 0.15
 
@@ -62,6 +66,8 @@ class Trick:
 	## The keys to go with while it aims, first until that time and then after it.
 	var keys := Vector2.ZERO
 	var keys_after := Vector2.ZERO
+	## Goes up the walls in its way.
+	var climbs := false
 	## Goes from spot to spot instead, slowly and surely.
 	var is_safe := false
 
@@ -172,6 +178,7 @@ var _mover: PlayerMover
 var _tuning: MoveTuning
 var _paths: ArenaPaths
 var _space: PhysicsDirectSpaceState3D
+var _deadly: Array[DeadlyPlace] = []
 var _ray := PhysicsRayQueryParameters3D.new()
 var _pilot: Pilot
 
@@ -226,6 +233,7 @@ func _init(space: RID, tuning: MoveTuning, paths: ArenaPaths) -> void:
 	_paths = paths
 	_mover = PlayerMover.new(space, tuning)
 	_space = PhysicsServer3D.space_get_direct_state(space)
+	_deadly = DeadlyPlace.in_space(space)
 	_ray.collision_mask = PlayerMover.WORLD_LAYER
 	_pilot = Pilot.new(_space, paths)
 	_planned = Pilot.new(_space, paths)
@@ -431,7 +439,7 @@ func _judge() -> void:
 	score -= taste.room * (1.0 - room) * speed
 	score -= taste.thrift * maxf(_start.stamina - _state.stamina, 0.0)
 	if end == Vector3.INF:
-		score -= ABYSS
+		score -= ABYSS + LOST * _state.position.distance_to(_paths.spots[_paths.nearest(_state.position)])
 	elif _falls:
 		score -= ABYSS * 0.5
 	if taste.dodge > 0.0:
@@ -489,7 +497,12 @@ func _floor_under(at: Vector3) -> Vector3:
 	_ray.from = at + Vector3.UP * 0.5
 	_ray.to = at + Vector3.DOWN * DROP
 	var hit := _space.intersect_ray(_ray)
-	return hit.position if hit else Vector3.INF
+	if hit.is_empty():
+		return Vector3.INF
+	for place in _deadly:
+		if place.holds(hit.position):
+			return Vector3.INF
+	return hit.position
 
 
 func _far(at: Vector3) -> float:
@@ -544,10 +557,9 @@ func _flat_length(v: Vector3) -> float:
 func _next_trick() -> Trick:
 	if _begun == 0:
 		return _safe()
-	if _begun == _enough and _best_score < -ABYSS * 0.25:
-		return _turn_back()
 	if _begun >= _enough:
-		return null
+		var tried := _begun - _enough
+		return _way_back(tried) if tried < WAYS_BACK and _best_score < -ABYSS * 0.25 else null
 	if _begun == 1 and not _trick.is_safe:
 		return _continued()
 	return _any_trick()
@@ -559,12 +571,19 @@ func _safe() -> Trick:
 	return trick
 
 
-## For when everything else makes it fall.
-func _turn_back() -> Trick:
+## For when everything else makes it fall. First it turns around. If that does not help, it
+## heads for the nearest floor, up any wall on the way, and then the same with a dash.
+func _way_back(number: int) -> Trick:
 	var trick := Trick.new()
-	trick.bearing = atan2(_start.velocity.x, _start.velocity.z)
 	trick.turned = _start.turned
 	trick.hops = false
+	if number == 0:
+		trick.bearing = atan2(_start.velocity.x, _start.velocity.z)
+		return trick
+	var to := _paths.spots[_paths.nearest(_start.position)] - _start.position
+	trick.bearing = atan2(-to.x, -to.z)
+	trick.climbs = true
+	trick.dash_at = [INF, 0.0, 0.12][number - 1]
 	return trick
 
 
@@ -592,6 +611,7 @@ func _copy(other: Trick) -> Trick:
 	trick.dives = other.dives
 	trick.bearing = other.bearing
 	trick.turned = other.turned
+	trick.climbs = other.climbs
 	trick.kick_turn = other.kick_turn
 	trick.keys = other.keys
 	trick.keys_after = other.keys_after
@@ -683,7 +703,7 @@ func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float
 	cmd.move = trick.keys if time < trick.until else trick.keys_after
 	if trick.bearing < INF:
 		cmd.move = _keys_at(angle_difference(facing, _bearing(trick, s)))
-	cmd.jump_pressed = trick.kick_turn >= 0.0 and _can_kick(s)
+	cmd.jump_pressed = (trick.kick_turn >= 0.0 or trick.climbs) and _can_kick(s)
 	_hold(trick, s, cmd)
 	_dash(trick, time, s, cmd, dt)
 
@@ -701,6 +721,8 @@ func _dash(trick: Trick, time: float, s: MoveState, cmd: MoveCommand, dt: float)
 		return
 	if trick.dash_keys == Vector2.INF:
 		var heading := atan2(-s.velocity.x, -s.velocity.z) if s.flat_speed() > 0.5 else cmd.yaw
+		if trick.bearing < INF:
+			heading = _bearing(trick, s)
 		trick.dash_keys = _keys_at(angle_difference(cmd.yaw, heading + deg_to_rad(trick.dash_turn)))
 	cmd.move = trick.dash_keys
 	cmd.dash_pressed = true
@@ -747,7 +769,9 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 		cmd.yaw = _bearing(trick, s)
 		cmd.move = Vector2(0.0, 1.0)
 		_turn_to(cmd, from_look, most)
+		cmd.jump_pressed = trick.climbs and _can_kick(s)
 		_hold(trick, s, cmd)
+		_dash(trick, time, s, cmd, dt)
 		return cmd.yaw
 
 	var speed := s.flat_speed()

@@ -119,6 +119,12 @@ func _on_fired(gun: Gun) -> void:
 
 ## Not in your own face, though. You should see who got you.
 func _on_died(hit: Hit) -> void:
+	if hit.place == DeadlyPlace.Kind.LAVA:
+		Effects.splash(_fighter, _fighter.position, DeadlyPlace.LAVA_LIGHT)
+		return
+	if hit.place == DeadlyPlace.Kind.VOID:
+		Effects.swallow(_fighter, _fighter.position, DeadlyPlace.CLOUD)
+		return
 	var at := _fighter.middle()
 	var way := (at - hit.from).normalized()
 	if own:

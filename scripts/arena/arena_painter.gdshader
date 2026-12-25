@@ -53,7 +53,7 @@ void fragment() {
 		line = max(line, strip(UV.y, 0.24));
 		line = max(line, strip(measure.y - UV.y, 0.2));
 	} else if (pattern == BOARDS) {
-		line = lines(UV.x, measure.x, 0.02);
+		line = lines(UV.x, measure.x, 0.03);
 	} else if (pattern == SLABS) {
 		line = lines(UV.y, measure.x, 0.025);
 		// Every other row is shifted by half a slab.

@@ -15,7 +15,8 @@ const GLOW_SHADER := preload("res://scripts/arena/arena_pad_glow.gdshader")
 const COLORS := {
 	Kind.JUMP: Color("6fcf3f"),
 	Kind.SPEED: Color("ee4f9b"),
-	Kind.LAUNCH: Color("ff8a2a"),
+	# It throws you as well, and its arrows say where to.
+	Kind.LAUNCH: Color("6fcf3f"),
 }
 const THICKNESS := 0.05
 ## It already works while your middle is this far outside it.
