@@ -44,7 +44,8 @@ var _is_led := false
 var _unused := {}
 
 
-func _ready() -> void:
+## Not only when it is ready, because the match picks its map before that.
+func _enter_tree() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	if admin == null:
 		admin = Admin.new()

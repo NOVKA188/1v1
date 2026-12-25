@@ -82,6 +82,25 @@ func test_changes_survive_a_restart() -> void:
 	_is_admin = false
 
 
+## When the program starts, everything enters the tree at once. The match picks its map
+## then, before anything is ready.
+func test_your_map_is_known_when_the_match_picks_one() -> void:
+	var before := _start()
+	before.change(before.rules, &"map", MatchRules.Map.OCTAGON)
+	before.free()
+
+	var program := Node.new()
+	var settings := _make()
+	program.add_child(settings)
+	var game := Node.new()
+	program.add_child(game)
+	var picked: Array[MatchRules.Map] = []
+	game.tree_entered.connect(func() -> void: picked.append(settings.rules.map))
+	stage.add_child(program)
+	_check(picked == [MatchRules.Map.OCTAGON], "it is the one you chose last time")
+	program.free()
+
+
 func test_only_the_admins_changes_to_the_game_count() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	file.store_string("[movement]\nrun_speed=12.0\n[rail gun]\ndamage=100.0\n[match]\nhealth=300.0\nkills_to_win=5\n")
@@ -251,9 +270,14 @@ func test_every_picture_waits_until_the_sounds_are_mixed() -> void:
 
 
 func _start() -> SettingsStore:
+	var settings := _make()
+	stage.add_child(settings)
+	return settings
+
+
+func _make() -> SettingsStore:
 	var settings := SettingsStore.new()
 	settings.path = FILE
 	settings.admin = Somebody.new()
 	settings.admin.has_key = _is_admin
-	stage.add_child(settings)
 	return settings
