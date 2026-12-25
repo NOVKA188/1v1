@@ -8,7 +8,7 @@ func _init() -> void:
 	title = "Katana"
 	role = "Keeps people at a distance. Wide, hard cuts, one at a time."
 	attack = "cut"
-	trick = "shows both of its sides"
+	trick = "shows both sides"
 	trick_time = 4.2
 	color = Color("ff3345")
 	model = preload("res://scenes/guns/katana.tscn")

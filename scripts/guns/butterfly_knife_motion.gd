@@ -10,8 +10,8 @@ extends BladeMotion
 
 const CLOSED := -0.48
 
-## Its side, for a picture of it.
-const SHOWN := [0.0, Vector3.ZERO, Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), 0.0, 0.0, 0.0]
+## Its side, for a picture of it, with the handles spread out.
+const SHOWN := [0.0, Vector3.ZERO, Vector3(-0.98, -0.2, 0.0), Vector3(-0.2, 0.98, 0.0), -0.06, -0.06, 0.0]
 
 # Your own hand, seen from your eyes.
 

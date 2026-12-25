@@ -1,7 +1,8 @@
 class_name GunCard
 extends PanelContainer
-## One gun on the menu's page where you choose three of them: how it looks, what it is
-## good for, and a button for each place you can put it in.
+## One gun on the menu's page where you choose three of them, or one of the blades, of which
+## you choose one: how it looks, what it is good for, and a button for each place you can
+## put it in.
 
 const PICTURE := Vector2(0.0, 84.0)
 ## The gun turns this far to both sides, in radians, and this fast.
@@ -22,8 +23,7 @@ var _numbers := Label.new()
 var _time := 0.0
 
 
-## The karambit has no places. It always comes along.
-func _init(shown: Gun, with_places := true) -> void:
+func _init(shown: Gun) -> void:
 	gun = shown
 	theme_type_variation = &"Box"
 	size_flags_horizontal = SIZE_EXPAND_FILL
@@ -45,9 +45,8 @@ func _init(shown: Gun, with_places := true) -> void:
 		label.theme_type_variation = &"Dim"
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD
 		words.add_child(label)
-	if with_places:
-		words.get_child(1).size_flags_vertical = SIZE_EXPAND_FILL
-		lines.add_child(_buttons())
+	words.get_child(1).size_flags_vertical = SIZE_EXPAND_FILL
+	lines.add_child(_buttons())
 
 
 func _ready() -> void:
@@ -99,7 +98,7 @@ func _aim_camera(frame: Vector2) -> void:
 func _buttons() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	for place in Loadout.SIZE:
+	for place in (1 if gun is Blade else Loadout.SIZE):
 		var button := Button.new()
 		button.theme_type_variation = &"Choice"
 		button.toggle_mode = true
@@ -112,17 +111,20 @@ func _buttons() -> Control:
 
 
 func _put_in(place: int) -> void:
-	Settings.change(Settings.loadout, &"guns", Settings.loadout.with(gun.title, place))
+	if gun is Blade:
+		Settings.change(Settings.loadout, &"blade", gun.title)
+	else:
+		Settings.change(Settings.loadout, &"guns", Settings.loadout.with(gun.title, place))
 	_show()
 
 
 func _show() -> void:
 	_numbers.text = _sum_up()
-	var used := places.is_empty()
+	var used := false
 	for place in places.size():
-		var is_here := Settings.loadout.guns[place] == gun.title
+		var is_here := (Settings.loadout.blade if gun is Blade else Settings.loadout.guns[place]) == gun.title
 		places[place].set_pressed_no_signal(is_here)
-		places[place].text = Settings.keys.fill_in("{gun_%d}" % (place + 1))
+		places[place].text = Settings.keys.fill_in("{all knife}" if gun is Blade else "{gun_%d}" % (place + 1))
 		used = used or is_here
 	self_modulate.a = 1.0 if used else UNUSED
 
@@ -130,19 +132,15 @@ func _show() -> void:
 func _sum_up() -> String:
 	var blade := gun as Blade
 	if blade:
-		return _faster() + Settings.keys.fill_in("Always with you, on {all knife}. %d damage a slash, %s times that from behind, and %d a heavy strike with {zoom}. {reload} spins it." % [
-				blade.damage, _short(blade.behind_bonus), blade.heavy_damage])
+		return Settings.keys.fill_in("%d damage a %s, %s from behind, %s/\u2060s, reaches %s m. A heavy strike with {zoom}: %d after %s s. {reload} %s." % [
+				blade.damage, blade.attack, _short(blade.damage * blade.behind_bonus), _short(blade.fire_rate),
+				_short(blade.reach), blade.heavy_damage, _short(blade.heavy_delay), blade.trick])
 	var many: int = gun.pellets if gun is RayGun else 1
 	var head: float = gun.head_bonus if gun is RayGun else 1.0
 	# The sign after the stroke keeps a line from breaking there.
 	return "%s%d damage%s, %s/\u2060s, %d shots, %s s to load%s" % [
 			"%d × " % many if many > 1 else "", gun.damage, ", %s to the head" % _short(gun.damage * head) if head > 1.0 else "",
 			_short(gun.fire_rate), gun.shots, _short(gun.reload_time), " each" if gun.loads_singly else ""]
-
-
-func _faster() -> String:
-	var more := roundi((Settings.tuning.blade_speed - 1.0) * 100.0)
-	return "%d %% faster on your feet with it in hand. " % more if more > 0 else ""
 
 
 func _short(number: float) -> String:

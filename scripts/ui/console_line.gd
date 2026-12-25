@@ -10,7 +10,9 @@ const SET := "set"
 ## Other words for the same thing.
 const ALSO := {
 	"rail": ["sniper"],
-	"karambit": ["knife", "melee"],
+	"karambit": ["melee"],
+	"katana": ["melee", "sword"],
+	"butterfly": ["melee", "balisong"],
 	"zoom": ["scope"],
 	"health": ["hp"],
 	"shots": ["ammo"],

@@ -11,8 +11,8 @@ extends BladeMotion
 ## The sword is back in its sheath.
 signal sheathed
 
-## Its side, for a picture of it.
-const SHOWN := [0.0, Vector3.ZERO, Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), 0.0, 0.0, 1.0]
+## Its side, for a picture of it, turned so far that its guard can be seen as well.
+const SHOWN := [0.0, Vector3.ZERO, Vector3(-0.85, 0.2, 0.5), Vector3(0.0, 1.0, 0.0), 0.0, 0.0, 1.0]
 
 # Your own hands, seen from your eyes.
 

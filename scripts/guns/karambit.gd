@@ -6,7 +6,7 @@ extends Blade
 
 func _init() -> void:
 	title = "Karambit"
-	role = "Within arm's reach. Quick slashes, and a heavy strike that kills from behind."
+	role = "Within arm's reach. Quick slashes, a bit of everything."
 	color = Color("ff6bb0")
 	model = preload("res://scenes/guns/karambit.tscn")
 	sound = preload("res://audio/slash.wav")
