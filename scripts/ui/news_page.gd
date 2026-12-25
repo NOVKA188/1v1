@@ -4,13 +4,19 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.11.2": [
+		["Butterfly knife", "It looks and moves like a real one now: a longer blade, shorter handles, two cuts and a stab, and new ways to flip it. It attacks 3 times a second instead of 5.5, and each hit takes 25 health instead of 20"],
+		["Showing off", "With your blade in hand, press {all knife} again. {reload} no longer does it"],
+		["Dummy", "A new opponent on the page Match. It stands still and never shoots, and comes back where it stood"],
+		["Health packs", "The admin can switch them off under Match in the console. Then they are gone on every map, also for friends and in replays"],
+	],
 	"0.11.1": [
 		["Console", "For the admin, also when you play alone. F1 now finds the key by itself: next to the game, in your downloads or on your desktop. If there is none, it says so"],
 	],
 	"0.11.0": [
 		["Katana", "It hits harder and reaches further than the karambit, but swings slower. Whoever it kills falls apart in two halves"],
 		["Butterfly knife", "It stabs faster than anything else, but only right in front of you, and each stab hurts less"],
-		["Your blade", "Choose one of the three on the page Guns. {reload} shows it off. The computer brings any of them, too"],
+		["Your blade", "Choose one of the three on the page Guns. With it in hand, {all knife} shows it off. The computer brings any of them, too"],
 		["Red screen", "With less than 20 health left, the screen turns red. The middle stays clear, so that you can still aim"],
 	],
 	"0.10.0": [

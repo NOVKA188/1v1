@@ -140,11 +140,16 @@ func test_words_and_a_value_change_something() -> void:
 			["^rail damage 80", "Rail gun damage", 80.0, "from 60 to 80"],
 			["karambit damage 999", "Karambit damage", 150.0, "the highest it goes"],
 			["sword damage 60", "Katana damage", 60.0, "from 45 to 60"],
-			["knife damage 25", "Butterfly knife damage", 25.0, "from 20 to 25"],
+			["knife damage 35", "Butterfly knife damage", 35.0, "from 25 to 35"],
 			["kills -3", "Kills to win", 1.0, "the lowest it goes"],
 			["run speed 12,34 m/s", "Run speed", 12.3, "to 12.3 m/s"],
 			["packs off", "Health packs", false, "from On to Off"],
-			["map play", "Map", MatchRules.Map.PLAYGROUND, "to Playground"]]:
+			["heal packs off", "Health packs", false, "from On to Off"],
+			["turn heal packs off", "Health packs", false, "from On to Off"],
+			["turn off health packs", "Health packs", false, "from On to Off"],
+			["map play", "Map", MatchRules.Map.PLAYGROUND, "to Playground"],
+			["opponent dummy", "Opponent", MatchRules.Opponent.DUMMY, "to Dummy"],
+			["opponent hard", "Opponent", MatchRules.Opponent.HARD, "to Hard"]]:
 		var read: Variant = _read(case[0])
 		_check(read.orders.size() == 1 and case[3] in read.answer, "\"%s\": %s" % [case[0], read.answer])
 		for entry: Variant in read.orders:
@@ -165,7 +170,7 @@ func test_every_value_can_be_typed() -> void:
 		if entry.property.type == TYPE_BOOL:
 			others = [false, true]
 		elif entry.property.hint == PROPERTY_HINT_ENUM:
-			others = [0, 1]
+			others = _settings.choice_numbers(entry.property)
 		var wanted: Variant = others[0] if entry.value() != others[0] else others[1]
 		var line := "%s %s" % [entry.title, entry.written(wanted)]
 		var read: Variant = _read(line)
@@ -331,8 +336,9 @@ func test_the_admin_can_change_your_match() -> void:
 	_settings.admin = _somebody_with("")
 	await _match._meet()
 	var admin := _somebody_with(_private)
-	await _wish(1, {"rail gun": {damage = 85.0}, "movement": {run_speed = 12.0}}, admin)
+	await _wish(1, {"rail gun": {damage = 85.0}, "movement": {run_speed = 12.0}, "match": {health_packs = false}}, admin)
 	_check(rail.damage == 85.0 and _settings.tuning.run_speed == 12.0, "their wish is in use here")
+	_check(not Nearby.all(HealthPack.GROUP, _match._game)[0].visible, "and shows at once")
 	_check(_told("RULES")[-1][1] == _settings.shared_changes(), "and they get to know that")
 	_check(_told("ANSWER") == [[_match._say.ANSWER, 1]], "with an answer (%s)" % [_told("ANSWER")])
 

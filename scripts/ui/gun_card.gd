@@ -132,7 +132,7 @@ func _show() -> void:
 func _sum_up() -> String:
 	var blade := gun as Blade
 	if blade:
-		return Settings.keys.fill_in("%d damage a %s, %s from behind, %s/\u2060s, reaches %s m. A heavy strike with {zoom}: %d after %s s. {reload} %s." % [
+		return Settings.keys.fill_in("%d damage a %s, %s from behind, %s/\u2060s, reaches %s m. A heavy strike with {zoom}: %d after %s s. {all knife} again %s." % [
 				blade.damage, blade.attack, _short(blade.damage * blade.behind_bonus), _short(blade.fire_rate),
 				_short(blade.reach), blade.heavy_damage, _short(blade.heavy_delay), blade.trick])
 	var many: int = gun.pellets if gun is RayGun else 1

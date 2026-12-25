@@ -6,8 +6,10 @@ var fire := false
 ## The right mouse button. Guns zoom in with it, which only changes what you see. The
 ## blade strikes hard.
 var second := false
-## Load the gun in hand, or show off with the blade.
+## Load the gun in hand.
 var reload := false
+## Show off with the blade in hand.
+var show_off := false
 ## A shot uses up nothing.
 var is_free := false
 ## The gun to take out, or -1 to keep the one in hand.

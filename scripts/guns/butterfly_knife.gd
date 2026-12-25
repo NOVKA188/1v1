@@ -1,13 +1,13 @@
 class_name ButterflyKnife
 extends Blade
-## A small knife with a handle that folds around the blade. It stabs faster than anything
-## else, but only right in front of you, and each stab hurts less.
+## A small knife with a handle that folds around the blade. No other blade is as quick, but
+## it only reaches those right in front of you, and each hit hurts less.
 
 
 func _init() -> void:
 	title = "Butterfly knife"
-	role = "Right in their face. One quick stab after the other."
-	attack = "stab"
+	role = "Right in their face. Two quick cuts and a stab."
+	attack = "hit"
 	trick = "flips it around"
 	trick_time = 3.6
 	color = Color("e66bff")
@@ -20,11 +20,11 @@ func _init() -> void:
 	heft = 0.08
 	best_from = 0.0
 	best_to = 1.8
-	damage = 20.0
-	fire_rate = 5.5
+	damage = 25.0
+	fire_rate = 3.0
 	heavy_damage = 50.0
-	heavy_delay = 0.1
-	heavy_pause = 0.5
+	heavy_delay = 0.15
+	heavy_pause = 0.7
 	reach = 2.0
 	push = 1.0
 	width = 40.0

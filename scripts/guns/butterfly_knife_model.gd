@@ -6,9 +6,13 @@ extends BladeModel
 ## Between the middle of the knife and each of its pins.
 const PIN := Vector3(0.0064, 0.0, 0.0)
 ## Where the fist holds it, seen from between the pins, and where the fist is while the
-## knife only lies on it.
-const HELD := Vector3(0.0, 0.07, 0.0)
-const SLIPPED := Vector3(-0.042, 0.022, 0.0)
+## knife only lies on its front.
+const HELD := Vector3(0.0, 0.045, 0.0)
+const SLIPPED := Vector3(0.0, 0.045, -0.027)
+const OWN_SIZE := 1.5
+## Your elbow, seen from your eyes. It is further back than for a gun, so that the handles
+## stay in the fist and behind the arm.
+const OWN_ELBOW := Vector3(0.36, -0.62, 0.1)
 
 @onready var _open: Node3D = $Hand/Blade/Steel
 @onready var _loose: Node3D = $Hand/Blade/Steel/Loose
@@ -17,11 +21,15 @@ const SLIPPED := Vector3(-0.042, 0.022, 0.0)
 func _init() -> void:
 	_motion = ButterflyKnifeMotion.new()
 	size = 2.0
-	own_size = 1.35
+	own_size = OWN_SIZE
 	closer = -IN_YOUR_HAND
-	tip = Vector3(0.0022, -0.0986, 0.0)
-	trail = 0.1
-	trail_width = 0.05
+	tip = Vector3(-0.0085, -0.108, 0.0)
+	trail = 0.12
+	trail_width = 0.08
+
+
+func elbow() -> Vector3:
+	return OWN_ELBOW + _closer if _is_own else super()
 
 
 func step(delta: float) -> void:

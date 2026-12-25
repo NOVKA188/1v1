@@ -25,8 +25,9 @@ var was_pulled := false
 ## Whether the last strike with a blade was a heavy one, and the time until it lands.
 var is_heavy := false
 var strike_wait := 0.0
-## Time left on showing off with it.
+## Time left on showing off with it, and whether it was asked for while the blade was busy.
 var twirl_left := 0.0
+var wants_twirl := false
 
 
 ## From 1 right after a shot down to 0 once the gun in hand can fire again.
@@ -53,3 +54,9 @@ func stop_loading() -> void:
 	load_left = 0.0
 	wants_load = false
 	wants_fire = false
+
+
+## An attack or another gun comes first.
+func stop_showing_off() -> void:
+	twirl_left = 0.0
+	wants_twirl = false

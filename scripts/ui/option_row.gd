@@ -72,7 +72,7 @@ static func written(property: Dictionary, value: Variant) -> String:
 	if property.type == TYPE_BOOL:
 		return "On" if value else "Off"
 	if property.hint == PROPERTY_HINT_ENUM:
-		return choices(property)[value]
+		return choices(property)[Settings.choice_numbers(property).find(value)]
 	var unit := ""
 	for part: String in property.hint_string.split(","):
 		if part.begins_with("suffix:"):
@@ -106,13 +106,14 @@ func _add_choices() -> void:
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = SIZE_SHRINK_CENTER
 	row.add_theme_constant_override("separation", 4)
-	for text in choices(_property):
+	var names := choices(_property)
+	for i in names.size():
 		var button := Button.new()
 		button.theme_type_variation = &"Choice"
-		button.text = text
+		button.text = names[i]
 		button.toggle_mode = true
 		button.button_group = group
-		button.pressed.connect(_change.bind(_choices.size()))
+		button.pressed.connect(_change.bind(Settings.choice_numbers(_property)[i]))
 		row.add_child(button)
 		_choices.append(button)
 	add_child(row)
@@ -169,7 +170,7 @@ func _show_value() -> void:
 		for place in _keys.size():
 			_keys[place].show_key(value[place] if place < value.size() else "")
 	elif _choices:
-		_choices[value].set_pressed_no_signal(true)
+		_choices[Settings.choice_numbers(_property).find(value)].set_pressed_no_signal(true)
 	elif _switch:
 		_switch.set_pressed_no_signal(value)
 		_value.text = written(_property, value)

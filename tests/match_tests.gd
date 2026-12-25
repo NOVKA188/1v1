@@ -202,6 +202,47 @@ func test_the_menu_changes_the_map() -> void:
 	_check(_game.spawns().size() == 8, "nothing of the other map is left")
 
 
+## Everybody has these numbers in their settings already.
+func test_opponents_keep_their_numbers() -> void:
+	_check([Level.NONE, Level.TARGET, Level.EASY, Level.MEDIUM, Level.HARD, Level.EXTRA_HARD] == [0, 1, 2, 3, 4, 5], "the old ones")
+	var numbers := Level.values()
+	numbers.sort()
+	_check(numbers == range(Level.size()), "and nobody has the number of somebody else (%s)" % [numbers])
+
+
+func test_a_dummy_stands_still_and_never_shoots() -> void:
+	_settings.rules.kills_to_win = 20
+	_settings.rules.opponents = 3
+	_settings.change(_settings.rules, &"opponent", Level.DUMMY)
+	var dummies: Array = _game.others()
+	var shots := [0]
+	var starts := {}
+	for who: Fighter in dummies:
+		who.fired.connect(func(_gun: Gun) -> void: shots[0] += 1)
+	await _wait(0.5)
+	for who: Fighter in dummies:
+		starts[who] = [who.position, who.yaw]
+	_check(dummies.size() == 3 and _game.name_of(dummies[0]) != "Dummy", "as many as you want")
+	var one: Fighter = dummies[0]
+	_player._mover.place(_player.state, one.position + Vector3.RIGHT)
+	_player.position = one.position + Vector3.RIGHT
+	_beat(one, _player, 30.0)
+	await _wait(3.0)
+	for who: Fighter in dummies:
+		_near(who.position.distance_to(starts[who][0]), 0.0, 0.01, "metres that one of them moved")
+		_check(who.yaw == starts[who][1], "it does not turn around either")
+	_check(shots[0] == 0 and one.health == 70.0 and _player.health == 100.0, "though you stand next to it and hurt it")
+	_beat(one, _player)
+	await _wait(Fighter.RESPAWN_TIME + 0.2)
+	_check(not one.down and one.health == 100.0, "it comes back")
+	_near(one.position.distance_to(starts[one][0]), 0.0, 0.01, "metres from where it was")
+	_check(one.yaw == starts[one][1], "the same way around")
+	_settings.change(_settings.rules, &"opponents", 1)
+	_check(_game.name_of(_game.rival()) == "Dummy", "a single one has its name")
+	_settings.change(_settings.rules, &"opponent", Level.TARGET)
+	_settings.rules.kills_to_win = 2
+
+
 func test_health_packs_can_be_switched_off() -> void:
 	_game.restart()
 	var packs := Nearby.all(HealthPack.GROUP, _game)
@@ -209,9 +250,22 @@ func test_health_packs_can_be_switched_off() -> void:
 	for wanted: bool in [false, true]:
 		_settings.change(_settings.rules, &"health_packs", wanted)
 		_check(packs.all(func(pack: HealthPack) -> bool: return pack.visible == wanted), "there: %s" % wanted)
+		_player._mover.place(_player.state, packs[1].global_position)
+		_player.position = packs[1].global_position
+		_player.health = 40.0
+		await _wait(0.1)
+		_check((_player.health > 40.0) == wanted, "and they heal you: %s" % wanted)
 	packs[0].wait_left = 9.0
 	_game.restart()
 	_check(packs[0].wait_left == 0.0, "a new match brings all of them back")
+	_settings.change(_settings.rules, &"health_packs", false)
+	for map: int in MatchRules.Map.values():
+		_settings.change(_settings.rules, &"map", map)
+		packs = Nearby.all(HealthPack.GROUP, _game)
+		_check(packs.size() > 2 and packs.all(func(pack: HealthPack) -> bool: return not pack.visible),
+				"%s keeps none of its %d" % [MatchRules.Map.find_key(map), packs.size()])
+	_settings.change(_settings.rules, &"map", MatchRules.Map.FIGURE_EIGHT)
+	_settings.change(_settings.rules, &"health_packs", true)
 
 
 ## Left alone, the engine lets every sound that is close enough grow just as loud.
