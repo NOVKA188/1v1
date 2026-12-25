@@ -26,30 +26,11 @@ func prepare() -> void:
 
 func test_spawns_are_solid_and_hidden_from_each_other() -> void:
 	_check_the_starts()
-	for spawn: Node3D in _spawns():
-		var nearest := INF
-		var is_seen := false
-		for other: Node3D in _spawns():
-			var apart := spawn.global_position.distance_to(other.global_position)
-			if other != spawn and apart < nearest:
-				nearest = apart
-				is_seen = not _blocked(spawn.global_position + EYES, other.global_position + EYES)
-		_check(nearest > (20.0 if is_seen else 10.0), "%s: the next one is %.1f m away" % [spawn.name, nearest])
+	_check_the_starts_are_apart()
 
 
 func test_there_are_enough_safe_starts_for_five() -> void:
-	_check(_spawns().size() >= 14, "%d of them" % _spawns().size())
-	for spawn: Node3D in _spawns():
-		_check(_metres_to_death(spawn.global_position, 9.0) >= 9.0, "%s is far from every deadly place" % spawn.name)
-		for thing: Node3D in _all("ArenaGate") + _all("ArenaPad"):
-			_check(spawn.global_position.distance_to(thing.global_position) > 4.0, "%s is not on %s" % [spawn.name, thing.name])
-		var ways_out := 0
-		for turn in 8:
-			var sim := _player(spawn.global_position, spawn.global_position + _towards(turn / 8.0))
-			sim.forward()
-			sim.run(0.7)
-			ways_out += int(sim.s.position.distance_to(spawn.global_position) > 4.0)
-		_check(ways_out >= 3, "%s: %d of 8 ways are free" % [spawn.name, ways_out])
+	_check_the_starts_are_safe(9.0)
 
 
 func test_a_duel_begins_fair() -> void:
@@ -69,17 +50,7 @@ func test_only_a_few_see_across_the_whole_town() -> void:
 
 
 func test_nobody_gets_over_the_town_wall() -> void:
-	for i in WALL.size() - 1:
-		var along := WALL[i].direction_to(WALL[i + 1])
-		var out := Vector3(along.y, 0, -along.x)
-		for metres in range(2, int(WALL[i].distance_to(WALL[i + 1])), 4):
-			var foot := WALL[i] + along * metres
-			var wall := Vector3(foot.x, 0, foot.y)
-			var sim := _player(wall - out * 6.0 + Vector3.UP * 14.0, wall + out * 100.0)
-			sim.s.velocity = out * 14.0
-			sim.forward()
-			sim.run(1.5)
-			_check(_is_inside(sim.s.position), "somebody is out at %v" % sim.s.position)
+	_check_nobody_gets_over(WALL)
 
 
 func test_every_health_pack_can_be_reached() -> void:
@@ -95,10 +66,7 @@ func test_every_health_pack_can_be_reached() -> void:
 
 ## It would take longer to draw than all the rest.
 func test_the_sky_never_changes() -> void:
-	var sky: Sky = _arena.find_children("*", "WorldEnvironment", true, false)[0].environment.sky
-	var code: String = sky.sky_material.shader.code
-	for word: String in ["TIME", "POSITION", "LIGHT0"]:
-		_check(RegEx.create_from_string("(?m)^[^/]*\\b%s\\b" % word).search(code) == null, "it has nothing to do with %s" % word)
+	_check_the_sky_never_changes()
 
 
 func test_drums_lead_up_to_the_roofs() -> void:
@@ -228,15 +196,10 @@ func test_random_play_never_breaks_out_or_gets_stuck() -> void:
 
 
 func _is_inside(at: Vector3) -> bool:
-	const SLACK := 0.05
-	if not at.is_finite() or at.y > 30.0 or at.y < -25.0:
+	if not at.is_finite() or at.y > 30.0 or at.y < -25.0 or not _is_away_from(WALL, at):
 		return false
-	var foot := Vector2(at.x, at.z)
-	for i in WALL.size() - 1:
-		if Geometry2D.get_closest_point_to_segment(foot, WALL[i], WALL[i + 1]).distance_to(foot) < PlayerMover.RADIUS - SLACK:
-			return false
-	var is_over_the_clouds := foot.x < WALL[-1].x and foot.x > -90.0 and foot.y > WALL[0].y and foot.y < 90.0
-	return is_over_the_clouds or Geometry2D.is_point_in_polygon(foot, WALL)
+	var is_over_the_clouds := at.x < WALL[-1].x and at.x > -90.0 and at.z > WALL[0].y and at.z < 90.0
+	return is_over_the_clouds or Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), WALL)
 
 
 # --- Helpers --------------------------------------------------------------

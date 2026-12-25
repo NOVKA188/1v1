@@ -16,6 +16,7 @@ const SUITES: Array[GDScript] = [
 	preload("res://tests/figure_eight_tests.gd"),
 	preload("res://tests/octagon_tests.gd"),
 	preload("res://tests/yin_yang_tests.gd"),
+	preload("res://tests/coaster_park_tests.gd"),
 	preload("res://tests/temple_town_tests.gd"),
 	preload("res://tests/gun_tests.gd"),
 	preload("res://tests/blade_tests.gd"),

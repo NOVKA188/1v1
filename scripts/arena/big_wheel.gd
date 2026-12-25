@@ -64,8 +64,8 @@ static func _on(x: float, radius: float, angle: float) -> Vector3:
 
 static func _add_bar(to: BlockMesh, from: Vector3, until: Vector3, width: float, paint: Color) -> void:
 	var up := from.direction_to(until)
-	var basis := Basis(Quaternion(Vector3.UP, up))
-	_add_box(to, Transform3D(basis, from), Vector3(width, from.distance_to(until), width), paint)
+	var turned := Basis(Quaternion(Vector3.UP, up))
+	_add_box(to, Transform3D(turned, from), Vector3(width, from.distance_to(until), width), paint)
 
 
 static func _add_box(to: BlockMesh, at: Transform3D, size: Vector3, paint: Color, glow := 0.0) -> void:

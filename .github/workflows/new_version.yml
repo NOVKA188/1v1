@@ -95,6 +95,14 @@ jobs:
           [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/abilities.jpg"), "InsertLineBreaks")
           exit $failed
 
+      - name: Look at the maps with Direct3D 12
+        if: ${{ !cancelled() }}
+        run: |
+          & $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/map_pictures.gd -- maps.jpg
+          $failed = $LASTEXITCODE
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/maps.jpg"), "InsertLineBreaks")
+          exit $failed
+
       - name: Let two games play each other with abilities
         if: ${{ !cancelled() }}
         run: |

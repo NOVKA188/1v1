@@ -74,7 +74,7 @@ var _columns := {}
 func _initialize() -> void:
 	await process_frame
 	var files := OS.get_cmdline_user_args()
-	for file in files if files else PackedStringArray(["figure_eight", "playground", "octagon", "temple_town", "yin_yang"]):
+	for file in files if files else PackedStringArray(["figure_eight", "playground", "octagon", "temple_town", "yin_yang", "coaster_park"]):
 		await _write("res://scenes/arena/%s.tscn" % file)
 	# It has probes in the physics server, which is gone soon.
 	_mover = null
@@ -323,7 +323,7 @@ func _try_out(from: int, to: int, way: Way, limit: float, mover := _mover) -> bo
 # --- Gates and launch pads ------------------------------------------------
 
 
-## One way through each side of each gate. It begins in front of the middle.
+## One way through each open side of each gate. It begins in front of the middle.
 func _link_gates(arena: Node3D) -> void:
 	for gate: ArenaGate in arena.find_children("*", "ArenaGate", true, false):
 		for side: float in [-1.0, 1.0]:
@@ -335,7 +335,8 @@ func _link_gates(arena: Node3D) -> void:
 			var aim := gate.to_global(Vector3(0.0, 0.0, -side * GATE_AIM))
 			if from >= 0 and to >= 0 and _gets_there(from, to, Way.GATE, aim, aim):
 				_paths.add_link(from, to, Way.GATE, aim)
-			else:
+			# Behind a mirror stands a wall.
+			elif _ray(gate.to_global(Vector3.UP), gate.to_global(Vector3(0.0, 1.0, side * GATE_EXIT))).is_empty():
 				push_warning("No way through %s from side %d" % [gate.name, side])
 
 

@@ -23,7 +23,7 @@ func prepare() -> void:
 
 
 func test_they_kill_at_once_no_matter_how_healthy_you_are() -> void:
-	for kind: Kind in [Kind.VOID, Kind.LAVA]:
+	for kind: Kind in [Kind.VOID, Kind.LAVA, Kind.SHARKS]:
 		_game.restart()
 		_player.health = 100000.0
 		var hits := _deaths_of(_player)
@@ -103,7 +103,7 @@ func test_with_more_of_you_only_a_push_gives_a_point() -> void:
 
 func test_the_feed_shows_what_they_fell_into() -> void:
 	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
-	for kind: Kind in [Kind.VOID, Kind.LAVA]:
+	for kind: Kind in [Kind.VOID, Kind.LAVA, Kind.SHARKS]:
 		_game.restart()
 		var them: Fighter = _game.rival()
 		await _drop_in(them, kind)
@@ -117,15 +117,15 @@ func test_the_feed_shows_what_they_fell_into() -> void:
 
 
 func test_the_screen_tells_you_what_happened() -> void:
-	var words := {Kind.VOID: "void", Kind.LAVA: "lava"}
+	var words := {Kind.VOID: "into the void", Kind.LAVA: "into the lava", Kind.SHARKS: "in with the sharks"}
 	for kind: Kind in words:
 		_game.restart()
 		await _drop_in(_player, kind)
-		_check(_news() == "You fell into the %s" % words[kind], _news())
+		_check(_news() == "You fell %s" % words[kind], _news())
 		await _wait(Fighter.RESPAWN_TIME + 0.1)
 		_hurt(_player, _game.rival(), 1.0)
 		await _drop_in(_player, kind)
-		_check(_news() == "Target pushed you into the %s" % words[kind], _news())
+		_check(_news() == "Target pushed you %s" % words[kind], _news())
 
 
 func test_pushing_somebody_in_feels_like_any_kill() -> void:

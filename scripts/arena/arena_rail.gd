@@ -147,7 +147,7 @@ func _build() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	var pipe := SurfaceTool.new()
 	pipe.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_pipe(pipe, Vector2(0.0, -PIPE), PIPE, 10, 1)
+	_add_pipe(pipe, Vector2(0.0, -PIPE), PIPE, 10, 2)
 	pipe.set_material(_material(color, 0.55))
 	pipe.commit(mesh)
 	var frame := SurfaceTool.new()

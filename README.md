@@ -331,6 +331,21 @@ west, the market in the south, and a garden, a court and a bell foundry in the e
 - The roofs are a way of their own. Drums and crates lead up to them, and most are close
   enough to jump from one to the next.
 
+**Coaster Park** is an amusement park at dusk, 84 m across, also for up to five of you.
+Around the carousel in the middle lie the station, a helter-skelter, a pirate ship, a
+haunted house, a circus tent, bumper cars, a hall of mirrors and a swing ride.
+
+- You can ride on every [rail](#moves). The yellow roller coaster goes all the way around
+  the park and through most of its attractions, 250 m in less than 15 seconds. The pink
+  rail winds around the tower, the green one runs past the hall of mirrors, and the blue
+  one leads out over the water.
+- Nobody survives the pool around the ship, because it is full of sharks. Whoever hit you
+  in the five seconds before gets the kill.
+- The big white cross lies on the blue rail, right above the sharks. It gives 100 health,
+  up to 200, and is back after 45 seconds. Ride past, and it is yours.
+- The cannon in the west shoots you over the carousel onto the deck of the ship. The
+  shining mirror in the hall of mirrors leads into the haunted house, and back.
+
 **Playground** has long ramps, a canyon and towers for trying out every move. The big
 white cross stands on the crate in the middle, in everybody's sight. The small ones wait
 on the lower round stone beside the deck, one leap away from it, and behind the canyon,
@@ -368,6 +383,10 @@ where a flight over the kicker at the end of the slide lane comes down.
   wall kicks and wall runs are fresh again.
 - **Speed tile:** the pink tiles push you the way you are going, and for a second
   the ground does not slow you down.
+- **Rail:** jump onto a rail of the Coaster Park and you ride along it at 17 m/s, and
+  faster downhill. Look and shoot wherever you like. Your dash and your wall kicks are
+  fresh again. Jump to leave it with all your speed, to the side your keys point to, or
+  press slide to drop. A key against the ride turns you around.
 
 Every boost gets weaker the faster you already are, so tricks add up without
 running away.
@@ -461,17 +480,19 @@ The tests have no pictures either. After changing how paint is drawn, compare re
 godot -s tests/painted_pictures.gd
 ```
 
-The same for the dead bodies and the abilities. These two also save what they saw:
+The same for the dead bodies, the abilities and the maps. These also save what they saw:
 
 ```
 godot -s tests/dead_pictures.gd -- dead.jpg
 godot -s tests/ability_pictures.gd -- abilities.jpg
+godot -s tests/map_pictures.gd -- maps.jpg
 ```
 
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
-does, starts it, runs all tests, compares painted pictures, looks at the dead bodies and
-the abilities, and lets two games play each other, with abilities and without, and then five.
+does, starts it, runs all tests, compares painted pictures, looks at the dead bodies, the
+abilities and the maps, and lets two games play each other, with abilities and without, and
+then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 
