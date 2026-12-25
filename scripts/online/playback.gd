@@ -11,8 +11,6 @@ const MAY_BE_LATE := 3
 const PULL := 0.1
 ## Unless it is off by more than this.
 const FAR_OFF := 0.25
-## If nothing arrives, they go on the way they went for this long.
-const GUESS := 0.1
 
 var _clock := 0.0
 ## How far their clock is ahead of this one, in what is being shown.
@@ -56,12 +54,18 @@ func step(delta: float) -> Snapshot:
 		return last
 	if _waiting.size() > 1:
 		var next := _waiting[1]
-		# Nobody runs from one life to the next.
-		return last.towards(next, inverse_lerp(last.time, next.time, now)) if next.life == last.life else last
-	var guessed := last.towards(last, 0.0)
-	guessed.time = now
-	guessed.position += last.velocity * minf(now - last.time, GUESS)
-	return guessed
+		return last.on_the_way_to(next, inverse_lerp(last.time, next.time, now), next.time - last.time)
+	return last.later(now - last.time)
+
+
+## The time on their clock that is being shown.
+func shown() -> float:
+	return _clock + _ahead
+
+
+## Seconds until it shows what arrived last.
+func lag() -> float:
+	return maxf(_waiting[-1].time - shown(), 0.0) if _waiting else 0.0
 
 
 func _wanted() -> float:

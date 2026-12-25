@@ -49,11 +49,14 @@ const ABOUT_A_FIGHTER := {
 	Say.LOAD: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL],
 	Say.BURST: [TYPE_INT, TYPE_INT, TYPE_VECTOR3],
 	# Whom they hit and in which of their lives, gun, damage, whether it was a special hit
-	# and one without the scope, push, from where.
-	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3],
+	# and one without the scope, push, from where, and the times on both clocks.
+	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3,
+			TYPE_VECTOR2],
 	# In which match and life, by whom, gun, push, from where, whether it was a special hit
-	# and one without the scope, and the kind of place if that was what killed them.
-	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT],
+	# and one without the scope, the kind of place if that was what killed them, and the
+	# times on both clocks.
+	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT,
+			TYPE_VECTOR2],
 	Say.PACK: [TYPE_INT, TYPE_INT],
 	# Blade, and whether they wind up for a heavy strike or only show it off.
 	Say.KNIFE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
@@ -154,6 +157,12 @@ func forget(seat: int) -> void:
 	_pictures.erase(seat)
 
 
+## The time on the clock of the game that moves them, in what this one shows.
+func clock_of(who: Fighter) -> float:
+	var friend := who as Friend
+	return friend.playback.shown() if friend else _ticks / Snapshot.TICKS
+
+
 ## Everybody who has the menu open.
 func away() -> Array[Fighter]:
 	return _match.everybody().filter(func(who: Fighter) -> bool:
@@ -237,10 +246,7 @@ func _tell_start(held: float, to: Contact) -> void:
 
 
 func _score() -> Array:
-	var counts := PackedInt32Array()
-	for tally in _match.tallies:
-		counts.append_array(tally.counts())
-	return [Say.SCORE, counts, _match.is_over()]
+	return [Say.SCORE, _match.counts(), _match.is_over()]
 
 
 func _introduction(who: Fighter) -> Array:
@@ -262,14 +268,19 @@ func _speak_for(who: Fighter) -> void:
 	who.twirled.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, who.guns.current, false]))
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell_all([Say.BURST, who.seat, number, at]))
 	who.died.connect(func(hit: Hit) -> void:
+		var clocks := hit.clocks if hit.clocks else _clocks(hit.shooter, who)
 		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _number(hit.gun), hit.push, hit.from,
-				hit.is_special, hit.is_unscoped, hit.place]))
+				hit.is_special, hit.is_unscoped, hit.place, clocks]))
 
 
 ## A shot from here hit a friend, so their game has to hear about it.
 func _on_struck(hit: Hit, who: Friend) -> void:
 	_tell([Say.HIT, hit.shooter.seat, who.seat, who.life, _number(hit.gun), hit.amount, hit.is_special, hit.is_unscoped,
-			hit.push, hit.from], _contacts[who.seat if Online.is_host else Seat.FIRST])
+			hit.push, hit.from, _clocks(hit.shooter, who)], _contacts[who.seat if Online.is_host else Seat.FIRST])
+
+
+func _clocks(shooter: Fighter, target: Fighter) -> Vector2:
+	return Vector2(clock_of(shooter), clock_of(target))
 
 
 func _tell_name() -> void:
@@ -463,6 +474,7 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			last.is_special = message[8]
 			last.is_unscoped = message[9]
 			last.place = message[10]
+			last.clocks = message[11]
 			who.die_in(message[3] & 255, last)
 		Say.PACK when message[2] in range(_packs().size()):
 			_packs()[message[2]].go_away(from.link.ping * 0.5)
@@ -489,6 +501,7 @@ func _hear_hit(shooter: Friend, message: Array) -> void:
 		hit.amount = maxf(message[5], 0.0)
 		hit.is_special = message[6]
 		hit.is_unscoped = message[7]
+		hit.clocks = message[10]
 		target.take(hit)
 
 
@@ -502,15 +515,7 @@ func _hit(shooter: Fighter, gun: int, push: Vector3, from: Vector3) -> Hit:
 
 
 func _has_form(message: Array, forms: Dictionary) -> bool:
-	var form: Array = forms.get(message[0], [])
-	if form.is_empty() or message.size() != form.size() + 1:
-		return false
-	for i in form.size():
-		var value: Variant = message[i + 1]
-		if typeof(value) != form[i] or (value is float and not is_finite(value))\
-				or (value is Vector3 and not value.is_finite()):
-			return false
-	return true
+	return forms.has(message[0]) and Form.fits(message.slice(1), forms[message[0]])
 
 
 ## Null unless somebody sits there whose game is another one.

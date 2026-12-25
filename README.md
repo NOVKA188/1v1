@@ -1,7 +1,8 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
-guns, a karambit and three maps. Play against a friend online, or against the computer.
+guns, a karambit and four maps. Play a duel or a free for all with up to four others:
+friends online, the computer, or both. And watch your matches again afterwards.
 
 ## Play
 
@@ -13,6 +14,7 @@ guns, a karambit and three maps. Play against a friend online, or against the co
 `Update` gets the newest version if you do not have it yet, and then starts the game.
 So start it that way every time, and you are always up to date. Your settings stay, and
 the menu shows which version you have. Without internet, `1v1.exe` starts the game, too.
+After an update, the game first tells you what is new. The News page keeps that.
 
 You can also open this whole project in Godot 4.8 and press F5.
 
@@ -40,8 +42,8 @@ folder and run it with Vulkan instead of Direct3D 12:
 | R | Reload the gun in your hand, or spin the karambit |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
-| Tab | Hold it to see the kills, deaths, assists and accuracy of both |
-| Esc | The menu: settings, match, guns, online play, keys and how to play |
+| Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
+| Esc | The menu: settings, match, guns, online play, replays, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
 
@@ -59,7 +61,7 @@ the Windows keyboard settings, or dash with mouse 4.
 ## Guns
 
 You carry three of these at a time. Press Esc and open the Guns page to choose them.
-Against a friend, new guns come with your next life.
+With friends, new guns come with your next life.
 
 Press R to load the gun in your hand. It takes two to three seconds in which it cannot
 fire, and whatever was left in the old magazine is gone. The shotgun and both launchers
@@ -104,12 +106,22 @@ The easy one takes it slower. They take three other guns in each life. The bette
 dash out of the way of your rockets and come from behind with the karambit. They load
 their guns while nobody is around, and come for you while you do.
 
-Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
-died, and **A** the times they blew themselves up after you had hurt them in that life.
+**Opponents** on the same page is how many you fight, from one to four. With more than
+one it is a free for all: everybody against everybody, each in a colour of their own.
+
+Hold Tab for the board. **K** counts the times your hit killed somebody, **D** how often
+you died, and **A** the times something else killed somebody you had hurt in that life.
 **Accuracy** is how many of your shots hit, which also stands under the score: a shotgun's
 pellets are one shot, and the karambit does not count.
-The score at the top is how often the other one died, so blowing yourself up gives them
-the point. After the last kill, the board stays until the next match starts.
+The score at the top counts your kills. In a duel, blowing yourself up gives the other
+one the point as well, and in a free for all nobody gets one for it. After the last
+kill, the board stays until the next match starts.
+
+When somebody gets you, you are out for five seconds, or for as long as **Respawn after**
+on the Match page says. The first one shows what is left of you. Then comes the killcam:
+their last seconds before it, through their eyes. Jump brings you back early, but not
+before 1.6 seconds are over. If it was your own fault, that is all you wait. After the
+last kill of a match, everybody sees that one. The Settings page can turn the killcam off.
 
 Every death also shows at the top right for five seconds: who did it, a picture of the
 gun, and who died. A gold head means a hit on the head, a blade in the back a stab from
@@ -117,29 +129,35 @@ behind, and a crossed out scope a shot of the rail gun without looking through i
 own kills have a frame.
 
 Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
-given away. The other side sees them through walls, with an arrow and the distance,
+given away. Everybody else sees them through walls, with an arrow and the distance,
 until they run or leave the spot. A countdown warns you 3 seconds before.
 
-## Play against a friend
+## Play with friends
 
-Press Esc and open the Online page. You both need the same version of the game, so
+Press Esc and open the Online page. You all need the same version of the game, so
 double-click `Update` if yours are different.
 
-1. One of you clicks **Host**, then **Copy**, and sends the code to the other in any
+1. One of you clicks **Host**, then **Copy**, and sends the code to the others in any
    chat.
-2. The other one copies the code and clicks **Paste code and join**.
+2. The others copy the code and click **Paste code and join**.
 
-Often that is all. Some home routers keep the friend out. Then their game shows a
+Up to four can join with the same code, also in the middle of a match. Two of you fight
+a duel, and more a free for all. If the host sets **Opponents** on the Match page to
+more than there are friends, the computer plays the rest. You can type in a name for
+yourself on the Online page.
+
+Often that is all. Some home routers keep a friend out. Then their game shows a
 code, too, after a few seconds. They send it back, the host copies it and clicks
 **Paste their code**, and the two games find each other.
 
 On the same network you need no code: the host's game shows up on the Online page.
 
-A match starts once you have both closed the menu. If you start the game twice on one
-PC to try it alone, the two connect, but the match keeps waiting: only one window can
-be in front, and the other one opens its menu.
+A match starts once everybody has closed the menu, and with more than two of you after
+10 seconds at the latest. If you start the game twice on one PC to try it alone, the two
+connect, but the match keeps waiting: only one window can be in front, and the other one
+opens its menu.
 
-The host's map and rules count for both of you. Yours come back when you leave. While
+The host's map and rules count for all of you. Yours come back when you leave. While
 the host waits, they can go on playing against the computer.
 
 ### If you cannot connect
@@ -155,8 +173,10 @@ the host waits, they can go on playing against the computer.
 
 ### What the game sends
 
-There is no server for the game. The two PCs talk to each other directly, over UDP
-port 12662 or one of the next three. A match needs less than 0.1 Mbit/s each way.
+There is no server for the game. Each friend's PC talks to the host's directly, over UDP
+port 12662 or one of the next three. A duel needs less than 0.1 Mbit/s each way. With
+five players, the host's PC sends about 0.6 Mbit/s, and still less than 0.1 comes from
+each friend.
 
 The code contains the internet address of whoever made it, so only give it to people
 you trust. To learn that address, the game asks a server of Google and one of
@@ -164,6 +184,30 @@ Cloudflare (STUN) when you host or join. They see your address, like every websi
 you open. It also asks your router to open the port, and to close it again later.
 
 Each game decides itself what its shots hit, and nothing checks for cheats.
+
+## Replays
+
+The game keeps your last 20 matches, unless nobody got killed in them. Press Esc and open
+the Replays page to watch one, or the match you are in right now.
+
+| Key | What it does |
+| --- | --- |
+| Space | Stop, and go on |
+| Left and Right | 5 seconds back or on |
+| Up and Down | To the next kill, or to the one before |
+| 1 to 5 | Look through the eyes of that player |
+| V | See that player from behind |
+| F | Fly around on your own. Hold the right mouse button to look around, move with the keys you run with, and turn the mouse wheel to fly faster |
+| H | Hide everything but the picture |
+| Esc | Back to the menu |
+
+The marks on the line at the bottom are the kills, each in the colour of whoever made it.
+Click anywhere on that line to go there. Next to the buttons below it you choose the
+speed, from a quarter to four times as fast. Only while you play with friends it always
+runs at normal speed, because their match goes on.
+
+**Show the files** opens the folder with your replays. You can send one of the files to a
+friend with the same version of the game, who puts it into that folder on their own PC.
 
 ## Maps
 
@@ -192,6 +236,24 @@ whoever is on its roof sees the most.
   quickest way to the cross.
 - Two bridges lead over to galleries along the walls. Their long slides take you back
   down, and a pink tile with a kicker behind it throws you up onto the next one.
+
+**Temple Town** is by far the biggest one, about 90 m across, for up to five of you. A
+pagoda stands in the middle of it, with a shrine on a hill in the north, the canal in the
+west, the market in the south, and a garden, a court and a bell foundry in the east.
+
+- Walk into a gate that shines, and you come out of the other one of its colour, as fast
+  as you went in. The blue ones lead from the shrine to the market, and the violet ones
+  from the canal to the court.
+- The big drum on the island in the foundry throws you across the town, onto the first
+  floor of the pagoda. The small ones are jump pads.
+- Nobody survives the molten metal around that island, or the clouds in the south-west,
+  where the town wall is missing. Whoever hit you in the five seconds before gets the
+  kill. A white line marks the edge, and a dash can still take you back.
+- The big white cross lies on the top floor of the pagoda and gives 100 health, up to
+  200. It is back after 45 seconds. One with 75 waits on a rock over the clouds, a leap
+  away from the red bridge.
+- The roofs are a way of their own. Drums and crates lead up to them, and most are close
+  enough to jump from one to the next.
 
 **Playground** has long ramps, a canyon and towers for trying out every move. The big
 white cross stands on the crate in the middle, in everybody's sight. The small ones wait
@@ -251,7 +313,7 @@ a few choices there, and the line on top is the quick way:
 | `reset rail damage`, `reset rail` or `reset`, then Enter | Puts one value, a whole gun or everything back |
 | `changed` | Shows what you have changed |
 
-Online, this works whoever hosts, and counts for both players at once. What you change
+Online, this works whoever hosts, and counts for everybody at once. What you change
 in a friend's match ends with it. Their game only takes it because it is signed with
 your key. But somebody who changes the program itself can still cheat, because each
 game decides about its own player.
@@ -278,6 +340,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
+| `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes, sparks and falls apart, and the marks shots leave on walls. |
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
@@ -297,20 +360,21 @@ release/build.sh
 Add `-- slide` to the first line to run only the tests with "slide" in their name.
 
 The second line builds the game into `build` and packs what players load into `release`.
-To publish a new version, raise `config/version` in `project.godot` first, run it, try
-the game, and then commit and push. From then on `Update` finds it. Only the same
-versions can play each other online.
+To publish a new version, raise `config/version` in `project.godot` first and write its
+news into `scripts/ui/news_page.gd`. Then run it, try the game, commit and push. From then
+on `Update` finds it. Only the same versions can play each other online.
 
-The tests only use a pretend network. After changing how two games talk to each other,
-let two real ones fight on this PC for a minute and compare what they saw:
+The tests only use a pretend network. After changing how games talk to each other, let
+two real ones, or up to five, fight on this PC for a minute and compare what they saw:
 
 ```
-godot --headless -s tests/two_games.gd
+godot --headless -s tests/real_games.gd
+godot --headless -s tests/real_games.gd -- 5
 ```
 
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
-does, starts it, runs all tests and lets two games play each other.
+does, starts it, runs all tests and lets two games play each other, and then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

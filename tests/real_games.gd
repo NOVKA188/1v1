@@ -1,0 +1,291 @@
+extends SceneTree
+## Lets real games fight each other over the real network of this PC, and compares what
+## they saw. The other tests only use a pretend network. From the project folder:
+##   godot --headless -s tests/real_games.gd
+## That is two of them. With "-- 5" at the end it is five, all against all, on the big map.
+## It takes over a minute, because they have to run at the speed they have for people.
+
+const Tests := preload("res://tests/run_tests.gd")
+## What each game saw goes into one of these.
+const RESULT := "user://real_game_%d.txt"
+const FIGHT := 60 * 120
+## Long enough for the last grenade to go off, and for whoever it hits to be back.
+const CALM := 7 * 120
+## Between them they carry everything.
+const GUNS := [
+	["Rifle", "Rocket launcher", "Grenade launcher"],
+	["Shotgun", "Rail gun", "Plasma gun"],
+	["Desert Eagle", "Rifle", "Shotgun"],
+	["Rail gun", "Rocket launcher", "Rifle"],
+	["Plasma gun", "Grenade launcher", "Desert Eagle"],
+]
+const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
+## The first guest is the admin. Everybody gets a pair of keys that only exists for this
+## test, and in the middle of the fight that guest opens the console and types this.
+const KEY_FILE := "user://real_games.key"
+const ORDERS := {1200: "rail damage 45", 1800: "run speed 10.5", 2400: "reset rail", 3000: "rocket damage 60"}
+const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 10.5}}
+
+## 0 is the host.
+var _number := 0
+var _game: Variant
+var _player: Variant
+var _online: Variant
+var _mistakes := Tests.Mistakes.new()
+var _random := RandomNumberGenerator.new()
+var _aside := 0
+var _aim_error := Vector3.ZERO
+
+
+## The first game hosts and starts the others, which get their number and the code to join
+## with.
+func _initialize() -> void:
+	OS.add_logger(_mistakes)
+	var words := OS.get_cmdline_user_args()
+	var count := int(words[0]) if words else 2
+	if words.size() > 1:
+		_number = int(words[1])
+	await process_frame
+	var settings: Variant = root.get_node("Settings")
+	Tests.use_other_settings(settings, "user://real_game_%d.cfg" % _number)
+	settings.admin = _admin()
+	change_scene_to_file("res://scenes/main.tscn")
+	await process_frame
+	await process_frame
+	_game = current_scene
+	_player = _game.get_node("Player")
+	_online = root.get_node("Online")
+	settings.rules.kills_to_win = 50
+	settings.rules.opponents = 0
+	if count > 2:
+		settings.rules.map = MatchRules.Map.TEMPLE_TOWN
+	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
+
+	if _number == 0:
+		_online.host()
+		await _until(func() -> bool: return _online.code_text() != "")
+		for number in range(1, count):
+			DirAccess.remove_absolute(RESULT % number)
+			OS.create_process(OS.get_executable_path(), ["--headless", "--path",
+					ProjectSettings.globalize_path("res://"), "-s", "tests/real_games.gd", "--",
+					str(count), str(number), _online.code_text()])
+	else:
+		_online.join_by(words[2])
+	if not await _until(func() -> bool: return _online.is_playing() and _game.others().size() == count - 1):
+		print("They did not all find each other")
+		quit(1)
+		return
+
+	_game.get_node("Menu")._set_open(false)
+	var silence := 0.0
+	for tick in FIGHT + CALM:
+		if tick < FIGHT:
+			_fight(tick)
+			if _number == 1 and ORDERS.has(tick):
+				_order(ORDERS[tick])
+		elif tick == FIGHT:
+			_let_go()
+		await physics_frame
+		if not _online.is_playing() or _game.others().size() < count - 1:
+			print("They lost touch after %.1f s" % (tick / 120.0))
+			quit(1)
+			return
+		silence = maxf(silence, _slowest(func(link: Link) -> float: return link.silence))
+	var seen := {
+		seat = _player.seat,
+		fighters = _what_is_seen(),
+		rules = settings.shared_changes(),
+		ping = _slowest(func(link: Link) -> float: return link.ping),
+		silence = silence,
+		misses = _misses_in_replay(),
+		mistakes = _mistakes.take(),
+	}
+
+	if _number == 0:
+		var all: Array = [seen]
+		for number in range(1, count):
+			await _until(func() -> bool: return FileAccess.file_exists(RESULT % number))
+			all.append(str_to_var(FileAccess.get_file_as_string(RESULT % number)))
+		var problems := _compare(all)
+		for problem in problems:
+			print("  ", problem)
+		quit(0 if problems.is_empty() else 1)
+	else:
+		# Under another name at first, so that the host never finds half of it.
+		var file := FileAccess.open(RESULT % _number + ".new", FileAccess.WRITE)
+		file.store_string(var_to_str(seen))
+		file.close()
+		DirAccess.rename_absolute(RESULT % _number + ".new", RESULT % _number)
+		await create_timer(3.0).timeout
+		quit()
+
+
+## The host makes the keys, but only the first guest has the private one.
+func _admin() -> Admin:
+	if _number == 0:
+		var pair := Crypto.new().generate_rsa(2048)
+		pair.save(KEY_FILE)
+		pair.save(KEY_FILE + ".public", true)
+	var admin := Admin.new(FileAccess.get_file_as_string(KEY_FILE + ".public"))
+	if _number == 1:
+		admin.look_for_key("res://", KEY_FILE)
+	return admin
+
+
+func _order(line: String) -> void:
+	_press_key(KEY_F1)
+	await physics_frame
+	_game.get_node("Console")._type(line)
+	_press_key(KEY_ENTER)
+	await physics_frame
+	_press_key(KEY_F1)
+
+
+func _press_key(key: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+func _until(happened: Callable) -> bool:
+	for tick in 40 * 120:
+		if happened.call():
+			return true
+		await physics_frame
+	return false
+
+
+func _slowest(number_of: Callable) -> float:
+	return _online.links.values().map(number_of).max()
+
+
+## Runs and dashes at whoever is nearest and around, and shoots badly with one gun after
+## the other. The karambit slashes and strikes in turns.
+func _fight(tick: int) -> void:
+	var target: Variant = _nearest()
+	if target == null:
+		return
+	if tick % 40 == 0:
+		_aside = _random.randi_range(-1, 1)
+		_aim_error = Vector3(_random.randfn(0.0, 0.35), _random.randfn(0.0, 0.3), _random.randfn(0.0, 0.35))
+	for i in KEYS.size():
+		_hold(KEYS[i], tick % 320 == i * 80)
+	var is_close: bool = _player.gun() is Karambit
+	var there: Vector3 = target.middle() + _aim_error - _player.eyes()
+	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
+	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y), 0.2)
+	_hold("move_left", _aside < 0)
+	_hold("move_right", _aside > 0)
+	_hold("move_forward", there.length() > (1.5 if is_close else 6.0))
+	_hold("dash", tick % 170 == 0)
+	_hold("zoom", is_close and tick % 640 < 320)
+	_hold("reload", tick % 320 > 300)
+	_hold("jump", tick % 90 < 40)
+	_hold("fire", tick % 240 < 200 and not Input.is_action_pressed("zoom")
+			and Trace.is_clear(_player, _player.eyes(), target.middle()))
+
+
+func _nearest() -> Variant:
+	var nearest: Variant = null
+	for who: Variant in _game.others():
+		if not who.down and (nearest == null
+				or who.position.distance_to(_player.position) < nearest.position.distance_to(_player.position)):
+			nearest = who
+	return nearest
+
+
+func _hold(action: String, on: bool) -> void:
+	if on and not Input.is_action_pressed(action):
+		Input.action_press(action)
+	elif not on:
+		Input.action_release(action)
+
+
+func _let_go() -> void:
+	for action in InputMap.get_actions():
+		Input.action_release(action)
+
+
+## Everybody in the match, by their seats.
+func _what_is_seen() -> Dictionary:
+	var fighters := {}
+	for who: Variant in _game.everybody():
+		var tally: Tally = _game.tally_of(who)
+		fighters[who.seat] = {
+			place = who.position,
+			health = who.health,
+			counts = tally.counts(),
+			accuracy = tally.accuracy(),
+		}
+	return fighters
+
+
+## In a replay, a deadly bullet has to go through whoever it kills. This is how far it
+## passes by the middle of their body, for each of them. Nobody sees the others where they
+## are right now, so this only works if the replay knows who saw what.
+func _misses_in_replay() -> Array[float]:
+	var recording: Recording = _game.recorder.recording
+	var misses: Array[float] = []
+	for death in recording.deaths():
+		if not Recording.is_kill(death) or not _game.arsenal[death[4]] is RayGun or _game.arsenal[death[4]] is Shotgun:
+			continue
+		var shot := recording.last_before(death[0] + 1.0, func(event: Array) -> bool:
+			return event[1] == Recording.What.SHOT and event[2] == death[3])
+		var victim := recording.look(death[2], death[0] - death[10])
+		var height := PlayerMover.LOW_HEIGHT if victim.low else PlayerMover.STAND_HEIGHT
+		var near := Geometry3D.get_closest_points_between_segments(shot[5], shot[5] + shot[6] * 200.0,
+				victim.position, victim.position + Vector3.UP * height)
+		misses.append(near[0].distance_to(near[1]))
+	return misses
+
+
+## Each game knows best about its own player, and the host about the score.
+func _compare(all: Array) -> Array[String]:
+	if not all.all(func(seen: Variant) -> bool: return seen is Dictionary):
+		return ["Not every game got to the end"]
+	var problems: Array[String] = []
+	var kills := 0
+	var off := 0.0
+	for own: Dictionary in all:
+		var seat: int = own.seat
+		var truth: Dictionary = own.fighters[seat]
+		problems.append_array(own.mistakes)
+		kills += all[0].fighters[seat].counts[1]
+		print("%s: health %.2f, accuracy %s, and points, kills, deaths, assists: %s" % [
+				Seat.NAMES[seat], truth.health, truth.accuracy, all[0].fighters[seat].counts])
+		for other: Dictionary in all:
+			var there: Dictionary = other.fighters[seat]
+			var whom := "%s's game, about %s" % [Seat.NAMES[other.seat], Seat.NAMES[seat]]
+			off = maxf(off, there.place.distance_to(truth.place))
+			if there.counts != all[0].fighters[seat].counts:
+				problems.append("%s: another score, %s" % [whom, there.counts])
+			if there.accuracy != truth.accuracy:
+				problems.append("%s: another accuracy, %s" % [whom, there.accuracy])
+			if absf(there.health - truth.health) > 0.01:
+				problems.append("%s: another health, %.2f" % [whom, there.health])
+		for section: String in own.rules:
+			for number: String in ["kills_to_win", "opponents", "map"]:
+				own.rules[section].erase(number)
+			if own.rules[section] != WANTED.get(section, {}):
+				problems.append("%s's game: the %s is not what the admin wanted, %s" % [
+						Seat.NAMES[seat], section, own.rules[section]])
+	if kills == 0:
+		problems.append("Nobody got killed")
+	print("Somebody stands up to %.1f cm away from where another game sees them" % (off * 100.0))
+	if off > 0.1:
+		problems.append("They see each other in the wrong place")
+	var misses := []
+	for seen: Dictionary in all:
+		misses.append_array(seen.misses)
+	misses.sort()
+	print("In the replays, deadly bullets pass by the middle of the body by (m): %s" % [misses])
+	print("A guest is the admin and wanted %s" % ", ".join(ORDERS.values()))
+	var ping: float = all.map(func(seen: Dictionary) -> float: return seen.ping).max()
+	var silence: float = all.map(func(seen: Dictionary) -> float: return seen.silence).max()
+	print("Ping %.0f ms, and never silent for longer than %.0f ms" % [ping * 1000.0, silence * 1000.0])
+	if silence > 1.0:
+		problems.append("They were out of touch for a while")
+	return problems

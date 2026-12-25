@@ -50,6 +50,7 @@ func _ready() -> void:
 	add_child(_left_arm)
 	_player.fired.connect(_on_fired)
 	_player.swapped.connect(_take_out)
+	_player.passed_gate.connect(func(turn: float) -> void: _last_look.x += turn)
 	_player.spawned.connect(func() -> void: _take_out(_player.gun()))
 	if _player.is_node_ready():
 		_take_out(_player.gun())

@@ -41,6 +41,7 @@ static func warm_up(near: Node) -> void:
 	slice(near, at, Vector3.RIGHT, Color.WHITE, Color.WHITE)
 	Halves.warm_up(near, at)
 	blast(near, at, 3.0, Color.WHITE)
+	splash(near, at, Color.WHITE)
 
 
 ## A straight line that thins out and is gone.
@@ -101,9 +102,7 @@ static func _age(strip: MeshInstance3D, oldest: float, seconds: float) -> void:
 
 ## Chips that fly off a surface, in its own colour.
 static func chips(near: Node, at: Vector3, away: Vector3, color: Color, count: int, speed := 5.0, size := 1.0) -> void:
-	if _chip_mesh == null:
-		_chip_mesh = _box_in_own_color(Vector3.ONE * CHIP)
-	var spray := _spray(_chip_mesh, count, away, speed, 0.5)
+	var spray := _spray(_chip(), count, away, speed, 0.5)
 	spray.spread = 55.0
 	spray.scale_amount_min *= size
 	spray.scale_amount_max *= size
@@ -145,6 +144,12 @@ static func _spray(mesh: Mesh, count: int, way: Vector3, speed: float, seconds: 
 	spray.scale_amount_curve = _shrinking()
 	spray.finished.connect(spray.queue_free)
 	return spray
+
+
+static func _chip() -> BoxMesh:
+	if _chip_mesh == null:
+		_chip_mesh = _box_in_own_color(Vector3.ONE * CHIP)
+	return _chip_mesh
 
 
 static func _box_in_own_color(size: Vector3) -> BoxMesh:
@@ -289,6 +294,31 @@ static func prick(near: Node, at: Vector3, way: Vector3, color: Color, blade: Co
 static func leftovers(near: Node, at: Vector3, way: Vector3, color: Color, force: float) -> void:
 	sparks(near, at, way, color, roundi(12 + force * 16), 9.0 + force * 9.0, 42.0)
 	chips(near, at, way + Vector3.UP * 0.3, color, roundi(14 + force * 14), 6.0 + force * 8.0, 2.4)
+
+
+## Somebody falls into lava. Rings run over it, and glowing drops go up and rain down again.
+static func splash(near: Node, at: Vector3, color: Color) -> void:
+	for size: float in [1.6, 3.2]:
+		ring(near, at + Vector3.UP * 0.08, Vector3.UP, color.lerp(Color.WHITE, 0.45), size, size * 0.22)
+	for hot: float in [0.0, 0.55]:
+		var drops := _spray(_chip(), 26, Vector3.UP, 13.0, 1.5)
+		drops.color = color.lerp(Color("ffd060"), hot)
+		drops.spread = 24.0
+		drops.lifetime_randomness = 0.4
+		drops.scale_amount_min = 1.6
+		drops.scale_amount_max = 4.2
+		_put(near, drops, at)
+		drops.emitting = true
+	sparks(near, at, Vector3.UP, color, 24, 15.0, 30.0, 0.8)
+	glow(near, at + Vector3.UP, color, 7.0, 13.0, 0.7)
+
+
+## Somebody falls into the clouds, which close over them.
+static func swallow(near: Node, at: Vector3, color: Color) -> void:
+	ring(near, at, Vector3.UP, color, 4.5, 0.9)
+	for i in 3:
+		var beside := Vector3(1.1, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 3.0)
+		ball(near, at + beside, color, 0.5, 1.7 + 0.3 * i, 0.75, 0.8 + 0.15 * i)
 
 
 ## A sound that stays where it was made. It has its full volume up to a few metres

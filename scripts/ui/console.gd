@@ -54,7 +54,7 @@ func _ready() -> void:
 
 ## Runs ahead of the menu, which would open with Esc.
 func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.is_pressed():
+	if not event is InputEventKey or not event.is_pressed() or menu.is_watching():
 		return
 	if event.physical_keycode in KEYS or (visible and event.physical_keycode == KEY_ESCAPE):
 		if not event.is_echo():

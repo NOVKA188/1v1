@@ -138,13 +138,15 @@ func _tell_score(yours: Array, theirs: Array, is_the_end := false) -> void:
 	_link.tell([_say.SCORE, counts, is_the_end])
 
 
-func _tell_hit(life: int, gun: int, amount: float, is_special := false, is_unscoped := false, push := Vector3.ZERO) -> void:
-	_link.tell([_say.HIT, _there, _here, life, gun, amount, is_special, is_unscoped, push, Vector3.ZERO])
+func _tell_hit(life: int, gun: int, amount: float, is_special := false, is_unscoped := false, push := Vector3.ZERO,
+		clocks := Vector2.ZERO) -> void:
+	_link.tell([_say.HIT, _there, _here, life, gun, amount, is_special, is_unscoped, push, Vector3.ZERO, clocks])
 
 
 ## They died, of your shot or of their own, or in a deadly place.
 func _tell_death(killer: int, gun: int, is_special := false, is_unscoped := false, place := 0) -> void:
-	_link.tell([_say.DEATH, _there, 1, _look.life, killer, gun, Vector3.ZERO, Vector3.ZERO, is_special, is_unscoped, place])
+	_link.tell([_say.DEATH, _there, 1, _look.life, killer, gun, Vector3.ZERO, Vector3.ZERO, is_special, is_unscoped, place,
+			Vector2.ZERO])
 
 
 ## The number of a spawn on the map they both play.
@@ -685,9 +687,32 @@ func test_their_hits_hurt_but_not_after_you_died() -> void:
 	_check(_player.down and _points(_game.rival()) == 1, "a deadly one gives them the point")
 	var deaths := _told(_say.DEATH)
 	_check(deaths.size() == 1 and deaths[0].slice(1, 6) == [_here, 1, life, _there, ROCKET], "and they get to know")
-	_check(deaths[0].slice(8) == [false, false, 0], "also that it was nothing special")
+	_check(deaths[0].slice(8, 11) == [false, false, 0], "also that it was nothing special")
 	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
 	_check(_feed_says(feed.lines[-1]) == ["Friend", "You"], "the feed shows who got you")
+	await _part()
+
+
+## Both of you run while they shoot. So where you were for them is not where you were here.
+func test_a_recording_has_you_where_they_saw_you() -> void:
+	await _meet()
+	_stand(Vector3(0, 0, 8), PI * 0.5)
+	await _put(Vector3(-10, 0, 0))
+	_moves = func() -> void: _look.position.x += 10.0 * TICK
+	Input.action_press("move_forward")
+	await _wait(0.8)
+	var seen: Snapshot = _pictures[-1]
+	var from := _look.position
+	_tell_hit(_player.life, RIFLE, 500.0, false, false, Vector3.ZERO, Vector2(_look.time, seen.time))
+	await _wait(0.4)
+	Input.action_release("move_forward")
+	var recording: Recording = _game.recorder.recording
+	var death := recording.last_before(INF, func(event: Array) -> bool: return event[1] == Recording.What.DEATH)
+	_check(not death.is_empty() and death[2] == recording.own, "you died")
+	_near(recording.look(death[3], death[0]).position.distance_to(from), 0.0, 0.15, "how far they are from where they shot")
+	_near(recording.look(death[2], death[0] - death[10]).position.distance_to(seen.position), 0.0, 0.1,
+			"how far you are from where they saw you")
+	_check(death[10] >= 3, "which was %d ticks ago" % death[10])
 	await _part()
 
 

@@ -2,6 +2,8 @@ class_name Player
 extends Fighter
 ## You. Reads the keys and the mouse.
 
+## Seconds in which you look at what is left of you, before anything else happens.
+const LOOK := 1.0
 ## Degrees turned per mouse count at sensitivity 1.
 const DEGREES_PER_COUNT := 0.022
 ## Closer than this, aiming from the eyes at what is under the crosshair would
@@ -12,6 +14,8 @@ const NEAREST_AIM := 1.0
 var hands_off := false
 
 var _slide_key := DoublePress.new()
+## You do not want to wait any longer.
+var _is_impatient := false
 
 @onready var _view: PlayerView = $View
 
@@ -28,6 +32,7 @@ func _ready() -> void:
 ## Against a friend, new guns have to wait for this. Nobody should get a fresh one in
 ## the middle of a fight.
 func appear_at(spot: Node3D) -> void:
+	_is_impatient = false
 	carry(Settings.loadout.packed(arsenal))
 	super(spot)
 
@@ -76,8 +81,12 @@ func _wait_after(hit: Hit) -> float:
 	return super(hit) if hit.shooter == self else rules.respawn_after
 
 
+## Whoever dies while hopping still has that key down, so only a press after the first look
+## counts.
 func _wants_back() -> bool:
-	return down_left < INF and not hands_off and Input.is_action_just_pressed("jump")
+	if down_time >= LOOK and down_left < INF and not hands_off and Input.is_action_just_pressed("jump"):
+		_is_impatient = true
+	return _is_impatient
 
 
 func muzzle() -> Vector3:

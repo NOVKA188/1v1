@@ -8,6 +8,9 @@ extends Node3D
 
 signal happened(event: PlayerMover.Event, amount: float)
 signal spawned
+## They are at another gate than the one they went into, turned to the left by this many
+## radians.
+signal passed_gate(turn: float)
 signal fired(gun: Gun)
 ## The same, but a moment before, and with what it takes to show that shot somewhere else.
 signal shot_left(number: int, from: Vector3, way: Vector3)
@@ -139,7 +142,7 @@ func _physics_process(delta: float) -> void:
 	if down:
 		down_left -= delta
 		down_time += delta
-		if down_left <= 0.0 or (down_time >= RESPAWN_TIME and _wants_back()):
+		if down_left <= 0.0 or (_wants_back() and down_time >= RESPAWN_TIME):
 			appear_at(best_spawn())
 		return
 	if state.position.y < FELL_OUT:
@@ -152,12 +155,16 @@ func _physics_process(delta: float) -> void:
 		held_left -= delta
 		_do_nothing()
 	_command.light = gun() is Blade and guns.raise_left <= 0.0
+	var gates := state.gates
+	var turned := state.turned
 	_mover.step(state, _command, delta)
 	position = state.position
+	if state.gates != gates:
+		_turn_with_gate(angle_difference(turned, state.turned))
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN] and state.dash_left <= 0.0:
 		steps += state.flat_speed() * delta / STEP_LENGTH
 	_push_left -= delta
-	var place := DeadlyPlace.kind_at(position, get_tree())
+	var place := DeadlyPlace.kind_at(position, self)
 	if place != DeadlyPlace.Kind.NONE:
 		_perish(place)
 		return
@@ -181,6 +188,15 @@ func appear_at(spot: Node3D) -> void:
 	_handler.refill(guns)
 	reset_physics_interpolation()
 	spawned.emit()
+
+
+## Looks out of the other gate the way they looked into the first one.
+func _turn_with_gate(turn: float) -> void:
+	yaw = wrapf(yaw + turn, -PI, PI)
+	_looked.x = wrapf(_looked.x + turn, -PI, PI)
+	_trigger.aim = _trigger.aim.rotated(Vector3.UP, turn)
+	reset_physics_interpolation()
+	passed_gate.emit(turn)
 
 
 ## Back to the start for a new match, in which nobody moves for the first moment.
@@ -396,8 +412,10 @@ func _height() -> float:
 
 
 func _on_happened(event: PlayerMover.Event, amount: float) -> void:
-	if event in [PlayerMover.Event.JUMP_PAD, PlayerMover.Event.SPEED_TILE]:
+	if event in PlayerMover.PAD_EVENTS:
 		_mover.last_pad.react()
+	elif event == PlayerMover.Event.GATE:
+		_mover.last_gate.react()
 	happened.emit(event, amount)
 
 

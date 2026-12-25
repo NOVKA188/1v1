@@ -18,6 +18,7 @@ const MAPS := {
 	MatchRules.Map.FIGURE_EIGHT: "res://scenes/arena/figure_eight",
 	MatchRules.Map.PLAYGROUND: "res://scenes/arena/playground",
 	MatchRules.Map.OCTAGON: "res://scenes/arena/octagon",
+	MatchRules.Map.TEMPLE_TOWN: "res://scenes/arena/temple_town",
 }
 const BOT := preload("res://scenes/bot.tscn")
 const FRIEND := preload("res://scenes/friend.tscn")
@@ -36,6 +37,7 @@ var tallies: Array[Tally] = []
 var arena: Node3D
 ## Only while you play with friends.
 var online: OnlineMatch
+var arsenal := Settings.guns
 var recorder := Recorder.new(self)
 
 ## Kills do not count until the next match starts.
@@ -123,6 +125,14 @@ func rival() -> Fighter:
 
 func tally_of(who: Fighter) -> Tally:
 	return tallies[who.seat]
+
+
+## What every seat has, one after the other.
+func counts() -> PackedInt32Array:
+	var all := PackedInt32Array()
+	for tally in tallies:
+		all.append_array(tally.counts())
+	return all
 
 
 ## What to call somebody. As long as there are only two of you, nobody needs a colour.
@@ -291,7 +301,8 @@ func _use_health_packs() -> void:
 func _on_settings_changed() -> void:
 	var is_new_map := Settings.rules.map != _map
 	if is_new_map:
-		get_tree().call_group(Projectile.GROUP, &"free")
+		for shot in Nearby.all(Projectile.GROUP, self):
+			shot.free()
 		_bring_arena()
 	if not Online.is_guest():
 		var are_new := _bring_bots(is_new_map)

@@ -4,6 +4,7 @@ extends RefCounted
 ## this, and so does the tool that finds out which jumps work, so the two agree.
 
 const Way := ArenaPaths.Way
+const ON_FOOT := [Way.WALK, Way.GATE]
 
 ## Close enough to a spot to go on to the next one.
 const ARRIVED := 0.6
@@ -27,8 +28,10 @@ const FLIGHT_PATIENCE := 3.0
 ## far below in the air.
 const DEEPEST_DASH := 1.0
 const DEEPEST_AIR_DASH := 3.0
-## A dash still carries it this many metres on.
-const RUN_OUT := 1.5
+## A dash still carries it this many metres on, unless a wall is in the way.
+const RUN_OUT := 3.0
+## Metres between two places where it looks for the floor. A gap may not be wider.
+const LOOK_EVERY := 0.8
 ## A jump that misses its goal by more than this needs help, and a dash gets no
 ## further than that.
 const SHORT := 0.5
@@ -79,14 +82,16 @@ func become(other: Pilot) -> void:
 ## Where the way leads from here, as far as it goes straight on. Zero in front of a
 ## jump, a drop or a pad, and at the end.
 func straight_ahead(at: Vector3) -> Vector3:
-	if has_arrived() or _paths.way(_route[0], _route[1]) != Way.WALK:
+	if has_arrived() or has_leap_ahead():
 		return Vector3.ZERO
+	if _is_before_gate(at):
+		return _paths.aim(_route[0], _route[1]) - at
 	return _paths.spots[_route[_farthest_straight(at)]] - at
 
 
 ## The next spot is one to jump, drop or fly to.
 func has_leap_ahead() -> bool:
-	return not has_arrived() and _paths.way(_route[0], _route[1]) != Way.WALK
+	return not has_arrived() and _next_way() not in ON_FOOT
 
 
 ## The same goal, after something moved it off the way.
@@ -102,8 +107,7 @@ func has_arrived() -> bool:
 func is_stuck() -> bool:
 	if has_arrived():
 		return false
-	var walking := _paths.way(_route[0], _route[1]) == Way.WALK
-	return _waited > (PATIENCE if walking else FLIGHT_PATIENCE)
+	return _waited > (FLIGHT_PATIENCE if has_leap_ahead() else PATIENCE)
 
 
 ## Fills in one tick of the way. Leaves the command alone once it has arrived.
@@ -115,7 +119,13 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		_waited = 0.0
 	if has_arrived():
 		return
-	var way := _paths.way(_route[0], _route[1])
+	var way := _next_way()
+	if way == Way.GATE:
+		steer(s, cmd, _paths.aim(_route[0], _route[1]) if _is_before_gate(s.position) else _paths.spots[_route[1]], Way.WALK)
+		return
+	if way == Way.LAUNCH and s.on_ground():
+		steer(s, cmd, _paths.aim(_route[0], _route[1]), Way.WALK)
+		return
 	# Jumps start from their own spot, and pads only work where they are.
 	if way != Way.WALK and s.on_ground() and not _passed(s, _paths.spots[_route[0]]) and _waited < 0.5:
 		steer(s, cmd, _paths.spots[_route[0]], Way.WALK)
@@ -125,6 +135,16 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if way == Way.WALK:
 		heading = _paths.spots[_route[ahead]] - s.position
 		cmd.jump = may_hop and heading.length() > HOP_ROOM and s.flat_speed() > 7.0
+
+
+func _next_way() -> Way:
+	return _paths.way(_route[0], _route[1])
+
+
+## The way leads through a gate, and it is not out on the other side yet.
+func _is_before_gate(at: Vector3) -> bool:
+	return (_next_way() == Way.GATE
+			and at.distance_squared_to(_paths.spots[_route[0]]) < at.distance_squared_to(_paths.spots[_route[1]]))
 
 
 ## The number of the farthest spot it can walk to in a straight line.
@@ -145,7 +165,7 @@ func _farthest_straight(at: Vector3) -> int:
 
 ## Hops may pass over a spot. A jump or a flight has to land on it first.
 func _is_at_next(s: MoveState) -> bool:
-	return ((s.on_ground() or _paths.way(_route[0], _route[1]) == Way.WALK)
+	return ((s.on_ground() or not has_leap_ahead())
 			and _passed(s, _paths.spots[_route[1]]))
 
 
@@ -196,13 +216,10 @@ func has_room(s: MoveState, way: Vector3, metres: float) -> bool:
 	var chest := s.position + Vector3.UP * PlayerMover.CHEST_HEIGHT
 	if _blocked(chest, chest + way * (metres + PlayerMover.RADIUS)):
 		return false
-	var deepest := PlayerMover.CHEST_HEIGHT + (DEEPEST_DASH if s.on_ground() else DEEPEST_AIR_DASH)
-	var farthest := metres if _blocked(chest, chest + way * (metres + RUN_OUT)) else metres + RUN_OUT
-	for far: float in [metres * 0.5, metres, farthest]:
-		var over := chest + way * far
-		if not _blocked(over, over + Vector3.DOWN * deepest):
-			return false
-	return true
+	var is_stopped := _blocked(chest, chest + way * (metres + RUN_OUT))
+	var end := chest + way * (metres if is_stopped else metres + RUN_OUT)
+	var deepest := DEEPEST_DASH if s.on_ground() else DEEPEST_AIR_DASH
+	return _has_floor(chest, end, PlayerMover.CHEST_HEIGHT + deepest)
 
 
 ## Whether it can walk straight from one place to another nearby.
@@ -210,17 +227,13 @@ func is_open(from: Vector3, to: Vector3) -> bool:
 	for height: float in [0.5, PlayerMover.CHEST_HEIGHT]:
 		if _blocked(from + Vector3.UP * height, to + Vector3.UP * height):
 			return false
-	for share: float in [0.5, 1.0]:
-		var over := from.lerp(to, share) + Vector3.UP * 0.5
-		if not _blocked(over, over + Vector3.DOWN):
-			return false
-	return true
+	return _has_floor(from + Vector3.UP * 0.5, to + Vector3.UP * 0.5, 1.0)
 
 
 ## In the middle of a jump that falls short: the way a dash has to go. Zero if it gets
 ## there anyway, or if nothing can help.
 func way_to_save(s: MoveState, gravity: float) -> Vector3:
-	if has_arrived() or s.on_ground() or s.velocity.y > 0.0 or _paths.way(_route[0], _route[1]) == Way.WALK:
+	if s.on_ground() or s.velocity.y > 0.0 or not has_leap_ahead():
 		return Vector3.ZERO
 	var to := _paths.spots[_route[1]] - s.position
 	var far := Vector2(to.x, to.z).length()
@@ -241,6 +254,16 @@ func _has_to_jump(s: MoveState, dir: Vector3) -> bool:
 	var knee := s.position + Vector3.UP * 0.5
 	var ahead := knee + dir * DROP_AHEAD
 	return _blocked(knee, knee + dir * WALL_AHEAD) or not _blocked(ahead, ahead + Vector3.DOWN)
+
+
+## Whether there is one everywhere below a line, at most so deep.
+func _has_floor(from: Vector3, to: Vector3, deepest: float) -> bool:
+	var looks := ceili(from.distance_to(to) / LOOK_EVERY)
+	for i in looks:
+		var over := from.lerp(to, (i + 1.0) / looks)
+		if not _blocked(over, over + Vector3.DOWN * deepest):
+			return false
+	return true
 
 
 func _blocked(from: Vector3, to: Vector3) -> bool:

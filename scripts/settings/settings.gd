@@ -31,6 +31,9 @@ var guns: Array[Gun] = [
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 ]
 
+## The version whose news you have read. Empty after an update from one that had none yet.
+var news_read := ""
+
 ## An untouched copy of each kind of values. Exported programs cannot look up
 ## what a script's defaults were.
 var _untouched := {}
@@ -44,7 +47,8 @@ var _is_led := false
 var _unused := {}
 
 
-func _ready() -> void:
+## Not only when it is ready, because the match picks its map before that.
+func _enter_tree() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	if admin == null:
 		admin = Admin.new()
@@ -52,10 +56,20 @@ func _ready() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_load(section, sections[section])
+	_load_news_read()
 	_free_chosen_keys()
 	loadout.mend(guns)
 	_apply()
 	_apply_keys()
+
+
+## A sound that moves gets new volumes in every step of the match. The engine throws the
+## old ones away two pictures later, even if its thread that mixes the sounds is still
+## reading them, and that crashed the game on an overloaded PC. Waiting for the thread once
+## a picture rules it out, and takes next to no time.
+func _process(_delta: float) -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
 
 
 ## Runs ahead of the menu, so Alt+Enter does not also press a button there.
@@ -173,6 +187,16 @@ func use_own() -> void:
 			change_all(target, wanted)
 
 
+## Everything a match depends on, by section, as it is with these changes. They are copies,
+## for looking at another match without changing this one.
+func with_values(values: Dictionary) -> Dictionary:
+	var copies := {}
+	for section: String in _shared_sections():
+		copies[section] = _sections()[section].get_script().new()
+	_put_into(copies, values)
+	return copies
+
+
 ## You play by the values of a friend who hosts.
 func is_led() -> bool:
 	return _is_led
@@ -209,6 +233,7 @@ func save() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_store(file, section, sections[section])
+	file.set_value("news", "read", news_read)
 	file.save(path)
 
 
@@ -250,16 +275,23 @@ func _remember(target: Resource, names: Array) -> void:
 			_put_aside[section][title] = target.get(title)
 
 
-## Whatever is not among these values goes back to its default.
 func _use(values: Dictionary) -> void:
+	var shared := {}
 	for section: String in _shared_sections():
-		var target: Resource = _sections()[section]
+		shared[section] = _sections()[section]
+	_put_into(shared, values)
+	_apply()
+	changed.emit()
+
+
+## Whatever is not among these values goes back to its default.
+func _put_into(targets: Dictionary, values: Dictionary) -> void:
+	for section: String in targets:
+		var target: Resource = targets[section]
 		var wanted: Variant = values.get(section)
 		for property in exported(target):
 			var value: Variant = wanted.get(property.name) if wanted is Dictionary else null
 			target.set(property.name, value if _fits(property, value) else default_of(target, property.name))
-	_apply()
-	changed.emit()
 
 
 func _store(file: ConfigFile, section: String, target: Resource) -> void:
@@ -281,6 +313,15 @@ func _load(section: String, target: Resource) -> void:
 				_unused.get_or_add(section, {})[property.name] = value
 		elif _fits(property, value):
 			target.set(property.name, value)
+
+
+## Whoever starts the game for the first time has missed nothing.
+func _load_news_read() -> void:
+	var file := ConfigFile.new()
+	if file.load(path) == OK:
+		news_read = str(file.get_value("news", "read", ""))
+	else:
+		news_read = ProjectSettings.get_setting("application/config/version")
 
 
 ## Whether the menu could have set this value.

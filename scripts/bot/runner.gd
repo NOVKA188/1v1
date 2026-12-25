@@ -35,8 +35,20 @@ const VIEW := 50.0
 ## Metres it drops at most, and how bad it is to have nothing below.
 const DROP := 12.0
 const ABYSS := 1000.0
+## Everything below this score may make it fall.
+const RISKY := -100.0
+## How much worse it is for every metre to the nearest place to stand on.
+const LOST := 10.0
+## Ways back to the floor it thinks of when everything else makes it fall, or nearly so.
+const WAYS_BACK := 4
+## Once there was nothing below, it thinks this many seconds further, to see where it lands.
+const LEAP_ON := 0.7
 ## Seconds it takes to stop.
 const STOPPING := 0.15
+## So many times it looks for the floor while it goes straight on, but only this close to a
+## deadly place.
+const LOOKS_DOWN := 4
+const NEAR := 8.0
 
 
 ## What to do with the keys and the mouse for the next moment.
@@ -51,17 +63,21 @@ class Trick:
 	var dash_at := INF
 	var dash_turn := 0.0
 	var dives := false
-	## The keys for that dash, from when it first imagines it. They only point in eight
+	## Which way that is, from when it first imagines it. The keys only point in eight
 	## directions, so looking a hair further to the side could make it 45 degrees more.
-	var dash_keys := Vector2.INF
+	var dash_bearing := INF
 	## Goes this way at once, whatever speed that costs: where it would look for that.
 	var bearing := INF
+	## How far gates had turned it when it set those bearings.
+	var turned := 0.0
 	## Kicks off a wall it meets, this many degrees away from the way along the wall.
 	## Below zero it does not kick.
 	var kick_turn := -1.0
 	## The keys to go with while it aims, first until that time and then after it.
 	var keys := Vector2.ZERO
 	var keys_after := Vector2.ZERO
+	## Goes up the walls in its way.
+	var climbs := false
 	## Goes from spot to spot instead, slowly and surely.
 	var is_safe := false
 
@@ -174,6 +190,7 @@ var _mover: PlayerMover
 var _tuning: MoveTuning
 var _paths: ArenaPaths
 var _space: PhysicsDirectSpaceState3D
+var _deadly: Array[DeadlyPlace] = []
 var _ray := PhysicsRayQueryParameters3D.new()
 var _pilot: Pilot
 
@@ -183,6 +200,8 @@ var _decides_at := 0.0
 var _closest := INF
 var _waited := 0.0
 var _careful := 0.0
+## It has no idea that it could fall soon.
+var _is_carefree := false
 ## Where it was, and how fast, at every step of the trail. The newest comes last.
 var _been := PackedVector3Array()
 var _went := PackedVector3Array()
@@ -198,6 +217,7 @@ var _start_slides := false
 var _way := Vector3.ZERO
 var _best: Trick
 var _best_score := -INF
+var _best_hung := false
 ## Tricks to compare this time, and those it has begun with.
 var _enough := 0
 var _begun := 0
@@ -211,8 +231,14 @@ var _look := 0.0
 var _thought := 0.0
 var _speeds := 0.0
 var _unseen := 0.0
-## There was nothing below for a moment, or it is too fast to stop before the edge.
-var _falls := false
+## There was nothing below for a moment.
+var _hung := false
+## And that was not on the safe way, which knows the jumps that get it to the other side.
+var _dares := false
+## Seconds it can go straight on after the trick until there is no floor, and whether that is
+## too short to stop.
+var _coasted := 0.0
+var _is_too_fast := false
 var _seen := PackedVector3Array()
 var _seen_speed := PackedVector3Array()
 var _is_thinking := false
@@ -233,6 +259,7 @@ func _init(space: RID, tuning: MoveTuning, paths: ArenaPaths) -> void:
 	_paths = paths
 	_mover = PlayerMover.new(space, tuning)
 	_space = PhysicsServer3D.space_get_direct_state(space)
+	_deadly = DeadlyPlace.in_space(space)
 	_ray.collision_mask = PlayerMover.WORLD_LAYER
 	_pilot = Pilot.new(_space, paths)
 	_planned = Pilot.new(_space, paths)
@@ -267,6 +294,7 @@ func start_over(facing: float) -> void:
 	_decides_at = 0.0
 	_heading_for = -1
 	_careful = 0.0
+	_is_carefree = false
 	_been.clear()
 	_went.clear()
 	_is_thinking = false
@@ -288,6 +316,7 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if is_due:
 		_think(100000)
 		_trick = _best
+		_is_carefree = not _best_hung and _best_score > RISKY
 		_pilot.become(_planned)
 		_time = 0.0
 		_decides_at = taste.every
@@ -301,11 +330,16 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	_time += dt
 
 
+## Every now and then it writes down where it is, and looks out for an edge.
 func _remember(s: MoveState, dt: float) -> void:
 	_trail_left -= dt
 	if _trail_left > 0.0:
 		return
 	_trail_left += TRAIL
+	if _is_carefree and _slips(s):
+		# It did not see that coming, so it thinks again at once.
+		_decides_at = _time
+		_is_thinking = false
 	_been.append(s.position)
 	_went.append(s.velocity * s.lasting(1.0))
 	if _been.size() > TRAIL_LENGTH:
@@ -359,7 +393,8 @@ func _get_ahead(ticks: int, dt: float) -> void:
 		_heading_for = goal
 		_closest = INF
 		_waited = 0.0
-		is_leaping = false
+		# Whoever has taken off lands first.
+		is_leaping = is_leaping and not _start.on_ground()
 	if not is_leaping:
 		_planned.go_to(_start.position, goal)
 	_way = _planned.straight_ahead(_start.position)
@@ -385,8 +420,9 @@ func _go_on(trick: Trick, time: float, s: MoveState, from_look: float, dt: float
 		_press(trick, _ghost, time, s, to_look, _command, dt)
 	else:
 		to_look = _drive(trick, _ghost, time, s, from_look, most, _command, dt)
+	var turned := s.turned
 	_mover.step(s, _command, dt)
-	return to_look
+	return to_look + angle_difference(turned, s.turned)
 
 
 func _towards_them(at: Vector3) -> float:
@@ -401,19 +437,19 @@ func _think(steps: int) -> void:
 			if trick == null:
 				return
 			_begin(trick)
-		var step := THINK if _thought < taste.every - THINK * 0.5 else THINK_ON
+		var step := THINK if _thought < taste.every - THINK * 0.5 or _hung else THINK_ON
 		_look = _go_on(_idea, _thought, _state, _look, step)
 		_thought += step
 		_speeds += _state.lasting(_state.flat_speed()) * step
 		if _thought >= TRAIL * (_seen.size() + 1) - THINK * 0.5:
 			_seen.append(_state.position)
 			_seen_speed.append(_state.velocity * _state.lasting(1.0))
-			# Only the safe way knows which jumps get it to the other side.
-			if not _idea.is_safe or not _ghost.has_leap_ahead():
-				_falls = _falls or _floor_under(_state.position) == Vector3.INF
+			if _floor_under(_state.position) == Vector3.INF:
+				_hung = true
+				_dares = _dares or not (_idea.is_safe and _ghost.has_leap_ahead())
 			if _aims_at < INF and absf(angle_difference(_look, _towards_them(_state.position))) > deg_to_rad(VIEW):
 				_unseen += TRAIL
-		if _thought >= taste.ahead:
+		if _thought >= taste.ahead and not _has_to_land():
 			_judge()
 
 
@@ -427,21 +463,21 @@ func _begin(trick: Trick) -> void:
 	_thought = 0.0
 	_speeds = 0.0
 	_unseen = 0.0
-	_falls = false
+	_hung = false
+	_dares = false
 	_seen.clear()
 	_seen_speed.clear()
+
+
+## Only where it comes down shows whether a leap over nothing ends well.
+func _has_to_land() -> bool:
+	return _hung and not _state.on_ground() and _thought < taste.ahead + LEAP_ON and not _is_dead()
 
 
 func _judge() -> void:
 	var speed := _state.lasting(_state.flat_speed())
 	# Then it goes straight on, up to the next wall, or down to the floor.
-	var on := Vector3(_state.velocity.x, 0.0, _state.velocity.z).limit_length(speed) * taste.coast
-	var room := _room(_state.position, on)
-	var end := _floor_under(_state.position + on * room)
-	while end == Vector3.INF and room > 0.1:
-		room *= 0.5
-		end = _floor_under(_state.position + on * room)
-		_falls = _falls or room * taste.coast < STOPPING
+	var end := _coast(_state)
 	var progress := 0.0
 	if end < Vector3.INF:
 		progress = (_start_far - _far(end)) / (taste.ahead + taste.coast)
@@ -450,12 +486,14 @@ func _judge() -> void:
 		progress = maxf(progress, _start_far / (arrives + taste.coast)) + taste.arrive
 	var score := taste.progress * progress
 	score += taste.speed * _speeds / _thought + taste.end_speed * speed
-	score -= taste.room * (1.0 - room) * speed
+	score -= taste.room * (1.0 - _coasted / taste.coast) * speed
 	score -= taste.thrift * maxf(_start.stamina - _state.stamina, 0.0)
 	if end == Vector3.INF:
-		score -= ABYSS
-	elif _falls:
+		score -= ABYSS + LOST * _state.position.distance_to(_paths.spots[_paths.nearest(_state.position)])
+	elif _is_too_fast:
 		score -= ABYSS * 0.5
+	elif _dares:
+		score -= ABYSS * 0.25
 	if taste.dodge > 0.0:
 		score += taste.dodge * _hard_to_hit()
 	if _aims_at < INF:
@@ -464,6 +502,7 @@ func _judge() -> void:
 			score += taste.sight * float(_is_open_to_them(_state.position) != hides)
 	if score > _best_score:
 		_best_score = score
+		_best_hung = _hung
 		_best = _idea
 	_idea = null
 
@@ -503,11 +542,66 @@ func _room(at: Vector3, way: Vector3) -> float:
 	return maxf(_ray.from.distance_to(hit.position) - PlayerMover.RADIUS, 0.0) / length if hit else 1.0
 
 
-func _floor_under(at: Vector3) -> Vector3:
-	_ray.from = at + Vector3.UP * 0.5
+## Goes straight on from there, up to the next wall. Returns the farthest place where a floor
+## catches it.
+func _coast(s: MoveState) -> Vector3:
+	var speed := Vector3(s.velocity.x, 0.0, s.velocity.z) * s.lasting(1.0)
+	var free := _room(s.position, speed * taste.coast) * taste.coast
+	var end := _floor_under(_mover.beyond_gates(s.position, s.position + speed * free))
+	_coasted = free
+	_is_too_fast = false
+	if end < Vector3.INF and not _is_near_death(s.position):
+		return end
+	# Here it matters how deep it is by then.
+	end = Vector3.INF
+	_coasted = 0.0
+	var step := free / LOOKS_DOWN
+	var stands := s.on_ground()
+	var rise := s.velocity.y
+	var height := 0.0
+	for i in LOOKS_DOWN + 1:
+		var at := _mover.beyond_gates(s.position, s.position + speed * step * i)
+		var before := at + Vector3.UP * height
+		if i > 0:
+			height += (rise - _tuning.gravity * step * 0.5) * step
+			rise -= _tuning.gravity * step
+		var there := _floor_under(before, PlayerMover.CHEST_HEIGHT if stands else PlayerMover.LIP_HEIGHT)
+		stands = there < Vector3.INF and there.y >= at.y + height
+		if stands:
+			height = there.y - at.y
+			rise = 0.0
+		if there < Vector3.INF:
+			end = there
+			_coasted = step * i
+	_is_too_fast = _coasted < minf(free, STOPPING)
+	return end
+
+
+## Whether it falls unless it does something about it.
+func _slips(s: MoveState) -> bool:
+	return _coast(s) == Vector3.INF or _is_too_fast
+
+
+## INF if there is none, or none that anybody survives.
+func _floor_under(at: Vector3, from_above := PlayerMover.LIP_HEIGHT) -> Vector3:
+	_ray.from = at + Vector3.UP * from_above
 	_ray.to = at + Vector3.DOWN * DROP
 	var hit := _space.intersect_ray(_ray)
-	return hit.position if hit else Vector3.INF
+	if hit.is_empty():
+		return Vector3.INF
+	for place in _deadly:
+		# Nobody stays on the side of a cliff.
+		if place.holds(hit.position) or (hit.normal.y < PlayerMover.WALKABLE and place.lies_below(hit.position)):
+			return Vector3.INF
+	return hit.position
+
+
+func _is_dead() -> bool:
+	return _deadly.any(func(place: DeadlyPlace) -> bool: return place.holds(_state.position))
+
+
+func _is_near_death(at: Vector3) -> bool:
+	return _deadly.any(func(place: DeadlyPlace) -> bool: return place.is_near(at, NEAR))
 
 
 func _far(at: Vector3) -> float:
@@ -562,10 +656,9 @@ func _flat_length(v: Vector3) -> float:
 func _next_trick() -> Trick:
 	if _begun == 0:
 		return _safe()
-	if _begun == _enough and _best_score < -ABYSS * 0.25:
-		return _turn_back()
 	if _begun >= _enough:
-		return null
+		var tried := _begun - _enough
+		return _way_back(tried) if tried < WAYS_BACK and _best_score < RISKY else null
 	if _begun == 1 and not _trick.is_safe:
 		return _continued()
 	return _any_trick()
@@ -577,11 +670,19 @@ func _safe() -> Trick:
 	return trick
 
 
-## For when everything else makes it fall.
-func _turn_back() -> Trick:
+## For when everything else makes it fall. First it turns around. If that does not help, it
+## heads for the nearest floor, up any wall on the way, and then the same with a dash.
+func _way_back(number: int) -> Trick:
 	var trick := Trick.new()
-	trick.bearing = atan2(_start.velocity.x, _start.velocity.z)
+	trick.turned = _start.turned
 	trick.hops = false
+	if number == 0:
+		trick.bearing = atan2(_start.velocity.x, _start.velocity.z)
+		return trick
+	var to := _paths.spots[_paths.nearest(_start.position)] - _start.position
+	trick.bearing = atan2(-to.x, -to.z)
+	trick.climbs = true
+	trick.dash_at = [INF, 0.0, 0.12][number - 1]
 	return trick
 
 
@@ -608,6 +709,8 @@ func _copy(other: Trick) -> Trick:
 	trick.dash_turn = other.dash_turn
 	trick.dives = other.dives
 	trick.bearing = other.bearing
+	trick.turned = other.turned
+	trick.climbs = other.climbs
 	trick.kick_turn = other.kick_turn
 	trick.keys = other.keys
 	trick.keys_after = other.keys_after
@@ -616,6 +719,7 @@ func _copy(other: Trick) -> Trick:
 
 func _any_trick() -> Trick:
 	var trick := Trick.new()
+	trick.turned = _start.turned
 	trick.until = randf_range(0.05, taste.ahead)
 	if _aims_at < INF:
 		_choose_keys(trick)
@@ -697,10 +801,15 @@ func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float
 		return
 	cmd.move = trick.keys if time < trick.until else trick.keys_after
 	if trick.bearing < INF:
-		cmd.move = _keys_at(angle_difference(facing, trick.bearing))
-	cmd.jump_pressed = trick.kick_turn >= 0.0 and _can_kick(s)
+		cmd.move = _keys_at(angle_difference(facing, _turned(trick.bearing, trick, s)))
+	cmd.jump_pressed = (trick.kick_turn >= 0.0 or trick.climbs) and _can_kick(s)
 	_hold(trick, s, cmd)
 	_dash(trick, time, s, cmd, dt)
+
+
+## The same way after a gate has turned it.
+func _turned(bearing: float, trick: Trick, s: MoveState) -> float:
+	return bearing + angle_difference(trick.turned, s.turned)
 
 
 ## The keys only have to point there for the moment in which it dashes.
@@ -710,10 +819,14 @@ func _dash(trick: Trick, time: float, s: MoveState, cmd: MoveCommand, dt: float)
 	if trick.dives:
 		cmd.dive_pressed = not s.on_ground()
 		return
-	if trick.dash_keys == Vector2.INF:
+	if trick.dash_bearing == INF:
 		var heading := atan2(-s.velocity.x, -s.velocity.z) if s.flat_speed() > 0.5 else cmd.yaw
-		trick.dash_keys = _keys_at(angle_difference(cmd.yaw, heading + deg_to_rad(trick.dash_turn)))
-	cmd.move = trick.dash_keys
+		if trick.bearing < INF:
+			heading = _turned(trick.bearing, trick, s)
+		cmd.move = _keys_at(angle_difference(cmd.yaw, heading + deg_to_rad(trick.dash_turn)))
+		var way := cmd.wish()
+		trick.dash_bearing = atan2(-way.x, -way.z) - angle_difference(trick.turned, s.turned)
+	cmd.move = _keys_at(angle_difference(cmd.yaw, _turned(trick.dash_bearing, trick, s)))
 	cmd.dash_pressed = true
 
 
@@ -755,10 +868,12 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 		return cmd.yaw
 
 	if trick.bearing < INF:
-		cmd.yaw = trick.bearing
+		cmd.yaw = _turned(trick.bearing, trick, s)
 		cmd.move = Vector2(0.0, 1.0)
 		_turn_to(cmd, from_look, most)
+		cmd.jump_pressed = trick.climbs and _can_kick(s)
 		_hold(trick, s, cmd)
+		_dash(trick, time, s, cmd, dt)
 		return cmd.yaw
 
 	var speed := s.flat_speed()

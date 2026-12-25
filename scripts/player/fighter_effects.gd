@@ -58,6 +58,7 @@ func _ready() -> void:
 	_fighter.died.connect(_on_died)
 	_fighter.happened.connect(_on_happened)
 	_fighter.spawned.connect(func() -> void: _dash_left = 0.0)
+	_fighter.passed_gate.connect(func(_turn: float) -> void: _trail_from = _fighter.position)
 
 
 ## A friend's moves are heard of a moment before they show, so this goes by how far
@@ -79,7 +80,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 	match event:
-		PlayerMover.Event.DASH, PlayerMover.Event.DIVE:
+		PlayerMover.Event.DASH, PlayerMover.Event.DIVE, PlayerMover.Event.LAUNCH:
 			var goes_down := event == PlayerMover.Event.DIVE
 			_trails = DROP_TRAILS if goes_down else TRAILS
 			_trail_ticks = DROP_TICKS if goes_down else TRAIL_TICKS
@@ -121,6 +122,12 @@ func _on_fired(gun: Gun) -> void:
 
 ## Not in your own face, though. You should see who got you.
 func _on_died(hit: Hit) -> void:
+	if hit.place == DeadlyPlace.Kind.LAVA:
+		Effects.splash(_fighter, _fighter.position, DeadlyPlace.LAVA_LIGHT)
+		return
+	if hit.place == DeadlyPlace.Kind.VOID:
+		Effects.swallow(_fighter, _fighter.position, DeadlyPlace.CLOUD)
+		return
 	var at := _fighter.middle()
 	var way := (at - hit.from).normalized()
 	if own:

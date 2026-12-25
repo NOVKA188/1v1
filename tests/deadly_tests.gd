@@ -67,7 +67,7 @@ func test_whoever_hit_you_shortly_before_has_pushed_you_in() -> void:
 func test_a_push_from_the_last_life_is_forgotten() -> void:
 	_game.restart()
 	_hurt(_player, _game.rival(), 1000.0)
-	await _wait(Fighter.RESPAWN_TIME + 0.1)
+	await _wait(_settings.rules.respawn_after + 0.1)
 	var hits := _deaths_of(_player)
 	await _drop_in(_player, Kind.LAVA)
 	_check(hits.size() == 1 and hits[0].shooter == _player, "you fell in on your own")
@@ -131,7 +131,7 @@ func test_the_screen_tells_you_what_happened() -> void:
 func test_pushing_somebody_in_feels_like_any_kill() -> void:
 	_game.restart()
 	await _wait(1.0)
-	var marks: Control = _game.get_node("Hud/Screen/HitMarks")
+	var marks: Control = _game.get_node("Hud").get_node("%Sight").get_node("HitMarks")
 	_hurt(_game.rival(), _player, 1.0)
 	_check(marks._kill_left == 0.0, "a hit is no kill")
 	await _drop_in(_game.rival(), Kind.VOID)

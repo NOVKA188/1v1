@@ -307,7 +307,7 @@ func test_the_rail_gun_is_dark_until_it_is_ready() -> void:
 func _showings() -> Array[Showing]:
 	var showings: Array[Showing] = []
 	for gun in _guns:
-		if not gun is Karambit:
+		if not gun is Blade:
 			showings.append(Showing.new(gun, stage))
 	return showings
 

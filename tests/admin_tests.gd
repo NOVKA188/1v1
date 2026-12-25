@@ -126,7 +126,7 @@ func test_words_and_a_value_change_something() -> void:
 	for case: Array in [
 			["damage 80", "Add a word"], ["blast damage 80", "Which one"], ["melee reach 3", "Which one"],
 			["rail damage 60", "already"],
-			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground or Octagon"],
+			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground, Octagon or Temple Town"],
 			["reset rail", "Nothing is changed"], ["reset banana", "No value fits"]]:
 		var read: Variant = _read(case[0])
 		_check(read.orders.is_empty() and case[1] in read.answer, "\"%s\": %s" % [case[0], read.answer])
@@ -167,6 +167,11 @@ func test_two_keys_open_it() -> void:
 	menu.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_check(not menu.visible, "and stays when you go to another window")
 	await _tap(KEY_F1)
+	menu._set_open(true)
+	menu._watch(_match._game.recorder.recording)
+	await _tap(KEY_F1)
+	_check(not _console.visible and menu.is_watching(), "but nobody needs it during a replay")
+	menu._set_open(false)
 
 
 func test_a_typed_line_changes_the_game() -> void:

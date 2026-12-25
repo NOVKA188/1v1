@@ -1,6 +1,9 @@
 class_name Recorder
 extends Node
 ## Writes down what happens in the match, so that it can be shown again.
+##
+## Friends are shown a moment late, but what they do is heard of right away. In here it
+## gets the time at which they are shown doing it.
 
 const What := Recording.What
 ## Longer matches lose their beginning, a minute at a time.
@@ -8,6 +11,8 @@ const MOST := 15 * 60 * 120
 const MINUTE := 60 * 120
 ## It goes on for this many ticks after the last kill.
 const AFTERWARDS := 3 * 120
+## Nobody is shown this many ticks late, unless the connection breaks.
+const FAR_OFF := 120
 
 var recording: Recording
 
@@ -16,23 +21,34 @@ var _match: Match
 var _roles: Dictionary[Fighter, int] = {}
 ## Ticks until it stops. Below zero nobody has won yet.
 var _left := -1
+var _is_kept := false
+## Files are written on the side, so that the game does not stop for it.
+var _writing := -1
 
 
 func _init(of_match: Match) -> void:
 	_match = of_match
+	_match.scored.connect(_note_score)
 	# After everybody has moved, and the news of the others are in.
 	process_physics_priority = 110
 
 
+func _exit_tree() -> void:
+	_keep()
+	_wait_for_file()
+
+
 ## A new match, with those who are there right now.
 func begin() -> void:
+	_keep()
+	_is_kept = false
 	recording = Recording.new()
+	recording.began = int(Time.get_unix_time_from_system())
 	recording.map = Settings.rules.map
 	recording.values = Settings.shared_changes()
 	_left = -1
 	_roles.clear()
-	for who in _match.everybody():
-		_give_role(who)
+	_take_pictures()
 
 
 ## The last kill has been made.
@@ -49,16 +65,22 @@ func _physics_process(_delta: float) -> void:
 	if not is_running():
 		return
 	recording.length += 1
-	_left = maxi(_left - 1, 0) if _left > 0 else _left
+	if _left > 0:
+		_left -= 1
+		if _left == 0:
+			_keep()
 	if recording.length % Recording.EVERY:
 		return
+	_take_pictures()
+	if recording.length - recording.start > MOST:
+		recording.forget_before(recording.start + MINUTE)
+
+
+func _take_pictures() -> void:
 	for who in _match.everybody():
 		if not _roles.has(who):
 			_give_role(who)
-		var role := recording.roles[_roles[who]]
-		role.pictures.append_array(Snapshot.of(who, recording.length / Recording.SECOND).to_bytes())
-	if recording.length - _first() > MOST:
-		recording.forget_before(_first() + MINUTE)
+		recording.add_picture(_roles[who], Snapshot.of(who, recording.length / Recording.SECOND))
 
 
 ## The packs of an arena that was just put in place.
@@ -78,31 +100,55 @@ func watch(who: Fighter) -> void:
 	who.load_changed.connect(func() -> void:
 		_note(What.LOAD, who, [who.guns.current, who.guns.loaded[who.guns.current], who.guns.is_loading]))
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _note(What.BURST, who, [number, at]))
-	who.wound_up.connect(func() -> void: _note(What.KNIFE, who, [true]))
-	who.twirled.connect(func() -> void: _note(What.KNIFE, who, [false]))
+	who.wound_up.connect(func() -> void: _note(What.KNIFE, who, [who.guns.current, true]))
+	who.twirled.connect(func() -> void: _note(What.KNIFE, who, [who.guns.current, false]))
 	who.was_hit.connect(func(hit: Hit) -> void:
-		_note(What.WOUND, who, [_role_of(hit.shooter), _number(hit.gun), hit.amount, hit.is_special, hit.from]))
+		_note(What.WOUND, who, [_role_of(hit.shooter), _number(hit.gun), hit.amount, hit.is_special, hit.from],
+				_until(hit.shooter, hit.clocks.x)))
 	who.died.connect(func(hit: Hit) -> void:
+		var shot := _until(hit.shooter, hit.clocks.x)
 		_note(What.DEATH, who, [_role_of(hit.shooter), _number(hit.gun), hit.push, hit.from, hit.is_special,
-				hit.is_unscoped, hit.place, 0]))
-
-
-func note_score(counts: PackedInt32Array) -> void:
-	if is_running():
-		recording.note([recording.length, What.SCORE, -1, counts])
+				hit.is_unscoped, hit.place, shot - _until(who, hit.clocks.y)], shot))
 
 
 func forget(who: Fighter) -> void:
 	_roles.erase(who)
 
 
-func _note(what: What, who: Fighter, more: Array) -> void:
+## It happens that many ticks from now, or a little ago if that is below zero.
+func _note(what: What, who: Fighter, more: Array, wait := _lag(who)) -> void:
 	if is_running() and _roles.has(who):
-		recording.note([recording.length, what, _roles[who]] + more)
+		recording.note([recording.length + wait, what, _roles[who]] + more)
+
+
+## Ticks until somebody is shown doing what this PC has just heard of.
+func _lag(who: Fighter) -> int:
+	var friend := who as Friend
+	return mini(roundi(friend.playback.lag() * Recording.SECOND), FAR_OFF) if friend else 0
+
+
+## Ticks until somebody is shown the way they were at that time on the clock of their own
+## game. None if there is no such time.
+func _until(who: Fighter, time: float) -> int:
+	if time <= 0.0 or _match.online == null:
+		return 0
+	var ticks := roundi((time - _match.online.clock_of(who)) * Recording.SECOND)
+	return ticks if absi(ticks) < FAR_OFF else 0
+
+
+func _note_score() -> void:
+	if is_running() and recording.score(INF) != _match.counts():
+		recording.note([recording.length, What.SCORE, -1, _match.counts()])
 
 
 func _give_role(who: Fighter) -> void:
-	_roles[who] = recording.cast(who.seat, _match.name_of(who), not who is Bot)
+	var title := _match.name_of(who)
+	var is_person := not who is Bot
+	if who is Player and Settings.profile.your_name:
+		title = Seat.clean_name(Settings.profile.your_name)
+	elif who is Friend:
+		is_person = who.is_person
+	_roles[who] = recording.cast(who.seat, title, is_person)
 	if who is Player:
 		recording.own = _roles[who]
 
@@ -115,6 +161,16 @@ func _number(gun: Gun) -> int:
 	return Settings.guns.find(gun)
 
 
-## When what is left of the recording begins.
-func _first() -> int:
-	return recording.roles[0].start if recording.roles else 0
+## Makes a file of it, once and only if somebody fought.
+func _keep() -> void:
+	if _is_kept or not Archive.is_worth_it(recording):
+		return
+	_is_kept = true
+	_wait_for_file()
+	_writing = WorkerThreadPool.add_task(Archive.keep.bind(recording))
+
+
+func _wait_for_file() -> void:
+	if _writing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_writing)
+		_writing = -1

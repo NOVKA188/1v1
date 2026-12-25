@@ -1,0 +1,186 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/replay/viewer.gd" id="viewer"]
+[ext_resource type="Script" path="res://scripts/ui/timeline.gd" id="timeline"]
+[ext_resource type="Script" path="res://scripts/ui/sign_button.gd" id="sign_button"]
+[ext_resource type="Script" path="res://scripts/ui/kill_feed.gd" id="kill_feed"]
+[ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
+
+[node name="Viewer" type="CanvasLayer"]
+layer = 9
+script = ExtResource("viewer")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="About" type="PanelContainer" parent="Screen"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 24.0
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="Lines" type="VBoxContainer" parent="Screen/About"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Screen/About/Lines"]
+layout_mode = 2
+theme_type_variation = &"HudLine"
+text = "Replay"
+
+[node name="Map" type="Label" parent="Screen/About/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Figure Eight"
+
+[node name="Score" type="HBoxContainer" parent="Screen/About/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="KillFeed" type="Control" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -480.0
+offset_top = 24.0
+offset_right = -20.0
+offset_bottom = 224.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("kill_feed")
+
+[node name="Bar" type="PanelContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -140.0
+offset_right = -24.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"HudPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Screen/Bar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Timeline" type="Control" parent="Screen/Bar/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+script = ExtResource("timeline")
+
+[node name="Row" type="HBoxContainer" parent="Screen/Bar/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LastKill" type="Button" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 38)
+layout_mode = 2
+tooltip_text = "To the kill before"
+focus_mode = 0
+script = ExtResource("sign_button")
+shows = 4
+
+[node name="Back" type="Button" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 38)
+layout_mode = 2
+tooltip_text = "5 seconds back"
+focus_mode = 0
+script = ExtResource("sign_button")
+shows = 2
+
+[node name="Stop" type="Button" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 38)
+layout_mode = 2
+tooltip_text = "Stop or go on"
+focus_mode = 0
+script = ExtResource("sign_button")
+shows = 1
+
+[node name="On" type="Button" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 38)
+layout_mode = 2
+tooltip_text = "5 seconds on"
+focus_mode = 0
+script = ExtResource("sign_button")
+shows = 3
+
+[node name="NextKill" type="Button" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 38)
+layout_mode = 2
+tooltip_text = "To the next kill"
+focus_mode = 0
+script = ExtResource("sign_button")
+shows = 5
+
+[node name="Clock" type="Label" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "1:23 / 4:56"
+horizontal_alignment = 1
+
+[node name="Speeds" type="HBoxContainer" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "How fast it goes"
+theme_override_constants/separation = 4
+
+[node name="Gap" type="Control" parent="Screen/Bar/Rows/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Eyes" type="HBoxContainer" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Fly" type="Button" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"Choice"
+toggle_mode = true
+text = "Fly"
+
+[node name="Behind" type="CheckButton" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "From behind"
+
+[node name="Close" type="Button" parent="Screen/Bar/Rows/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"MainButton"
+text = "Back to the menu"
+
+[node name="Hint" type="Label" parent="Screen/Bar/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Space: stop"

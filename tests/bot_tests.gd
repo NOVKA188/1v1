@@ -7,7 +7,6 @@ const PLAYING: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD, Level.EXTRA
 const ARENAS: Array[String] = ["figure_eight", "playground", "octagon"]
 
 var _bot: Bot
-var _target: Dummy
 
 
 # --- Finding a way --------------------------------------------------------
@@ -208,7 +207,7 @@ func test_it_takes_three_guns_that_go_well_together() -> void:
 		var three := _bot.carried.slice(0, -1)
 		three.sort()
 		sets[three] = true
-		_check(three.size() == Loadout.SIZE and _bot.carried[-1] == KARAMBIT, "three guns and the karambit: %s" % [_bot.carried])
+		_check(three.size() == Loadout.SIZE and _bot.carried[-1] in BLADES, "three guns and a blade: %s" % [_bot.carried])
 		_check(_bot.guns.current in _bot.carried, "it holds one of them")
 	_check(sets.size() > 8, "%d different sets in 80 lives" % sets.size())
 	for three: Array in sets:
@@ -232,7 +231,7 @@ func test_it_only_uses_what_it_carries_and_not_always_the_same() -> void:
 	_check(used.size() >= 4, "guns used: %s" % [used.keys()])
 
 
-# --- The karambit ---------------------------------------------------------
+# --- Its blade ------------------------------------------------------------
 
 
 func test_with_nothing_loaded_it_slashes_whoever_is_close() -> void:
@@ -247,15 +246,17 @@ func test_with_nothing_loaded_it_slashes_whoever_is_close() -> void:
 			await tree.physics_frame
 			time += TICK
 		_check(_target.down, "%s took %.1f s" % [Level.keys()[level], time])
-		_check(hits.all(func(hit: Hit) -> bool: return hit.gun is Karambit), "with the karambit alone")
+		_check(hits.all(func(hit: Hit) -> bool: return hit.gun is Blade), "with its blade alone")
 
 
 func test_a_good_one_strikes_hard_from_behind() -> void:
-	for level: Level in [Level.HARD, Level.EXTRA_HARD]:
+	for case: Array in [[Level.HARD, KARAMBIT], [Level.EXTRA_HARD, KARAMBIT], [Level.EXTRA_HARD, KATANA], [Level.EXTRA_HARD, BUTTERFLY]]:
+		var level: Level = case[0]
 		var quick := 0
-		for i in 10:
+		for i in 20:
 			seed(level * 10 + i)
 			await _meet(3.0, level, 3)
+			_bot.carry(_bot.carried.slice(0, -1) + ([case[1]] as Array[int]))
 			_look_at_each_other()
 			var hits := _hits_on(_target)
 			var time := 0.0
@@ -263,9 +264,9 @@ func test_a_good_one_strikes_hard_from_behind() -> void:
 				_look_away(_target)
 				await tree.physics_frame
 				time += TICK
-			if hits and hits[0].gun is Karambit and hits[0].is_special and _target.down:
+			if hits and hits[0].gun is Blade and hits[0].is_special and _target.down:
 				quick += 1
-		_check(quick >= 4, "%s killed %d of 10 with one strike" % [Level.keys()[level], quick])
+		_check(quick >= 4, "%s killed %d of 20 with one strike, %s" % [Level.keys()[level], quick, _guns[case[1]].title])
 
 
 func test_an_easy_one_never_strikes_hard() -> void:
@@ -295,9 +296,9 @@ func test_it_brings_no_knife_to_a_gunfight() -> void:
 			_target.hold_fire()
 			_target.health = 100.0
 			await tree.physics_frame
-			if _bot.gun() is Karambit:
+			if _bot.gun() is Blade:
 				farthest = maxf(farthest, _bot.position.distance_to(_target.position))
-		_check(farthest < 9.0, "the karambit was out %.1f m away" % farthest)
+		_check(farthest < 9.0, "its blade was out %.1f m away" % farthest)
 
 
 # --- Dashing --------------------------------------------------------------
@@ -334,7 +335,7 @@ func test_with_nothing_loaded_it_loads_and_hides() -> void:
 	_unload(_bot)
 	_bot.guns.current = RIFLE
 	for tick in 360:
-		# Out of reach for the karambit.
+		# Out of reach for any blade.
 		_target.position = _bot.position + Vector3(12, 0, 0)
 		_target.state.position = _target.position
 		await tree.physics_frame
@@ -378,13 +379,13 @@ func test_a_good_one_aims_at_the_head_if_that_is_enough() -> void:
 		_check(_bot._aim_height() < 1.4, "but not with the rifle")
 
 
-func test_alone_a_good_one_runs_with_the_karambit() -> void:
+func test_alone_a_good_one_runs_with_its_blade() -> void:
 	for level: Level in [Level.EASY, Level.EXTRA_HARD]:
 		await _meet(20.0, level)
 		_target.down = true
 		_target.set_physics_process(false)
 		await _wait(Bot.ALONE + 1.0)
-		_check((_bot.gun() is Karambit) == (level == Level.EXTRA_HARD), "%s holds %s" % [
+		_check((_bot.gun() is Blade) == (level == Level.EXTRA_HARD), "%s holds %s" % [
 				Level.find_key(level), _bot.gun().title])
 
 
@@ -605,7 +606,7 @@ func _face_to_face(three: Array[int]) -> void:
 	_check(_bot._sees, "it sees you")
 
 
-## So that only the karambit is left.
+## So that only its blade is left.
 func _unload(fighter: Fighter) -> void:
 	for which in fighter.guns.loaded.size():
 		if which != KARAMBIT:

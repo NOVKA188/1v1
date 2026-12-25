@@ -6,12 +6,18 @@ const FIGHTER := preload("res://scenes/fighter.tscn")
 const TICK := 1.0 / 120.0
 
 enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY }
+const BLADES: Array[int] = [KARAMBIT, KATANA, BUTTERFLY]
 
 var _guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 ]
+var _shooter: Dummy
+var _target: Dummy
+## Every hit the target took, and every hit on the shooter.
+var _hits: Array[Hit] = []
+var _own_hits: Array[Hit] = []
 
 
 ## A new patch of floor, with nobody left on the others.
@@ -46,3 +52,38 @@ func _spawn(at: Vector3) -> Marker3D:
 	spot.add_to_group(Fighter.SPAWNS)
 	stage.add_child(spot)
 	return spot
+
+
+## Two fighters on an open floor, the second one that many metres along +x.
+func _face_off(distance: float) -> void:
+	await _empty_floor()
+	_shooter = _fighter(Vector3.ZERO)
+	_target = _fighter(Vector3(distance, 0, 0))
+	_hits.clear()
+	_own_hits.clear()
+	_target.was_hit.connect(_hits.append)
+	_shooter.was_hit.connect(_own_hits.append)
+	await _wait(0.1)
+
+
+## One shot at a point. Returns the hit if it landed at once.
+func _shoot(which: int, at: Vector3) -> Hit:
+	var before := _hits.size()
+	_guns[which].shoot(_shooter, _shooter.eyes(), (at - _shooter.eyes()).normalized(), 0)
+	return _hits[-1] if _hits.size() > before else null
+
+
+## How often a gun fires while the button is held.
+func _fire_for(gun: Gun, seconds: float) -> int:
+	var handler := GunHandler.new([gun] as Array[Gun])
+	var state := GunState.new()
+	var trigger := GunCommand.new()
+	handler.refill(state)
+	trigger.fire = true
+	_run(handler, state, trigger, seconds)
+	return state.fired
+
+
+func _run(handler: GunHandler, state: GunState, trigger: GunCommand, seconds: float) -> void:
+	for i in roundi(seconds / TICK):
+		handler.step(state, trigger, TICK)

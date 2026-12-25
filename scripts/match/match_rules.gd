@@ -3,7 +3,7 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	map = "The Octagon is the smallest. The Playground is for trying out moves",
+	map = "The Octagon is the smallest. Temple Town is the biggest, for up to five of you. The Playground is for trying out moves",
 	opponent = "A target only runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
@@ -16,7 +16,7 @@ const HELP := {
 	reveal_circle = "How wide such a spot is. Leave it or run, and the time starts again",
 }
 
-enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON }
+enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN }
 enum Opponent { NONE, TARGET, EASY, MEDIUM, HARD, EXTRA_HARD }
 
 ## Everybody can choose these in the menu. The rest is up to the admin.
