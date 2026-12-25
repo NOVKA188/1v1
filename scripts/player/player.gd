@@ -28,13 +28,13 @@ func _ready() -> void:
 ## Against a friend, new guns have to wait for this. Nobody should get a fresh one in
 ## the middle of a fight.
 func appear_at(spot: Node3D) -> void:
-	carry(Settings.loadout.numbers(arsenal))
+	carry(Settings.loadout.packed(arsenal))
 	super(spot)
 
 
 func _on_settings_changed() -> void:
 	if not Online.is_playing():
-		carry(Settings.loadout.numbers(arsenal))
+		carry(Settings.loadout.packed(arsenal))
 
 
 func _paint() -> void:
@@ -102,12 +102,12 @@ func _decide(delta: float) -> void:
 
 	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
 	_trigger.second = Input.is_action_pressed("zoom")
-	# Held down, it keeps the karambit spinning, but does not keep a gun full.
-	_trigger.reload = Input.is_action_pressed("reload") if gun() is Karambit\
+	# Held down, it goes on showing off the blade, but does not keep a gun full.
+	_trigger.reload = Input.is_action_pressed("reload") if gun() is Blade\
 			else Input.is_action_just_pressed("reload")
 	_trigger.choose = _chosen_gun()
 	zoomed = clampf(inverse_lerp(1.0, maxf(gun().zoom, 1.01), _view.closer), 0.0, 1.0)
-	if _trigger.fire or guns.wants_fire or gun() is Karambit:
+	if _trigger.fire or guns.wants_fire or gun() is Blade:
 		_trigger.aim = _aim()
 
 

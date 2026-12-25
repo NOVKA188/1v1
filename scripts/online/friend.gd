@@ -96,8 +96,8 @@ func show_burst(number: int, at: Vector3) -> void:
 			shot.go_off(at)
 
 
-func show_knife(is_wind_up: bool) -> void:
-	_hold(arsenal.find_custom(func(each: Gun) -> bool: return each is Karambit))
+func show_knife(is_wind_up: bool, which := guns.current) -> void:
+	_hold(which)
 	if is_wind_up:
 		wound_up.emit()
 	else:

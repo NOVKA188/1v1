@@ -48,7 +48,7 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 		row.add_child(_drawn(SCOPE, _draw_no_scope))
 		row.add_child(_name("No scope", GOLD))
 	if hit.is_special:
-		row.add_child(_drawn(MARK, _draw_mark.bind(hit.gun is Karambit)))
+		row.add_child(_drawn(MARK, _draw_mark.bind(hit.gun is Blade)))
 	if hit.place == DeadlyPlace.Kind.VOID:
 		row.add_child(_drawn(PLACE, _draw_fall))
 	elif hit.place == DeadlyPlace.Kind.LAVA:

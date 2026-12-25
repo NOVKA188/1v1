@@ -4,9 +4,9 @@ extends RefCounted
 
 var fire := false
 ## The right mouse button. Guns zoom in with it, which only changes what you see. The
-## karambit strikes hard.
+## blade strikes hard.
 var second := false
-## Load the gun in hand, or show off with the karambit.
+## Load the gun in hand, or show off with the blade.
 var reload := false
 ## A shot uses up nothing.
 var is_free := false

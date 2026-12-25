@@ -89,7 +89,7 @@ func _aim_camera(frame: Vector2) -> void:
 	if frame.x < 2.0 or frame.y < 2.0:
 		return
 	var box := _model.extent()
-	var is_blade := gun is Karambit
+	var is_blade := gun is Blade
 	var from := Vector3.BACK if is_blade else Vector3.RIGHT.rotated(Vector3.BACK, TILT)
 	var length := box.size.x if is_blade else box.size.z
 	_camera.look_at_from_position(box.get_center() + from * 4.0, box.get_center())
@@ -128,7 +128,7 @@ func _show() -> void:
 
 
 func _sum_up() -> String:
-	var blade := gun as Karambit
+	var blade := gun as Blade
 	if blade:
 		return _faster() + Settings.keys.fill_in("Always with you, on {all knife}. %d damage a slash, %s times that from behind, and %d a heavy strike with {zoom}. {reload} spins it." % [
 				blade.damage, _short(blade.behind_bonus), blade.heavy_damage])

@@ -467,9 +467,9 @@ func test_the_karambit_moves_the_same_in_both_games() -> void:
 	friend.fired.connect(func(_gun: Gun) -> void: seen.append("strike" if friend.guns.is_heavy else "slash"))
 	_look.gun = KARAMBIT
 	await _wait(0.2)
-	_link.tell([_say.KNIFE, _there, false])
+	_link.tell([_say.KNIFE, _there, KARAMBIT, false])
 	_link.tell([_say.SHOT, _there, KARAMBIT, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
-	_link.tell([_say.KNIFE, _there, true])
+	_link.tell([_say.KNIFE, _there, KARAMBIT, true])
 	_link.tell([_say.SHOT, _there, KARAMBIT, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0])
 	await _wait(0.1)
 	_check(friend.gun() is Karambit, "they hold it")
@@ -481,7 +481,7 @@ func test_the_karambit_moves_the_same_in_both_games() -> void:
 	await _wait(1.0)
 	await _press("zoom", 0.05)
 	await _wait(0.5)
-	_check(_told(_say.KNIFE) == [[_say.KNIFE, _here, false], [_say.KNIFE, _here, true]],
+	_check(_told(_say.KNIFE) == [[_say.KNIFE, _here, KARAMBIT, false], [_say.KNIFE, _here, KARAMBIT, true]],
 			"they get to know that you spin it and that you wind up")
 	var strikes := _told(_say.SHOT)
 	_check(strikes.size() == 2 and not strikes[0][6] and strikes[1][6], "and which strike is the heavy one")

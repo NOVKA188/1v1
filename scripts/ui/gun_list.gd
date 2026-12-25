@@ -29,7 +29,7 @@ func _process(_delta: float) -> void:
 		var gun := _player.arsenal[_shown[i]]
 		var held := _shown[i] == _player.guns.current
 		var row := _rows[i]
-		row[2].text = "" if gun is Karambit else str(_player.guns.loaded[_shown[i]])
+		row[2].text = "" if gun is Blade else str(_player.guns.loaded[_shown[i]])
 		row[1].modulate = gun.color if held else FAINT
 		row[0].modulate = Color.WHITE if held else FAINT
 		row[2].modulate = row[0].modulate

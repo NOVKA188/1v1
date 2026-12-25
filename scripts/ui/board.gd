@@ -3,7 +3,7 @@ extends PanelContainer
 ## otherwise the best one. It shows while you hold its key, and after the last kill until
 ## the next match starts.
 
-const NOTE := "A: they died of something else after you had hurt them. Accuracy: how many shots hit, without the karambit"
+const NOTE := "A: they died of something else after you had hurt them. Accuracy: how many shots hit, without blades"
 const ALONE := "Nobody to fight. Press Esc and choose an opponent on the page Match"
 const NUMBER_WIDTHS: Array[float] = [72.0, 72.0, 72.0, 116.0]
 const EDGE := 14

@@ -13,7 +13,7 @@ var kills := 0
 var deaths := 0
 ## Somebody died of something else in a life in which you had hurt them.
 var assists := 0
-## Shots you fired, and those that hurt somebody else. The karambit does not count.
+## Shots you fired, and those that hurt somebody else. Blades do not count.
 var shots := 0
 var hits := 0
 

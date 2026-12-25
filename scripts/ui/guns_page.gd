@@ -23,7 +23,7 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", GAP)
 	list.add_child(grid)
 	for gun in Settings.guns:
-		grid.add_child(GunCard.new(gun, not gun is Karambit))
+		grid.add_child(GunCard.new(gun, not gun is Blade))
 	Online.changed.connect(_show_hint)
 	_show_hint()
 

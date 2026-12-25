@@ -22,8 +22,7 @@ var wants_load := false
 var wants_fire := false
 ## The trigger was already down in the last tick.
 var was_pulled := false
-## Whether the last strike with the karambit was a heavy one, and the time until it
-## lands.
+## Whether the last strike with a blade was a heavy one, and the time until it lands.
 var is_heavy := false
 var strike_wait := 0.0
 ## Time left on showing off with it.

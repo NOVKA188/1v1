@@ -41,7 +41,7 @@ func _ready() -> void:
 	_fighter.fired.connect(_on_fired)
 	_fighter.swapped.connect(_on_swapped)
 	_fighter.wound_up.connect($Twirl.stop)
-	_fighter.twirled.connect(func() -> void: _play($Twirl))
+	_fighter.twirled.connect(func() -> void: _play_new($Twirl, _fighter.gun().trick_sound))
 	_fighter.clicked.connect(func() -> void: _play($Click))
 	_fighter.died.connect(func(_hit: Hit) -> void: _play($FallApart))
 	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
@@ -117,7 +117,10 @@ func _on_happened(event: Event, amount: float) -> void:
 func _on_fired(gun: Gun) -> void:
 	$Twirl.stop()
 	$DrawBlade.stop()
-	_play($Strike if gun is Karambit and _fighter.guns.is_heavy else _shot(gun))
+	if gun is Blade and _fighter.guns.is_heavy:
+		_play_new($Strike, gun.heavy_sound)
+	else:
+		_play(_shot(gun))
 
 
 func _on_swapped(gun: Gun) -> void:
@@ -125,7 +128,10 @@ func _on_swapped(gun: Gun) -> void:
 		sound.stop()
 	$Twirl.stop()
 	$DrawBlade.stop()
-	_play($DrawBlade if gun is Karambit else $Swap)
+	if gun is Blade:
+		_play_new($DrawBlade, gun.draw_sound)
+	else:
+		_play($Swap)
 
 
 ## Loading and what a gun does between two shots, each sound in its moment.
@@ -164,7 +170,7 @@ func _shot(gun: Gun) -> AudioStreamPlayer3D:
 		sound.stream = gun.sound
 		sound.volume_db = gun.volume_db
 		sound.max_polyphony = 4
-		if not gun is Karambit:
+		if not gun is Blade:
 			sound.unit_size *= LOUD
 		add_child(sound)
 		_place(sound)
@@ -187,6 +193,12 @@ static func _hear_from_inside(sound: AudioStreamPlayer3D, is_inside: bool) -> vo
 func _play(sound: AudioStreamPlayer3D, pitch := 1.0) -> void:
 	sound.pitch_scale = pitch * randf_range(0.96, 1.04)
 	sound.play()
+
+
+## Every blade sounds different.
+func _play_new(sound: AudioStreamPlayer3D, stream: AudioStream) -> void:
+	sound.stream = stream
+	_play(sound)
 
 
 func _fade(sound: AudioStreamPlayer3D, goal: float, step: float) -> void:

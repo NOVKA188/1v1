@@ -23,7 +23,7 @@ var ideas := 1
 var looks_away := false
 ## How many of its chances to dash it takes, from 0 to 1.
 var dashes := 0.0
-## How often it goes for the karambit once it stands next to you. A good one also
+## How often it goes for its blade once it stands next to you. A good one also
 ## comes from behind, and strikes hard when you will not get away in time.
 var knifes := 0.0
 var strikes_hard := false
@@ -32,7 +32,7 @@ var keeps_time := false
 ## Loads its guns whenever nobody is around, hides while it does, and comes for you while
 ## you do.
 var fills_up := false
-## Has the karambit in hand while nobody is around, because that is faster.
+## Has its blade in hand while nobody is around, because that is faster.
 var runs_light := false
 ## Aims at the head with a gun that needs only one hit there.
 var aims_high := false
