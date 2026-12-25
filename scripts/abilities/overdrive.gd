@@ -29,7 +29,7 @@ func help() -> Dictionary:
 
 
 func facts() -> String:
-	return "%s s, %d %% faster on foot, %d %% with your hands" % [String.num(seconds, 1),
+	return "%s s, %d %% faster on foot, %d %% with your hands" % [Words.number(seconds),
 			roundi((faster - 1.0) * 100.0), roundi((hands - 1.0) * 100.0)]
 
 

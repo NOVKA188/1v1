@@ -26,7 +26,7 @@ func help() -> Dictionary:
 
 
 func facts() -> String:
-	return "%s m ahead, also over gaps" % String.num(distance, 1)
+	return "%s m ahead, also over gaps" % Words.number(distance)
 
 
 func _draw(on: CanvasItem, ink: Color) -> void:

@@ -14,7 +14,7 @@ signal left
 const What := Recording.What
 ## What somebody does happens on their own time, see _late. What is done to them happens on
 ## that of whoever you watch.
-const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.KNIFE]
+const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.KNIFE, What.ABILITY, What.ABILITY_OVER, What.TURN]
 ## Ticks per second in which being late may change without anybody noticing.
 const CATCH_UP := 12.0
 ## Nothing takes longer to load or to come back, in ticks.
@@ -29,6 +29,7 @@ var at := 0.0
 var tuning := MoveTuning.new()
 var rules := MatchRules.new()
 var arsenal: Array[Gun] = []
+var abilities: Array[Ability] = []
 ## Whoever you look through the eyes of. Null while nobody watches.
 var star: Actor
 
@@ -268,6 +269,7 @@ func _bring_actors() -> void:
 		new.tuning = tuning
 		new.rules = rules
 		new.arsenal = arsenal
+		new.abilities = abilities
 		_actors[role] = new
 		_dress(role)
 		_late[role] = _lateness(role)
@@ -323,6 +325,12 @@ func _show(event: Array) -> void:
 			who.show_burst(event[3], event[4])
 		What.KNIFE:
 			who.show_knife(event[4], event[3])
+		What.ABILITY when _is_ability(event[3]):
+			who.show_ability(event[3], event[4], event[5])
+		What.ABILITY_OVER:
+			who.show_end_of_ability(event[3], event[4], event[5])
+		What.TURN when _actors.has(event[3]):
+			who.show_turn(_actors[event[3]], event[4], event[5], event[6], event[7])
 		What.WOUND when not who.down:
 			var hit := _hit(who, event[3], event[4], event[7])
 			hit.amount = event[5]
@@ -341,10 +349,10 @@ func _show(event: Array) -> void:
 			somebody_died.emit(who, last)
 
 
-func _hit(who: Actor, by: int, gun: int, from: Vector3) -> Hit:
+func _hit(who: Actor, by: int, cause: int, from: Vector3) -> Hit:
 	var hit := Hit.new()
 	hit.shooter = _actors.get(by, who)
-	hit.gun = arsenal[gun] if _is_gun(gun) else null
+	hit.set_cause(cause, arsenal, abilities)
 	hit.from = from
 	return hit
 
@@ -353,14 +361,27 @@ func _is_gun(number: int) -> bool:
 	return number in range(arsenal.size())
 
 
+func _is_ability(number: int) -> bool:
+	return number in range(abilities.size())
+
+
 ## Something that began a while ago and may not be over yet.
 func _go_on_with(event: Array) -> void:
 	if event[1] == What.PACK:
 		_take_pack(event)
 	var who: Actor = _actors.get(event[2])
-	if event[1] == What.LOAD and who and event[3] == who.guns.current:
-		who.show_loading(event[3], event[4], event[5])
-		who.guns.load_left = maxf(who.guns.load_left - _seconds_since(event), 0.0)
+	if who == null:
+		return
+	match event[1]:
+		What.LOAD when event[3] == who.guns.current:
+			who.show_loading(event[3], event[4], event[5])
+			who.guns.load_left = maxf(who.guns.load_left - _seconds_since(event), 0.0)
+		What.ABILITY when _is_ability(event[3]):
+			who.keep_using(event[3], event[4], event[5], _seconds_since(event))
+		What.ABILITY_OVER:
+			who.leave_off(event[3])
+		What.DEATH:
+			who.leave_off_all()
 
 
 ## Only while the match had any. Older files just know the rules it began with.

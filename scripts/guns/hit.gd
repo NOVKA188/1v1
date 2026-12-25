@@ -36,8 +36,9 @@ func cause(guns: Array[Gun], abilities: Array[Ability]) -> int:
 	return NOTHING - 1 - abilities.find(ability) if ability else guns.find(gun)
 
 
-## The other way around. It leaves both empty if the number means nothing.
-func set_cause(number: int, guns: Array[Gun], abilities: Array[Ability]) -> void:
-	var place := NOTHING - 1 - number
+## The other way around. It leaves both empty and says false if the number means nothing.
+func set_cause(number: int, guns: Array[Gun], abilities: Array[Ability]) -> bool:
+	var which := NOTHING - 1 - number
 	gun = guns[number] if number in range(guns.size()) else null
-	ability = abilities[place] if place in range(abilities.size()) else null
+	ability = abilities[which] if which in range(abilities.size()) else null
+	return gun != null or ability != null

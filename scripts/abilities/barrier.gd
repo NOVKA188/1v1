@@ -37,8 +37,8 @@ func help() -> Dictionary:
 
 
 func facts() -> String:
-	return "%s × %s m for %s s, %d damage break it" % [String.num(width, 1), String.num(height, 1),
-			String.num(seconds, 1), strength]
+	return "%s × %s m for %s s, %d damage break it" % [Words.number(width), Words.number(height),
+			Words.number(seconds), strength]
 
 
 func _draw(on: CanvasItem, ink: Color) -> void:

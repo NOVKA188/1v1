@@ -44,6 +44,15 @@ func keep_using(number: int, from: Vector3, to: Vector3, seconds: float) -> void
 		_powers.take_up(use)
 
 
+## They had stopped using it before that moment, and nobody has to see how.
+func leave_off(number: int) -> void:
+	_powers.forget(uses.use_of(number))
+
+
+func leave_off_all() -> void:
+	_powers.forget_all()
+
+
 func is_scoped() -> bool:
 	return view.is_scoped() if view else super()
 

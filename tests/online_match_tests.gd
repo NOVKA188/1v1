@@ -15,6 +15,7 @@ const KARAMBIT := 7
 const KATANA := 8
 const BUTTERFLY := 9
 const REVOLVER := 10
+enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE }
 
 var _online: Variant
 var _settings: Variant
@@ -152,7 +153,11 @@ func _tell_death(killer: int, gun: int, is_special := false, is_unscoped := fals
 			Vector2.ZERO])
 
 
-## The number of a spawn on the map they both play.
+## How messages name an ability that hit or killed somebody.
+func _by(ability: int) -> int:
+	return -2 - ability
+
+
 ## Puts one colour all over the figure.
 func _paint(paintwork: Paintwork, color: Color) -> void:
 	Painter.new(PaintSheet.of(Paintwork.FIGURE), paintwork.painting_for(Paintwork.FIGURE)).fill_all(color)
@@ -173,6 +178,7 @@ func _tell_paint(paint: PackedByteArray) -> void:
 	_link.tell([_say.PAINT, _there, paint.size(), 0, paint])
 
 
+## The number of a spawn on the map they both play.
 func _place_of(title: String) -> int:
 	return _game.spawns().find(_game.arena.get_node(title))
 
@@ -402,7 +408,7 @@ func test_a_friend_moves_smoothly_over_a_bad_connection() -> void:
 
 
 func test_the_friend_sees_everything_you_do() -> void:
-	await _meet()
+	await _meet_with(GRAPPLE)
 	_net.delay = 0.0
 	await _wait(_game.GET_READY)
 	_pictures.clear()
@@ -411,7 +417,7 @@ func test_the_friend_sees_everything_you_do() -> void:
 	random.seed = 6
 	var modes := {}
 	for i in 300:
-		for action: String in ["move_forward", "move_left", "move_right", "jump", "slide", "latch"]:
+		for action: String in ["move_forward", "move_left", "move_right", "jump", "slide", "latch", "ability_1"]:
 			if random.randf() < 0.2:
 				if Input.is_action_pressed(action):
 					Input.action_release(action)
@@ -420,7 +426,7 @@ func test_the_friend_sees_everything_you_do() -> void:
 		_player.yaw += random.randfn(0.0, 0.3)
 		modes[_player.state.mode] = true
 		await _physics_ticks(12)
-	for action: String in ["move_forward", "move_left", "move_right", "jump", "slide", "latch"]:
+	for action: String in ["move_forward", "move_left", "move_right", "jump", "slide", "latch", "ability_1"]:
 		Input.action_release(action)
 	_check(modes.size() == Mode.size(), "in %d of %d ways to move" % [modes.size(), Mode.size()])
 	_check(_pictures.size() > 1700, "they got %d pictures" % _pictures.size())
@@ -431,7 +437,7 @@ func test_the_friend_sees_everything_you_do() -> void:
 		if _pictures[i]:
 			furthest = maxf(furthest, _pictures[i].position.distance_to(_places[i]))
 	_check(furthest < 0.5, "you were at most %.2f m from where they saw you" % furthest)
-	await _part()
+	await _part_without_abilities()
 
 
 func test_a_friend_who_starts_a_new_life_does_not_fly_there() -> void:
@@ -600,6 +606,138 @@ func test_blades_move_the_same_in_both_games() -> void:
 	await _part()
 
 
+# --- Abilities ------------------------------------------------------------
+
+
+## The two of you play with these. Yours is the first one, and the second does not matter.
+func _meet_with(ability: int) -> void:
+	_settings.rules.mode = MatchRules.Mode.ABILITIES
+	var second := CLOAK if ability != CLOAK else BLINK
+	_settings.loadout.abilities = PackedStringArray(
+			[_settings.abilities[ability].title, _settings.abilities[second].title])
+	await _meet()
+	_stand(Vector3(0, 0, 8))
+	await _put(Vector3.ZERO)
+	_heard.clear()
+
+
+func _part_without_abilities() -> void:
+	await _part()
+	_settings.rules.mode = MatchRules.Mode.GUNS
+	_settings.reset(_settings.loadout)
+
+
+func _walls() -> Array:
+	return tree.get_nodes_in_group(&"raised_walls")
+
+
+func test_a_friend_hears_of_your_abilities_and_when_they_are_over() -> void:
+	await _meet_with(BARRIER)
+	_check(_player.carried.size() == 2 and _player.equipped == [BARRIER, CLOAK], "one gun, a blade and two abilities")
+	_player.pitch = deg_to_rad(-20.0)
+	await _press("ability_1", 0.05)
+	await _wait(0.1)
+	var told := _told(_say.ABILITY)
+	_check(told.size() == 1 and told[0].slice(1, 3) == [_here, BARRIER], "they hear of it")
+	_check(_walls().size() == 1 and _walls()[0]._use.from.is_equal_approx(told[0][3]), "with the place where it stands")
+	await _press("ability_1", 0.05)
+	_check(_told(_say.ABILITY).size() == 1, "but not of a press that does nothing")
+	for i in 3:
+		_settings.guns[RAIL].shoot(_player, _player.eyes(), _player.look(), i)
+	await _wait(0.1)
+	var over := _told(_say.ABILITY_OVER)
+	_check(over.size() == 1 and over[0].slice(1, 3) == [_here, BARRIER] and over[0][4], "and when it breaks")
+	await _press("ability_2", 0.05)
+	await _wait(0.1)
+	_check(_told(_say.ABILITY).size() == 2, "the second one goes the same way")
+	await _part_without_abilities()
+
+
+func test_you_see_the_abilities_of_a_friend() -> void:
+	await _meet_with(BLINK)
+	var friend: Friend = _game.rival()
+	_link.tell([_say.ABILITY, _there, BARRIER, Vector3(0, 0, 3), Vector3(0, 0, 4)])
+	await _wait(0.3)
+	_check(_walls().size() == 1 and not Trace.is_clear(_player, _player.eyes(), friend.eyes()), "their wall is in your way")
+	for i in 5:
+		_settings.guns[RAIL].shoot(_player, _player.eyes(), Vector3.FORWARD, i)
+	_check(_walls().size() == 1 and _told(_say.HIT).is_empty(), "you cannot break it by yourself")
+	_link.tell([_say.ABILITY_OVER, _there, BARRIER, Vector3(0, 0, 3), true])
+	await _wait(0.1)
+	_check(_walls().is_empty(), "their game says when it is broken")
+
+	_link.tell([_say.ABILITY, _there, CLOAK, Vector3.ZERO, Vector3.ZERO])
+	await _wait(0.1)
+	_check(friend.is_hidden() and friend._body.clearness < 0.4, "they are hard to see")
+	_link.tell([_say.ABILITY_OVER, _there, CLOAK, Vector3.ZERO, false])
+	await _wait(0.1)
+	_check(not friend.is_hidden() and friend._body.clearness == 1.0, "until it is over")
+
+	_link.tell([_say.ABILITY, _there, REWIND, Vector3.ZERO, Vector3.ZERO])
+	await _wait(0.1)
+	_settings.guns[RAIL].shoot(_player, _player.eyes(), (friend.middle() - _player.eyes()).normalized(), 9)
+	await _wait(0.1)
+	_check(_told(_say.HIT).is_empty(), "nothing hits them on their way back")
+	_link.tell([_say.ABILITY_OVER, _there, REWIND, Vector3.ZERO, false])
+	_link.tell([_say.ABILITY, _there, CLOAK, Vector3.ZERO, Vector3.ZERO])
+	await _put(Vector3(1, 0, 0))
+	_check(not friend.is_hidden(), "nothing goes on into another life")
+	await _part_without_abilities()
+
+
+func test_a_shot_that_is_turned_around_changes_sides_in_both_games() -> void:
+	await _meet_with(SHOCKWAVE)
+	_link.tell([_say.SHOT, _there, ROCKET, 5, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])
+	await _wait(0.08)
+	await _press("ability_1", 0.05)
+	var turns := _told(_say.TURN)
+	_check(turns.size() == 1 and turns[0].slice(1, 5) == [_here, _there, 5, -1], "they hear whose shot it was and is")
+	await _wait(0.5)
+	var hits := _told(_say.HIT)
+	_check(hits.size() == 1 and hits[0][4] == ROCKET and hits[0][1] == _here, "now it hits them, and that is your doing")
+	_check(_player.health == 100.0, "and not you")
+
+	# The other way around: they send yours back.
+	var before: int = _player.guns.fired
+	_settings.guns[ROCKET].shoot(_player, _player.eyes(), Vector3.UP, 77)
+	await _wait(0.05)
+	_link.tell([_say.TURN, _there, _here, 77, -1, Vector3(0, 5, 8), Vector3.UP * 40.0])
+	await _wait(0.1)
+	var shots := tree.get_nodes_in_group(Projectile.GROUP)
+	_check(shots.size() == 1 and shots[0].shooter == _game.rival() and before == _player.guns.fired, "it is theirs here, too")
+	_link.tell([_say.BURST, _there, -1, _player.position])
+	await _wait(0.1)
+	_check(tree.get_nodes_in_group(Projectile.GROUP).is_empty() and _player.health == 100.0, "and goes off when they say so")
+	await _part_without_abilities()
+
+
+func test_two_games_trade_places() -> void:
+	await _meet_with(SWAP)
+	var mine: Vector3 = _player.position
+	await _press("ability_1", 0.05)
+	await _wait(0.4)
+	var hits := _told(_say.HIT)
+	_check(hits.size() == 1 and hits[0].slice(1, 6) == [_here, _there, _look.life, _by(SWAP), 0.0], "the ball has met them")
+	_check(hits[0][9].distance_to(mine) < 0.1, "and their game knows where to put them")
+	_check(_player.position.distance_to(_look.position) < 0.3, "you are where they were")
+
+	_stand(Vector3(0, 0, 8))
+	_link.tell([_say.HIT, _there, _here, _player.life % 256, _by(SWAP), 0.0, false, false, Vector3.ZERO, Vector3(3, 0, -4), Vector2.ZERO])
+	await _wait(0.1)
+	_check(_player.position.distance_to(Vector3(3, 0, -4)) < 0.3 and _player.health == 100.0, "they trade with you the same way")
+	await _part_without_abilities()
+
+
+func test_whoever_an_ability_sends_into_the_void_counts() -> void:
+	await _meet_with(SHOCKWAVE)
+	_tell_death(_here, _by(SHOCKWAVE), false, false, DeadlyPlace.Kind.VOID)
+	await _wait(0.1)
+	_check(_points(_player) == 1, "they fell because of you")
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_check(_feed_says(feed.lines[-1]) == ["You", "Friend"], "and the feed says so")
+	await _part_without_abilities()
+
+
 func test_new_guns_come_with_the_next_life() -> void:
 	await _meet()
 	_stand(Vector3(0, 0, 8))
@@ -690,7 +828,7 @@ func test_who_falls_into_a_deadly_place_is_told_with_the_place() -> void:
 		var death: Array = _told(_say.DEATH)[-1]
 		_check(_player.down and death[3] == life, "it was your end")
 		_check(death[4] == (_there if pushed else _here), "%s: who did it (%s)" % [pushed, death])
-		_check(death[5] == (RIFLE if pushed else _game.online.NO_GUN) and death[10] == DeadlyPlace.Kind.LAVA, "and how")
+		_check(death[5] == (RIFLE if pushed else Hit.NOTHING) and death[10] == DeadlyPlace.Kind.LAVA, "and how")
 		_check(_told_score() == ([[0, 0, 2, 0], [2, 1, 0, 0], false] if pushed else [[0, 0, 1, 0], [1, 0, 0, 0], false]),
 				"%s: the score (%s)" % [pushed, _told_score()])
 		await _wait(Fighter.RESPAWN_TIME + 0.1)
@@ -707,7 +845,7 @@ func test_a_friend_only_falls_when_their_game_says_so() -> void:
 	_check(not them.down, "you may see them somewhere else than they are")
 	place.free()
 
-	for nonsense: Array in [[_there, -1, 0], [_there, -1, 7], [_there, RIFLE, -1], [_there, -2, 1], [_there, 99, 2]]:
+	for nonsense: Array in [[_there, -1, 0], [_there, -1, 7], [_there, RIFLE, -1], [_there, -50, 1], [_there, 99, 2]]:
 		_tell_death(nonsense[0], nonsense[1], false, false, nonsense[2])
 	await _wait(0.1)
 	_check(deaths.is_empty(), "nobody dies of a place or a gun that does not exist")

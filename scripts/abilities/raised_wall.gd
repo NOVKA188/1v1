@@ -82,9 +82,11 @@ func take(amount: float) -> void:
 ## Something went off there, which hurts it as much as anybody else.
 static func take_blast(near: Node3D, at: Vector3, gun: Launcher) -> void:
 	for wall: RaisedWall in Nearby.all(GROUP, near):
-		var share := 1.0 - wall.nearest_point(at).distance_to(at) / maxf(gun.blast_radius, 0.01)
-		if share > 0.0:
-			wall.take(gun.blast_damage * share)
+		var far := wall.nearest_point(at).distance_to(at)
+		if far < Projectile.OFF_WALL * 2.0:
+			wall.take(gun.damage)
+		elif far < gun.blast_radius:
+			wall.take(gun.blast_damage * (1.0 - far / gun.blast_radius))
 
 
 func nearest_point(to: Vector3) -> Vector3:

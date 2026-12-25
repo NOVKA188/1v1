@@ -354,11 +354,19 @@ func test_blasts_break_a_wall_too() -> void:
 	await _duel(20.0, BARRIER)
 	await _use(_at(8, 0.0))
 	await _wait(0.2)
-	for i in 3:
+	for i in 2:
 		_check(_walls().size() == 1, "still there before rocket %d" % (i + 1))
 		_shoot(ROCKETS, _at(8, 1.5))
 		await _wait(0.4)
 	_check(_walls().is_empty(), "broken")
+	await _duel(20.0, BARRIER)
+	await _use(_at(8, 0.0))
+	await _wait(0.2)
+	for i in 4:
+		_check(_walls().size() == 1, "still there before rocket %d beside it" % (i + 1))
+		RaisedWall.take_blast(_shooter, _at(7.0, 1.0), _guns[ROCKETS])
+		await _physics_ticks(1)
+	_check(_walls().is_empty(), "broken, too")
 
 
 func test_whoever_stands_there_goes_up_with_the_wall_or_aside() -> void:

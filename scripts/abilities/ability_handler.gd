@@ -87,11 +87,17 @@ func stop_all() -> void:
 		stop(use)
 
 
+## It is over without anybody noticing. Null does no harm.
+func forget(use: AbilityUse) -> void:
+	if use:
+		_who.uses.running.erase(use)
+		_clear(use)
+
+
 ## A replay goes on from somewhere else, where none of this is true.
 func forget_all() -> void:
-	for use in _who.uses.running:
-		_clear(use)
-	_who.uses.running.clear()
+	for use: AbilityUse in _who.uses.running.duplicate():
+		forget(use)
 
 
 func _clear(use: AbilityUse) -> void:

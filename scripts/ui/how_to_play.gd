@@ -39,6 +39,18 @@ const CHAPTERS := {
 		["White cross", "Heals you. Its ring fills up until it is back"],
 		["Red screen", "You have less than 20 health left. The redder it is, the closer you are to death"],
 	],
+	"Abilities": [
+		["Match, Mode", "With abilities you have one gun, your blade and two abilities. None of them kills anybody by itself. You choose them on the page Abilities"],
+		["{all ability_1}, {all ability_2}", "Use the first one, use the second one. The signs next to your shots show when they are ready again"],
+		["Grapple", "Hold the key, and a line pulls you where you look. Let go to fly on. Near the top of a wall it throws you over the edge"],
+		["Shockwave", "Throws everybody near you away and sends their shots back where you look. Aim at the floor to throw yourself up"],
+		["Blink", "A jump ahead in no time, where your keys for running point, or else where you look"],
+		["Rewind", "Takes you back to where you were three seconds ago, with some of the health you had. Nothing hits you on the way"],
+		["Barrier", "Raises a wall where you look. It stops shots until it breaks, and you can run and hang on it"],
+		["Swap", "Throws a ball. Whoever it meets trades places with you"],
+		["Cloak", "Hardly anybody sees you, as long as you are slow and far away. A shot or another ability gives you away"],
+		["Overdrive", "For a few seconds you run, shoot and load faster, and are not tired"],
+	],
 	"The match": [
 		["First to {goal}", "One point for every kill. With only two of you, also when they blow themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of everybody"],

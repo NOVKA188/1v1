@@ -125,6 +125,7 @@ func _shot_of(who: Fighter, number: int) -> Projectile:
 
 
 func show_ability(number: int, from: Vector3, to: Vector3) -> void:
+	show_end_of_ability(number, from, false)
 	var use := AbilityUse.new(from, to)
 	use.number = number
 	_powers.begin(use)

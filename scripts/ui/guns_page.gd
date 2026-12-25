@@ -38,3 +38,5 @@ func _show_hint() -> void:
 	_about.text += "\n" + Settings.keys.fill_in("A heavy strike in the back with {zoom} kills anybody. {all knife} again shows the blade off.")
 	if faster > 0:
 		_about.text += " With it in hand you are %d %% faster." % faster
+	if Settings.rules.mode == MatchRules.Mode.ABILITIES:
+		_about.text += Settings.keys.fill_in(" In a match with abilities you only have the gun on {gun_1} and your blade.")

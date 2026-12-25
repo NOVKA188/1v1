@@ -317,6 +317,59 @@ func test_shots_in_older_files_are_single_ones() -> void:
 	_check(old != null and old.events[0].size() == 10 and old.events[0][-1] == 1, "older ones still open")
 
 
+## What the second one of the two does here shows up again, also for somebody who looks at the
+## middle of it.
+func test_abilities_are_in_a_replay() -> void:
+	const BARRIER := 4
+	const CLOAK := 6
+	var recording := _made_up(8.0)
+	recording.note([60, What.ABILITY, 1, CLOAK, Vector3.ZERO, Vector3.ZERO])
+	recording.note([120, What.ABILITY, 1, BARRIER, Vector3(20, 0, 0), Vector3(21, 0, 0)])
+	recording.note([240, What.ABILITY_OVER, 1, CLOAK, Vector3.ZERO, false])
+	recording.note([480, What.ABILITY_OVER, 1, BARRIER, Vector3(20, 0, 0), true])
+	recording.note([500, What.DEATH, 0, 1, -2 - 5, Vector3.ZERO, Vector3.ZERO, false, false, DeadlyPlace.Kind.VOID, 0])
+	_check(Recording.from_data(recording.to_data()) != null, "it goes into a file")
+	_check(recording.tell(recording.events[-1], _settings.guns, _settings.abilities) == "Two got you with a swap",
+			"\"%s\"" % recording.tell(recording.events[-1], _settings.guns, _settings.abilities))
+	var screen: Variant = _show(recording, 0.0)
+	var walls := func() -> int: return Nearby.all(&"raised_walls", screen._cast).size()
+	_check(walls.call() == 0 and not screen.actor(1).is_hidden(), "nothing yet")
+	await _physics_ticks(130)
+	_check(walls.call() == 1 and screen.actor(1).is_hidden(), "a wall, and they are hard to see")
+	screen.jump_to(200.0)
+	await _physics_ticks(1)
+	_check(walls.call() == 1 and screen.actor(1).is_hidden(), "also if you look at the middle of it")
+	screen.jump_to(300.0)
+	await _physics_ticks(1)
+	_check(walls.call() == 1 and not screen.actor(1).is_hidden(), "the cloak is over sooner")
+	screen.jump_to(10.0)
+	await _physics_ticks(1)
+	_check(walls.call() == 0 and not screen.actor(1).is_hidden(), "and before that there was nothing")
+	screen.jump_to(470.0)
+	await _physics_ticks(15)
+	_check(walls.call() == 0, "it breaks when it broke")
+	screen.free()
+
+
+## A rocket of the first one that the second one sends back.
+func test_shots_that_were_turned_around_fly_back_in_a_replay() -> void:
+	const ROCKET := 2
+	var recording := _made_up(3.0)
+	recording.note([60, What.SHOT, 0, ROCKET, 3, Vector3(0, 9, 0), Vector3.RIGHT, false, 0.0, 1])
+	recording.note([80, What.TURN, 1, 0, 3, -1, Vector3(6, 9, 0), Vector3.LEFT * 48.0])
+	recording.note([120, What.BURST, 1, -1, Vector3(-9, 9, 0)])
+	_check(Recording.from_data(recording.to_data()) != null, "it goes into a file")
+	var screen: Variant = _show(recording, 50.0)
+	await _physics_ticks(20)
+	var shots: Array = Nearby.all(Projectile.GROUP, screen._cast)
+	_check(shots.size() == 1 and shots[0].shooter == screen.actor(0) and shots[0].velocity.x > 0.0, "it flies")
+	await _physics_ticks(20)
+	_check(shots[0].shooter == screen.actor(1) and shots[0].velocity.x < 0.0, "it flies back")
+	await _physics_ticks(45)
+	_check(Nearby.all(Projectile.GROUP, screen._cast).is_empty(), "and goes off")
+	screen.free()
+
+
 func test_only_the_last_ones_are_kept() -> void:
 	_use_folder()
 	var recording := _made_up(1.0)
@@ -521,6 +574,7 @@ func _beat(who: Fighter, by: Fighter) -> void:
 func _show(recording: Recording, from: float) -> Variant:
 	var screen: Variant = load("res://scripts/replay/replay_stage.gd").new()
 	screen.arsenal = _settings.guns
+	screen.abilities = _settings.abilities
 	stage.add_child(screen)
 	screen.play(recording, from)
 	return screen

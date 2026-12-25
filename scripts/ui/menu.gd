@@ -3,6 +3,7 @@ extends CanvasLayer
 ## everybody can choose, your guns, the way to your friends, the keys and how to play.
 
 const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
+const AbilitiesPage := preload("res://scripts/ui/abilities_page.gd")
 const GunsPage := preload("res://scripts/ui/guns_page.gd")
 const HowToPlay := preload("res://scripts/ui/how_to_play.gd")
 const NewsPage := preload("res://scripts/ui/news_page.gd")
@@ -19,7 +20,9 @@ const SPACE := 9
 
 ## The values that each page changes.
 var _targets := {}
-## The changes a reset just threw away, so it can be taken back.
+## Their names, for a page that only has some of them.
+var _names := {}
+## The changes a reset just threw away, by the tab it was on, so it can be taken back.
 var _before_reset := {}
 ## While you watch a replay, this menu waits behind it.
 var _viewer: Viewer
@@ -34,7 +37,13 @@ func _ready() -> void:
 	var choice := GunsPage.new()
 	choice.name = "Guns"
 	_pages.add_child(choice)
-	_targets[choice] = Settings.loadout
+	var powers := AbilitiesPage.new()
+	powers.name = "Abilities"
+	_pages.add_child(powers)
+	for page: Control in [choice, powers]:
+		_targets[page] = Settings.loadout
+	_names[choice] = [&"guns", &"blade"]
+	_names[powers] = [&"abilities"]
 	var paint := PaintPage.new()
 	paint.player = player
 	_pages.add_child(paint)
@@ -224,21 +233,23 @@ func _target() -> Resource:
 ## What you changed on this page. The admin may have changed more in the console.
 func _changes(target: Resource) -> Dictionary:
 	var found := Settings.changes(target)
+	var names: Array = _names.get(_tab(), found.keys())
 	for property in Settings.exported(target):
-		if not Settings.is_for_everybody(property):
+		if not Settings.is_for_everybody(property) or StringName(property.name) not in names:
 			found.erase(property.name)
 	return found
 
 
 func _reset_values() -> void:
 	var target := _target()
-	if _before_reset.has(target):
-		var before: Dictionary = _before_reset[target]
-		_before_reset.erase(target)
+	var tab := _tab()
+	if _before_reset.has(tab):
+		var before: Dictionary = _before_reset[tab]
+		_before_reset.erase(tab)
 		Settings.change_all(target, before)
 	else:
-		_before_reset[target] = _changes(target)
-		Settings.reset(target, _before_reset[target].keys())
+		_before_reset[tab] = _changes(target)
+		Settings.reset(target, _before_reset[tab].keys())
 
 
 func _show_buttons() -> void:
@@ -252,6 +263,6 @@ func _show_buttons() -> void:
 
 	var untouched := _changes(target).is_empty()
 	if not untouched:
-		_before_reset.erase(target)
-	_reset.disabled = is_borrowed or (untouched and not _before_reset.has(target))
-	_reset.text = "Undo reset" if _before_reset.has(target) else "Reset %s" % _tab().name.to_lower()
+		_before_reset.erase(_tab())
+	_reset.disabled = is_borrowed or (untouched and not _before_reset.has(_tab()))
+	_reset.text = "Undo reset" if _before_reset.has(_tab()) else "Reset %s" % _tab().name.to_lower()

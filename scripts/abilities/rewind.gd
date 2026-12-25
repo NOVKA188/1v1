@@ -8,7 +8,7 @@ const EVERY := 4
 const TICKS := 120.0
 ## With less than this many seconds behind you, there is nothing to go back to.
 const LEAST := 0.5
-## Two places further apart than this, in metres, were on both sides of a gate.
+## Two places further apart than this, in metres, were on both sides of a gate or a jump.
 const JUMP := 3.0
 
 
@@ -43,7 +43,7 @@ func help() -> Dictionary:
 
 
 func facts() -> String:
-	return "%s s back, up to %d health" % [String.num(back, 1), healing]
+	return "%s s back, up to %d health" % [Words.number(back), healing]
 
 
 func _draw(on: CanvasItem, ink: Color) -> void:
@@ -96,7 +96,10 @@ func go_on(who: Fighter, use: AbilityUse, move: MoveCommand, trigger: GunCommand
 	var at := earlier.position
 	if at.distance_to(later.position) < JUMP:
 		at = at.lerp(later.position, place - int(place))
-	who.carry_to(at, delta)
+	if at.distance_to(who.position) < JUMP:
+		who.carry_to(at, delta)
+	else:
+		who.put_at(at)
 	return true
 
 

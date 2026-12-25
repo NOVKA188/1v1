@@ -108,6 +108,7 @@ func _start() -> void:
 	stage.tuning = Settings.tuning
 	stage.rules = Settings.rules
 	stage.arsenal = Settings.guns
+	stage.abilities = Settings.abilities
 	stage.play(_recording, from)
 	stage.watch(kill[3])
 	stage.show_in(get_viewport())
@@ -133,7 +134,7 @@ func _show_sight(kill: Array) -> void:
 	_screen.add_child(_sight)
 	_screen.move_child(_sight, 0)
 	%Title.text = "Final kill" if _is_final else "Killcam"
-	%Line.text = _recording.tell(kill, Settings.guns)
+	%Line.text = _recording.tell(kill, Settings.guns, Settings.abilities)
 	%Line.modulate = Seat.text_color(stage.star.color())
 	%Cover.color.a = 1.0
 	_screen.visible = true

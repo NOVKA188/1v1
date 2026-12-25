@@ -25,7 +25,7 @@ func help() -> Dictionary:
 
 
 func facts() -> String:
-	return "%s s, or until you fire, strike or use your other ability" % String.num(seconds, 1)
+	return "%s s, or until you fire, strike or use your other ability" % Words.number(seconds)
 
 
 func _draw(on: CanvasItem, ink: Color) -> void:
