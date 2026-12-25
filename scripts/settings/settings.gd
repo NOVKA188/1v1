@@ -59,6 +59,8 @@ var _is_led := false
 ## have no effect, but they stay in the file.
 var _unused := {}
 var _is_repainted := false
+## The map that each mode was played on last. Abilities have one that was made for them.
+var _maps := {MatchRules.Mode.GUNS: MatchRules.Map.FIGURE_EIGHT, MatchRules.Mode.ABILITIES: MatchRules.Map.YIN_YANG}
 
 
 ## Not only when it is ready, because the match picks its map before that.
@@ -107,6 +109,9 @@ func change(target: Resource, property: StringName, value: Variant) -> void:
 		for other in exported(keys):
 			if other.name != property:
 				values[other.name] = _without(keys.get(other.name), value)
+	elif target == rules and property == &"mode":
+		_maps[rules.mode] = rules.map
+		values.map = _maps[value]
 	change_all(target, values)
 
 

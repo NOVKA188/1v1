@@ -19,6 +19,7 @@ const MAPS := {
 	MatchRules.Map.PLAYGROUND: "res://scenes/arena/playground",
 	MatchRules.Map.OCTAGON: "res://scenes/arena/octagon",
 	MatchRules.Map.TEMPLE_TOWN: "res://scenes/arena/temple_town",
+	MatchRules.Map.YIN_YANG: "res://scenes/arena/yin_yang",
 }
 const BOT := preload("res://scenes/bot.tscn")
 const FRIEND := preload("res://scenes/friend.tscn")

@@ -4,7 +4,7 @@ extends Resource
 
 const HELP := {
 	mode = "Three guns and a blade, or one gun, a blade and two abilities. You choose them on their own pages",
-	map = "The Octagon is the smallest. Temple Town is the biggest, for up to five of you. The Playground is for trying out moves",
+	map = "Yin Yang comes with abilities. The Octagon is the smallest, Temple Town the biggest, for up to five of you",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
@@ -18,7 +18,7 @@ const HELP := {
 
 ## What everybody takes along: guns, or a gun and abilities.
 enum Mode { GUNS, ABILITIES }
-enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN }
+enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG }
 ## In the order of the menu. Settings and replays hold these numbers, so they never change,
 ## and a new one gets the next that is free.
 enum Opponent { NONE = 0, DUMMY = 6, TARGET = 1, EASY = 2, MEDIUM = 3, HARD = 4, EXTRA_HARD = 5 }

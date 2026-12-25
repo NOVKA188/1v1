@@ -4,7 +4,7 @@ extends "res://tests/fight_case.gd"
 const BOT := preload("res://scenes/bot.tscn")
 const Level := MatchRules.Opponent
 const PLAYING: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD, Level.EXTRA_HARD]
-const ARENAS: Array[String] = ["figure_eight", "playground", "octagon"]
+const ARENAS: Array[String] = ["figure_eight", "playground", "octagon", "yin_yang"]
 
 var _bot: Bot
 

@@ -34,6 +34,9 @@ const LAYERS := [[2.6, 0.36], [1.6, 0.44], [0.6, 0.52], [-0.6, 0.62], [-2.0, 1.2
 @export var size := Vector3(10.0, 4.0, 10.0)
 ## How far the clouds go on beyond the place, for a view without an end.
 @export var clouds_reach := 0.0
+## What colour the clouds are in the light and in the shade.
+@export var clouds_light := Color(1.0, 0.93, 0.87)
+@export var clouds_shade := Color(0.8, 0.69, 0.74)
 
 static var _by_space := {}
 
@@ -77,6 +80,8 @@ func _ready() -> void:
 		for layer: Array in LAYERS:
 			var sheet := _add_sheet(CLOUDS, layer[0], Vector2(size.x, size.z) + Vector2.ONE * clouds_reach * 2.0)
 			sheet.set_shader_parameter(&"cover", layer[1])
+			sheet.set_shader_parameter(&"light", clouds_light)
+			sheet.set_shader_parameter(&"shade", clouds_shade)
 			if clouds_reach > 0.0:
 				sheet.set_shader_parameter(&"ends_at", clouds_reach)
 				sheet.set_shader_parameter(&"fades_from", clouds_reach * 0.7)

@@ -104,6 +104,29 @@ func test_your_map_is_known_when_the_match_picks_one() -> void:
 	program.free()
 
 
+func test_each_mode_brings_its_map() -> void:
+	var settings := _start()
+	var rules := settings.rules
+	settings.change(rules, &"map", MatchRules.Map.OCTAGON)
+	settings.change(rules, &"mode", MatchRules.Mode.ABILITIES)
+	_check(rules.map == MatchRules.Map.YIN_YANG, "abilities have one of their own")
+	settings.change(rules, &"mode", MatchRules.Mode.GUNS)
+	_check(rules.map == MatchRules.Map.OCTAGON, "and with guns you are back where you were")
+	settings.change(rules, &"mode", MatchRules.Mode.ABILITIES)
+	settings.change(rules, &"map", MatchRules.Map.PLAYGROUND)
+	settings.change(rules, &"mode", MatchRules.Mode.GUNS)
+	settings.change(rules, &"mode", MatchRules.Mode.ABILITIES)
+	_check(rules.map == MatchRules.Map.PLAYGROUND, "but you can choose another one")
+	settings.free()
+
+	settings = _start()
+	_check(settings.rules.map == MatchRules.Map.PLAYGROUND, "which is remembered")
+	settings.change(settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_check(settings.rules.map == MatchRules.Map.FIGURE_EIGHT, "guns start on the first map")
+	settings.reset(settings.rules)
+	settings.free()
+
+
 func test_only_the_admins_changes_to_the_game_count() -> void:
 	var file := FileAccess.open(FILE, FileAccess.WRITE)
 	file.store_string("[movement]\nrun_speed=12.0\n[rail gun]\ndamage=100.0\n[match]\nhealth=300.0\nkills_to_win=5\n")
