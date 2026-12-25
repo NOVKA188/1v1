@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const What := Recording.What
 ## Seconds in which you first look at what is left of you.
-const LOOK := 1.0
+const LOOK := Player.LOOK
 ## It goes on for this many seconds after the kill.
 const AFTERWARDS := 0.6
 ## Nobody would understand anything shorter.
@@ -37,6 +37,7 @@ func _ready() -> void:
 	player.died.connect(func(_hit: Hit) -> void: _get_ready(false))
 	player.spawned.connect(stop)
 	game.ended.connect(func(_winner: Fighter) -> void: _get_ready(true))
+	stage.left.connect(_clean_up)
 	Settings.changed.connect(_prepare)
 	_prepare()
 
@@ -64,10 +65,12 @@ func is_on() -> bool:
 
 func stop() -> void:
 	_wait = -1.0
-	if not is_on():
-		return
 	stage.stop()
-	_sight.free()
+
+
+## It is over, or somebody wants to see a whole replay instead.
+func _clean_up() -> void:
+	_sight.queue_free()
 	_screen.visible = false
 	hud.give_way(false)
 
@@ -90,7 +93,7 @@ func _get_ready(is_final: bool) -> void:
 func _start() -> void:
 	var kill := _recording.last_before(INF, func(event: Array) -> bool:
 		return event[1] == What.DEATH and (_is_final or event[2] == _recording.own))
-	if kill.is_empty() or kill[3] == kill[2] or kill[3] < 0:
+	if kill.is_empty() or not Recording.is_kill(kill) or ReplayStage.shown:
 		return
 	var time_left := FINAL if _is_final else player.down_left
 	_end = kill[0] + AFTERWARDS * Recording.SECOND
@@ -130,9 +133,7 @@ func _show_sight(kill: Array) -> void:
 	_screen.add_child(_sight)
 	_screen.move_child(_sight, 0)
 	%Title.text = "Final kill" if _is_final else "Killcam"
-	var victim := _recording.roles[kill[2]].title
-	var gun: String = Settings.guns[kill[4]].title if kill[4] >= 0 else ""
-	%Line.text = "%s got %s" % [stage.star.title, "you" if victim == "You" else victim] + (" with the %s" % gun if gun else "")
+	%Line.text = _recording.tell(kill, Settings.guns)
 	%Line.modulate = Seat.text_color(stage.star.color())
 	%Cover.color.a = 1.0
 	_screen.visible = true

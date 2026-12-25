@@ -5,6 +5,8 @@ extends CanvasLayer
 const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
 const GunsPage := preload("res://scripts/ui/guns_page.gd")
 const HowToPlay := preload("res://scripts/ui/how_to_play.gd")
+const ReplaysPage := preload("res://scripts/ui/replays_page.gd")
+const VIEWER := preload("res://scenes/ui/viewer.tscn")
 const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
 const SPACE := 9
 
@@ -17,6 +19,8 @@ const SPACE := 9
 var _targets := {}
 ## The changes a reset just threw away, so it can be taken back.
 var _before_reset := {}
+## While you watch a replay, this menu waits behind it.
+var _viewer: Viewer
 
 @onready var _pages: TabContainer = %Pages
 @onready var _reset: Button = %Reset
@@ -32,6 +36,11 @@ func _ready() -> void:
 	var meeting := ONLINE_PAGE.instantiate()
 	meeting.game = game
 	_pages.add_child(meeting)
+	var replays := ReplaysPage.new()
+	replays.name = "Replays"
+	replays.game = game
+	replays.picked.connect(_watch)
+	_pages.add_child(replays)
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
 	_add_choice_above_keys()
 	_pages.add_child(HowToPlay.new())
@@ -42,7 +51,7 @@ func _ready() -> void:
 	%Quit.pressed.connect(get_tree().quit)
 	_reset.pressed.connect(_reset_values)
 	Settings.changed.connect(_show_buttons)
-	Online.changed.connect(_pause_or_not)
+	Online.changed.connect(_on_online_changed)
 	Online.joined.connect(_on_joined)
 	_show_buttons()
 	_set_open(false)
@@ -64,12 +73,17 @@ func close() -> void:
 	_set_open(false)
 
 
+func is_watching() -> bool:
+	return _viewer != null
+
+
 ## Then your hands are off the keys, but not because of this menu.
 func _is_console_open() -> bool:
 	return player.hands_off and not visible
 
 
 func _set_open(open: bool) -> void:
+	_stop_watching()
 	visible = open
 	hud.visible = not open
 	player.hands_off = open
@@ -83,7 +97,30 @@ func _set_open(open: bool) -> void:
 
 ## Friends cannot wait while you read.
 func _pause_or_not() -> void:
-	get_tree().paused = visible and not Online.is_playing()
+	get_tree().paused = (visible or is_watching()) and not Online.is_playing()
+
+
+## A replay runs in another way while there is a match with friends.
+func _on_online_changed() -> void:
+	if is_watching() and _viewer.is_match_on != Online.is_playing():
+		_set_open(true)
+	_pause_or_not()
+
+
+func _watch(recording: Recording) -> void:
+	_viewer = VIEWER.instantiate()
+	_viewer.recording = recording
+	_viewer.is_match_on = Online.is_playing()
+	_viewer.closed.connect(_set_open.bind(true))
+	visible = false
+	add_child(_viewer)
+
+
+func _stop_watching() -> void:
+	if _viewer:
+		remove_child(_viewer)
+		_viewer.queue_free()
+		_viewer = null
 
 
 ## If you are in another window right now, the match waits until you are back. Whoever

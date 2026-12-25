@@ -16,13 +16,13 @@ enum What {
 	LOAD,
 	# Number of the shot that went off, and where.
 	BURST,
-	# Whether they wind up for a heavy strike, or only spin it for show.
+	# Which blade, and whether they wind up for a heavy strike or only spin it for show.
 	KNIFE,
 	# Who did it, gun, damage, whether it was a special hit, and from where. The first
 	# one is who was hit.
 	WOUND,
 	# Who did it, gun, push, from where, whether it was a special hit and one without the
-	# scope, the place that killed them, and how many ticks earlier the shooter saw them.
+	# scope, the place that killed them, and by how many ticks the shooter saw them late.
 	DEATH,
 	# Which health pack is gone. Nobody knows who took it.
 	PACK,
@@ -30,6 +30,18 @@ enum What {
 	SCORE,
 }
 
+## What each of them is made of, after who did it. Nothing else gets in from a file.
+const FORMS := {
+	What.MOVE: [TYPE_INT, TYPE_FLOAT],
+	What.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT],
+	What.LOAD: [TYPE_INT, TYPE_INT, TYPE_BOOL],
+	What.BURST: [TYPE_INT, TYPE_VECTOR3],
+	What.KNIFE: [TYPE_INT, TYPE_BOOL],
+	What.WOUND: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3],
+	What.DEATH: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT, TYPE_INT],
+	What.PACK: [TYPE_INT],
+	What.SCORE: [TYPE_PACKED_INT32_ARRAY],
+}
 ## Ticks from one picture to the next.
 const EVERY := 2
 const SECOND := 120.0
@@ -55,6 +67,7 @@ class Role:
 	func end() -> int:
 		return start + maxi(count() - 1, 0) * EVERY
 
+	## Null if a file is broken there.
 	func picture(place: int) -> Snapshot:
 		if not _seen.has(place):
 			if _seen.size() > 1:
@@ -67,6 +80,8 @@ class Role:
 var map := MatchRules.Map.FIGURE_EIGHT
 ## The values everybody played by, as far as they differ from the defaults.
 var values := {}
+## When what is left of it begins.
+var start := 0
 ## In the order in which they came.
 var roles: Array[Role] = []
 ## Each is [when, what, who, ...] and they are in order.
@@ -75,6 +90,8 @@ var events: Array[Array] = []
 var length := 0
 ## Which of the roles was played on this PC.
 var own := 0
+## Seconds since 1970, for the list of all replays.
+var began := 0
 
 
 ## Returns the number of the new role.
@@ -86,6 +103,14 @@ func cast(seat: int, title: String, is_person: bool) -> int:
 	role.start = length
 	roles.append(role)
 	return roles.size() - 1
+
+
+## One more picture of somebody, the way they are right now.
+func add_picture(who: int, picture: Snapshot) -> void:
+	var role := roles[who]
+	if role.count() == 0:
+		role.start = length
+	role.pictures.append_array(picture.to_bytes())
 
 
 ## Events may come in late, or a little early.
@@ -103,6 +128,8 @@ func look(who: int, at: float) -> Snapshot:
 	if int(place) + 1 >= role.count():
 		return last
 	var next := role.picture(int(place) + 1)
+	if last == null or next == null:
+		return last
 	# Nobody runs from one life to the next.
 	return last.towards(next, place - int(place)) if next.life == last.life else last
 
@@ -125,14 +152,98 @@ func deaths() -> Array[Array]:
 	return events.filter(func(event: Array) -> bool: return event[1] == What.DEATH)
 
 
+## What everybody had at that time, seat by seat. Tally knows how to read it.
+func score(at: float) -> PackedInt32Array:
+	var last := last_before(at, func(event: Array) -> bool: return event[1] == What.SCORE)
+	if last:
+		return last[3]
+	var nothing := PackedInt32Array()
+	nothing.resize(Seat.MOST * Tally.COUNTED)
+	return nothing
+
+
+## Somebody else did it.
+static func is_kill(death: Array) -> bool:
+	return death[3] >= 0 and death[3] != death[2]
+
+
+## Who got whom with what, in words. It knows the guns by their numbers.
+func tell(death: Array, guns: Array[Gun]) -> String:
+	var victim := "you" if death[2] == own else roles[death[2]].title
+	if not is_kill(death):
+		return "%s died without help" % ("You" if death[2] == own else victim)
+	var gun := " with the %s" % guns[death[4]].title if death[4] in range(guns.size()) else ""
+	return "%s got %s%s" % ["You" if death[3] == own else roles[death[3]].title, victim, gun]
+
+
 ## Drops everything before that time, so that an endless match does not fill the memory.
 func forget_before(at: int) -> void:
+	start = at
 	for role in roles:
 		var old := clampi((at - role.start) / EVERY, 0, role.count())
 		role.pictures = role.pictures.slice(old * Snapshot.SIZE)
 		role.start += old * EVERY
 		role._seen.clear()
 	events = events.slice(_first_after(at - 1))
+
+
+# --- Files ----------------------------------------------------------------
+
+
+## Everything in plain values.
+func to_data() -> Dictionary:
+	var cast_list := roles.map(func(role: Role) -> Array:
+		return [role.seat, role.title, role.is_person, role.start, role.pictures])
+	return {map = map, values = values, roles = cast_list, events = events, start = start, length = length, own = own,
+			began = began}
+
+
+## Returns null if it is not one, or not a whole one.
+static func from_data(data: Variant) -> Recording:
+	if not data is Dictionary or not Form.fits(
+			[data.get("map"), data.get("values"), data.get("roles"), data.get("events"), data.get("start"),
+				data.get("length"), data.get("own"), data.get("began")],
+			[TYPE_INT, TYPE_DICTIONARY, TYPE_ARRAY, TYPE_ARRAY, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT]):
+		return null
+	var made := Recording.new()
+	made.map = data.map
+	made.values = data.values
+	made.start = data.start
+	made.length = data.length
+	made.own = data.own
+	made.began = data.began
+	for one: Variant in data.roles:
+		if not one is Array or not Form.fits(one, [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_INT, TYPE_PACKED_BYTE_ARRAY])\
+				or one[0] not in range(Seat.MOST) or one[4].size() % Snapshot.SIZE:
+			return null
+		var role := Role.new()
+		role.seat = one[0]
+		role.title = Seat.clean_name(one[1])
+		role.is_person = one[2]
+		role.start = one[3]
+		role.pictures = one[4]
+		made.roles.append(role)
+	var before := -INF
+	for event: Variant in data.events:
+		if not _is_event(event, made.roles.size()) or event[0] < before:
+			return null
+		before = event[0]
+		made.events.append(event)
+	return made if made.map in MatchRules.Map.values() and made.own in range(made.roles.size()) else null
+
+
+static func _is_event(event: Variant, cast_size: int) -> bool:
+	if not event is Array or event.size() < 3 or not Form.fits(event.slice(0, 3), [TYPE_INT, TYPE_INT, TYPE_INT])\
+			or not FORMS.has(event[1]) or not Form.fits(event.slice(3), FORMS[event[1]]):
+		return false
+	match event[1]:
+		What.WOUND, What.DEATH when event[3] >= cast_size:
+			return false
+		What.PACK:
+			return true
+		What.SCORE:
+			return event[3].size() == Seat.MOST * Tally.COUNTED
+	return event[2] in range(cast_size)
 
 
 ## The place of the first event later than that.

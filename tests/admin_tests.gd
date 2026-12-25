@@ -100,7 +100,7 @@ func test_words_find_values() -> void:
 			["blade speed", 1, "Blade speed is 1.15 ×."],
 			["movement", _settings.exported(_settings.tuning).size(), "values"],
 			["changed", 0, "Nothing is changed."],
-			["res", 0, "Words find"],
+			["rese", 0, "Words find"],
 			["banana", 0, "No value fits"]]:
 		var read: Variant = _read(case[0])
 		_check(read.found.size() == case[1] and case[2] in read.answer, "\"%s\" finds %d: %s" % [case[0], read.found.size(), read.answer])
@@ -164,6 +164,11 @@ func test_two_keys_open_it() -> void:
 	menu.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_check(not menu.visible, "and stays when you go to another window")
 	await _tap(KEY_F1)
+	menu._set_open(true)
+	menu._watch(_match._game.recorder.recording)
+	await _tap(KEY_F1)
+	_check(not _console.visible and menu.is_watching(), "but nobody needs it during a replay")
+	menu._set_open(false)
 
 
 func test_a_typed_line_changes_the_game() -> void:

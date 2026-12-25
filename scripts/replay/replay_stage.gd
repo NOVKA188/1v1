@@ -8,8 +8,17 @@ extends SubViewport
 signal somebody_died(who: Fighter, hit: Hit)
 ## It shows what somebody else sees, or the same one from another side.
 signal watched(who: Actor)
+## The window shows something else again.
+signal left
 
 const What := Recording.What
+## What somebody does happens on their own time, see _late. What is done to them happens on
+## that of whoever you watch.
+const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.KNIFE]
+## Ticks per second in which being late may change without anybody noticing.
+const CATCH_UP := 12.0
+## Nothing takes longer to load or to come back, in ticks.
+const LONGEST_WAIT := 120 * 120
 const ACTOR := preload("res://scenes/actor.tscn")
 const VIEW := preload("res://scenes/player_view.tscn")
 
@@ -29,8 +38,18 @@ var _map := -1
 var _cast := Node3D.new()
 ## By the number of their role.
 var _actors: Dictionary[int, Actor] = {}
+## Ticks by which each role is shown late. In an online match, everybody saw the others a
+## moment ago. So whoever you watch would miss, unless you see the others where they did.
+var _late: Dictionary[int, float] = {}
+## All that died of the one you watch.
+var _kills: Array[Array] = []
+## For flying around without being anybody.
+var _camera := Camera3D.new()
 ## The window that shows this world right now.
 var _window: Viewport
+
+## Whichever is in a window right now.
+static var shown: ReplayStage
 
 
 func _init() -> void:
@@ -40,6 +59,8 @@ func _init() -> void:
 	gui_disable_input = true
 	_cast.name = "Cast"
 	add_child(_cast)
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_camera)
 
 
 func _ready() -> void:
@@ -68,9 +89,10 @@ func play(what: Recording, from: float) -> void:
 		for actor: Actor in _actors.values():
 			actor.free()
 		_actors.clear()
+		_late.clear()
 		star = null
 		recording = what
-	set_physics_process(true)
+	hold(false)
 	jump_to(from)
 
 
@@ -81,16 +103,23 @@ func jump_to(when: float) -> void:
 		if not child is Actor:
 			child.free()
 	_bring_actors()
+	_find_kills()
 	for role: int in _actors:
-		_actors[role].jump_to(recording.look(role, at))
-		_go_on_loading(_actors[role])
-	var packs := _packs()
-	for i in packs.size():
-		var taken := recording.last_before(at, func(event: Array) -> bool:
-			return event[1] == What.PACK and event[3] == i)
-		packs[i].renew()
-		if taken and _seconds_since(taken) < packs[i].back_after:
-			packs[i].go_away(_seconds_since(taken))
+		_actors[role].jump_to(recording.look(role, _time_of(role)))
+	for pack: HealthPack in _packs():
+		pack.renew()
+	for event in recording.between(at - LONGEST_WAIT, at):
+		_go_on_with(event)
+
+
+## Time stands still, but you can still look around.
+func hold(still: bool) -> void:
+	set_physics_process(not still)
+	_cast.process_mode = PROCESS_MODE_DISABLED if still else PROCESS_MODE_INHERIT
+
+
+func is_held() -> bool:
+	return _cast.process_mode == PROCESS_MODE_DISABLED
 
 
 func stop() -> void:
@@ -105,6 +134,9 @@ func stop() -> void:
 
 ## The window shows this world from now on, through the eyes of the star.
 func show_in(window: Viewport) -> void:
+	if shown:
+		shown.leave()
+	shown = self
 	_window = window
 	window.audio_listener_enable_3d = false
 	audio_listener_enable_3d = true
@@ -123,6 +155,8 @@ func leave() -> void:
 	audio_listener_enable_3d = false
 	_window.audio_listener_enable_3d = true
 	_window = null
+	shown = null
+	left.emit()
 
 
 func is_shown() -> bool:
@@ -143,8 +177,25 @@ func watch(role: int, from_behind := false) -> void:
 		star.view = VIEW.instantiate()
 		star.add_child(star.view)
 		star.view.paint(star.color())
+		# It moves on even while time stands still, or you would look from nowhere.
+		star.view.process_mode = PROCESS_MODE_ALWAYS
+	_find_kills()
 	_show_camera()
 	watched.emit(star)
+
+
+## You are nobody, and look from there.
+func fly(from: Transform3D) -> void:
+	_look_away()
+	_find_kills()
+	_camera.global_transform = from
+	_show_camera()
+	watched.emit(null)
+
+
+## The one you look through right now.
+func camera() -> Camera3D:
+	return star.view.camera() if star else _camera
 
 
 func actor(role: int) -> Actor:
@@ -160,9 +211,42 @@ func _physics_process(delta: float) -> void:
 	at += delta * Recording.SECOND
 	_bring_actors()
 	for role: int in _actors:
-		_actors[role].follow(recording.look(role, at), delta)
+		var was := before - _late[role]
+		_late[role] = move_toward(_late[role], _lateness(role), CATCH_UP * delta)
+		_actors[role].follow(recording.look(role, _time_of(role)), delta)
+		for event in recording.between(was, _time_of(role)):
+			if event[2] == role and event[1] in OWN_DOINGS:
+				_show(event)
 	for event in recording.between(before, at):
-		_show(event)
+		if event[1] not in OWN_DOINGS:
+			_show(event)
+
+
+# --- Everybody on their own time ------------------------------------------
+
+
+func _time_of(role: int) -> float:
+	return at - _late[role]
+
+
+## The eyes have changed, or the time.
+func _find_kills() -> void:
+	_kills.clear()
+	if star:
+		_kills = recording.deaths().filter(func(death: Array) -> bool: return death[3] == star.role)
+	for role: int in _actors:
+		_late[role] = _lateness(role)
+
+
+## How late the star saw them, as far as the kill next to this moment tells.
+func _lateness(role: int) -> float:
+	var nearest := INF
+	var late := 0.0
+	for death in _kills:
+		if death[2] == role and absf(death[0] - at) < nearest:
+			nearest = absf(death[0] - at)
+			late = death[10]
+	return late
 
 
 # --- The cast -------------------------------------------------------------
@@ -182,8 +266,9 @@ func _bring_actors() -> void:
 		new.rules = rules
 		new.arsenal = arsenal
 		_actors[role] = new
+		_late[role] = _lateness(role)
 		_cast.add_child(new)
-		new.jump_to(recording.look(role, at))
+		new.jump_to(recording.look(role, _time_of(role)))
 
 
 func _look_away() -> void:
@@ -198,8 +283,9 @@ func _look_away() -> void:
 
 
 func _show_camera() -> void:
-	if _window and star:
-		RenderingServer.viewport_attach_camera(_window.get_viewport_rid(), star.view.camera().get_camera_rid())
+	camera().make_current()
+	if _window:
+		RenderingServer.viewport_attach_camera(_window.get_viewport_rid(), camera().get_camera_rid())
 
 
 # --- What happens ---------------------------------------------------------
@@ -207,22 +293,21 @@ func _show_camera() -> void:
 
 func _show(event: Array) -> void:
 	if event[1] == What.PACK:
-		_packs()[event[3]].go_away()
-		return
+		_take_pack(event)
 	var who: Actor = _actors.get(event[2])
 	if who == null:
 		return
 	match event[1]:
 		What.MOVE:
 			who.show_move(event[3], event[4])
-		What.SHOT:
+		What.SHOT when _is_gun(event[3]):
 			who.show_shot(event[3], event[4], event[5], event[6], event[7], event[8])
-		What.LOAD:
+		What.LOAD when _is_gun(event[3]):
 			who.show_loading(event[3], event[4], event[5])
 		What.BURST:
 			who.show_burst(event[3], event[4])
 		What.KNIFE:
-			who.show_knife(event[3])
+			who.show_knife(event[4])
 		What.WOUND when not who.down:
 			var hit := _hit(who, event[3], event[4], event[7])
 			hit.amount = event[5]
@@ -244,18 +329,29 @@ func _show(event: Array) -> void:
 func _hit(who: Actor, by: int, gun: int, from: Vector3) -> Hit:
 	var hit := Hit.new()
 	hit.shooter = _actors.get(by, who)
-	hit.gun = arsenal[gun] if gun in range(arsenal.size()) else null
+	hit.gun = arsenal[gun] if _is_gun(gun) else null
 	hit.from = from
 	return hit
 
 
-## Whatever they were loading back then.
-func _go_on_loading(who: Actor) -> void:
-	var last := recording.last_before(at, func(event: Array) -> bool:
-		return event[1] == What.LOAD and event[2] == who.role)
-	if last and last[3] == who.guns.current and last[5]:
-		who.show_loading(last[3], last[4], true)
-		who.guns.load_left = maxf(who.guns.load_left - _seconds_since(last), 0.0)
+func _is_gun(number: int) -> bool:
+	return number in range(arsenal.size())
+
+
+## Something that began a while ago and may not be over yet.
+func _go_on_with(event: Array) -> void:
+	if event[1] == What.PACK:
+		_take_pack(event)
+	var who: Actor = _actors.get(event[2])
+	if event[1] == What.LOAD and who and event[3] == who.guns.current:
+		who.show_loading(event[3], event[4], event[5])
+		who.guns.load_left = maxf(who.guns.load_left - _seconds_since(event), 0.0)
+
+
+func _take_pack(event: Array) -> void:
+	var packs := _packs()
+	if event[3] in range(packs.size()) and _seconds_since(event) < packs[event[3]].back_after:
+		packs[event[3]].go_away(_seconds_since(event))
 
 
 func _seconds_since(event: Array) -> float:

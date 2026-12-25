@@ -173,6 +173,16 @@ func use_own() -> void:
 			change_all(target, wanted)
 
 
+## Everything a match depends on, by section, as it is with these changes. They are copies,
+## for looking at another match without changing this one.
+func with_values(values: Dictionary) -> Dictionary:
+	var copies := {}
+	for section: String in _shared_sections():
+		copies[section] = _sections()[section].get_script().new()
+	_put_into(copies, values)
+	return copies
+
+
 ## You play by the values of a friend who hosts.
 func is_led() -> bool:
 	return _is_led
@@ -250,16 +260,23 @@ func _remember(target: Resource, names: Array) -> void:
 			_put_aside[section][title] = target.get(title)
 
 
-## Whatever is not among these values goes back to its default.
 func _use(values: Dictionary) -> void:
+	var shared := {}
 	for section: String in _shared_sections():
-		var target: Resource = _sections()[section]
+		shared[section] = _sections()[section]
+	_put_into(shared, values)
+	_apply()
+	changed.emit()
+
+
+## Whatever is not among these values goes back to its default.
+func _put_into(targets: Dictionary, values: Dictionary) -> void:
+	for section: String in targets:
+		var target: Resource = targets[section]
 		var wanted: Variant = values.get(section)
 		for property in exported(target):
 			var value: Variant = wanted.get(property.name) if wanted is Dictionary else null
 			target.set(property.name, value if _fits(property, value) else default_of(target, property.name))
-	_apply()
-	changed.emit()
 
 
 func _store(file: ConfigFile, section: String, target: Resource) -> void:

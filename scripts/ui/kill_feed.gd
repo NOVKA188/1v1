@@ -15,17 +15,23 @@ const PACE := 14.0
 var lines: Array[KillLine] = []
 
 ## A picture of each gun.
-var _pictures := {}
+var _pictures: Dictionary[Gun, GunPicture] = {}
 
-@onready var _game: Match = owner.game
-@onready var _player: Player = owner.player
+## A match, or somebody who shows a replay.
+@onready var _game: Node = owner.game
 
 
 func _ready() -> void:
-	for gun in Settings.guns:
+	for gun in _game.arsenal:
 		_pictures[gun] = GunPicture.new(gun)
 		add_child(_pictures[gun])
 	_game.somebody_died.connect(_on_somebody_died)
+
+
+func clear() -> void:
+	for line in lines:
+		line.queue_free()
+	lines.clear()
 
 
 func _process(delta: float) -> void:
@@ -46,7 +52,7 @@ func _on_somebody_died(who: Fighter, hit: Hit) -> void:
 	var is_own := hit.shooter == who or hit.shooter == null
 	var by := who if is_own else hit.shooter
 	var line := KillLine.new("" if is_own else _game.name_of(by), by.color(), _pictures.get(hit.gun), hit,
-			_game.name_of(who), who.color(), by == _player and not is_own)
+			_game.name_of(who), who.color(), by == owner.player and not is_own)
 	add_child(line)
 	line.reset_size()
 	line.modulate.a = 0.0

@@ -15,3 +15,6 @@ var shooter: Fighter
 var gun: Gun
 ## Where it came from.
 var from := Vector3.ZERO
+## In an online match, every game has its own clock. These are the times of the shooter and
+## of whoever was hit, as the shooter saw them. Zero means that it was right now.
+var clocks := Vector2.ZERO

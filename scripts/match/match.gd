@@ -36,6 +36,7 @@ var tallies: Array[Tally] = []
 var arena: Node3D
 ## Only while you play with friends.
 var online: OnlineMatch
+var arsenal := Settings.guns
 var recorder := Recorder.new(self)
 
 ## Kills do not count until the next match starts.
@@ -123,6 +124,14 @@ func rival() -> Fighter:
 
 func tally_of(who: Fighter) -> Tally:
 	return tallies[who.seat]
+
+
+## What every seat has, one after the other.
+func counts() -> PackedInt32Array:
+	var all := PackedInt32Array()
+	for tally in tallies:
+		all.append_array(tally.counts())
+	return all
 
 
 ## What to call somebody. As long as there are only two of you, nobody needs a colour.

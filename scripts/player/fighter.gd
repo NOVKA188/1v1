@@ -137,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	if down:
 		down_left -= delta
 		down_time += delta
-		if down_left <= 0.0 or (down_time >= RESPAWN_TIME and _wants_back()):
+		if down_left <= 0.0 or (_wants_back() and down_time >= RESPAWN_TIME):
 			appear_at(best_spawn())
 		return
 	if state.position.y < FELL_OUT:

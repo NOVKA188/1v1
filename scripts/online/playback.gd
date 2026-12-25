@@ -64,6 +64,16 @@ func step(delta: float) -> Snapshot:
 	return guessed
 
 
+## The time on their clock that is being shown.
+func shown() -> float:
+	return _clock + _ahead
+
+
+## Seconds until it shows what arrived last.
+func lag() -> float:
+	return maxf(_waiting[-1].time - shown(), 0.0) if _waiting else 0.0
+
+
 func _wanted() -> float:
 	var sorted := _limits.duplicate()
 	sorted.sort()

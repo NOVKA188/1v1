@@ -1,0 +1,483 @@
+extends "res://tests/test_case.gd"
+## Plays in the real game, and then looks at the recording of it: in a killcam, in the menu
+## and out of a file.
+
+const Level := MatchRules.Opponent
+const What := Recording.What
+## Nobody's own replays get in the way.
+const FOLDER := "user://replay_tests"
+
+var _game: Variant
+var _player: Variant
+var _killcam: Variant
+var _menu: Variant
+var _settings: Variant
+
+
+func prepare() -> void:
+	_settings = tree.root.get_node("Settings")
+	_settings.rules.opponent = Level.TARGET
+	_game = load("res://scenes/main.tscn").instantiate()
+	stage.add_child(_game)
+	_player = _game.get_node("Player")
+	_killcam = _game.get_node("Killcam")
+	_menu = _game.get_node("Menu")
+	await _wait(0.2)
+
+
+# --- What is in a recording -----------------------------------------------
+
+
+func test_actors_are_where_the_fighters_were() -> void:
+	_fight(Level.MEDIUM)
+	var recording: Recording = _game.recorder.recording
+	var rival: Fighter = _game.rival()
+	var places := {}
+	Input.action_press("move_forward")
+	for i in 600:
+		await tree.physics_frame
+		places[recording.length] = [_player.position, rival.position]
+	Input.action_release("move_forward")
+
+	var screen: Variant = _show(recording, 60.0)
+	var worst := 0.0
+	for i in 480:
+		await tree.physics_frame
+		var there: Array = places[roundi(screen.at)]
+		worst = maxf(worst, _actor(screen, _player).position.distance_to(there[0]))
+		worst = maxf(worst, _actor(screen, rival).position.distance_to(there[1]))
+	_check(worst < 0.1, "nobody is off by more than %.3f metres" % worst)
+	screen.free()
+
+
+func test_everything_happens_once_and_at_its_time() -> void:
+	_settings.rules.opponents = 4
+	_fight(Level.EXTRA_HARD)
+	var recording: Recording = _game.recorder.recording
+	var fired := [0]
+	var count := func(_number: int, _from: Vector3, _way: Vector3) -> void: fired[0] += 1
+	for who: Fighter in _game.others():
+		who.shot_left.connect(count)
+	await _wait(15.0)
+	var shots := recording.events.filter(func(event: Array) -> bool: return event[1] == What.SHOT)
+	_check(shots.size() == fired[0] and fired[0] > 50, "all %d shots are in it, and it has %d" % [fired[0], shots.size()])
+
+	var screen: Variant = _show(recording, 0.0)
+	var seen: Array[Array] = []
+	for who: Fighter in _game.everybody():
+		var actor: Variant = _actor(screen, who)
+		actor.shot_left.connect(func(_number: int, _from: Vector3, _way: Vector3) -> void:
+			seen.append([screen.at, What.SHOT, actor.role]))
+		actor.was_hit.connect(func(_hit: Hit) -> void: seen.append([screen.at, What.WOUND, actor.role]))
+		actor.died.connect(func(_hit: Hit) -> void: seen.append([screen.at, What.DEATH, actor.role]))
+	var end := recording.length
+	await _physics_ticks(end)
+	var wanted := recording.between(0.0, screen.at).filter(func(event: Array) -> bool:
+		return event[1] in [What.SHOT, What.WOUND, What.DEATH])
+	_check(seen.size() == wanted.size(), "%d things happen, and %d did" % [seen.size(), wanted.size()])
+	var latest := 0.0
+	for i in mini(seen.size(), wanted.size()):
+		_check(seen[i].slice(1) == wanted[i].slice(1, 3), "number %d is the same" % i)
+		latest = maxf(latest, absf(seen[i][0] - wanted[i][0]))
+	_check(latest <= 1.0, "%.1f ticks off at most" % latest)
+	screen.free()
+	_settings.rules.opponents = 1
+
+
+## Sixty pictures and ten metres each second, a kill in the middle.
+func test_others_are_where_the_shooter_saw_them() -> void:
+	var recording := _made_up(4.0)
+	var late := 12
+	recording.note([240, What.DEATH, 1, 0, 0, Vector3.ZERO, Vector3.ZERO, false, false, 0, late])
+	var screen: Variant = _show(recording, 120.0)
+	_near(screen.actor(1).position.x, 10.0, 0.05, "nobody watches, so they are where they were")
+	screen.watch(0)
+	screen.jump_to(120.0)
+	_near(screen.actor(1).position.x, 9.0, 0.05, "the shooter saw them a moment ago")
+	_near(screen.actor(0).position.x, 0.0, 0.01, "but not themselves")
+	await _physics_ticks(60)
+	_near(screen.actor(1).position.x, 14.0, 0.15, "and it stays that way")
+	screen.watch(1)
+	await _physics_ticks(1)
+	_near(screen.actor(1).position.x, screen.at / 12.0, 0.15, "whoever died is not late for themselves")
+	screen.free()
+
+
+func test_a_recording_loses_its_beginning() -> void:
+	var recording := _made_up(4.0)
+	recording.note([100, What.BURST, 0, 1, Vector3.ZERO])
+	recording.note([300, What.BURST, 0, 2, Vector3.ZERO])
+	var before := recording.look(1, 251.0)
+	recording.forget_before(200)
+	_check(recording.start == 200 and recording.events.size() == 1, "what happened before is gone")
+	_check(recording.look(1, 150.0) == null, "nobody is there then")
+	_check(recording.look(1, 251.0).position == before.position, "and nothing has moved after that")
+
+
+func test_a_life_does_not_run_into_the_next_one() -> void:
+	var recording := Recording.new()
+	recording.cast(0, "One", true)
+	for i in 4:
+		recording.length += Recording.EVERY
+		recording.add_picture(0, _picture(Vector3.RIGHT * (0.0 if i < 2 else 50.0), 1 if i < 2 else 2))
+	_near(recording.look(0, 5.0).position.x, 0.0, 0.01, "until the very end")
+	_near(recording.look(0, 6.0).position.x, 50.0, 0.01, "then there")
+
+
+# --- Killcam --------------------------------------------------------------
+
+
+func test_you_see_through_their_eyes_how_they_got_you() -> void:
+	_fight(Level.TARGET)
+	await _wait(5.0)
+	var rival: Fighter = _game.rival()
+	_beat(_player, rival)
+	await _wait(_player.LOOK - 0.1)
+	_check(not _killcam.is_on(), "first you see what is left of you")
+	await _wait(0.2)
+	_check(_killcam.is_on() and _shown() == _killcam.stage, "then the window shows the replay")
+	var star: Variant = _killcam.stage.star
+	_check(star and star.seat == rival.seat, "out of the eyes of who got you")
+	_check(not _game.get_node("Hud").get_node("%Sight").visible, "your own health makes room for theirs")
+	var deaths: Array[Fighter] = []
+	_killcam.stage.somebody_died.connect(func(who: Fighter, _hit: Hit) -> void: deaths.append(who))
+	await _wait(_settings.rules.respawn_after - _player.LOOK - 0.3)
+	_check(deaths.size() == 1 and deaths[0].seat == _player.seat, "you see yourself die, once")
+	await _wait(0.4)
+	_check(not _player.down and not _killcam.is_on() and _shown() == null, "it ends when you are back")
+	_check(_game.get_node("Hud").get_node("%Sight").visible, "and so is your health")
+
+
+func test_a_press_of_jump_brings_you_back_early() -> void:
+	_fight(Level.TARGET)
+	await _wait(4.0)
+	_beat(_player, _game.rival())
+	await _wait(0.4)
+	await _tap("jump")
+	await _wait(Fighter.RESPAWN_TIME - 0.4)
+	_check(_player.down, "a jump you were still doing does not count")
+	await _tap("jump")
+	await _wait(0.05)
+	_check(not _player.down and not _killcam.is_on(), "this one does")
+
+	await _wait(4.0)
+	_beat(_player, _game.rival())
+	await _wait(_player.LOOK + 0.1)
+	await _tap("jump")
+	_check(_player.down, "nobody is back at once")
+	await _wait(Fighter.RESPAWN_TIME - _player.LOOK)
+	_check(not _player.down, "but the game remembers that you want to")
+
+
+func test_there_is_nothing_to_show_if_it_was_your_own_fault() -> void:
+	_fight(Level.TARGET)
+	await _wait(4.0)
+	_beat(_player, _player)
+	await _wait(_player.LOOK + 0.2)
+	_check(_player.down and not _killcam.is_on(), "no killcam")
+	await _wait(Fighter.RESPAWN_TIME - _player.LOOK)
+	_check(not _player.down, "and you do not wait as long")
+
+
+func test_the_killcam_can_be_turned_off() -> void:
+	_fight(Level.TARGET)
+	_settings.change(_settings.options, &"killcam", false)
+	await _wait(4.0)
+	_beat(_player, _game.rival())
+	await _wait(2.0)
+	_check(_player.down and not _killcam.is_on(), "you wait, but see nothing else")
+	_settings.change(_settings.options, &"killcam", true)
+
+
+func test_the_last_kill_of_a_match_is_shown_to_everybody() -> void:
+	_fight(Level.TARGET, 1)
+	await _wait(4.0)
+	_beat(_game.rival(), _player)
+	await _wait(_player.LOOK + 0.1)
+	_check(_killcam.is_on() and _killcam.stage.star.seat == _player.seat, "even if it was yours")
+	await _tap("jump")
+	_check(not _killcam.is_on(), "but you can skip it")
+
+
+# --- Files ----------------------------------------------------------------
+
+
+func test_a_match_becomes_a_file() -> void:
+	_use_folder()
+	_fight(Level.TARGET, 2)
+	_game.restart()
+	_check(Archive.entries().is_empty(), "nobody wants to see one without a fight")
+	await _wait(1.0)
+	_beat(_game.rival(), _player)
+	await _wait(Fighter.RESPAWN_TIME + 0.2)
+	_beat(_game.rival(), _player)
+	await _wait(3.3)
+	_game.recorder._wait_for_file()
+	var entries := Archive.entries()
+	_check(entries.size() == 1, "it is there shortly after the last kill")
+	var entry := entries[0]
+	_check(entry.map == _settings.rules.map and entry.players.size() == 2, "with the map and the two of you")
+	_check(entry.players[0].points == 2 and entry.players[0].seat == _player.seat, "the winner comes first")
+	_near(entry.seconds, 1.0 + Fighter.RESPAWN_TIME + 0.2 + 3.0, 0.1, "its length")
+	await _wait(_game.LAST_LOOK)
+	_beat(_game.rival(), _player)
+	_game.restart()
+	_game.recorder._wait_for_file()
+	_check(Archive.entries().size() == 2, "a match that you break off is kept as well")
+	_drop_folder()
+
+
+func test_a_file_brings_everything_back() -> void:
+	_use_folder()
+	_fight(Level.EXTRA_HARD)
+	await _wait(6.0)
+	_beat(_player, _game.rival())
+	var recording: Recording = _game.recorder.recording
+	var again := Archive.bring(Archive.keep(recording))
+	_check(again != null and again.to_data() == recording.to_data(), "nothing is lost")
+	_drop_folder()
+
+
+func test_only_the_last_ones_are_kept() -> void:
+	_use_folder()
+	var recording := _made_up(1.0)
+	recording.note([60, What.DEATH, 1, 0, 0, Vector3.ZERO, Vector3.ZERO, false, false, 0, 0])
+	for i in Archive.MOST + 3:
+		recording.began = 1000000 + i * 60
+		Archive.keep(recording)
+	var entries := Archive.entries()
+	_check(entries.size() == Archive.MOST, "there are %d" % entries.size())
+	_check(entries[0].began == recording.began, "the newest one comes first")
+	_check(entries[-1].began == 1000000 + 3 * 60, "and the oldest ones had to go")
+	Archive.throw_away(entries[0].path)
+	_check(Archive.entries().size() == Archive.MOST - 1, "you can throw one away")
+	_drop_folder()
+
+
+## A file can come from anybody, and from a PC that lost its power.
+func test_broken_files_do_no_harm() -> void:
+	_use_folder()
+	var recording := _made_up(2.0)
+	recording.note([60, What.DEATH, 1, 0, 0, Vector3.ZERO, Vector3.ZERO, false, false, 0, 0])
+	var path := Archive.keep(recording)
+	var whole := FileAccess.get_file_as_bytes(path)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 200:
+		var bytes := whole.duplicate()
+		if i % 4 == 0:
+			bytes.resize(rng.randi_range(0, whole.size() - 1))
+		else:
+			for j in rng.randi_range(1, 4):
+				bytes[rng.randi_range(0, bytes.size() - 1)] = rng.randi_range(0, 255)
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_buffer(bytes)
+		file.close()
+		Archive.entries()
+		Archive.bring(path)
+	_check(Archive.bring(FOLDER + "/none") == null, "one that is not there is none")
+
+	var good := recording.to_data()
+	_check(Recording.from_data(good) != null, "a good one is fine")
+	for bad: Array in [
+		["map", 77], ["map", "a"], ["roles", [[9, "a", true, 0, PackedByteArray()]]], ["roles", [1]], ["own", 5],
+		["roles", [[0, "a", true, 0, PackedByteArray([1, 2, 3])]]], ["values", []], ["length", 1.5],
+		["events", [[1, What.MOVE, 7, 1, 1.0]]], ["events", [[1, What.MOVE, 0, 1]]], ["events", [[1, 99, 0]]],
+		["events", [[5, What.MOVE, 0, 1, 1.0], [4, What.MOVE, 0, 1, 1.0]]], ["events", [[1, What.SCORE, -1, PackedInt32Array()]]],
+		["events", [[1, What.SHOT, 0, 0, 1, Vector3.INF, Vector3.ZERO, false, 0.0]]], ["events", [[1, 99, 0, null]]],
+		["events", [[1, What.WOUND, 0, 2, 0, 5.0, false, Vector3.ZERO]]],
+	]:
+		var data := good.duplicate()
+		data[bad[0]] = bad[1]
+		_check(Recording.from_data(data) == null, "%s does not go through" % [bad])
+	_drop_folder()
+
+
+# --- In the menu ----------------------------------------------------------
+
+
+func test_you_can_watch_a_match_again() -> void:
+	_use_folder()
+	_fight(Level.TARGET)
+	await _wait(4.0)
+	_beat(_game.rival(), _player)
+	await _wait(3.0)
+	_beat(_game.rival(), _player)
+	await _wait(1.0)
+	_menu._set_open(true)
+	var page: Variant = _menu._pages.get_node("Replays")
+	_menu._pages.current_tab = page.get_index()
+	page._rows.find_children("*", "Button", true, false)[0].pressed.emit()
+	var viewer: Variant = _menu._viewer
+	var screen: Variant = viewer.stage
+	_check(viewer != null and tree.paused and not _menu.visible, "the menu makes room, and the match waits")
+	await _wait(0.5)
+	_near(screen.at, 60.0, 3.0, "it runs")
+	_check(screen.star.seat == _player.seat, "you see yourself first")
+
+	await _key(KEY_SPACE)
+	var held: float = screen.at
+	await _wait(0.3)
+	_check(screen.at == held, "it stops")
+	await _key(KEY_UP)
+	_near(screen.at, (4.0 - viewer.LEAD) * 120.0, 8.0, "to shortly before the first kill")
+	_check(not screen.is_held(), "and goes on from there")
+	await _key(KEY_UP)
+	_near(screen.at, (7.0 - viewer.LEAD) * 120.0, 8.0, "to the second one")
+	await _wait(1.2)
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	_near(screen.at, (4.0 - viewer.LEAD) * 120.0, 8.0, "and back to the first one")
+	await _key(KEY_LEFT)
+	_near(screen.at, 0.0, 4.0, "never before the beginning")
+	await _key(KEY_RIGHT)
+	_near(screen.at, viewer.STEP * 120.0, 8.0, "5 seconds on")
+
+	await _key(KEY_2)
+	_check(screen.star.seat == _game.rival().seat, "their eyes")
+	await _key(KEY_V)
+	_check(screen.star.is_from_behind, "from behind")
+	await _key(KEY_F)
+	_check(screen.star == null, "or on your own")
+	var camera: Camera3D = screen.camera()
+	var from := camera.position
+	Input.action_press("move_forward")
+	await _wait(0.5)
+	Input.action_release("move_forward")
+	_near((camera.position - from).dot(-camera.basis.z), viewer.FLIGHT * 0.5, 0.5, "you fly where you look")
+
+	viewer._set_speed(0.25)
+	held = screen.at
+	await _physics_ticks(80)
+	_near(screen.at - held, 20.0, 1.0, "a quarter of the speed")
+	await _key(KEY_ESCAPE)
+	_check(_menu.visible and _menu._viewer == null and tree.paused, "Esc brings the menu back")
+	_check(Engine.time_scale == 1.0 and AudioServer.playback_speed_scale == 1.0, "nothing else is slow")
+	_menu._set_open(false)
+	var before: Vector3 = _player.position
+	Input.action_press("move_back")
+	await _wait(0.3)
+	Input.action_release("move_back")
+	_check(not tree.paused and _player.position.distance_to(before) > 0.5, "and the match goes on")
+	_drop_folder()
+
+
+func test_a_replay_stops_at_its_end_and_starts_again() -> void:
+	var recording := _made_up(1.0)
+	recording.map = _settings.rules.map
+	_menu._set_open(true)
+	_menu._watch(recording)
+	var screen: Variant = _menu._viewer.stage
+	await _wait(1.3)
+	_check(screen.is_held() and screen.at >= recording.length, "it stands at the end")
+	await _key(KEY_SPACE)
+	_check(not screen.is_held() and screen.at < 30.0, "and starts from the beginning")
+	_menu._set_open(false)
+
+
+## You play by other numbers now than you did back then.
+func test_a_replay_has_its_own_rules() -> void:
+	var recording := _made_up(1.0)
+	recording.map = _settings.rules.map
+	recording.values = {"movement": {&"run_speed": 12.5}, "rifle": {&"shots": 7}}
+	var speed: float = _settings.tuning.run_speed
+	_menu._set_open(true)
+	_menu._watch(recording)
+	var screen: Variant = _menu._viewer.stage
+	_check(screen.tuning.run_speed == 12.5 and screen.arsenal[0].shots == 7, "those from back then")
+	_check(_settings.tuning.run_speed == speed and _settings.guns[0].shots != 7, "and yours stay the way they are")
+	_menu._set_open(false)
+
+
+# --- Helpers --------------------------------------------------------------
+
+
+## A new match against somebody like that.
+func _fight(level: Level, points := 20) -> void:
+	_settings.rules.kills_to_win = points
+	_settings.change(_settings.rules, &"opponent", level)
+	_game.restart()
+
+
+func _beat(who: Fighter, by: Fighter) -> void:
+	var hit := Hit.new()
+	hit.amount = 10000.0
+	hit.shooter = by
+	hit.gun = _settings.guns[0]
+	who.take(hit)
+
+
+## Plays it from that time on, beside the game.
+func _show(recording: Recording, from: float) -> Variant:
+	var screen: Variant = load("res://scripts/replay/replay_stage.gd").new()
+	screen.arsenal = _settings.guns
+	stage.add_child(screen)
+	screen.play(recording, from)
+	return screen
+
+
+## The stage that the window shows, if there is one.
+func _shown() -> Variant:
+	return _killcam.stage.get_script().shown
+
+
+func _role(recording: Recording, who: Fighter) -> int:
+	return recording.roles.find_custom(func(role: Recording.Role) -> bool: return role.seat == who.seat)
+
+
+func _actor(screen: Variant, who: Fighter) -> Fighter:
+	return screen.actor(_role(screen.recording, who))
+
+
+## The first one stands still, and the second one runs past at ten metres per second.
+func _made_up(seconds: float) -> Recording:
+	var recording := Recording.new()
+	recording.cast(0, "One", true)
+	recording.cast(1, "Two", false)
+	recording.add_picture(0, _picture(Vector3.ZERO))
+	recording.add_picture(1, _picture(Vector3.ZERO))
+	while recording.length < seconds * Recording.SECOND:
+		recording.length += Recording.EVERY
+		recording.add_picture(0, _picture(Vector3.ZERO))
+		recording.add_picture(1, _picture(Vector3.RIGHT * recording.length / Recording.SECOND * 10.0))
+	return recording
+
+
+func _picture(at: Vector3, life := 1) -> Snapshot:
+	var picture := Snapshot.new()
+	picture.position = at
+	picture.life = life
+	picture.health = 100.0
+	picture.mode = MoveState.Mode.GROUND
+	return picture
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await _physics_ticks(2)
+	Input.action_release(action)
+	await _physics_ticks(1)
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _physics_ticks(2)
+
+
+func _use_folder() -> void:
+	_drop_folder()
+	Archive.folder = FOLDER
+
+
+## Nothing stays behind.
+func _drop_folder() -> void:
+	Archive.folder = ""
+	if DirAccess.dir_exists_absolute(FOLDER):
+		for file in DirAccess.get_files_at(FOLDER):
+			DirAccess.remove_absolute(FOLDER.path_join(file))
+		DirAccess.remove_absolute(FOLDER)

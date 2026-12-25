@@ -45,7 +45,7 @@ func _ready() -> void:
 	_player.landed_hit.connect(_on_landed_hit)
 	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
-	_player.spawned.connect(_wounds.clear)
+	_player.spawned.connect(func() -> void: _wounds.clear())
 
 
 func _process(delta: float) -> void:
