@@ -21,6 +21,9 @@ func _init(who: Fighter) -> void:
 
 func step(keys: AbilityCommand, move: MoveCommand, trigger: GunCommand, delta: float) -> void:
 	var s := _who.uses
+	move.haste = 1.0
+	trigger.haste = 1.0
+	move.is_carried = false
 	for i in s.wait.size():
 		if s.wait[i] > 0.0:
 			s.wait[i] = maxf(s.wait[i] - delta, 0.0)
@@ -56,8 +59,10 @@ func _use(number: int, way: Vector3) -> void:
 ## The start of it, in every game.
 func begin(use: AbilityUse) -> void:
 	use.ability = _who.abilities[use.number]
+	_who.uses.count += 1
+	if use.found:
+		use.ability.start(_who, use)
 	used.emit(use)
-	use.ability.start(_who, use)
 	if use.found and use.ability.lasts() > 0.0:
 		take_up(use)
 

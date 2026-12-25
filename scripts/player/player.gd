@@ -29,6 +29,7 @@ func _ready() -> void:
 	tuning = Settings.tuning
 	rules = Settings.rules
 	arsenal = Settings.guns
+	abilities = Settings.abilities
 	paintwork = Settings.paintwork
 	super()
 	Settings.changed.connect(_on_settings_changed)
@@ -38,13 +39,19 @@ func _ready() -> void:
 ## the middle of a fight.
 func appear_at(spot: Node3D) -> void:
 	_is_impatient = false
-	carry(Settings.loadout.packed(arsenal))
+	_pack()
 	super(spot)
+
+
+## Takes along what you chose for a match of this kind.
+func _pack() -> void:
+	carry(Settings.loadout.packed(arsenal, rules.mode))
+	equip(Settings.loadout.equipped(abilities, rules.mode))
 
 
 func _on_settings_changed() -> void:
 	if not Online.is_playing():
-		carry(Settings.loadout.packed(arsenal))
+		_pack()
 
 
 func _paint() -> void:
@@ -98,6 +105,10 @@ func muzzle() -> Vector3:
 	return super() if _view.is_behind() else _view.muzzle()
 
 
+func free_hand() -> Vector3:
+	return super() if _view.is_behind() else _view.free_hand()
+
+
 func _decide(delta: float) -> void:
 	if hands_off:
 		_do_nothing()
@@ -121,12 +132,17 @@ func _decide(delta: float) -> void:
 	_trigger.show_off = Input.is_action_just_pressed("knife") and gun() is Blade
 	_trigger.choose = _chosen_gun()
 	zoomed = clampf(inverse_lerp(1.0, maxf(gun().zoom, 1.01), _view.closer), 0.0, 1.0)
+	for place in Loadout.ABILITIES:
+		_keys.pressed[place] = Input.is_action_just_pressed("ability_%d" % (place + 1))
+		_keys.held[place] = Input.is_action_pressed("ability_%d" % (place + 1))
 	if _trigger.fire or guns.wants_fire or guns.charged > 0 or gun() is Blade:
 		_trigger.aim = _aim()
+	if _keys.pressed.has(true) or uses.wanted.max() > 0.0:
+		_keys.aim = _aim()
 
 
 func _chosen_gun() -> int:
-	for place in Loadout.SIZE:
+	for place in carried.size() - 1:
 		if Input.is_action_just_pressed("gun_%d" % (place + 1)):
 			return carried[place]
 	if Input.is_action_just_pressed("knife"):

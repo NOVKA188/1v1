@@ -33,6 +33,11 @@ var guns: Array[Gun] = [
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 	Revolver.new(),
 ]
+## The same goes for these.
+var abilities: Array[Ability] = [
+	Grapple.new(), Shockwave.new(), Blink.new(), Rewind.new(),
+	Barrier.new(), Swap.new(), Cloak.new(), Overdrive.new(),
+]
 ## The order of the menus: first everything that shoots, then the blades.
 var guns_then_blades: Array[Gun]:
 	get:
@@ -67,7 +72,7 @@ func _enter_tree() -> void:
 		_load(section, sections[section])
 	_load_news_read()
 	_free_chosen_keys()
-	loadout.mend(guns)
+	loadout.mend(guns, abilities)
 	_load_paint()
 	_apply()
 	_apply_keys()
@@ -295,6 +300,8 @@ func _sections() -> Dictionary:
 			"movement": tuning, "match": rules}
 	for gun in guns:
 		sections[gun.title.to_lower()] = gun
+	for ability in abilities:
+		sections[ability.title.to_lower()] = ability
 	return sections
 
 

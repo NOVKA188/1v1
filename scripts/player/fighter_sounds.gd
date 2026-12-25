@@ -26,6 +26,8 @@ const HANDLING := -16.0
 var _shots := {}
 ## The sounds of loading and the like, and how far that was a moment ago.
 var _handling := {}
+## The sounds of abilities.
+var _powers := {}
 var _rested := 1.0
 var _loading := -1.0
 
@@ -43,11 +45,14 @@ func _ready() -> void:
 	_fighter.wound_up.connect(_on_wound_up)
 	_fighter.twirled.connect(func() -> void: _play_new($Twirl, _fighter.gun().trick_sound))
 	_fighter.died.connect(_on_died)
+	_fighter.used.connect(_on_used)
+	_fighter.stopped_using.connect(_on_stopped_using)
 	# The health pack makes a sound of its own, and so do gates.
 	_fighter.healed.connect(func(_amount: float) -> void: _be_heard())
-	# Nobody else hears these two.
+	# Nobody else hears these.
 	_fighter.sheathed.connect(func() -> void: $Sheathed.play())
 	_fighter.clicked.connect(func() -> void: $Click.play())
+	_fighter.ready_again.connect(_on_ready_again)
 	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
 		_place(sound)
 	for loop: AudioStreamPlayer3D in [$SlideLoop, $Wind]:
@@ -135,6 +140,23 @@ func _on_happened(event: Event, amount: float) -> void:
 			_be_heard()
 
 
+func _on_used(use: AbilityUse) -> void:
+	if use.found:
+		_play(_player_of(use.ability.sound, use.ability.volume_db))
+	elif own:
+		$Click.play()
+
+
+func _on_ready_again(_number: int) -> void:
+	if own:
+		$Ready.play()
+
+
+func _on_stopped_using(use: AbilityUse) -> void:
+	if use.ability.end_sound and not _fighter.down:
+		_play(_player_of(use.ability.end_sound, use.ability.volume_db))
+
+
 ## A quick strike comes before there is anything to hear.
 func _on_wound_up() -> void:
 	$Twirl.stop()
@@ -183,13 +205,24 @@ func _play_passed(sounds: Dictionary, before: float, now: float) -> void:
 
 func _hands(stream: AudioStream) -> AudioStreamPlayer3D:
 	if not _handling.has(stream):
-		var sound := AudioStreamPlayer3D.new()
-		sound.stream = stream
-		sound.volume_db = HANDLING
-		add_child(sound)
-		_place(sound)
-		_handling[stream] = sound
+		_handling[stream] = _new_player(stream, HANDLING)
 	return _handling[stream]
+
+
+## The one for a sound of an ability.
+func _player_of(stream: AudioStream, volume_db: float) -> AudioStreamPlayer3D:
+	if not _powers.has(stream):
+		_powers[stream] = _new_player(stream, volume_db)
+	return _powers[stream]
+
+
+func _new_player(stream: AudioStream, volume_db: float) -> AudioStreamPlayer3D:
+	var sound := AudioStreamPlayer3D.new()
+	sound.stream = stream
+	sound.volume_db = volume_db
+	add_child(sound)
+	_place(sound)
+	return sound
 
 
 ## Every gun has a player of its own, so swapping does not cut off the last shot.

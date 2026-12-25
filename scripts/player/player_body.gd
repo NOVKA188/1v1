@@ -78,6 +78,10 @@ const NEAR_THE_MIDDLE := -0.08
 const LOW_BEHIND := -0.28
 const FURTHEST_BACK := 0.32
 const HIGHEST := 0.42
+## How far from its shoulder the hand holds on to the line of a grapple, and how much of
+## the way there the neck goes along.
+const HOLDS_ON := 0.5
+const DRAGGED := 0.45
 const NEAR_THE_SHOULDER := 0.27
 ## Seconds that the free hand takes at least to whatever it helps with, and back. A gun
 ## can be put away in the middle of it.
@@ -137,6 +141,13 @@ var shadow_only := false:
 	set(value):
 		if value != shadow_only:
 			shadow_only = value
+			_show_parts()
+
+## How much of them can be seen, from 0 to 1.
+var clearness := 1.0:
+	set(value):
+		if value != clearness:
+			clearness = value
 			_show_parts()
 
 var _pose := Pose.new()
@@ -221,6 +232,12 @@ func side_of_cut() -> Vector3:
 	return _gun.side_of_cut(_fighter.eyes())
 
 
+## The hand that holds no gun.
+func free_hand() -> Vector3:
+	var arm := _forearms[0].global_transform
+	return arm.origin - arm.basis.y.normalized() * ARM_BONE * 0.5
+
+
 func paint(color: Color) -> void:
 	_skin.set_shader_parameter(&"color", color)
 
@@ -260,6 +277,8 @@ func _physics_process(delta: float) -> void:
 			_hang(goal, s)
 		MoveState.Mode.WALL_RUN:
 			_run_on_wall(goal, s)
+		MoveState.Mode.HOOK:
+			_swing(goal, s)
 	_dash_left = maxf(_dash_left - delta, 0.0)
 	if _dash_left > 0.0:
 		if _stomps or s.velocity.normalized().y < STEEP:
@@ -426,6 +445,21 @@ func _stomp(goal: Pose) -> void:
 	goal.hand = Vector3(-0.62, 0.32, -0.1)
 
 
+## The hand on the line drags all the rest along, and the legs trail behind.
+func _swing(goal: Pose, s: MoveState) -> void:
+	var line := _turned(s.hook - (s.position + goal.neck)).normalized()
+	var way := _turned(s.velocity / FULL_STRIDE).limit_length()
+
+	goal.hips = Vector3.UP * 0.94
+	goal.neck = goal.hips + (Vector3.UP + line * DRAGGED).normalized() * TORSO
+	for side in 2:
+		var trail := 0.12 if side == _front else 0.4
+		var lift := 0.24 if side == _front else 0.0
+		goal.feet[side] = goal.hips + _outward(side) * 0.11 - way * trail + Vector3.UP * (lift - 0.72)
+		goal.knees[side] = Vector3.FORWARD + Vector3.UP * 0.3
+	goal.hand = Vector3.LEFT * SHOULDER_WIDTH + _seen_from_chest(line) * HOLDS_ON
+
+
 # --- Shapes ---------------------------------------------------------------
 
 
@@ -517,6 +551,7 @@ func _show_parts() -> void:
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D"):
 		part.cast_shadow = shadows
+		part.transparency = 1.0 - clearness
 	if _gun:
 		_gun.cast_shadows(shadows)
 		_gun.can_flash = not shadow_only

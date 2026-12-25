@@ -83,6 +83,8 @@ var hook := Vector3.ZERO
 var hook_speed := 0.0
 var hook_pull := 0.0
 var hook_left := 0.0
+## The way onto the top of the wall it pulls them over, or zero if it does not.
+var hook_over := Vector3.ZERO
 ## Time that something has been in the way of the line.
 var hook_blocked := 0.0
 

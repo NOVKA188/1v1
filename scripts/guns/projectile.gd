@@ -123,6 +123,7 @@ func _arrive(at: Vector3, struck: Fighter = null) -> void:
 func go_off(at: Vector3, struck: Fighter = null) -> void:
 	shooter.shot_burst.emit(number, at)
 	gun.burst(at, shooter, struck)
+	RaisedWall.take_blast(self, at, gun)
 	var big := gun.blast_radius > 2.0
 	Effects.blast(self, at, gun.blast_radius, gun.color)
 	Effects.sound(self, at, EXPLOSION, 0.0 if big else -14.0, 1.0 if big else 2.4)

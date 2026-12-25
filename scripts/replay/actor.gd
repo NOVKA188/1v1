@@ -56,6 +56,10 @@ func muzzle() -> Vector3:
 	return view.muzzle() if view and not view.is_behind() else super()
 
 
+func free_hand() -> Vector3:
+	return view.free_hand() if view and not view.is_behind() else super()
+
+
 ## Nothing hurts them. The recording knows what does.
 func take(_hit: Hit) -> void:
 	pass

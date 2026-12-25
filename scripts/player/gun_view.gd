@@ -30,6 +30,10 @@ const LOWERED_TURN := 55.0
 const LEFT_ELBOW := Vector3(-0.62, -0.6, 0.45)
 const LEFT_AWAY := Vector3(-0.45, -0.62, 0.1)
 const ARM_THICK := 0.042
+## Where the left hand throws from, which is out of sight as well.
+const THROWS_FROM := Vector3(-0.34, -0.36, -0.42)
+## How much there is left to see of your hands while hardly anybody sees you.
+const CLOAKED := 0.4
 
 var _model: GunModel
 var _kick := Spring.new(260.0, 22.0)
@@ -37,6 +41,7 @@ var _lag := Vector2.ZERO
 var _drift := Vector3.ZERO
 var _last_look := Vector2.ZERO
 var _stride := 0.0
+var _is_cloaked := false
 
 @onready var _camera: Camera3D = get_parent()
 @onready var _view: PlayerView = _camera.get_parent()
@@ -69,9 +74,17 @@ func muzzle() -> Vector3:
 	return _camera.global_transform * Vector3(at.x * zoom, at.y * zoom, at.z)
 
 
+## Something goes out from the left hand there.
+func free_hand() -> Vector3:
+	return _camera.global_transform * THROWS_FROM
+
+
 func _process(delta: float) -> void:
 	if not visible or _model == null:
 		return
+	if _player.is_hidden() != _is_cloaked:
+		_is_cloaked = not _is_cloaked
+		_show_cloaked()
 	var s := _player.state
 	var share := 1.0 - exp(-14.0 * delta)
 	var motion := Settings.options.camera_motion / 100.0
@@ -126,6 +139,13 @@ func _take_out(gun: Gun) -> void:
 	_model.show_close_up(_zoom())
 	_model.belong_to(_player)
 	_kick.rest()
+	if _is_cloaked:
+		_show_cloaked()
+
+
+func _show_cloaked() -> void:
+	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		part.transparency = 1.0 - CLOAKED if _is_cloaked else 0.0
 
 
 func _on_fired(gun: Gun) -> void:

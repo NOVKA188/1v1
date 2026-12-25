@@ -100,6 +100,15 @@ const HOOK_GUIDE := 4.0
 ## most.
 const HOOK_REACHED := 1.7
 const HOOK_CLIMB := 9.5
+## Whoever holds on to a wall no further below its top than this wants to get onto it. The
+## line pulls their feet over the edge, this high above it.
+const HOOK_LEDGE := 1.6
+const HOOK_OVER := 0.4
+## They get there in front of the wall by that much, and have to come this close. Then they
+## go on over the edge this fast at least, and up no faster than this.
+const HOOK_BEFORE := 0.35
+const HOOK_THERE := 0.6
+const HOOK_ONTO := 5.0
 ## Something may be in the way of the line for this long, up to so far from its end.
 const HOOK_CUT := 0.25
 const HOOK_CLEAR := 0.4
@@ -113,6 +122,8 @@ const STOPPING_SHOVE := 8.0
 
 ## A jump ahead goes there in pieces of at most this many metres.
 const BLINK_PIECE := 0.5
+## Whoever fits somewhere has at least this much room above the floor, in metres.
+const SPARE := 0.02
 
 ## Slower than this there is no meaningful edge timing.
 const EDGE_MIN_SPEED := 4.0
@@ -133,6 +144,7 @@ var _ray_params := PhysicsRayQueryParameters3D.new()
 ## As far as a wall can be grabbed, all around the chest.
 var _reach := SphereShape3D.new()
 var _reach_params := PhysicsShapeQueryParameters3D.new()
+var _room_params := PhysicsShapeQueryParameters3D.new()
 var _gates: Array[ArenaGate]
 
 
@@ -145,6 +157,7 @@ func _init(space: RID, move_tuning: MoveTuning) -> void:
 	_cast_params.max_collisions = 4
 	_reach_params.shape = _reach
 	_reach_params.collision_mask = WORLD_LAYER
+	_room_params.collision_mask = WORLD_LAYER | BOUNDS_LAYER
 
 
 func _notification(what: int) -> void:
@@ -154,6 +167,8 @@ func _notification(what: int) -> void:
 
 
 func step(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	if cmd.is_carried:
+		return
 	_tick_timers(s, cmd, dt)
 	_try_dash(s, dt)
 	_try_dive(s, cmd, dt)
@@ -218,10 +233,19 @@ func place(s: MoveState, position: Vector3) -> void:
 	s.become(fresh)
 
 
-## Puts a player somewhere else in the middle of a move. They keep the speed they have.
+## Puts a player somewhere else in the middle of a move. They keep the speed they have, but
+## where there is no room to stand, they crouch.
 func put_at(s: MoveState, position: Vector3) -> void:
 	s.position = position
+	s.low = s.low or _cast(position, Vector3.UP * (STAND_HEIGHT - LOW_HEIGHT), true)
 	_leave_place(s)
+
+
+## Whether nothing is in the way of somebody there who crouches.
+func has_room_at(position: Vector3) -> bool:
+	_room_params.shape_rid = _shapes[1]
+	_room_params.transform.origin = position + Vector3.UP * (LOW_HEIGHT * 0.5 + SPARE)
+	return _space.intersect_shape(_room_params, 1).is_empty()
 
 
 ## Pushes a player from outside, as a blast does.
@@ -867,10 +891,28 @@ func hook_on(s: MoveState, at: Vector3, speed: float, pull: float, seconds: floa
 	s.coyote = 0.0
 	s.diving = false
 	s.hook = at
+	s.hook_over = Vector3.ZERO
+	_look_for_edge(s)
 	s.hook_speed = speed
 	s.hook_pull = pull
 	s.hook_left = seconds
 	s.hook_blocked = 0.0
+
+
+## If the line holds on to a wall right below its top and somebody fits up there, it takes
+## them over the edge.
+func _look_for_edge(s: MoveState) -> void:
+	var way := (s.hook - _chest(s)).normalized()
+	var wall := _ray(s.hook - way * HOOK_CLEAR, way * HOOK_CLEAR * 2.0, WORLD_LAYER)
+	if wall.is_empty() or absf(wall.normal.y) > WALL_TILT:
+		return
+	var over := -_flat(wall.normal).normalized()
+	var top := _ray(s.hook + over * RADIUS + Vector3.UP * HOOK_LEDGE, Vector3.DOWN * HOOK_LEDGE, WORLD_LAYER)
+	if top.is_empty() or top.normal.y < WALKABLE or not has_room_at(top.position):
+		return
+	s.hook_over = over
+	s.hook -= over * (RADIUS + HOOK_BEFORE)
+	s.hook.y = top.position.y + HOOK_OVER + CHEST_HEIGHT
 
 
 ## They fly on with the speed they have.
@@ -898,16 +940,27 @@ func _swing(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	var is_free := _ray(_chest(s), left.normalized() * maxf(left.length() - HOOK_CLEAR, 0.0), WORLD_LAYER).is_empty()
 	s.hook_blocked = 0.0 if is_free else s.hook_blocked + dt
 	s.hook_left -= dt
-	if left.length() < HOOK_REACHED:
+	if _is_at_hook(s, left):
 		_climb_on(s, left)
 	elif s.hook_left <= 0.0 or s.hook_blocked > HOOK_CUT:
 		_go_airborne(s)
 
 
-## At the end of the line, the speed into the wall takes them up. So they get on top of
-## whatever they held on to, and do not just run into it.
+## At the end of the line, or flying past it.
+func _is_at_hook(s: MoveState, left: Vector3) -> bool:
+	if left.length() > HOOK_REACHED:
+		return false
+	return s.hook_over == Vector3.ZERO or left.length() < HOOK_THERE or s.velocity.dot(left) < 0.0
+
+
+## The line throws them over an edge. Without one, the speed into the wall takes them up, so
+## they do not just run into it.
 func _climb_on(s: MoveState, left: Vector3) -> void:
 	_go_airborne(s)
+	if s.hook_over != Vector3.ZERO:
+		s.velocity += s.hook_over * maxf(HOOK_ONTO - s.velocity.dot(s.hook_over), 0.0)
+		s.velocity.y = minf(s.velocity.y, HOOK_ONTO)
+		return
 	var wall := _ray(_chest(s), left.normalized() * (left.length() + HOOK_CLEAR), WORLD_LAYER)
 	if wall.is_empty() or absf(wall.normal.y) > WALL_TILT:
 		return

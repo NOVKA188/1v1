@@ -12,18 +12,20 @@ var notes: Array[Dictionary] = []
 var running: Array[AbilityUse] = []
 ## Time left on a press that came a little too early, for each key.
 var wanted: Array[float] = [0.0, 0.0]
-## Shots of others that they have turned around so far.
+## Shots of others that they have turned around so far, and how often they have used any
+## ability.
 var turned := 0
+var count := 0
 
 
 ## Everything is ready, for a new life.
-func reset(count: int) -> void:
-	wait.resize(count)
+func reset(how_many: int) -> void:
+	wait.resize(how_many)
 	wait.fill(0.0)
-	whole_wait.resize(count)
+	whole_wait.resize(how_many)
 	whole_wait.fill(0.0)
 	notes.clear()
-	for i in count:
+	for i in how_many:
 		notes.append({})
 	wanted.fill(0.0)
 

@@ -17,6 +17,8 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	for way in _ways(shooter, aim, number):
 		var found := Trace.line(shooter, eyes, eyes + way * REACH, shooter)
 		shooter.shot_landed.emit(self, found)
+		if found.block is RaisedWall:
+			found.block.take(damage_at(found.distance))
 		if found.target == null or not shooter.decides_hits():
 			continue
 		var hit: Hit = hits.get_or_add(found.target, Hit.new())

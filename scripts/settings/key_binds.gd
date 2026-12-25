@@ -26,6 +26,8 @@ const HELP := {
 	next_gun = "Take out the next gun",
 	previous_gun = "Take out the one before",
 	last_gun = "Back to the gun you had out last",
+	ability_1 = "Use your first ability, in a match with abilities",
+	ability_2 = "Use your second ability",
 	scores = "Hold it to see the kills, deaths, assists and accuracy of everybody",
 	switch_view = "Switch between first and third person",
 }
@@ -64,6 +66,8 @@ const MOUSE_BUTTONS := {
 @export var last_gun: PackedStringArray = ["Q"]
 
 @export_group("Other")
+@export var ability_1: PackedStringArray = ["X", "middle mouse"]
+@export var ability_2: PackedStringArray = ["G"]
 @export var scores: PackedStringArray = ["Tab"]
 @export var switch_view: PackedStringArray = ["V"]
 

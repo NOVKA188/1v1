@@ -60,6 +60,8 @@ const HEAVY_LANDING := 18.0
 const HARDEST_LANDING := 32.0
 ## Nobody is back sooner than this.
 const RESPAWN_TIME := 1.6
+## Nobody looks faster than this in m/s, even if they are somewhere else in the next moment.
+const FASTEST_RIDE := 150.0
 ## You cannot look further up or down than this.
 const MAX_PITCH := deg_to_rad(89.0)
 
@@ -162,6 +164,8 @@ func _ready() -> void:
 	_powers.used.connect(used.emit)
 	_powers.stopped.connect(stopped_using.emit)
 	_powers.ready_again.connect(ready_again.emit)
+	# Nothing of theirs stays behind when they leave the match.
+	tree_exiting.connect(_powers.forget_all)
 	if carried.is_empty():
 		carry(_all_guns())
 	_paint()
@@ -284,7 +288,7 @@ func decides_hits() -> bool:
 
 ## Takes the damage and the push of a hit.
 func take(hit: Hit) -> void:
-	if down:
+	if down or is_safe():
 		return
 	if hit.shooter == self:
 		hit.amount *= rules.self_damage / 100.0
@@ -333,8 +337,8 @@ func stay_down(seconds: float) -> void:
 
 
 func die(hit: Hit) -> void:
-	_powers.stop_all()
 	down = true
+	_powers.stop_all()
 	down_left = _wait_after(hit)
 	down_time = 0.0
 	died.emit(hit)
@@ -382,9 +386,33 @@ func use_of(ability: Ability) -> AbilityUse:
 	return uses.use_of(abilities.find(ability))
 
 
+## Nothing can hit them right now.
+func is_safe() -> bool:
+	return uses.running.any(func(use: AbilityUse) -> bool: return use.ability.protects)
+
+
+## Hardly anybody can see them right now.
+func is_hidden() -> bool:
+	return uses.running.any(func(use: AbilityUse) -> bool: return use.ability.hides)
+
+
+## Where their keys point, on the flat. Zero without any.
+func wish() -> Vector3:
+	return _command.wish()
+
+
 ## Something throws them, as a blast does.
 func shove(push: Vector3) -> void:
 	_mover.shove(state, push)
+
+
+## A jump ahead at once, that far or as far as there is room.
+func blink(way: Vector3, distance: float) -> void:
+	var turned := state.turned
+	_mover.blink(state, way, distance)
+	position = state.position
+	_turn_with_gate(angle_difference(turned, state.turned))
+	_command.yaw = yaw
 
 
 ## A line to that point pulls them there: that fast at most, that hard and for so many
@@ -403,6 +431,30 @@ func put_at(place: Vector3) -> void:
 	position = state.position
 	reset_physics_interpolation()
 	passed_gate.emit(0.0)
+
+
+## Whether there is room for them at that place, at least if they crouch.
+func fits_at(place: Vector3) -> bool:
+	return _mover.has_room_at(place)
+
+
+## Something moves them there on its own way, and their keys do not count meanwhile.
+func carry_to(place: Vector3, delta: float) -> void:
+	state.velocity = ((place - state.position) / delta).limit_length(FASTEST_RIDE)
+	state.mode = MoveState.Mode.AIR
+	state.position = place
+
+
+## They are the way they were at another time, but not more tired.
+func go_back_to(then: MoveState) -> void:
+	var stamina := maxf(state.stamina, then.stamina)
+	var gates := state.gates
+	var turned := state.turned
+	state.become(then)
+	state.stamina = stamina
+	state.gates = gates
+	state.turned = turned
+	position = state.position
 
 
 ## Sends a shot of somebody else another way. From now on it is theirs.
@@ -503,9 +555,24 @@ func is_seen_from_behind() -> bool:
 	return false
 
 
+## You look out of their eyes right now, and their figure is out of sight.
+func is_own_view() -> bool:
+	return _body.shadow_only
+
+
+## How much of their figure can be seen, from 0 to 1.
+func show_as_clear_as(clear: float) -> void:
+	_body.clearness = clear
+
+
 ## Where shots seem to come from. They really leave from the eyes.
 func muzzle() -> Vector3:
 	return _body.muzzle()
+
+
+## The hand that holds no gun.
+func free_hand() -> Vector3:
+	return _body.free_hand()
 
 
 ## See GunModel.

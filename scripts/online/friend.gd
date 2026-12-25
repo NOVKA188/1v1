@@ -73,7 +73,7 @@ func heal(_amount: float) -> bool:
 
 
 func take(hit: Hit) -> void:
-	if down or hit.shooter == self:
+	if down or is_safe() or hit.shooter == self:
 		return
 	struck.emit(hit)
 	was_hit.emit(hit)
@@ -124,8 +124,8 @@ func _shot_of(who: Fighter, number: int) -> Projectile:
 	return null
 
 
-func show_ability(number: int, from: Vector3, to: Vector3, found: bool) -> void:
-	var use := AbilityUse.new(from, to, found)
+func show_ability(number: int, from: Vector3, to: Vector3) -> void:
+	var use := AbilityUse.new(from, to)
 	use.number = number
 	_powers.begin(use)
 
@@ -176,6 +176,7 @@ func _is_new(which: int) -> bool:
 func _begin(which: int) -> void:
 	life = which
 	_powers.stop_all()
+	uses.reset(abilities.size())
 	_handler.refill(guns)
 	down = false
 	reset_physics_interpolation()

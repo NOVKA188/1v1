@@ -8,6 +8,8 @@ extends Resource
 ## The game of whoever uses it decides what it does to them and to others. All the other
 ## games only show it, and so does a replay. They ask Fighter.decides_hits().
 
+const ICON := 24.0
+
 var title := ""
 var role := ""
 var color := Color.WHITE
@@ -21,6 +23,9 @@ var heft := 0.0
 var rush := 0.0
 ## It takes you somewhere. The computer wants one that does and one that does not.
 var moves_you := false
+## Nothing hits you while it goes on, or hardly anybody sees you.
+var protects := false
+var hides := false
 
 @export_range(0.5, 40.0, 0.5, "suffix:s") var cooldown := 8.0
 
@@ -35,7 +40,14 @@ func help() -> Dictionary:
 
 
 ## Its picture, made of plain shapes: that wide and high, around that place.
-@abstract func draw_icon(on: CanvasItem, middle: Vector2, size: float, ink: Color) -> void
+func draw_icon(on: CanvasItem, middle: Vector2, size: float, ink: Color) -> void:
+	on.draw_set_transform(middle - Vector2.ONE * size * 0.5, 0.0, Vector2.ONE * size / ICON)
+	_draw(on, ink)
+	on.draw_set_transform(Vector2.ZERO)
+
+
+## The same on a square that is ICON wide and high.
+@abstract func _draw(on: CanvasItem, ink: Color) -> void
 
 
 ## The key went down, and the crosshair points that way. Says where it starts and where it
@@ -44,7 +56,8 @@ func aim(who: Fighter, way: Vector3) -> AbilityUse:
 	return AbilityUse.new(who.eyes(), who.eyes() + way)
 
 
-## What it does at once.
+## What it does at once, in every game. If it only finds out here where it really goes, it
+## says so in the use before the others hear of it.
 @abstract func start(who: Fighter, use: AbilityUse) -> void
 
 
@@ -74,6 +87,11 @@ func stop(_who: Fighter, _use: AbilityUse) -> void:
 ## to remember about them goes into the notes, which are empty in every new life.
 func watch(_who: Fighter, _notes: Dictionary, _delta: float) -> void:
 	pass
+
+
+## What it remembers about somebody, see watch().
+func notes_of(who: Fighter) -> Dictionary:
+	return who.uses.notes[who.abilities.find(self)]
 
 
 ## What a hit with it does to somebody, apart from the damage and the push. Their own game

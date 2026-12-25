@@ -830,6 +830,175 @@ def knife_flips():
     ), 3.0)
 
 
+# The abilities.
+
+
+def grapple():
+    """A line shoots out, its hook bites into the wall, and the line tightens."""
+    return mix(
+        whoosh(0.2, 1400, 5400, 2600, width=0.5) * envelope(0.2, 0.008, 0.055) * 1.2,
+        tone(0.16, 380, 1250, 0.07) * envelope(0.16, 0.004, 0.05) * 0.3,
+        later(0.11, crack(0.05, 1200, 6500, 0.007) * 1.1),
+        later(0.11, ring(0.3, 1650.0, 0.07) * 0.6),
+        later(0.11, tone(0.12, 320, 120, 0.02) * envelope(0.12, 0.001, 0.03) * 0.8),
+        later(0.17, whoosh(0.5, 700, 2100, 1100, width=0.5) * envelope(0.5, 0.09, 0.12) * 0.5),
+    )
+
+
+def grapple_off():
+    """The hook lets go, and the line whips back."""
+    return mix(
+        crack(0.03, 1500, 6000, 0.005) * 0.7,
+        whoosh(0.22, 3800, 1200, width=0.5) * envelope(0.22, 0.01, 0.05) * 0.8,
+    )
+
+
+def shockwave():
+    """One blow of air to all sides."""
+    return pressed(mix(
+        punch(0.6, 320, 46, 0.12, 5.0) * 1.2,
+        np.tanh(band_noise(0.5, 60, 320) * envelope(0.5, 0.003, 0.1) * 6.0) * 0.7,
+        whoosh(0.7, 800, 4200, 600, width=0.9) * envelope(0.7, 0.015, 0.16) * 1.7,
+        tone(0.8, 260, 56, 0.16) * envelope(0.8, 0.01, 0.2) * 0.6,
+        later(0.05, echoes(0.9, 0.2) * 0.5),
+    ), 2.0)
+
+
+def blink():
+    """The air closes behind somebody who is not there any more."""
+    return mix(
+        whoosh(0.05, 1200, 6000, width=0.6) * envelope(0.05, 0.03, 0.01) * 0.8,
+        later(0.02, tone(0.26, 2300, 340, 0.05) * envelope(0.26, 0.001, 0.055) * 0.6),
+        later(0.02, crack(0.05, 1600, 7500, 0.006) * 0.8),
+        later(0.02, whoosh(0.4, 4600, 800, width=0.7) * envelope(0.4, 0.004, 0.09) * 1.1),
+        later(0.02, tone(0.2, 200, 70, 0.04) * envelope(0.2, 0.002, 0.05) * 0.5),
+    )
+
+
+def rewind():
+    """The last seconds run backwards: everything swells up, faster and faster, and stops."""
+    forwards = mix(
+        whoosh(0.36, 4200, 600, width=0.7) * envelope(0.36, 0.004, 0.13) * 1.2,
+        *[later(0.03 + 0.055 * i, tone(0.1, 1180 - 150 * i, 990 - 150 * i, 0.03) * envelope(0.1, 0.002, 0.028) * 0.5)
+          for i in range(6)],
+    )
+    return mix(
+        forwards[: int(0.36 * RATE)][::-1],
+        later(0.35, crack(0.04, 1400, 6000, 0.006) * 0.7),
+        later(0.35, sum(tone(0.7, pitch, pitch) * envelope(0.7, 0.002, decay) * loud
+                        for pitch, decay, loud in [(523.0, 0.16, 0.35), (784.0, 0.12, 0.25), (1046.0, 0.09, 0.15)])),
+    )
+
+
+def wall_up():
+    """Stone shoots out of the floor and stops."""
+    grind = np.tanh(band_noise(0.2, 110, 1100) * flutter(0.2, 45.0, 0.7) * envelope(0.2, 0.03, 0.07) * 6.0)
+    return pressed(mix(
+        grind * 0.8,
+        whoosh(0.18, 350, 1500) * envelope(0.18, 0.1, 0.03) * 0.8,
+        later(0.13, punch(0.45, 230, 56, 0.09) * 1.1),
+        later(0.13, np.tanh(crack(0.2, 280, 2600, 0.025) * 3.0)),
+        later(0.17, echoes(0.6, 0.13) * 0.4),
+    ), 1.8)
+
+
+def wall_down():
+    """It sinks back into the floor."""
+    grind = np.tanh(band_noise(0.4, 90, 900) * flutter(0.4, 40.0, 0.7) * envelope(0.4, 0.03, 0.14) * 5.0)
+    return mix(grind, whoosh(0.4, 1300, 320) * envelope(0.4, 0.03, 0.12) * 0.7)
+
+
+def wall_breaks():
+    """All of it bursts, and the pieces rain down."""
+    crumbs = np.zeros(int(1.1 * RATE))
+    for start in np.sort(rng.uniform(0.0, 1.0, 60)) ** 1.5 * 1.0:
+        crumb = crack(0.05, rng.uniform(300, 1200), rng.uniform(1800, 5200), 0.007) * rng.uniform(0.2, 0.8)
+        at = int(start * RATE)
+        crumbs[at: at + len(crumb)] += crumb * np.exp(-start / 0.4)
+    return pressed(mix(
+        punch(0.5, 250, 52, 0.11, 4.5) * 1.1,
+        np.tanh(crack(0.5, 180, 3200, 0.07) * 3.6),
+        later(0.03, crumbs),
+    ), 2.0)
+
+
+def swap_throw():
+    """An arm that throws, and a ball that hums away."""
+    t = times(0.5)
+    hum = np.sin(2.0 * np.pi * np.cumsum(640.0 + 60.0 * np.sin(2.0 * np.pi * 19.0 * t) - 260.0 * t) / RATE)
+    return mix(
+        whoosh(0.24, 900, 3600, 1500, width=0.6) * envelope(0.24, 0.03, 0.05),
+        hum * envelope(0.5, 0.03, 0.12) * 0.3,
+    )
+
+
+def swap_done():
+    """One tone goes up while the other one goes down, and they meet in a snap."""
+    return mix(
+        tone(0.5, 330, 990, 0.09) * envelope(0.5, 0.004, 0.12) * 0.5,
+        tone(0.5, 1320, 440, 0.09) * envelope(0.5, 0.004, 0.12) * 0.5,
+        crack(0.05, 1300, 6500, 0.008) * 0.9,
+        whoosh(0.4, 3000, 900, 2600, width=0.7) * envelope(0.4, 0.006, 0.1) * 0.9,
+        tone(0.25, 210, 70, 0.04) * envelope(0.25, 0.002, 0.06) * 0.6,
+    )
+
+
+def shimmer(seconds, pitches):
+    """Thin glass, further and further away."""
+    return sum(
+        later(0.045 * i, tone(seconds - 0.045 * i, pitch, pitch) * envelope(seconds - 0.045 * i, 0.02, 0.13) * 0.8 ** i)
+        [: int(seconds * RATE) - 1000]
+        for i, pitch in enumerate(pitches)
+    )
+
+
+def cloak():
+    """Somebody fades away."""
+    return mix(
+        whoosh(0.5, 5200, 900, width=0.6) * envelope(0.5, 0.03, 0.14),
+        shimmer(0.6, [2093.0, 1568.0, 1318.5, 1046.5]) * 0.25,
+    )
+
+
+def cloak_off():
+    """And is back."""
+    return mix(
+        whoosh(0.3, 1000, 5200, width=0.6) * envelope(0.3, 0.05, 0.06),
+        shimmer(0.4, [1046.5, 1568.0, 2093.0]) * 0.22,
+    )
+
+
+def motor(seconds, start, end):
+    """A deep buzz that changes its pitch."""
+    t = times(seconds) / seconds
+    turn = 2.0 * np.pi * np.cumsum(start * (end / start) ** t) / RATE
+    return np.tanh((np.sin(turn) + 0.5 * np.sin(2.0 * turn) + 0.35 * np.sin(3.0 * turn)) * 2.0)
+
+
+def overdrive():
+    """Something is turned up all the way."""
+    return pressed(mix(
+        motor(0.5, 70.0, 280.0) * envelope(0.5, 0.05, 0.2) * 0.6,
+        whoosh(0.5, 500, 4600, width=0.7) * envelope(0.5, 0.12, 0.13) * 1.2,
+        punch(0.3, 260, 70, 0.06) * 0.8,
+        later(0.16, tone(0.5, 880, 880) * envelope(0.5, 0.004, 0.12) * 0.25),
+        later(0.22, tone(0.5, 1318.5, 1318.5) * envelope(0.5, 0.004, 0.14) * 0.25),
+    ), 1.5)
+
+
+def overdrive_off():
+    """And down again."""
+    return mix(
+        motor(0.4, 220.0, 60.0) * envelope(0.4, 0.02, 0.13) * 0.5,
+        whoosh(0.4, 2600, 500, width=0.7) * envelope(0.4, 0.02, 0.12),
+    )
+
+
+def ready():
+    """An ability can be used again."""
+    return mix(tone(0.12, 1568.0, 1568.0) * envelope(0.12, 0.002, 0.03), later(0.06, tone(0.2, 2093.0, 2093.0) * envelope(0.2, 0.002, 0.05)))
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -855,5 +1024,7 @@ if __name__ == "__main__":
         gate, launch, lava_loop, abyss_loop, lost, burn_up,
         katana_draw, katana_cut, katana_heavy, katana_in, katana_show,
         knife_draw, knife_stab, knife_heavy, knife_flips, katana_ready, katana_through,
+        grapple, grapple_off, shockwave, blink, rewind, wall_up, wall_down, wall_breaks,
+        swap_throw, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
     ]):
         save_changed(make, seed)

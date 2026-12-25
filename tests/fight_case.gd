@@ -8,12 +8,17 @@ const TICK := 1.0 / 120.0
 enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY, REVOLVER }
 const BLADES: Array[int] = [KARAMBIT, KATANA, BUTTERFLY]
 const SHOOTERS: Array[int] = [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, REVOLVER]
+enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE }
 
 var _guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 	Revolver.new(),
+]
+var _abilities: Array[Ability] = [
+	Grapple.new(), Shockwave.new(), Blink.new(), Rewind.new(),
+	Barrier.new(), Swap.new(), Cloak.new(), Overdrive.new(),
 ]
 var _shooter: Dummy
 var _target: Dummy
@@ -43,6 +48,7 @@ func _enter(fighter: Fighter, at: Vector3) -> void:
 	fighter.tuning = MoveTuning.new()
 	fighter.rules = MatchRules.new()
 	fighter.arsenal = _guns
+	fighter.abilities = _abilities
 	fighter.spawn = _spawn(at)
 	fighter.spawn.remove_from_group(Fighter.SPAWNS)
 	stage.add_child(fighter)

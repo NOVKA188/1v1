@@ -48,6 +48,7 @@ var _start_wait := 0.0
 var _hurt_in: Dictionary[Vector2i, int] = {}
 ## What is in place right now. The menu may already say something else.
 var _map := MatchRules.Map.FIGURE_EIGHT
+var _mode := MatchRules.Mode.GUNS
 var _paths: ArenaPaths
 var _bot_kind := MatchRules.Opponent.NONE
 
@@ -66,6 +67,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_mode = Settings.rules.mode
 	add_child(recorder)
 	_take_seat(_player, Seat.FIRST)
 	_watch(_player)
@@ -162,6 +164,7 @@ func _add(who: Fighter, seat: int) -> void:
 	who.tuning = Settings.tuning
 	who.rules = Settings.rules
 	who.arsenal = Settings.guns
+	who.abilities = Settings.abilities
 	add_child(who)
 	_watch(who)
 	if online:
@@ -300,13 +303,15 @@ func _use_health_packs() -> void:
 
 func _on_settings_changed() -> void:
 	var is_new_map := Settings.rules.map != _map
+	var is_new_mode := Settings.rules.mode != _mode
+	_mode = Settings.rules.mode
 	if is_new_map:
 		for shot in Nearby.all(Projectile.GROUP, self):
 			shot.free()
 		_bring_arena()
 	if not Online.is_guest():
 		var are_new := _bring_bots(is_new_map)
-		if is_new_map or (are_new and online == null):
+		if is_new_map or is_new_mode or (are_new and online == null):
 			restart()
 	_use_health_packs()
 	scored.emit()
@@ -319,7 +324,7 @@ func _on_landed_hit(target: Fighter, hit: Hit) -> void:
 	if hit.amount <= 0.0:
 		return
 	note_wound(target, target.life, hit.shooter)
-	if _counts_for_accuracy(hit.shooter, hit.gun):
+	if hit.gun and _counts_for_accuracy(hit.shooter, hit.gun):
 		tally_of(hit.shooter).hits += 1
 
 
