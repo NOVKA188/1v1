@@ -3,7 +3,8 @@ extends RefCounted
 ## Everything the movement step remembers from one tick to the next.
 ## Copying this object is all it takes to save, restore or rewind a player.
 
-enum Mode { GROUND, SLIDE, AIR, LATCH, WALL_RUN }
+## Snapshots and replays hold these numbers, so a new one goes to the end.
+enum Mode { GROUND, SLIDE, AIR, LATCH, WALL_RUN, HOOK }
 
 ## Position of the feet.
 var position := Vector3.ZERO
@@ -74,11 +75,24 @@ var kicks_left := 0
 var run_wall := Plane()
 var run_time := 0.0
 
+## Where the line of a grapple ends that pulls them, how fast it gets them at most, how
+## hard it pulls, and for how long yet.
+var hook := Vector3.ZERO
+var hook_speed := 0.0
+var hook_pull := 0.0
+var hook_left := 0.0
+## Time that something has been in the way of the line.
+var hook_blocked := 0.0
+
 static var _fields: PackedStringArray
 
 
 func on_ground() -> bool:
 	return mode == Mode.GROUND or mode == Mode.SLIDE
+
+
+func on_wall() -> bool:
+	return mode == Mode.LATCH or mode == Mode.WALL_RUN
 
 
 ## Speed over the ground, ignoring up and down.

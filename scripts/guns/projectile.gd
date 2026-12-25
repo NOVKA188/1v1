@@ -29,6 +29,10 @@ var number := 0
 var _age := 0.0
 var _look: Node3D
 var _from_barrel := Vector3.ZERO
+## Whose it was before somebody turned it around, which of theirs, and when that happened.
+var _first_shooter: Fighter
+var _first_number := 0
+var _turned_at := 0.0
 
 
 func _init(fired_from: Launcher, fired_by: Fighter, start_velocity: Vector3, shot_number := 0) -> void:
@@ -81,6 +85,27 @@ func _bounce(found: Trace) -> void:
 ## Seconds since it was fired.
 func age() -> float:
 	return _age
+
+
+## Seconds it has been on this way, for somebody who has to notice it first.
+func on_its_way_for() -> float:
+	return _age - _turned_at
+
+
+## Somebody sent it another way. From now on it is their shot, and has a new number.
+func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> void:
+	_first_shooter = shooter
+	_first_number = number
+	_turned_at = _age
+	shooter = by
+	number = new_number
+	velocity = new_velocity
+	place(at, at)
+
+
+## Whether this is that shot of theirs, or was before somebody else turned it around.
+func is_from(who: Fighter, which: int) -> bool:
+	return (shooter == who and number == which) or (_first_shooter == who and _first_number == which)
 
 
 ## The game of whoever fired it says when it goes off. Everywhere else it waits for

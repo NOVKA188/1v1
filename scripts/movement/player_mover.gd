@@ -90,6 +90,20 @@ const WALL_RUN_ARC := 1.6
 ## A pad also catches you while your feet are this far above it.
 const PAD_CATCH := 0.5
 
+## The line of a grapple lifts you off the floor at this speed.
+const HOOK_LIFT := 3.0
+## Share of your weight that is left while it pulls you.
+const HOOK_WEIGHT := 0.35
+## Without a key it goes straight to its end. Whatever leads aside fades at this rate.
+const HOOK_GUIDE := 4.0
+## This close to its end you are there. If that is on a wall, you go on up it, this fast at
+## most.
+const HOOK_REACHED := 1.7
+const HOOK_CLIMB := 9.5
+## Something may be in the way of the line for this long, up to so far from its end.
+const HOOK_CUT := 0.25
+const HOOK_CLEAR := 0.4
+
 ## A shove upwards faster than this lifts you off the floor. One this hard in any
 ## direction tears you off a wall.
 const LIFTING_SHOVE := 2.0
@@ -171,6 +185,10 @@ func _change_mode(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 				_try_latch(s, cmd)
 				if s.mode == MoveState.Mode.WALL_RUN and (cmd.slide or not _pushes_along(s, cmd)):
 					_let_go(s)
+		MoveState.Mode.HOOK:
+			_feel_for_wall(s, dt)
+			if not _try_kick(s, cmd):
+				_try_latch(s, cmd)
 
 
 func _move_on(s: MoveState, cmd: MoveCommand, dt: float) -> void:
@@ -185,6 +203,8 @@ func _move_on(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 			_hang(s, dt)
 		MoveState.Mode.WALL_RUN:
 			_run_along_wall(s, dt)
+		MoveState.Mode.HOOK:
+			_swing(s, cmd, dt)
 
 
 ## Puts a player down somewhere, at rest.
@@ -193,6 +213,12 @@ func place(s: MoveState, position: Vector3) -> void:
 	fresh.position = position
 	_refresh_air_moves(fresh)
 	s.become(fresh)
+
+
+## Puts a player somewhere else in the middle of a move. They keep the speed they have.
+func put_at(s: MoveState, position: Vector3) -> void:
+	s.position = position
+	_leave_place(s)
 
 
 ## Pushes a player from outside, as a blast does.
@@ -229,7 +255,7 @@ func _tick_timers(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	s.air_time += dt
 	s.land_time += dt
 	s.wall_time += dt
-	if s.dash_left <= 0.0 and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+	if s.dash_left <= 0.0 and not s.on_wall():
 		s.stamina = minf(s.stamina + dt / tuning.stamina_refill, 1.0)
 
 	if not cmd.slide:
@@ -500,7 +526,7 @@ func _try_dash(s: MoveState, dt: float) -> void:
 	if s.on_ground():
 		way = _bend(way, s.ground_normal)
 	else:
-		if s.mode != MoveState.Mode.AIR and way.dot(s.wall_normal) < 0.0:
+		if s.on_wall() and way.dot(s.wall_normal) < 0.0:
 			# Along the wall. Straight into it there is no way to go.
 			way = way.slide(s.wall_normal)
 			if way.length() < DASH_LEAST_FREE:
@@ -791,6 +817,75 @@ func _about_to_land(s: MoveState) -> bool:
 			and _face_normal(0).y >= WALKABLE)
 
 
+# --- Grapple --------------------------------------------------------------
+
+
+## Hangs a player on a line that pulls them to that point: that fast at most, that hard,
+## and for so many seconds at most.
+func hook_on(s: MoveState, at: Vector3, speed: float, pull: float, seconds: float) -> void:
+	_end_dash(s)
+	if s.on_ground():
+		s.velocity.y = maxf(s.velocity.y, HOOK_LIFT)
+	_go_airborne(s)
+	s.mode = MoveState.Mode.HOOK
+	s.latch_lock = LATCH_LOCK
+	s.coyote = 0.0
+	s.diving = false
+	s.hook = at
+	s.hook_speed = speed
+	s.hook_pull = pull
+	s.hook_left = seconds
+	s.hook_blocked = 0.0
+
+
+## They fly on with the speed they have.
+func unhook(s: MoveState) -> void:
+	if s.mode == MoveState.Mode.HOOK:
+		_go_airborne(s)
+
+
+## Pulled along by the line. The keys steer as in the air, which takes you around corners.
+func _swing(s: MoveState, cmd: MoveCommand, dt: float) -> void:
+	var before := s.velocity.length()
+	_steer_in_air(s, cmd, dt)
+	var way := (s.hook - _chest(s)).normalized()
+	var along := s.velocity.dot(way)
+	var aside := s.velocity - way * along
+	if cmd.move == Vector2.ZERO:
+		aside *= exp(-HOOK_GUIDE * dt)
+	s.velocity = aside + way * maxf(along, minf(along + s.hook_pull * dt, s.hook_speed))
+	s.velocity.y -= tuning.gravity * HOOK_WEIGHT * dt
+	# Whoever comes in faster stays that fast, but the line makes nobody faster than it is.
+	s.velocity = s.velocity.limit_length(maxf(before, s.hook_speed))
+	_move(s, dt)
+
+	var left := s.hook - _chest(s)
+	var is_free := _ray(_chest(s), left.normalized() * maxf(left.length() - HOOK_CLEAR, 0.0), WORLD_LAYER).is_empty()
+	s.hook_blocked = 0.0 if is_free else s.hook_blocked + dt
+	s.hook_left -= dt
+	if left.length() < HOOK_REACHED:
+		_climb_on(s, left)
+	elif s.hook_left <= 0.0 or s.hook_blocked > HOOK_CUT:
+		_go_airborne(s)
+
+
+## At the end of the line, the speed into the wall takes them up. So they get on top of
+## whatever they held on to, and do not just run into it.
+func _climb_on(s: MoveState, left: Vector3) -> void:
+	_go_airborne(s)
+	var wall := _ray(_chest(s), left.normalized() * (left.length() + HOOK_CLEAR), WORLD_LAYER)
+	if wall.is_empty() or absf(wall.normal.y) > WALL_TILT:
+		return
+	var into := -s.velocity.dot(wall.normal)
+	if into > 0.0:
+		s.velocity += wall.normal * into
+		s.velocity.y = maxf(s.velocity.y, minf(into, HOOK_CLIMB))
+
+
+func _chest(s: MoveState) -> Vector3:
+	return s.position + Vector3.UP * (CHEST_HEIGHT if not s.low else LOW_HEIGHT * 0.5)
+
+
 # --- Gates ----------------------------------------------------------------
 
 
@@ -805,17 +900,21 @@ func _pass_gate(s: MoveState, before: Vector3) -> void:
 		s.velocity = turn * s.velocity
 		s.dash_way = turn * s.dash_way
 		s.ground_normal = turn * s.ground_normal
-		if s.mode in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
-			_go_airborne(s)
-		# Whatever wall there was is far away now.
-		s.wall_time = 1.0
-		s.carried_speed = 0.0
-		s.run_wall = Plane()
-		s.gates += 1
+		_leave_place(s)
 		s.turned = wrapf(s.turned + turn.get_euler().y, -PI, PI)
 		last_gate = gate
 		happened.emit(Event.GATE, s.lasting(s.flat_speed()))
 		return
+
+
+## They are somewhere else all at once, and whatever wall or line there was is far away.
+func _leave_place(s: MoveState) -> void:
+	if s.on_wall() or s.mode == MoveState.Mode.HOOK:
+		_go_airborne(s)
+	s.wall_time = 1.0
+	s.carried_speed = 0.0
+	s.run_wall = Plane()
+	s.gates += 1
 
 
 ## Where somebody really is after a way that goes straight on, with any gate on it.
@@ -834,7 +933,7 @@ func _touch_pad(s: MoveState, cmd: MoveCommand) -> void:
 	var found := _ray(s.position + Vector3.UP * 0.2, Vector3.DOWN * (0.2 + PAD_CATCH), PAD_LAYER)
 	if found.is_empty():
 		s.on_pad = false
-	elif not s.on_pad and s.mode not in [MoveState.Mode.LATCH, MoveState.Mode.WALL_RUN]:
+	elif not s.on_pad and not s.on_wall():
 		last_pad = found.collider
 		_end_dash(s)
 		match last_pad.kind:
@@ -1023,7 +1122,8 @@ func _move(s: MoveState, dt: float, burst := Vector3.ZERO) -> void:
 	else:
 		s.velocity = wanted
 
-	if floor_normal != Vector3.ZERO:
+	# A line that pulls them also pulls them over the floor.
+	if floor_normal != Vector3.ZERO and s.mode != MoveState.Mode.HOOK:
 		_land(s, floor_normal, s.lasting(impact))
 
 

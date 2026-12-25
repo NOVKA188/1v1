@@ -33,6 +33,14 @@ signal landed_hit(target: Fighter, hit: Hit)
 signal killed(target: Fighter, hit: Hit)
 signal died(hit: Hit)
 signal healed(amount: float)
+## They use an ability, which may go on for a while, until it is over or cut short.
+signal used(use: AbilityUse)
+signal stopped_using(use: AbilityUse)
+## One of their abilities can be used again.
+signal ready_again(number: int)
+## They turned a shot of somebody else around, which is theirs from now on: whose it was,
+## its old and its new number, where that was and how it flies on.
+signal shot_turned(from: Fighter, number: int, new_number: int, at: Vector3, velocity: Vector3)
 ## Their figure or their weapons have other colours now.
 signal repainted
 
@@ -88,9 +96,13 @@ var arsenal: Array[Gun] = []
 ## The ones this fighter has with them, by their numbers in the arsenal and in the
 ## order of their keys. The blade comes last.
 var carried: Array[int] = []
+## Every ability there is, and the two this fighter has with them. Most matches go without.
+var abilities: Array[Ability] = []
+var equipped: Array[int] = []
 
 var state := MoveState.new()
 var guns := GunState.new()
+var uses := AbilityState.new()
 var yaw := 0.0
 var pitch := 0.0
 ## How far they have zoomed in, from 0 to 1. Shots stray less then.
@@ -118,8 +130,10 @@ var _push_left := 0.0
 
 var _mover: PlayerMover
 var _handler: GunHandler
+var _powers: AbilityHandler
 var _command := MoveCommand.new()
 var _trigger := GunCommand.new()
+var _keys := AbilityCommand.new()
 ## To the left and up, in radians: what shots will still throw the aim off, how far it is
 ## off because of them, and where it was a tick ago.
 var _throw := Vector2.ZERO
@@ -144,6 +158,10 @@ func _ready() -> void:
 	_handler.load_changed.connect(load_changed.emit)
 	_handler.wound_up.connect(wound_up.emit)
 	_handler.twirled.connect(twirled.emit)
+	_powers = AbilityHandler.new(self)
+	_powers.used.connect(used.emit)
+	_powers.stopped.connect(stopped_using.emit)
+	_powers.ready_again.connect(ready_again.emit)
 	if carried.is_empty():
 		carry(_all_guns())
 	_paint()
@@ -166,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	if held_left > 0.0:
 		held_left -= delta
 		_do_nothing()
+	_powers.step(_keys, _command, _trigger, delta)
 	_command.light = gun() is Blade and guns.raise_left <= 0.0
 	var gates := state.gates
 	var turned := state.turned
@@ -185,6 +204,8 @@ func _physics_process(delta: float) -> void:
 
 
 func appear_at(spot: Node3D) -> void:
+	_powers.stop_all()
+	uses.reset(abilities.size())
 	# A little above the floor, so the first tick can find it.
 	_mover.place(state, spot.global_position + Vector3.UP * 0.05)
 	position = state.position
@@ -239,6 +260,14 @@ func carry(which: Array[int]) -> void:
 		swapped.emit(gun())
 
 
+## Takes these abilities along. Whatever goes on of the others is over.
+func equip(which: Array[int]) -> void:
+	equipped = which.duplicate()
+	for use: AbilityUse in uses.running.duplicate():
+		if use.number not in equipped:
+			_powers.stop(use)
+
+
 func _all_guns() -> Array[int]:
 	var all: Array[int] = []
 	for i in arsenal.size():
@@ -259,6 +288,10 @@ func take(hit: Hit) -> void:
 		return
 	if hit.shooter == self:
 		hit.amount *= rules.self_damage / 100.0
+	if hit.ability:
+		# Those only help. It takes a gun, a blade or a deadly place to kill somebody.
+		hit.amount = minf(hit.amount, maxf(health - 1.0, 0.0))
+		hit.ability.touch(self, hit)
 	health -= hit.amount
 	_mover.shove(state, hit.push)
 	was_hit.emit(hit)
@@ -280,6 +313,7 @@ func _perish(place: DeadlyPlace.Kind) -> void:
 	if _push_left > 0.0 and is_instance_valid(_last_hit.shooter):
 		hit.shooter = _last_hit.shooter
 		hit.gun = _last_hit.gun
+		hit.ability = _last_hit.ability
 	health = 0.0
 	die(hit)
 	_mover.place(state, state.position)
@@ -299,6 +333,7 @@ func stay_down(seconds: float) -> void:
 
 
 func die(hit: Hit) -> void:
+	_powers.stop_all()
 	down = true
 	down_left = _wait_after(hit)
 	down_time = 0.0
@@ -323,6 +358,63 @@ func _do_nothing() -> void:
 	_command.yaw = yaw
 	_command.pitch = pitch
 	_trigger = GunCommand.new()
+	_keys = AbilityCommand.new()
+
+
+# --- What abilities do with them ------------------------------------------
+
+
+## Ends one that goes on, because of something that happened there. Tells whether it did
+## what it is for.
+func stop_using(use: AbilityUse, at := Vector3.ZERO, landed := false) -> void:
+	if use in uses.running:
+		use.at = at
+		use.landed = landed
+		_powers.stop(use)
+
+
+func stop_using_all() -> void:
+	_powers.stop_all()
+
+
+## The one that goes on with this ability, or null. True in every game.
+func use_of(ability: Ability) -> AbilityUse:
+	return uses.use_of(abilities.find(ability))
+
+
+## Something throws them, as a blast does.
+func shove(push: Vector3) -> void:
+	_mover.shove(state, push)
+
+
+## A line to that point pulls them there: that fast at most, that hard and for so many
+## seconds. Without one, they fly on.
+func hook_on(at: Vector3, speed: float, pull: float, seconds: float) -> void:
+	_mover.hook_on(state, at, speed, pull, seconds)
+
+
+func unhook() -> void:
+	_mover.unhook(state)
+
+
+## They are somewhere else from one moment to the next. Nobody sees them on the way.
+func put_at(place: Vector3) -> void:
+	_mover.put_at(state, place)
+	position = state.position
+	reset_physics_interpolation()
+	passed_gate.emit(0.0)
+
+
+## Sends a shot of somebody else another way. From now on it is theirs.
+func turn_shot(shot: Projectile, velocity: Vector3) -> void:
+	uses.turned += 1
+	# Their own shots count up from 1.
+	_turn(shot, -uses.turned, shot.global_position, velocity)
+
+
+func _turn(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3) -> void:
+	shot_turned.emit(shot.shooter, shot.number, new_number, at, velocity)
+	shot.turn(self, new_number, at, velocity)
 
 
 # --- Where the body is ----------------------------------------------------

@@ -2,6 +2,9 @@ class_name Hit
 extends RefCounted
 ## One hit on somebody: how much it hurts, where it pushes and who did it.
 
+## See cause().
+const NOTHING := -1
+
 var amount := 0.0
 var push := Vector3.ZERO
 ## On the head, or from behind with a blade.
@@ -13,6 +16,8 @@ var is_unscoped := false
 var place := DeadlyPlace.Kind.NONE
 var shooter: Fighter
 var gun: Gun
+## The ability that did it, if it was no gun.
+var ability: Ability
 ## Where it came from.
 var from := Vector3.ZERO
 ## In an online match, every game has its own clock. These are the times of the shooter and
@@ -23,3 +28,16 @@ var clocks := Vector2.ZERO
 ## A sword went right through them, and no place did the rest.
 func cuts_in_two() -> bool:
 	return gun is Katana and place == DeadlyPlace.Kind.NONE
+
+
+## The gun or the ability that did it, as one number for messages and replays. Guns count
+## up from 0 and abilities down from -2, by their place in the lists of all there are.
+func cause(guns: Array[Gun], abilities: Array[Ability]) -> int:
+	return NOTHING - 1 - abilities.find(ability) if ability else guns.find(gun)
+
+
+## The other way around. It leaves both empty if the number means nothing.
+func set_cause(number: int, guns: Array[Gun], abilities: Array[Ability]) -> void:
+	var place := NOTHING - 1 - number
+	gun = guns[number] if number in range(guns.size()) else null
+	ability = abilities[place] if place in range(abilities.size()) else null
