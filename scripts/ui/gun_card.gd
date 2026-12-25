@@ -4,7 +4,7 @@ extends PanelContainer
 ## you choose one: how it looks, what it is good for, and a button for each place you can
 ## put it in.
 
-const PICTURE := Vector2(0.0, 84.0)
+const PICTURE := Vector2(0.0, 78.0)
 ## The gun turns this far to both sides, in radians, and this fast.
 const SWING := 0.5
 const PACE := 0.7

@@ -1,4 +1,4 @@
-extends VBoxContainer
+extends ScrollContainer
 ## The page of the menu where you meet your friends. What it shows follows from how far
 ## the games are, and who is there.
 
