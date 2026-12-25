@@ -100,7 +100,7 @@ func test_words_find_values() -> void:
 			["blade speed", 1, "Blade speed is 1.15 ×."],
 			["movement", _settings.exported(_settings.tuning).size(), "values"],
 			["changed", 0, "Nothing is changed."],
-			["res", 0, "Words find"],
+			["rese", 0, "Words find"],
 			["banana", 0, "No value fits"]]:
 		var read: Variant = _read(case[0])
 		_check(read.found.size() == case[1] and case[2] in read.answer, "\"%s\" finds %d: %s" % [case[0], read.found.size(), read.answer])
