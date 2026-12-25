@@ -30,6 +30,14 @@ const DASHING := 0.3
 ## Slower than this, in m/s, the dash is over.
 const DASH_SPEED := 18.0
 
+## Feet on a rail throw a few sparks every so many ticks, this fast. Whoever gets onto one
+## throws more of them.
+const RAIL_TICKS := 5
+const RAIL_SPARKS := 4
+const FIRST_SPARKS := 18
+const RAIL_SPARK_SPEED := 7.0
+const SPARK_COLOR := Color("ff9a3d")
+
 ## The hardest landings send a ring this far over the floor, in metres.
 const DUST := 2.6
 ## A friend's landing is heard of while they still show up to this high above the floor.
@@ -64,10 +72,12 @@ func _ready() -> void:
 ## A friend's moves are heard of a moment before they show, so this goes by how far
 ## the fighter really got.
 func _physics_process(delta: float) -> void:
+	_ticks += 1
+	if _fighter.state.mode == MoveState.Mode.RAIL and _ticks % RAIL_TICKS == 0 and not _fighter.down:
+		_throw_sparks(RAIL_SPARKS)
 	if _dash_left <= 0.0:
 		return
 	_dash_left -= delta
-	_ticks += 1
 	if _ticks % _trail_ticks:
 		return
 	var at := _fighter.position
@@ -90,6 +100,13 @@ func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 		PlayerMover.Event.LAND:
 			if amount >= Fighter.HEAVY_LANDING:
 				_raise_dust(amount)
+		PlayerMover.Event.RAIL:
+			_throw_sparks(FIRST_SPARKS)
+
+
+func _throw_sparks(count: int) -> void:
+	var way := -_fighter.state.velocity.normalized() + Vector3.UP * 0.5
+	Effects.sparks(_fighter, _fighter.position + Vector3.UP * 0.05, way, SPARK_COLOR, count, RAIL_SPARK_SPEED, 35.0, 0.35)
 
 
 func _raise_dust(impact: float) -> void:

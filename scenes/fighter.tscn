@@ -7,6 +7,8 @@
 [ext_resource type="AudioStream" path="res://audio/land.wav" id="land"]
 [ext_resource type="AudioStream" path="res://audio/slide.wav" id="slide"]
 [ext_resource type="AudioStream" path="res://audio/slide_loop.wav" id="slide_loop"]
+[ext_resource type="AudioStream" path="res://audio/rail_on.wav" id="rail_on"]
+[ext_resource type="AudioStream" path="res://audio/rail_loop.wav" id="rail_loop"]
 [ext_resource type="AudioStream" path="res://audio/latch.wav" id="latch"]
 [ext_resource type="AudioStream" path="res://audio/kick.wav" id="kick"]
 [ext_resource type="AudioStream" path="res://audio/edge.wav" id="edge"]
@@ -67,6 +69,17 @@ max_polyphony = 2
 [node name="SlideLoop" type="AudioStreamPlayer3D" parent="Sounds"]
 stream = ExtResource("slide_loop")
 volume_db = -19.0
+
+[node name="RailOn" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("rail_on")
+volume_db = -6.0
+max_polyphony = 2
+unit_size = 14.0
+
+[node name="RailLoop" type="AudioStreamPlayer3D" parent="Sounds"]
+stream = ExtResource("rail_loop")
+volume_db = -14.0
+unit_size = 14.0
 
 [node name="Latch" type="AudioStreamPlayer3D" parent="Sounds"]
 stream = ExtResource("latch")

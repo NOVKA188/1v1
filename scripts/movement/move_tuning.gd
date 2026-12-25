@@ -59,6 +59,7 @@ const HELP := {
 	pad_height = "How high a green jump pad throws you",
 	tile_boost = "Speed gained on a pink speed tile",
 	tile_glide = "After a speed tile, the ground does not slow you down for this long",
+	rail_speed = "Slowest speed on a rail. If you arrive faster, you stay faster",
 }
 
 @export_group("Run")
@@ -129,6 +130,7 @@ const HELP := {
 @export_range(1.0, 12.0, 0.1, "suffix:m") var pad_height := 6.0
 @export_range(0.0, 20.0, 0.5, "suffix:m/s") var tile_boost := 8.0
 @export_range(0.0, 4.0, 0.1, "suffix:s") var tile_glide := 1.0
+@export_range(4.0, 40.0, 0.5, "suffix:m/s") var rail_speed := 17.0
 
 
 ## Upward speed of a plain jump.

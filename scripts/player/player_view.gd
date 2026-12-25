@@ -252,6 +252,8 @@ func _process(delta: float) -> void:
 	var rattle := shake
 	if s.mode == MoveState.Mode.SLIDE:
 		rattle = maxf(rattle, RATTLE * minf(speed / 18.0, 1.0))
+	elif s.mode == MoveState.Mode.RAIL:
+		rattle = maxf(rattle, RATTLE * 0.6)
 
 	var wanted := _player.wanted_zoom()
 	closer = lerpf(closer, wanted, _ease(ZOOM_PACE, delta))
