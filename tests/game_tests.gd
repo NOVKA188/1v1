@@ -634,6 +634,37 @@ func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	await _wait(0.5)
 
 
+func test_the_cards_explain_a_thing_only_when_you_ask_for_more() -> void:
+	var pages: TabContainer = _game.get_node("Menu").get_node("%Pages")
+	await _tap(KEY_ESCAPE)
+	for kind: String in ["Gun", "Ability"]:
+		var page: Control = pages.get_node("Guns" if kind == "Gun" else "Abilities")
+		pages.current_tab = page.get_index()
+		await _wait(0.05)
+		var read := func(card: Node) -> Array:
+			return card.find_children("*", "Label", true, false).filter(
+					func(label: Label) -> bool: return label.is_visible_in_tree()).map(func(label: Label) -> String: return label.text)
+		var cards := page.find_children("*", kind + "Card", true, false)
+		for card: Variant in cards:
+			var what: Variant = card.gun if kind == "Gun" else card.ability
+			_check(read.call(card) == [what.title], "only its name: %s" % [read.call(card)])
+		var height: float = cards[0].size.y
+		cards[0].more.button_pressed = true
+		_check(read.call(cards[0]).size() == 3 and read.call(cards[1]).size() == 1, "more about one tells nothing about the others")
+		for card: Variant in cards:
+			var what: Variant = card.gun if kind == "Gun" else card.ability
+			card.more.button_pressed = true
+			_check(what.role in read.call(card) and card.more.text == "Less", "more about the %s" % what.title)
+		await _wait(0.05)
+		_check(cards.all(func(card: Control) -> bool: return card.size.y == height),
+				"no card gets bigger (%.0f, %s)" % [height, cards.map(func(card: Control) -> float: return card.size.y)])
+		for card: Variant in cards:
+			card.more.button_pressed = false
+			_check(read.call(card).size() == 1 and card.more.text == "More", "and only the name again")
+	pages.current_tab = 0
+	await _tap(KEY_ESCAPE)
+
+
 func test_all_guns_and_blades_fit_onto_one_screen() -> void:
 	var window := tree.root.size
 	tree.root.size = Vector2i(1600, 900)

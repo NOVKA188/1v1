@@ -3,7 +3,6 @@ extends ChoiceCard
 ## One gun on the menu's page where you choose three of them, or one of the blades, of which
 ## you choose one.
 
-const PICTURE := Vector2(0.0, 66.0)
 ## The gun turns this far to both sides, in radians, and this fast.
 const SWING := 0.5
 const PACE := 0.7
@@ -49,7 +48,6 @@ func _picture() -> Control:
 
 	var frame := SubViewportContainer.new()
 	frame.stretch = true
-	frame.custom_minimum_size = PICTURE
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.resized.connect(func() -> void: _aim_camera(frame.size))
 	frame.add_child(_view)

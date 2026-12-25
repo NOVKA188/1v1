@@ -2,8 +2,7 @@ class_name AbilityCard
 extends ChoiceCard
 ## One ability on the menu's page where you choose two of them.
 
-const PICTURE := Vector2(0.0, 84.0)
-const ICON := 58.0
+const ICON := 64.0
 
 var ability: Ability
 
@@ -15,7 +14,6 @@ func _init(shown: Ability) -> void:
 
 func _picture() -> Control:
 	var frame := Control.new()
-	frame.custom_minimum_size = PICTURE
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.draw.connect(func() -> void: ability.draw_icon(frame, frame.size * 0.5, ICON, ability.color))
 	return frame
