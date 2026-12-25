@@ -442,16 +442,17 @@ The tests have no pictures either. After changing how paint is drawn, compare re
 godot -s tests/painted_pictures.gd
 ```
 
-The same for the dead bodies, which also saves what they look like:
+The same for the dead bodies and the abilities. These two also save what they saw:
 
 ```
 godot -s tests/dead_pictures.gd -- dead.jpg
+godot -s tests/ability_pictures.gd -- abilities.jpg
 ```
 
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
-does, starts it, runs all tests, compares painted pictures, looks at the dead bodies, and
-lets two games play each other, and then five.
+does, starts it, runs all tests, compares painted pictures, looks at the dead bodies and
+the abilities, and lets two games play each other, and then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

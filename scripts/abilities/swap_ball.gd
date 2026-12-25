@@ -44,6 +44,8 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(_who):
+		return
 	var at := _place()
 	# Another game may not have said yet that it met something here.
 	at = Trace.line(self, _last, at, _who, 0.0, false).point

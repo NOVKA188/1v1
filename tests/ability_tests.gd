@@ -442,6 +442,16 @@ func test_whoever_falls_because_of_a_swap_was_killed_by_it() -> void:
 			"the void only did the rest")
 
 
+func test_whoever_leaves_takes_their_ball_along() -> void:
+	await _duel(25.0, SWAP)
+	await _use(_target.middle())
+	var balls := func() -> int: return stage.find_children("*", "SwapBall", true, false).size()
+	_check(balls.call() == 1, "it is on its way")
+	_shooter.free()
+	await _physics_ticks(2)
+	_check(balls.call() == 0, "now it is gone")
+
+
 # --- Cloak ----------------------------------------------------------------
 
 
@@ -493,6 +503,18 @@ func test_whoever_dies_cloaked_can_be_seen() -> void:
 
 
 # --- Overdrive ------------------------------------------------------------
+
+
+func test_others_see_whoever_is_in_overdrive() -> void:
+	await _duel(60.0, OVERDRIVE)
+	await _use(_target.middle())
+	await _wait(1.0)
+	var lines := func() -> int:
+		return stage.get_children().filter(func(thing: Node) -> bool: return thing is MeshInstance3D).size()
+	_check(lines.call() == 0, "not while they stand")
+	_shooter.walk(Vector2(0, -1))
+	await _wait(0.6)
+	_check(lines.call() > 6, "while they run, %d lines hang behind them" % lines.call())
 
 
 func test_overdrive_makes_feet_and_hands_faster() -> void:
