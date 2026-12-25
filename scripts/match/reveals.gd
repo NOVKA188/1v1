@@ -1,6 +1,6 @@
 class_name Reveals
 extends Node
-## Gives away whoever stays in one spot for too long: the other side sees them through
+## Gives away whoever stays in one spot for too long: everybody else sees them through
 ## walls until they move on. The rules say how long that is and how wide such a spot.
 ##
 ## It only watches who this game moves. A friend's game does the same for them, and
@@ -11,55 +11,69 @@ const COLOR := Color("ffd23f")
 const SHOWS := 0.12
 const FADES := 1.0
 
-## Seconds until the other side sees you, or INF if that cannot happen now.
-var left := INF
-## How clearly you see where the other one is, from 0 to 1.
-var clearness := 0.0
 
-var _yours := CampWatch.new()
-var _theirs := CampWatch.new()
-## Whose mark it is, and in which of their lives.
-var _who := 0
-var _life := 0
+## What it knows about whoever has a seat.
+class Mark:
+	var watch := CampWatch.new()
+	## How clearly you see where they are, from 0 to 1.
+	var clearness := 0.0
+	## Whose mark it is, and in which of their lives.
+	var who := 0
+	var life := 0
+
+
+## Seconds until the others see you, or INF if that cannot happen now.
+var left := INF
+
+## By their seats.
+var _marks: Array[Mark] = []
 
 @onready var _match: Match = get_parent()
 @onready var _player: Player = $"../Player"
 
 
+func _init() -> void:
+	for seat in Seat.MOST:
+		_marks.append(Mark.new())
+
+
 func _physics_process(delta: float) -> void:
-	var other := _match.opponent
-	_watch(_player, _yours, delta)
-	if other and not other is Friend:
-		_watch(other, _theirs, delta)
-	left = Settings.rules.reveal_after - _yours.stayed if _counts(_player) else INF
+	for who in _match.everybody():
+		if not who is Friend:
+			_watch(who, delta)
+	left = Settings.rules.reveal_after - _marks[_player.seat].watch.stayed if _counts(_player) else INF
 
 
 func _process(delta: float) -> void:
-	var other := _match.opponent
-	var who := other.get_instance_id() if other else 0
-	var life := other.life if other else 0
-	if other == null or other.down or who != _who or life != _life:
-		clearness = 0.0
-	elif other.is_revealed:
-		clearness = move_toward(clearness, 1.0, delta / SHOWS)
-	else:
-		clearness = move_toward(clearness, 0.0, delta / FADES)
-	_who = who
-	_life = life
-	if other:
-		other.show_through_walls(Color(COLOR, clearness))
+	for who in _match.others():
+		var mark := _marks[who.seat]
+		if who.down or who.get_instance_id() != mark.who or who.life != mark.life:
+			mark.clearness = 0.0
+		elif who.is_revealed:
+			mark.clearness = move_toward(mark.clearness, 1.0, delta / SHOWS)
+		else:
+			mark.clearness = move_toward(mark.clearness, 0.0, delta / FADES)
+		mark.who = who.get_instance_id()
+		mark.life = who.life
+		who.show_through_walls(Color(COLOR, mark.clearness))
 
 
-func _watch(fighter: Fighter, watch: CampWatch, delta: float) -> void:
-	if _counts(fighter):
-		watch.follow(fighter, delta)
-		fighter.is_revealed = watch.stayed >= fighter.rules.reveal_after
+## How clearly you see where one of the others is, from 0 to 1.
+func clearness_of(who: Fighter) -> float:
+	return _marks[who.seat].clearness
+
+
+func _watch(who: Fighter, delta: float) -> void:
+	var watch := _marks[who.seat].watch
+	if _counts(who):
+		watch.follow(who, delta)
+		who.is_revealed = watch.stayed >= who.rules.reveal_after
 	else:
 		watch.start_over()
-		fighter.is_revealed = false
+		who.is_revealed = false
 
 
 ## Only in a fight, and only if they could move.
-func _counts(fighter: Fighter) -> bool:
-	return fighter.rules.reveal_after > 0.0 and _match.opponent != null and not _match.is_over()\
-			and not fighter.down and fighter.held_left <= 0.0
+func _counts(who: Fighter) -> bool:
+	return who.rules.reveal_after > 0.0 and not _match.others().is_empty() and not _match.is_over()\
+			and not who.down and who.held_left <= 0.0

@@ -21,74 +21,74 @@ func prepare() -> void:
 
 func test_both_start_on_their_own_side() -> void:
 	_game.restart()
-	_check(_game.opponent != null, "there is somebody to fight")
-	_near(_player.position.x, -_game.opponent.position.x, 0.01, "same distance from the middle")
-	_near(_player.position.z, -_game.opponent.position.z, 0.01, "same distance to the side")
+	_check(_game.rival() != null, "there is somebody to fight")
+	_near(_player.position.x, -_game.rival().position.x, 0.01, "same distance from the middle")
+	_near(_player.position.z, -_game.rival().position.z, 0.01, "same distance to the side")
 
 
 func test_the_first_to_the_limit_wins_and_a_new_match_starts() -> void:
 	_game.restart()
-	var results: Array[bool] = []
-	var keep := func(you_won: bool) -> void: results.append(you_won)
+	var winners: Array[Fighter] = []
+	var keep := func(winner: Fighter) -> void: winners.append(winner)
 	_game.ended.connect(keep)
 
-	_beat(_game.opponent, _player)
-	_check(_game.your_kills == 1 and _game.their_kills == 0, "your kill counts")
+	_beat(_game.rival(), _player)
+	_check(_points(_player) == 1 and _points(_game.rival()) == 0, "your kill counts")
 	_check(_text("Yours") == "1" and _text("Theirs") == "0", "and shows")
-	_check(results.is_empty(), "one is not enough")
+	_check(winners.is_empty(), "one is not enough")
 	await _wait(Fighter.RESPAWN_TIME + 0.1)
-	_check(not _game.opponent.down, "they come back")
+	_check(not _game.rival().down, "they come back")
 
-	_beat(_game.opponent, _player)
-	_check(results.size() == 1 and results[0], "the second one wins")
+	_beat(_game.rival(), _player)
+	_check(winners == [_player], "the second one wins")
 	_check(_shows("You win"), "and says so")
-	_beat(_player, _game.opponent)
-	_check(_game.their_kills == 0, "after that, nothing counts")
+	_beat(_player, _game.rival())
+	_check(_points(_game.rival()) == 0, "after that, nothing counts")
 	await _wait(_game.LAST_LOOK + 0.1)
-	_check(_game.your_kills == 0 and not _game.is_over(), "then the next match starts")
-	_check(not _player.down and not _game.opponent.down, "with everybody back")
+	_check(_points(_player) == 0 and not _game.is_over(), "then the next match starts")
+	_check(not _player.down and not _game.rival().down, "with everybody back")
 	_check(not _shows("You win"), "and the news gone")
 	_game.ended.disconnect(keep)
 
 
 func test_dying_gives_them_the_point_even_if_it_was_your_own_rocket() -> void:
 	_game.restart()
-	_beat(_player, _game.opponent)
-	_check(_game.their_kills == 1, "their kill counts")
+	_beat(_player, _game.rival())
+	_check(_points(_game.rival()) == 1, "their kill counts")
 	_check(_shows("Target got you"), "and you hear who it was")
 	await _wait(Fighter.RESPAWN_TIME + 0.1)
 	_check(not _player.down and not _shows("Target got you"), "then you are back")
 	_beat(_player, _player)
-	_check(_game.their_kills == 2 and _game.your_kills == 0, "so does blowing yourself up")
+	_check(_points(_game.rival()) == 2 and _points(_player) == 0, "so does blowing yourself up")
 
 
 func test_kills_deaths_and_assists_are_counted_for_both() -> void:
 	_settings.rules.kills_to_win = 20
 	for turned: bool in [false, true]:
 		_game.restart()
-		var one: Fighter = _game.opponent if turned else _player
-		var other: Fighter = _player if turned else _game.opponent
-		var ones: Tally = _game.theirs if turned else _game.yours
-		var others: Tally = _game.yours if turned else _game.theirs
-		var points := func() -> int: return _game.their_kills if turned else _game.your_kills
+		var one: Fighter = _game.rival() if turned else _player
+		var other: Fighter = _player if turned else _game.rival()
+		var ones: Tally = _game.tally_of(one)
+		var others: Tally = _game.tally_of(other)
 		_beat(other, one)
-		_check(ones.counts() == [1, 0, 0] and others.counts() == [0, 1, 0], "a kill, and a death for the other one")
+		_check(ones.counts() == [1, 1, 0, 0] and others.counts() == [0, 0, 1, 0], "a kill, and a death for the other one")
 
 		await _wait(Fighter.RESPAWN_TIME + 0.1)
 		_beat(other, other)
-		_check(ones.counts() == [1, 0, 0] and others.counts() == [0, 2, 0], "blowing yourself up is only a death")
-		_check(points.call() == 2, "the point is still theirs")
+		_check(ones.counts() == [2, 1, 0, 0] and others.counts() == [0, 0, 2, 0],
+				"blowing yourself up is only a death, but the point is still theirs")
 
 		await _wait(Fighter.RESPAWN_TIME + 0.1)
 		_beat(other, one, 10.0)
 		_beat(other, other)
-		_check(ones.counts() == [1, 0, 1] and others.counts() == [0, 3, 0], "an assist if they had hurt you before")
+		_check(ones.counts() == [3, 1, 0, 1] and others.counts() == [0, 0, 3, 0], "an assist if they had hurt you before")
 
 		await _wait(Fighter.RESPAWN_TIME + 0.1)
 		_beat(other, other)
-		_check(ones.counts() == [1, 0, 1] and others.counts() == [0, 4, 0], "but only in that life")
+		_check(ones.counts() == [4, 1, 0, 1] and others.counts() == [0, 0, 4, 0], "but only in that life")
 	_game.restart()
-	_check(_game.yours.counts() == [0, 0, 0] and _game.theirs.counts() == [0, 0, 0], "a new match starts at zero")
+	for who: Fighter in _game.everybody():
+		_check(_game.tally_of(who).counts() == [0, 0, 0, 0], "a new match starts at zero")
 	_settings.rules.kills_to_win = 2
 
 
@@ -96,28 +96,28 @@ func test_accuracy_is_how_many_shots_hit() -> void:
 	_settings.rules.kills_to_win = 20
 	_settings.rules.health = 400.0
 	_game.restart()
-	_check(_game.yours.accuracy() == "-", "nothing to say before the first shot")
-	var them: Fighter = _game.opponent
+	var them: Fighter = _game.rival()
+	var yours: Tally = _game.tally_of(_player)
+	_check(yours.accuracy() == "-", "nothing to say before the first shot")
 	for shot in 4:
 		_player.guns.current = 1
 		_player.state.position = them.position + Vector3.BACK * 2.0
 		# Two of them go right into the body with all pellets, and two into the sky.
 		_player._trigger.aim = (them.middle() - _player.eyes()).normalized() if shot < 2 else Vector3.UP
 		_player._on_fired(_settings.guns[1], shot)
-	_check([_game.yours.shots, _game.yours.hits] == [4, 2], "a shotgun's pellets are one shot (%d, %d)" % [
-			_game.yours.shots, _game.yours.hits])
-	_check(_game.yours.accuracy() == "50 %" and _game.theirs.accuracy() == "-", "two of four hit")
+	_check([yours.shots, yours.hits] == [4, 2], "a shotgun's pellets are one shot (%d, %d)" % [yours.shots, yours.hits])
+	_check(yours.accuracy() == "50 %" and _game.tally_of(them).accuracy() == "-", "two of four hit")
 	await _wait(0.1)
 	_check(_text("YourAim") == "50 % hit" and _text("TheirAim") == "", "and the score at the top tells")
 
 	_player.guns.current = _settings.guns.size() - 1
 	_player._trigger.aim = Vector3.UP
 	_player._on_fired(_settings.guns[-1], 5)
-	_check(_game.yours.shots == 4, "a slash is no shot")
+	_check(yours.shots == 4, "a slash is no shot")
 	_beat(_player, _player, 5.0)
-	_check(_game.yours.hits == 2, "hurting yourself is no hit")
+	_check(yours.hits == 2, "hurting yourself is no hit")
 	_game.restart()
-	_check(_game.yours.accuracy() == "-", "a new match starts over")
+	_check(_game.tally_of(_player).accuracy() == "-", "a new match starts over")
 	_settings.rules.health = 100.0
 	_settings.rules.kills_to_win = 2
 
@@ -125,9 +125,9 @@ func test_accuracy_is_how_many_shots_hit() -> void:
 func test_the_board_shows_both_while_you_hold_its_key() -> void:
 	_settings.rules.kills_to_win = 20
 	_game.restart()
-	_beat(_game.opponent, _player)
+	_beat(_game.rival(), _player)
 	await _wait(Fighter.RESPAWN_TIME + 0.1)
-	_beat(_player, _game.opponent, 10.0)
+	_beat(_player, _game.rival(), 10.0)
 	_beat(_player, _player)
 	await _wait(0.1)
 	var board: Control = _game.get_node("Hud").get_node("%Board")
@@ -148,10 +148,10 @@ func test_the_board_shows_both_while_you_hold_its_key() -> void:
 func test_the_board_is_there_after_the_last_kill() -> void:
 	_game.restart()
 	var board: Control = _game.get_node("Hud").get_node("%Board")
-	_beat(_game.opponent, _player)
+	_beat(_game.rival(), _player)
 	await _wait(Fighter.RESPAWN_TIME + 0.1)
 	_check(not board.visible, "not before that")
-	_beat(_game.opponent, _player)
+	_beat(_game.rival(), _player)
 	await _wait(0.1)
 	_check(board.visible and _line(board, 0) == ["You", "2", "0", "0", "-"], "both can look at it")
 	await _wait(_game.LAST_LOOK + 0.1)
@@ -160,45 +160,45 @@ func test_the_board_is_there_after_the_last_kill() -> void:
 
 func test_t_starts_a_new_match() -> void:
 	_game.restart()
-	_beat(_game.opponent, _player)
+	_beat(_game.rival(), _player)
 	Input.action_press("respawn")
 	await _physics_ticks(2)
 	Input.action_release("respawn")
-	_check(_game.your_kills == 0 and _text("Yours") == "0", "the score is clean")
-	_check(not _game.opponent.down, "and they are back too")
+	_check(_points(_player) == 0 and _text("Yours") == "0", "the score is clean")
+	_check(not _game.rival().down, "and they are back too")
 
 
 func test_the_menu_changes_who_you_play() -> void:
 	_game.restart()
-	_beat(_game.opponent, _player)
+	_beat(_game.rival(), _player)
 	for level: Level in [Level.EXTRA_HARD, Level.EASY]:
 		_settings.change(_settings.rules, &"opponent", level)
 		await _wait(0.1)
-		_check(_game.opponent.skill.reaction == BotSkill.of(level).reaction, "the new one plays that well")
-		_check(_game.your_kills == 0, "it is a new match")
+		_check(_game.rival().skill.reaction == BotSkill.of(level).reaction, "the new one plays that well")
+		_check(_points(_player) == 0, "it is a new match")
 	_settings.change(_settings.rules, &"opponent", Level.NONE)
 	await _wait(0.1)
 	_check(tree.get_nodes_in_group(Fighter.GROUP).size() == 1, "then you are alone")
 	_check(not _game.get_node("Hud").get_node("%Score").visible, "without a score")
 	_beat(_player, _player)
-	_check(_game.their_kills == 0, "and nobody keeps score")
+	_check(_game.tally_of(_player).deaths == 0, "and nobody keeps score")
 	_settings.change(_settings.rules, &"opponent", Level.TARGET)
 	await _wait(0.1)
 
 
 func test_the_menu_changes_the_map() -> void:
 	_game.restart()
-	_beat(_game.opponent, _player)
+	_beat(_game.rival(), _player)
 	for map: MatchRules.Map in [MatchRules.Map.PLAYGROUND, MatchRules.Map.OCTAGON, MatchRules.Map.FIGURE_EIGHT]:
 		_settings.change(_settings.rules, &"map", map)
 		await _wait(0.2)
 		var title: String = MatchRules.Map.find_key(map)
 		_check(_game.arena.scene_file_path == _game.MAPS[map] + ".tscn", "%s is there" % title)
-		_check(_game.your_kills == 0, "it is a new match")
+		_check(_points(_player) == 0, "it is a new match")
 		var start: Vector3 = _game.arena.get_node("SpawnA").global_position
 		_near(_player.position.distance_to(start), 0.0, 0.1, "you stand at its start, metres off")
 		_check(_player.state.on_ground(), "with ground under your feet")
-		_check(_game.opponent.paths.made_for == ArenaPaths.fingerprint(_game.arena), "they know their way there")
+		_check(_game.rival().paths.made_for == ArenaPaths.fingerprint(_game.arena), "they know their way there")
 	_check(tree.get_nodes_in_group(&"spawns").size() == 8, "nothing of the other map is left")
 
 
@@ -219,7 +219,7 @@ func test_nothing_beside_you_gets_painfully_loud() -> void:
 	_check(AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter, "a limiter keeps the mix from distorting")
 	_game.restart()
 	for gun: Gun in _settings.guns:
-		_game.opponent.fired.emit(gun)
+		_game.rival().fired.emit(gun)
 	var at: Vector3 = _player.position
 	Effects.sound(_player, at, preload("res://audio/click.wav"), -20.0)
 	var found := tree.root.find_children("*", "AudioStreamPlayer3D", true, false)
@@ -233,14 +233,14 @@ func test_nothing_beside_you_gets_painfully_loud() -> void:
 func test_a_whole_match_against_a_hard_opponent_ends() -> void:
 	seed(2)
 	_settings.change(_settings.rules, &"opponent", Level.EXTRA_HARD)
-	var results: Array[bool] = []
-	var keep := func(you_won: bool) -> void: results.append(you_won)
+	var winners: Array[Fighter] = []
+	var keep := func(winner: Fighter) -> void: winners.append(winner)
 	_game.ended.connect(keep)
 	var time := 0.0
-	while results.is_empty() and time < 90.0:
+	while winners.is_empty() and time < 90.0:
 		await _wait(0.5)
 		time += 0.5
-	_check(results.size() == 1 and not results[0], "standing around loses (%.0f s)" % time)
+	_check(winners == [_game.rival()], "standing around loses (%.0f s)" % time)
 	_game.ended.disconnect(keep)
 	_settings.change(_settings.rules, &"opponent", Level.TARGET)
 
@@ -253,19 +253,23 @@ func _beat(who: Fighter, by: Fighter, damage := 10000.0) -> void:
 	who.take(hit)
 
 
+func _points(who: Fighter) -> int:
+	return _game.tally_of(who).points
+
+
 func _text(label: String) -> String:
 	return _game.get_node("Hud").get_node("%" + label).text
 
 
-## The name and the three numbers of one side.
+## The name and the four words of one line.
 func _line(board: Control, which: int) -> Array:
-	return board._lines[which].map(func(label: Label) -> String: return label.text)
+	return [board._lines[which].title.text] + board._lines[which].words.map(func(label: Label) -> String: return label.text)
 
 
 ## Everything it says.
 func _words(board: Control) -> Array:
 	return board.find_children("*", "Label", true, false)\
-			.filter(func(label: Label) -> bool: return label.visible)\
+			.filter(func(label: Label) -> bool: return label.is_visible_in_tree())\
 			.map(func(label: Label) -> String: return label.text)
 
 

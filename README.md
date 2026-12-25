@@ -1,7 +1,8 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
-guns, a karambit and three maps. Play against a friend online, or against the computer.
+guns, a karambit and three maps. Play a duel or a free for all with up to four others:
+friends online, the computer, or both.
 
 ## Play
 
@@ -40,7 +41,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | R | Reload the gun in your hand, or spin the karambit |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
-| Tab | Hold it to see the kills, deaths, assists and accuracy of both |
+| Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
 | Esc | The menu: settings, match, guns, online play, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
@@ -59,7 +60,7 @@ the Windows keyboard settings, or dash with mouse 4.
 ## Guns
 
 You carry three of these at a time. Press Esc and open the Guns page to choose them.
-Against a friend, new guns come with your next life.
+With friends, new guns come with your next life.
 
 Press R to load the gun in your hand. It takes two to three seconds in which it cannot
 fire, and whatever was left in the old magazine is gone. The shotgun and both launchers
@@ -104,12 +105,16 @@ The easy one takes it slower. They take three other guns in each life. The bette
 dash out of the way of your rockets and come from behind with the karambit. They load
 their guns while nobody is around, and come for you while you do.
 
-Hold Tab for the board. **K** counts the times your hit killed them, **D** how often you
-died, and **A** the times they blew themselves up after you had hurt them in that life.
+**Opponents** on the same page is how many you fight, from one to four. With more than
+one it is a free for all: everybody against everybody, each in a colour of their own.
+
+Hold Tab for the board. **K** counts the times your hit killed somebody, **D** how often
+you died, and **A** the times something else killed somebody you had hurt in that life.
 **Accuracy** is how many of your shots hit, which also stands under the score: a shotgun's
 pellets are one shot, and the karambit does not count.
-The score at the top is how often the other one died, so blowing yourself up gives them
-the point. After the last kill, the board stays until the next match starts.
+The score at the top counts your kills. In a duel, blowing yourself up gives the other
+one the point as well, and in a free for all nobody gets one for it. After the last
+kill, the board stays until the next match starts.
 
 Every death also shows at the top right for five seconds: who did it, a picture of the
 gun, and who died. A gold head means a hit on the head, a blade in the back a stab from
@@ -117,29 +122,35 @@ behind, and a crossed out scope a shot of the rail gun without looking through i
 own kills have a frame.
 
 Do not camp: whoever stays in one spot (3 m across) for 10 seconds without running is
-given away. The other side sees them through walls, with an arrow and the distance,
+given away. Everybody else sees them through walls, with an arrow and the distance,
 until they run or leave the spot. A countdown warns you 3 seconds before.
 
-## Play against a friend
+## Play with friends
 
-Press Esc and open the Online page. You both need the same version of the game, so
+Press Esc and open the Online page. You all need the same version of the game, so
 double-click `Update` if yours are different.
 
-1. One of you clicks **Host**, then **Copy**, and sends the code to the other in any
+1. One of you clicks **Host**, then **Copy**, and sends the code to the others in any
    chat.
-2. The other one copies the code and clicks **Paste code and join**.
+2. The others copy the code and click **Paste code and join**.
 
-Often that is all. Some home routers keep the friend out. Then their game shows a
+Up to four can join with the same code, also in the middle of a match. Two of you fight
+a duel, and more a free for all. If the host sets **Opponents** on the Match page to
+more than there are friends, the computer plays the rest. You can type in a name for
+yourself on the Online page.
+
+Often that is all. Some home routers keep a friend out. Then their game shows a
 code, too, after a few seconds. They send it back, the host copies it and clicks
 **Paste their code**, and the two games find each other.
 
 On the same network you need no code: the host's game shows up on the Online page.
 
-A match starts once you have both closed the menu. If you start the game twice on one
-PC to try it alone, the two connect, but the match keeps waiting: only one window can
-be in front, and the other one opens its menu.
+A match starts once everybody has closed the menu, and with more than two of you after
+10 seconds at the latest. If you start the game twice on one PC to try it alone, the two
+connect, but the match keeps waiting: only one window can be in front, and the other one
+opens its menu.
 
-The host's map and rules count for both of you. Yours come back when you leave. While
+The host's map and rules count for all of you. Yours come back when you leave. While
 the host waits, they can go on playing against the computer.
 
 ### If you cannot connect
@@ -155,8 +166,10 @@ the host waits, they can go on playing against the computer.
 
 ### What the game sends
 
-There is no server for the game. The two PCs talk to each other directly, over UDP
-port 12662 or one of the next three. A match needs less than 0.1 Mbit/s each way.
+There is no server for the game. Each friend's PC talks to the host's directly, over UDP
+port 12662 or one of the next three. A duel needs less than 0.1 Mbit/s each way. With
+five players, the host's PC sends about 0.6 Mbit/s, and still less than 0.1 comes from
+each friend.
 
 The code contains the internet address of whoever made it, so only give it to people
 you trust. To learn that address, the game asks a server of Google and one of
@@ -251,7 +264,7 @@ a few choices there, and the line on top is the quick way:
 | `reset rail damage`, `reset rail` or `reset`, then Enter | Puts one value, a whole gun or everything back |
 | `changed` | Shows what you have changed |
 
-Online, this works whoever hosts, and counts for both players at once. What you change
+Online, this works whoever hosts, and counts for everybody at once. What you change
 in a friend's match ends with it. Their game only takes it because it is signed with
 your key. But somebody who changes the program itself can still cheat, because each
 game decides about its own player.
@@ -301,16 +314,17 @@ To publish a new version, raise `config/version` in `project.godot` first, run i
 the game, and then commit and push. From then on `Update` finds it. Only the same
 versions can play each other online.
 
-The tests only use a pretend network. After changing how two games talk to each other,
-let two real ones fight on this PC for a minute and compare what they saw:
+The tests only use a pretend network. After changing how games talk to each other, let
+two real ones, or up to five, fight on this PC for a minute and compare what they saw:
 
 ```
-godot --headless -s tests/two_games.gd
+godot --headless -s tests/real_games.gd
+godot --headless -s tests/real_games.gd -- 5
 ```
 
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
-does, starts it, runs all tests and lets two games play each other.
+does, starts it, runs all tests and lets two games play each other, and then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

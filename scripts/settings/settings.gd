@@ -12,6 +12,8 @@ signal wished(section: String, values: Dictionary)
 ## Up to version 0.6.0 these did what now has another key. Whoever gave that one away
 ## keeps the old one.
 const KEYS_BEFORE := {dash = "E", latch = "Shift"}
+## Nobody else has a say in these, and a match does not depend on them.
+const PERSONAL := ["options", "keys", "loadout", "profile"]
 
 var path := "user://settings.cfg"
 ## Tests put one of their own here.
@@ -19,6 +21,7 @@ var admin: Admin
 var options := GameOptions.new()
 var keys := KeyBinds.new()
 var loadout := Loadout.new()
+var profile := Profile.new()
 var tuning := MoveTuning.new()
 var rules := MatchRules.new()
 ## The karambit comes last.
@@ -53,6 +56,15 @@ func _ready() -> void:
 	loadout.mend(guns)
 	_apply()
 	_apply_keys()
+
+
+## A sound that moves gets new volumes in every step of the match. The engine throws the
+## old ones away two pictures later, even if its thread that mixes the sounds is still
+## reading them, and that crashed the game on an overloaded PC. Waiting for the thread once
+## a picture rules it out, and takes next to no time.
+func _process(_delta: float) -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
 
 
 ## Runs ahead of the menu, so Alt+Enter does not also press a button there.
@@ -119,7 +131,7 @@ func changes(target: Resource) -> Dictionary:
 	return found
 
 
-## What both sides of an online match have to play by.
+## What everybody in an online match has to play by.
 func shared_changes() -> Dictionary:
 	var found := {}
 	for section: String in _shared_sections():
@@ -182,7 +194,7 @@ func is_borrowed(target: Resource) -> bool:
 
 ## Whether you can change this one without being the admin.
 func is_for_everybody(property: Dictionary) -> bool:
-	return property.target in [options, keys, loadout]\
+	return _sections().find_key(property.target) in PERSONAL\
 			or (property.target == rules and property.name in MatchRules.FOR_EVERYBODY)
 
 
@@ -211,7 +223,8 @@ func save() -> void:
 
 ## What goes where in the file.
 func _sections() -> Dictionary:
-	var sections := {"options": options, "keys": keys, "loadout": loadout, "movement": tuning, "match": rules}
+	var sections := {"options": options, "keys": keys, "loadout": loadout, "profile": profile,
+			"movement": tuning, "match": rules}
 	for gun in guns:
 		sections[gun.title.to_lower()] = gun
 	return sections
@@ -219,7 +232,7 @@ func _sections() -> Dictionary:
 
 ## Everything a match depends on.
 func _shared_sections() -> Array:
-	return _sections().keys().filter(func(section: String) -> bool: return section not in ["options", "keys", "loadout"])
+	return _sections().keys().filter(func(section: String) -> bool: return section not in PERSONAL)
 
 
 func _put_own_aside() -> void:

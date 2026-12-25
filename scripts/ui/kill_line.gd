@@ -9,11 +9,13 @@ const FAINT := Color(1.0, 1.0, 1.0, 0.7)
 const LETTERS := 21
 const MARK := Vector2(22.0, 24.0)
 const SCOPE := Vector2(26.0, 26.0)
+const PLACE := Vector2(26.0, 26.0)
+const LAVA := Color("ff7a2e")
 
 var age := 0.0
 
 
-## Nobody did it if they blew themselves up. Then there is only the one name.
+## Nobody did it if they blew themselves up or fell somewhere. Then there is only the one name.
 func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, victim: String, victim_color: Color, is_yours: bool) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var box := StyleBoxFlat.new()
@@ -47,6 +49,10 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 		row.add_child(_name("No scope", GOLD))
 	if hit.is_special:
 		row.add_child(_drawn(MARK, _draw_mark.bind(hit.gun is Karambit)))
+	if hit.place == DeadlyPlace.Kind.VOID:
+		row.add_child(_drawn(PLACE, _draw_fall))
+	elif hit.place == DeadlyPlace.Kind.LAVA:
+		row.add_child(_drawn(PLACE, _draw_lava))
 	row.add_child(_name(victim, victim_color))
 
 
@@ -55,7 +61,7 @@ func _name(text: String, color: Color) -> Label:
 	label.theme_type_variation = &"HudSmall"
 	label.add_theme_font_size_override("font_size", LETTERS)
 	label.text = text
-	label.modulate = color.lerp(Color.WHITE, 0.3)
+	label.modulate = color if color == GOLD else Seat.text_color(color)
 	return label
 
 
@@ -88,3 +94,25 @@ static func _draw_mark(on: Control, from_behind: bool) -> void:
 	on.draw_circle(Vector2(13.0, 7.0), 6.0, FAINT if from_behind else GOLD, true, -1.0, true)
 	if from_behind:
 		on.draw_colored_polygon([Vector2(-3.0, 13.5), Vector2(12.0, 18.5), Vector2(-3.0, 21.5), Vector2(0.5, 17.8)], GOLD)
+
+
+## Somebody falls head first, with arms and legs in the air.
+static func _draw_fall(on: Control) -> void:
+	for limb: Array in [[Vector2(14.5, 14.5), Vector2(11.0, 8.0), 5.5], [Vector2(11.5, 8.0), Vector2(14.5, 1.5), 2.8],
+			[Vector2(10.5, 8.0), Vector2(4.5, 4.0), 2.8], [Vector2(15.0, 13.5), Vector2(21.5, 9.0), 2.6],
+			[Vector2(13.5, 15.0), Vector2(6.0, 16.5), 2.6]]:
+		on.draw_line(limb[0], limb[1], FAINT, limb[2], true)
+	on.draw_circle(Vector2(17.5, 20.0), 4.2, FAINT, true, -1.0, true)
+
+
+## A drop over the waves it comes from.
+static func _draw_lava(on: Control) -> void:
+	var drop := PackedVector2Array([Vector2(13.0, 0.0)])
+	for i in 13:
+		drop.append(Vector2(13.0, 8.0) + Vector2.from_angle(-0.35 + (PI + 0.7) * i / 12.0) * 4.2)
+	on.draw_colored_polygon(drop, GOLD)
+	for height: float in [18.0, 23.5]:
+		var wave := PackedVector2Array()
+		for i in 25:
+			wave.append(Vector2(1.0 + i, height + sin(i * TAU / 12.0) * 1.8))
+		on.draw_polyline(wave, LAVA, 2.8, true)

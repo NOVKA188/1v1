@@ -101,7 +101,7 @@ func test_somebody_who_never_leaves_costs_no_more_and_more() -> void:
 
 func test_you_are_given_away_after_ten_seconds_in_one_spot() -> void:
 	_game.restart()
-	_keep_busy(_game.opponent)
+	_keep_busy(_game.rival())
 	_check(_settings.rules.reveal_after == 10.0 and _settings.rules.reveal_circle == 3.0, "10 s in 3 m")
 	await _wait(6.8)
 	_check(not _warning().visible, "nothing to read at first")
@@ -126,7 +126,7 @@ func test_you_are_given_away_after_ten_seconds_in_one_spot() -> void:
 func test_jumping_and_crouching_in_one_spot_give_you_away_too() -> void:
 	_settings.rules.reveal_after = 3.0
 	_game.restart()
-	_keep_busy(_game.opponent)
+	_keep_busy(_game.rival())
 	Input.action_press("slide")
 	for i in 7:
 		await _press("jump", 0.05)
@@ -141,14 +141,14 @@ func test_jumping_and_crouching_in_one_spot_give_you_away_too() -> void:
 func test_only_a_fight_counts() -> void:
 	_settings.rules.reveal_after = 1.0
 	_game.restart()
-	_keep_busy(_game.opponent)
+	_keep_busy(_game.rival())
 	_player.held_left = 1.5
 	await _wait(1.6)
 	_check(not _player.is_revealed, "nobody can move before the start")
 	await _wait(1.1)
 	_check(_player.is_revealed, "from then on it counts")
 
-	_beat(_player, _game.opponent)
+	_beat(_player, _game.rival())
 	await _wait(0.1)
 	_check(not _player.is_revealed, "the dead are not seen")
 	await _wait(Fighter.RESPAWN_TIME + 0.4)
@@ -156,19 +156,19 @@ func test_only_a_fight_counts() -> void:
 	await _wait(1.0)
 	_check(_player.is_revealed, "then it counts again")
 	_game.restart()
-	_keep_busy(_game.opponent)
+	_keep_busy(_game.rival())
 	await _wait(0.5)
 	_check(not _player.is_revealed, "so does a new match, even in the same place")
 
 	await _wait(1.0)
 	_settings.rules.kills_to_win = 1
-	_beat(_game.opponent, _player)
+	_beat(_game.rival(), _player)
 	await _wait(0.1)
 	_check(_game.is_over() and not _player.is_revealed, "after the last kill it does not matter any more")
 	_settings.rules.kills_to_win = 10
 
 	_game.restart()
-	_keep_busy(_game.opponent)
+	_keep_busy(_game.rival())
 	_settings.rules.reveal_after = 0.0
 	await _wait(1.5)
 	_check(not _player.is_revealed and not _warning().visible, "0 s turns it off")
@@ -185,7 +185,7 @@ func test_only_a_fight_counts() -> void:
 func test_you_see_the_other_one_through_walls_until_they_move() -> void:
 	_settings.rules.reveal_after = 1.0
 	_game.restart()
-	var other: Fighter = _game.opponent
+	var other: Fighter = _game.rival()
 	_freeze(other)
 	other.state.position = _player.position + Vector3(0, 0, 12)
 	other.position = other.state.position
@@ -293,8 +293,9 @@ func _warning() -> Label:
 	return _hud().get_node("Warning")
 
 
+## The distance to the one you fight. It goes along with an arrow.
 func _mark() -> Label:
-	return _hud().get_node("Distance")
+	return _hud()._ways[_game.rival().seat].distance
 
 
 ## Whether anybody would see them through a wall.

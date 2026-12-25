@@ -53,7 +53,7 @@ var is_wrong := false
 var report := ""
 
 
-## Every value that both sides of a match share, in the order of the explanations.
+## Every value that all players of a match share, in the order of the explanations.
 static func all_values() -> Array[Entry]:
 	var all: Array[Entry] = []
 	for target: Resource in [Settings.rules, Settings.tuning] + Settings.guns:
@@ -140,7 +140,7 @@ static func _begins(words: PackedStringArray, beginning: String) -> bool:
 
 
 ## The one that is meant. "Run speed" also fits the speed of a wall run, but then
-## somebody would have said so.
+## somebody would have said so. And "opponent" is not the start of "opponents".
 func _pick(words: PackedStringArray) -> Entry:
 	if found.size() == 1:
 		return found[0]
@@ -148,6 +148,9 @@ func _pick(words: PackedStringArray) -> Entry:
 		return Array(entry.name_words).all(func(part: String) -> bool:
 			return Array(words).any(func(word: String) -> bool:
 				return word.length() >= mini(3, part.length()) and part.begins_with(word))))
+	if said.size() > 1:
+		said = said.filter(func(entry: Entry) -> bool:
+			return Array(entry.name_words).all(func(part: String) -> bool: return part in words))
 	return said[0] if said.size() == 1 else null
 
 

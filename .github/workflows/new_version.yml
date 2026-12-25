@@ -73,4 +73,7 @@ jobs:
         run: "& $env:GODOT --headless --fixed-fps 120 -s tests/run_tests.gd"
 
       - name: Let two games play each other
-        run: "& $env:GODOT --headless -s tests/two_games.gd"
+        run: "& $env:GODOT --headless -s tests/real_games.gd"
+
+      - name: Let five games play each other
+        run: "& $env:GODOT --headless -s tests/real_games.gd -- 5"

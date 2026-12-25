@@ -232,6 +232,24 @@ func test_a_damaged_file_changes_nothing() -> void:
 	_check(settings.changes(settings.keys).is_empty(), "the keys stay as they are")
 
 
+## The engine would throw away volumes that are still being read. See Settings._process().
+func test_every_picture_waits_until_the_sounds_are_mixed() -> void:
+	var settings := _start()
+	var is_mixed := [false]
+	var is_at_it := Semaphore.new()
+	var mixing := Thread.new()
+	mixing.start(func() -> void:
+		AudioServer.lock()
+		is_at_it.post()
+		OS.delay_msec(30)
+		is_mixed[0] = true
+		AudioServer.unlock())
+	is_at_it.wait()
+	settings._process(0.0)
+	_check(is_mixed[0], "the picture waited")
+	mixing.wait_to_finish()
+
+
 func _start() -> SettingsStore:
 	var settings := SettingsStore.new()
 	settings.path = FILE

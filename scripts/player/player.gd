@@ -37,6 +37,11 @@ func _on_settings_changed() -> void:
 		carry(Settings.loadout.numbers(arsenal))
 
 
+func _paint() -> void:
+	super()
+	_view.paint(color())
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look_around(event.screen_relative)

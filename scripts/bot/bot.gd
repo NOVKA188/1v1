@@ -3,6 +3,9 @@ extends Fighter
 ## The opponent. It plays by the same rules as you: it moves with the same keys,
 ## only knows what it can see and hear, notices things a moment late, and its aim
 ## wanders like a hand on a mouse.
+##
+## It fights one of the others at a time. With more than one of them around it thinks
+## about whom every now and then.
 
 ## Degrees to either side of where it looks.
 const VIEW := 60.0
@@ -14,6 +17,15 @@ const GUN_HEARING := 52.0
 const LOOK_TIME := 0.08
 ## It goes on looking for you this long.
 const MEMORY := 5.0
+## How often it thinks about whom to fight. It takes whoever is closest, but this many
+## metres count for somebody it can see right now, who hurt it a moment ago, or whom it
+## fights already. And they count against every second since it noticed them.
+const CHOOSE_TIME := 0.2
+const IN_SIGHT := 30.0
+const ANGRY := 15.0
+const ANGRY_FOR := 3.0
+const STICKING := 10.0
+const FORGETTING := 6.0
 ## The aim is this many times worse at first sight, and settles after about this
 ## many seconds.
 const STARTLED := 2.2
@@ -85,6 +97,16 @@ const ZOOM_TIME := 0.15
 const CHEST := 1.05
 const LOW_CHEST := 0.6
 
+
+## One of the others, and what it noticed of them last.
+class Rival:
+	var who: Fighter
+	var at := Vector3.ZERO
+	var noticed := -INF
+	var hurt_me := -INF
+	var is_in_view := false
+
+
 var paths: ArenaPaths
 var skill: BotSkill
 ## How it likes to move while it goes somewhere, and while somebody is around.
@@ -93,7 +115,9 @@ var fighting := Runner.fighting()
 
 var _runner: Runner
 var _pilot: Pilot
+var _rivals: Array[Rival] = []
 var _enemy: Fighter
+var _choose_left := 0.0
 var _now := 0.0
 
 ## What it saw but has not noticed yet.
@@ -152,7 +176,10 @@ func appear_at(spot: Node3D) -> void:
 
 func _decide(delta: float) -> void:
 	_now += delta
-	_find_enemy()
+	_choose_left -= delta
+	if _choose_left <= 0.0 or not is_instance_valid(_enemy):
+		_choose_left = CHOOSE_TIME
+		_find_enemy()
 	_look_out(delta)
 	_go(delta)
 	_aim(delta)
@@ -160,24 +187,97 @@ func _decide(delta: float) -> void:
 	_shoot(delta)
 
 
-# --- Seeing and hearing ---------------------------------------------------
+# --- Whom to fight --------------------------------------------------------
+
+
+## Some may have come or gone. Nobody has to fear those that only run away, unless there
+## is nobody else.
+func _meet_the_others() -> void:
+	_rivals = _rivals.filter(func(rival: Rival) -> bool: return is_instance_valid(rival.who))
+	var others := get_tree().get_nodes_in_group(GROUP).filter(func(who: Fighter) -> bool: return who != self)
+	var shooting := others.filter(func(who: Fighter) -> bool: return not who is Bot or who.skill.shoots)
+	for who: Fighter in shooting if shooting else others:
+		if _rival(who) == null:
+			_rivals.append(_get_to_know(who))
+	_runner.in_portions = _rivals.size() > 1
+
+
+func _get_to_know(who: Fighter) -> Rival:
+	var rival := Rival.new()
+	rival.who = who
+	who.fired.connect(_on_shot_heard.bind(rival))
+	who.happened.connect(func(_event: PlayerMover.Event, _amount: float) -> void: _hear(rival, HEARING))
+	return rival
+
+
+## Null for somebody it does not fight.
+func _rival(who: Fighter) -> Rival:
+	for rival in _rivals:
+		if rival.who == who:
+			return rival
+	return null
 
 
 func _find_enemy() -> void:
-	if is_instance_valid(_enemy):
-		return
-	for fighter: Fighter in get_tree().get_nodes_in_group(GROUP):
-		if fighter != self:
-			_enemy = fighter
-			_enemy.fired.connect(_on_shot_heard)
-			_enemy.happened.connect(func(_event: PlayerMover.Event, _amount: float) -> void: _hear(HEARING))
+	_meet_the_others()
+	var best := _rivals[0] if _rivals else Rival.new()
+	if _rivals.size() > 1:
+		var most := -INF
+		for rival in _rivals:
+			_look_for(rival)
+			var worth := _worth(rival)
+			if worth > most:
+				most = worth
+				best = rival
+	if best.who != _enemy:
+		_turn_to(best)
+
+
+func _look_for(rival: Rival) -> void:
+	rival.is_in_view = _can_see(rival.who)
+	if rival.is_in_view or (rival.who.is_revealed and not rival.who.down):
+		rival.at = rival.who.position
+		rival.noticed = _now
+
+
+## In metres. Somebody it knows nothing about is worth less than anybody else.
+func _worth(rival: Rival) -> float:
+	if rival.who.down or _now - rival.noticed > MEMORY:
+		return -INF
+	var worth := -rival.at.distance_to(position) - (_now - rival.noticed) * FORGETTING
+	if rival.is_in_view:
+		worth += IN_SIGHT
+	if _now - rival.hurt_me < ANGRY_FOR:
+		worth += ANGRY
+	if rival.who == _enemy:
+		worth += STICKING
+	return worth
+
+
+## It still has to notice everything about them.
+func _turn_to(rival: Rival) -> void:
+	_enemy = rival.who
+	_sightings.clear()
+	_in_view = rival.is_in_view
+	_sees = false
+	_seen_for = 0.0
+	_unseen_for = _now - rival.noticed
+	_known = rival.at
+	_known_velocity = Vector3.ZERO
+	_known_flying = false
+	_known_low = false
+	_behind_for = 0.0
+	_rail_ready = INF
+
+
+# --- Seeing and hearing ---------------------------------------------------
 
 
 func _look_out(delta: float) -> void:
 	_look_left -= delta
 	if _look_left <= 0.0:
 		_look_left = LOOK_TIME
-		_in_view = _can_see_enemy()
+		_in_view = _can_see(_enemy)
 	if _in_view and is_instance_valid(_enemy):
 		_sightings.append({
 			at = _enemy.position, velocity = _enemy.state.velocity,
@@ -206,17 +306,17 @@ func _look_out(delta: float) -> void:
 			_known_low = false
 			_known_yaw = _enemy.yaw
 		elif _are_they_loading():
-			_hear(LOADING_HEARD)
+			_hear(_rival(_enemy), LOADING_HEARD)
 	_behind_for = _behind_for + delta if _sees and _is_behind_them() else 0.0
 
 
-func _can_see_enemy() -> bool:
-	if not is_instance_valid(_enemy) or _enemy.down:
+func _can_see(who: Fighter) -> bool:
+	if not is_instance_valid(who) or who.down:
 		return false
-	var way := _enemy.middle() - eyes()
+	var way := who.middle() - eyes()
 	if _look_direction().angle_to(way) > deg_to_rad(VIEW) and way.length() > 3.0:
 		return false
-	return Trace.is_clear(self, eyes(), _enemy.eyes()) or Trace.is_clear(self, eyes(), _enemy.middle())
+	return Trace.is_clear(self, eyes(), who.eyes()) or Trace.is_clear(self, eyes(), who.middle())
 
 
 ## Whoever stays in one spot for too long is shown to everybody, also through walls.
@@ -224,9 +324,9 @@ func _is_told() -> bool:
 	return is_instance_valid(_enemy) and _enemy.is_revealed and not _enemy.down
 
 
-func _on_shot_heard(which: Gun) -> void:
-	_hear(BLADE_HEARING if which is Karambit else GUN_HEARING)
-	if which is RailGun:
+func _on_shot_heard(which: Gun, rival: Rival) -> void:
+	_hear(rival, BLADE_HEARING if which is Karambit else GUN_HEARING)
+	if which is RailGun and rival.who == _enemy:
 		_rail_ready = _now + 1.0 / which.fire_rate
 
 
@@ -236,12 +336,16 @@ func _are_they_loading() -> bool:
 
 
 ## A noise only gives a rough idea of where somebody is.
-func _hear(range_of_sound: float) -> void:
-	if _sees or down or _enemy.position.distance_to(position) > range_of_sound:
+func _hear(rival: Rival, range_of_sound: float) -> void:
+	var is_enemy := rival.who == _enemy
+	if (is_enemy and _sees) or down or rival.who.position.distance_to(position) > range_of_sound:
 		return
-	_known = _enemy.position + Vector3(randf_range(-2.0, 2.0), 0.0, randf_range(-2.0, 2.0))
-	_known_velocity = Vector3.ZERO
-	_unseen_for = minf(_unseen_for, 1.0)
+	rival.at = rival.who.position + Vector3(randf_range(-2.0, 2.0), 0.0, randf_range(-2.0, 2.0))
+	rival.noticed = maxf(rival.noticed, _now - 1.0)
+	if is_enemy:
+		_known = rival.at
+		_known_velocity = Vector3.ZERO
+		_unseen_for = minf(_unseen_for, 1.0)
 
 
 # --- Moving ---------------------------------------------------------------
@@ -785,6 +889,9 @@ func _look_direction() -> Vector3:
 
 
 func _on_spawned() -> void:
+	for rival in _rivals:
+		rival.noticed = -INF
+		rival.hurt_me = -INF
 	_sightings.clear()
 	_in_view = false
 	_sees = false
@@ -795,9 +902,22 @@ func _on_spawned() -> void:
 	_is_proud = false
 
 
-## Being shot tells it where to look.
+## Being shot tells it where to look. If it was somebody else, it thinks about that as
+## soon as it has noticed.
 func _on_was_hit(hit: Hit) -> void:
-	if hit.shooter != self and not _sees:
-		_known = hit.shooter.position
+	if hit.shooter == self:
+		return
+	if _rival(hit.shooter) == null:
+		_meet_the_others()
+	var rival := _rival(hit.shooter)
+	if rival == null:
+		return
+	rival.at = hit.shooter.position
+	rival.noticed = maxf(rival.noticed, _now - 0.5)
+	rival.hurt_me = _now
+	if hit.shooter != _enemy:
+		_choose_left = minf(_choose_left, skill.reaction)
+	elif not _sees:
+		_known = rival.at
 		_known_velocity = Vector3.ZERO
 		_unseen_for = minf(_unseen_for, 0.5)

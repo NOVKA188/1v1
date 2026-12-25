@@ -3,38 +3,6 @@
 [ext_resource type="Script" path="res://scripts/ui/console.gd" id="console"]
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 
-[sub_resource type="StyleBoxFlat" id="line"]
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
-bg_color = Color(0.13333334, 0.16470589, 0.23137255, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.22745098, 0.27058825, 0.3764706, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="line_focus"]
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.9411765, 0.7058824, 0.27058825, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
 [node name="Console" type="CanvasLayer"]
 process_mode = 3
 visible = false
@@ -74,13 +42,7 @@ text = "Everything you change here works right away."
 [node name="Line" type="LineEdit" parent="Panel/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.93333334, 0.94509804, 0.96862745, 1)
-theme_override_colors/font_placeholder_color = Color(0.44, 0.48, 0.57, 1)
-theme_override_colors/caret_color = Color(0.9411765, 0.7058824, 0.27058825, 1)
-theme_override_colors/selection_color = Color(0.9411765, 0.7058824, 0.27058825, 0.35)
 theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("line")
-theme_override_styles/focus = SubResource("line_focus")
 placeholder_text = "rail damage 80"
 max_length = 80
 context_menu_enabled = false
