@@ -113,7 +113,7 @@ func test_words_and_a_value_change_something() -> void:
 			["set rail_damage = 80", "Rail gun damage", 80.0, "from 60 to 80"],
 			["^rail damage 80", "Rail gun damage", 80.0, "from 60 to 80"],
 			["karambit damage 999", "Karambit damage", 150.0, "the highest it goes"],
-			["sword damage 60", "Katana damage", 60.0, "from 50 to 60"],
+			["sword damage 60", "Katana damage", 60.0, "from 45 to 60"],
 			["knife damage 25", "Butterfly knife damage", 25.0, "from 20 to 25"],
 			["kills -3", "Kills to win", 1.0, "the lowest it goes"],
 			["run speed 12,34 m/s", "Run speed", 12.3, "to 12.3 m/s"],

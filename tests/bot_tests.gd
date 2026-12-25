@@ -405,11 +405,19 @@ func test_it_does_not_have_to_look_where_it_dashes() -> void:
 	seed(4)
 	await _meet(20.0, Level.EXTRA_HARD, 3)
 	var off: Array[float] = []
+	# A press right before it can dash still counts, and goes where the keys pointed then.
+	var asked := [0.0]
+	var note_press := func() -> void:
+		if _bot._command.dash_pressed:
+			asked[0] = _bot._command.yaw
+	tree.physics_frame.connect(note_press)
 	_bot.happened.connect(func(event: Event, _amount: float) -> void:
 		if event == Event.DASH:
+			note_press.call()
 			var way := _bot.state.velocity * Vector3(1, 0, 1)
-			off.append(rad_to_deg(Vector3.FORWARD.rotated(Vector3.UP, _bot.yaw).angle_to(way))))
+			off.append(rad_to_deg(Vector3.FORWARD.rotated(Vector3.UP, asked[0]).angle_to(way))))
 	await _under_fire(12.0)
+	tree.physics_frame.disconnect(note_press)
 	_check(off.size() >= 3 and off.any(func(degrees: float) -> bool: return degrees > 60.0),
 			"degrees between its look and its dashes: %s" % [off])
 	_check(off.all(func(degrees: float) -> bool: return absf(degrees - snappedf(degrees, 45.0)) < 1.0),
