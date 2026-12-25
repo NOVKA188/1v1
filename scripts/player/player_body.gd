@@ -181,6 +181,8 @@ func _ready() -> void:
 	_fighter.fired.connect(func(gun: Gun) -> void: _gun.flash(gun))
 	_fighter.swapped.connect(_hold)
 	_fighter.spawned.connect(_on_spawned)
+	_fighter.passed_gate.connect(func(turn: float) -> void:
+		_last_velocity = _last_velocity.rotated(Vector3.UP, turn))
 	_fighter.was_hit.connect(_on_was_hit)
 	_fighter.died.connect(_on_died)
 	_fighter.repainted.connect(_dress)
@@ -212,6 +214,11 @@ func head() -> Vector3:
 
 func muzzle() -> Vector3:
 	return _gun.muzzle()
+
+
+## Of the blade in hand. See GunModel.
+func side_of_cut() -> Vector3:
+	return _gun.side_of_cut(_fighter.eyes())
 
 
 func paint(color: Color) -> void:
@@ -572,8 +579,16 @@ func _show_flash(strength: float) -> void:
 
 
 func _on_died(hit: Hit) -> void:
-	Remains.scatter(self, _fighter.state.velocity, hit)
 	visible = false
+	if hit.cuts_in_two():
+		# The sword that did it only starts to move when everything is decided.
+		_fall_in_two.call_deferred(hit)
+	else:
+		Remains.scatter(self, _fighter.state.velocity, hit)
+
+
+func _fall_in_two(hit: Hit) -> void:
+	Halves.cut(self, _fighter.state.velocity, hit)
 
 
 # --- Helpers --------------------------------------------------------------

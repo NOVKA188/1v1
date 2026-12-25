@@ -8,10 +8,13 @@ extends SceneTree
 const SUITES: Array[GDScript] = [
 	preload("res://tests/movement_tests.gd"),
 	preload("res://tests/dive_tests.gd"),
+	preload("res://tests/gate_tests.gd"),
 	preload("res://tests/playground_tests.gd"),
 	preload("res://tests/figure_eight_tests.gd"),
 	preload("res://tests/octagon_tests.gd"),
+	preload("res://tests/temple_town_tests.gd"),
 	preload("res://tests/gun_tests.gd"),
+	preload("res://tests/blade_tests.gd"),
 	preload("res://tests/pose_tests.gd"),
 	preload("res://tests/reload_tests.gd"),
 	preload("res://tests/health_tests.gd"),
@@ -27,6 +30,7 @@ const SUITES: Array[GDScript] = [
 	preload("res://tests/admin_tests.gd"),
 	preload("res://tests/settings_tests.gd"),
 	preload("res://tests/replay_tests.gd"),
+	preload("res://tests/news_tests.gd"),
 	preload("res://tests/game_tests.gd"),
 ]
 
@@ -54,6 +58,7 @@ class Mistakes extends Logger:
 ## Your own settings neither change what a test does nor get changed by it.
 static func use_other_settings(settings: Variant, file: String) -> void:
 	settings.path = file
+	settings.news_read = ProjectSettings.get_setting("application/config/version")
 	Archive.folder = ""
 	for target: Resource in settings._sections().values():
 		settings.reset(target)

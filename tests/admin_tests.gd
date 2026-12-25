@@ -112,7 +112,9 @@ func test_words_and_a_value_change_something() -> void:
 			["rail damage 80", "Rail gun damage", 80.0, "from 60 to 80"],
 			["set rail_damage = 80", "Rail gun damage", 80.0, "from 60 to 80"],
 			["^rail damage 80", "Rail gun damage", 80.0, "from 60 to 80"],
-			["knife damage 999", "Karambit damage", 150.0, "the highest it goes"],
+			["karambit damage 999", "Karambit damage", 150.0, "the highest it goes"],
+			["sword damage 60", "Katana damage", 60.0, "from 50 to 60"],
+			["knife damage 25", "Butterfly knife damage", 25.0, "from 20 to 25"],
 			["kills -3", "Kills to win", 1.0, "the lowest it goes"],
 			["run speed 12,34 m/s", "Run speed", 12.3, "to 12.3 m/s"],
 			["packs off", "Health packs", false, "from On to Off"],
@@ -122,8 +124,9 @@ func test_words_and_a_value_change_something() -> void:
 		for entry: Variant in read.orders:
 			_check(entry.title == case[1] and read.orders[entry] == case[2], "%s to %s" % [entry.title, read.orders[entry]])
 	for case: Array in [
-			["damage 80", "Add a word"], ["blast damage 80", "Which one"], ["rail damage 60", "already"],
-			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground or Octagon"],
+			["damage 80", "Add a word"], ["blast damage 80", "Which one"], ["melee reach 3", "Which one"],
+			["rail damage 60", "already"],
+			["rail damage lots", "can be 1 to 150"], ["map moon", "can be Figure Eight, Playground, Octagon or Temple Town"],
 			["reset rail", "Nothing is changed"], ["reset banana", "No value fits"]]:
 		var read: Variant = _read(case[0])
 		_check(read.orders.is_empty() and case[1] in read.answer, "\"%s\": %s" % [case[0], read.answer])
@@ -204,7 +207,7 @@ func test_the_shortcuts_show_one_group() -> void:
 		_console._shortcuts[title].button_pressed = true
 		var strangers := _shown().filter(func(row: Variant) -> bool: return row._target != target)
 		_check(_shown().size() == _settings.exported(target).size() and strangers.is_empty(), "%s: %d rows" % [title, _shown().size()])
-	_console._shortcuts["Karambit"].button_pressed = false
+	_console._shortcuts[_settings.guns[-1].title].button_pressed = false
 	_check(_line.text == "" and _shown().size() == _all(), "pressing it again shows everything")
 	await _tap(KEY_F1)
 

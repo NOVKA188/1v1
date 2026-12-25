@@ -33,6 +33,9 @@ const DUST := 2.6
 ## A friend's landing is heard of while they still show up to this high above the floor.
 const FLOOR_REACH := 6.0
 
+## Whoever is stabbed is not further away than this.
+const SIGHT := 5.0
+
 ## They are your own, and you look out of this fighter's eyes.
 @export var own := false
 
@@ -55,6 +58,7 @@ func _ready() -> void:
 	_fighter.died.connect(_on_died)
 	_fighter.happened.connect(_on_happened)
 	_fighter.spawned.connect(func() -> void: _dash_left = 0.0)
+	_fighter.passed_gate.connect(func(_turn: float) -> void: _trail_from = _fighter.position)
 
 
 ## A friend's moves are heard of a moment before they show, so this goes by how far
@@ -76,7 +80,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 	match event:
-		PlayerMover.Event.DASH, PlayerMover.Event.DIVE:
+		PlayerMover.Event.DASH, PlayerMover.Event.DIVE, PlayerMover.Event.LAUNCH:
 			var goes_down := event == PlayerMover.Event.DIVE
 			_trails = DROP_TRAILS if goes_down else TRAILS
 			_trail_ticks = DROP_TICKS if goes_down else TRAIL_TICKS
@@ -105,7 +109,7 @@ func _on_fired(gun: Gun) -> void:
 	if not gun is RayGun or gun.heft < HEAVY:
 		return
 	var at := _fighter.muzzle()
-	var way := Vector3.FORWARD.rotated(Vector3.RIGHT, _fighter.pitch).rotated(Vector3.UP, _fighter.yaw)
+	var way := _fighter.look()
 	Effects.glow(_fighter, at, gun.color.lerp(Color.WHITE, 0.4), 2.2 * gun.heft, 7.0, 0.12)
 	if _pellets:
 		Effects.sparks(_fighter, at, way, gun.color, 26, 22.0, 24.0, 0.22)
@@ -118,11 +122,22 @@ func _on_fired(gun: Gun) -> void:
 
 ## Not in your own face, though. You should see who got you.
 func _on_died(hit: Hit) -> void:
+	if hit.place == DeadlyPlace.Kind.LAVA:
+		Effects.splash(_fighter, _fighter.position, DeadlyPlace.LAVA_LIGHT)
+		return
+	if hit.place == DeadlyPlace.Kind.VOID:
+		Effects.swallow(_fighter, _fighter.position, DeadlyPlace.CLOUD)
+		return
 	var at := _fighter.middle()
 	var way := (at - hit.from).normalized()
 	if own:
 		Effects.leftovers(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
-	else:
+	elif hit.gun is ButterflyKnife:
+		var line := _fighter.spine()
+		var look := hit.shooter.look()
+		var inside := Geometry3D.get_closest_points_between_segments(line[0], line[1], hit.from, hit.from + look * SIGHT)[0]
+		Effects.prick(_fighter, inside - look * PlayerMover.RADIUS, look, _fighter.color(), hit.gun.color)
+	elif not hit.cuts_in_two():
 		Effects.burst(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
 
 

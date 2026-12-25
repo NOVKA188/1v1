@@ -5,6 +5,7 @@ extends CanvasLayer
 const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
 const GunsPage := preload("res://scripts/ui/guns_page.gd")
 const HowToPlay := preload("res://scripts/ui/how_to_play.gd")
+const NewsPage := preload("res://scripts/ui/news_page.gd")
 const PaintPage := preload("res://scripts/ui/paint_page.gd")
 const ReplaysPage := preload("res://scripts/ui/replays_page.gd")
 const VIEWER := preload("res://scenes/ui/viewer.tscn")
@@ -48,6 +49,8 @@ func _ready() -> void:
 	_add_tab("Keys", Settings.keys, KeyBinds.HELP, KEYS_HINT)
 	_add_choice_above_keys()
 	_pages.add_child(HowToPlay.new())
+	var news := NewsPage.new()
+	_pages.add_child(news)
 
 	%Version.text = "Version %s" % Online.version()
 	_pages.tab_changed.connect(func(_tab: int) -> void: _show_buttons())
@@ -59,6 +62,11 @@ func _ready() -> void:
 	Online.joined.connect(_on_joined)
 	_show_buttons()
 	_set_open(false)
+	if news.missed:
+		_pages.current_tab = news.get_index()
+		Settings.news_read = Online.version()
+		# The match has to be ready before it can stop.
+		_set_open.call_deferred(true)
 
 
 ## Runs ahead of the buttons, so Esc closes the menu whatever has the focus.

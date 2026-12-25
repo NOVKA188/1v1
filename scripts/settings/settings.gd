@@ -33,6 +33,9 @@ var guns: Array[Gun] = [
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
 ]
 
+## The version whose news you have read. Empty after an update from one that had none yet.
+var news_read := ""
+
 ## An untouched copy of each kind of values. Exported programs cannot look up
 ## what a script's defaults were.
 var _untouched := {}
@@ -47,7 +50,8 @@ var _unused := {}
 var _is_repainted := false
 
 
-func _ready() -> void:
+## Not only when it is ready, because the match picks its map before that.
+func _enter_tree() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	if admin == null:
 		admin = Admin.new()
@@ -55,11 +59,21 @@ func _ready() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_load(section, sections[section])
+	_load_news_read()
 	_free_chosen_keys()
 	loadout.mend(guns)
 	_load_paint()
 	_apply()
 	_apply_keys()
+
+
+## A sound that moves gets new volumes in every step of the match. The engine throws the
+## old ones away two pictures later, even if its thread that mixes the sounds is still
+## reading them, and that crashed the game on an overloaded PC. Waiting for the thread once
+## a picture rules it out, and takes next to no time.
+func _process(_delta: float) -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
 
 
 ## Runs ahead of the menu, so Alt+Enter does not also press a button there.
@@ -223,6 +237,7 @@ func save() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_store(file, section, sections[section])
+	file.set_value("news", "read", news_read)
 	file.save(path)
 	if _is_repainted:
 		_is_repainted = false
@@ -318,6 +333,15 @@ func _load(section: String, target: Resource) -> void:
 				_unused.get_or_add(section, {})[property.name] = value
 		elif _fits(property, value):
 			target.set(property.name, value)
+
+
+## Whoever starts the game for the first time has missed nothing.
+func _load_news_read() -> void:
+	var file := ConfigFile.new()
+	if file.load(path) == OK:
+		news_read = str(file.get_value("news", "read", ""))
+	else:
+		news_read = ProjectSettings.get_setting("application/config/version")
 
 
 ## Whether the menu could have set this value.

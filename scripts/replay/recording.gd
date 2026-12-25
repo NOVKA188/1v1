@@ -130,8 +130,7 @@ func look(who: int, at: float) -> Snapshot:
 	var next := role.picture(int(place) + 1)
 	if last == null or next == null:
 		return last
-	# Nobody runs from one life to the next.
-	return last.towards(next, place - int(place)) if next.life == last.life else last
+	return last.on_the_way_to(next, place - int(place), EVERY / SECOND)
 
 
 ## Everything that happened after the first of these times, up to the second one.

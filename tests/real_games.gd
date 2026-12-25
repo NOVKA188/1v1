@@ -2,7 +2,7 @@ extends SceneTree
 ## Lets real games fight each other over the real network of this PC, and compares what
 ## they saw. The other tests only use a pretend network. From the project folder:
 ##   godot --headless -s tests/real_games.gd
-## That is two of them. With "-- 5" at the end it is five, all against all.
+## That is two of them. With "-- 5" at the end it is five, all against all, on the big map.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
 const Tests := preload("res://tests/run_tests.gd")
@@ -19,6 +19,7 @@ const GUNS := [
 	["Rail gun", "Rocket launcher", "Rifle"],
 	["Plasma gun", "Grenade launcher", "Desert Eagle"],
 ]
+const BLADES := ["Katana", "Butterfly knife", "Karambit"]
 const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
 ## The first guest is the admin. Everybody gets a pair of keys that only exists for this
 ## test, and in the middle of the fight that guest opens the console and types this.
@@ -57,7 +58,10 @@ func _initialize() -> void:
 	_online = root.get_node("Online")
 	settings.rules.kills_to_win = 50
 	settings.rules.opponents = 0
+	if count > 2:
+		settings.rules.map = MatchRules.Map.TEMPLE_TOWN
 	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
+	settings.change(settings.loadout, &"blade", BLADES[_number % BLADES.size()])
 
 	if _number == 0:
 		_online.host()
@@ -161,7 +165,7 @@ func _slowest(number_of: Callable) -> float:
 
 
 ## Runs and dashes at whoever is nearest and around, and shoots badly with one gun after
-## the other. The karambit slashes and strikes in turns.
+## the other. A blade attacks and strikes hard in turns.
 func _fight(tick: int) -> void:
 	var target: Variant = _nearest()
 	if target == null:
@@ -171,7 +175,7 @@ func _fight(tick: int) -> void:
 		_aim_error = Vector3(_random.randfn(0.0, 0.35), _random.randfn(0.0, 0.3), _random.randfn(0.0, 0.35))
 	for i in KEYS.size():
 		_hold(KEYS[i], tick % 320 == i * 80)
-	var is_close: bool = _player.gun() is Karambit
+	var is_close: bool = _player.gun() is Blade
 	var there: Vector3 = target.middle() + _aim_error - _player.eyes()
 	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
 	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y), 0.2)
@@ -265,7 +269,7 @@ func _compare(all: Array) -> Array[String]:
 			if absf(there.health - truth.health) > 0.01:
 				problems.append("%s: another health, %.2f" % [whom, there.health])
 		for section: String in own.rules:
-			for number: String in ["kills_to_win", "opponents"]:
+			for number: String in ["kills_to_win", "opponents", "map"]:
 				own.rules[section].erase(number)
 			if own.rules[section] != WANTED.get(section, {}):
 				problems.append("%s's game: the %s is not what the admin wanted, %s" % [

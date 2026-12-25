@@ -9,7 +9,7 @@ func _init() -> void:
 	role = "Right in their face. One quick stab after the other."
 	attack = "stab"
 	trick = "flips it around"
-	trick_time = 3.1
+	trick_time = 3.6
 	color = Color("e66bff")
 	model = preload("res://scenes/guns/butterfly_knife.tscn")
 	sound = preload("res://audio/knife_stab.wav")

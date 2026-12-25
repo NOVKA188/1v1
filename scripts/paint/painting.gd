@@ -67,6 +67,12 @@ func show_in(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"is_painted", true)
 
 
+## Hangs whatever is in one material into another one.
+static func copy(from: ShaderMaterial, to: ShaderMaterial) -> void:
+	for value: StringName in [&"paint", &"paint_colors", &"is_painted"]:
+		to.set_shader_parameter(value, from.get_shader_parameter(value))
+
+
 ## Shows what has been painted since then, wherever it hangs.
 func refresh() -> void:
 	if _picture_shown:

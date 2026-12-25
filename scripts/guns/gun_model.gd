@@ -82,6 +82,12 @@ func hang(_hips: Transform3D, _height: float) -> void:
 	pass
 
 
+## Whatever cuts goes through the air like a sheet. This is the side that points out of it
+## for whoever looks from there. If nothing cuts, it is one from the left to the right.
+func side_of_cut(_eye: Vector3) -> Vector3:
+	return Vector3.DOWN
+
+
 func flash(gun: Gun) -> void:
 	if can_flash:
 		_flash.burst(gun)

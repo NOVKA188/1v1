@@ -109,6 +109,11 @@ func cut(longest: float) -> Vector2:
 	return Vector2(maxf(_time - _cuts.y, 0.0), minf(_time - _cuts.x, longest))
 
 
+## Whether anything is cut in this move.
+func has_cut() -> bool:
+	return _cuts != Vector2.INF
+
+
 ## How far the cut had got that many seconds ago, from 0 to 1.
 func along_cut(ago: float) -> float:
 	return clampf(inverse_lerp(_cuts.x, _cuts.y, _time - ago), 0.0, 1.0)

@@ -517,7 +517,7 @@ func test_nothing_tells_of_a_console_without_the_key() -> void:
 func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	_settings.reset(_settings.loadout)
 	var cards := _game.get_node("Menu").find_children("*", "GunCard", true, false)
-	_check(cards.size() == KARAMBIT + 1, "a card for each gun and the karambit (%d)" % cards.size())
+	_check(cards.size() == _settings.guns.size(), "a card for each gun and each blade (%d)" % cards.size())
 	var card: Node = cards.filter(func(each: Node) -> bool: return each.gun.title == "Plasma gun")[0]
 	_check(card.places.size() == 3 and not card.places[1].button_pressed, "three places, none of them taken by the plasma gun")
 

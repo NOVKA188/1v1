@@ -8,6 +8,9 @@ func _ready() -> void:
 
 
 func _update() -> void:
+	# The arena of a replay hears of changes until the end of the picture in which it goes.
+	if not is_inside_tree():
+		return
 	var high := Settings.options.high_quality
 	environment.ssao_enabled = high
 	var view := get_viewport()

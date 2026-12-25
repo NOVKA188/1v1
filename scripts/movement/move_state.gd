@@ -48,8 +48,15 @@ var dashes_left := 0
 ## from one moment to the next.
 var pace := 1.0
 
+## Gates they have gone through, and how far around those have turned them, in radians.
+var gates := 0
+var turned := 0.0
+
 ## Already used the pad under the feet. It works again after leaving it.
 var on_pad := false
+## The keys they held when a launch pad threw them. Those do not steer until they change, or
+## until the flight is over.
+var thrown_with := Vector2.ZERO
 ## Time left in which the ground takes no speed away.
 var glide := 0.0
 

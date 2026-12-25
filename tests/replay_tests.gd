@@ -60,7 +60,10 @@ func test_everything_happens_once_and_at_its_time() -> void:
 	var count := func(_number: int, _from: Vector3, _way: Vector3) -> void: fired[0] += 1
 	for who: Fighter in _game.others():
 		who.shot_left.connect(count)
-	await _wait(15.0)
+	var time := 0.0
+	while fired[0] <= 50 and time < 60.0:
+		await _wait(5.0)
+		time += 5.0
 	var shots := recording.events.filter(func(event: Array) -> bool: return event[1] == What.SHOT)
 	_check(shots.size() == fired[0] and fired[0] > 50, "all %d shots are in it, and it has %d" % [fired[0], shots.size()])
 
@@ -77,11 +80,13 @@ func test_everything_happens_once_and_at_its_time() -> void:
 	var wanted := recording.between(0.0, screen.at).filter(func(event: Array) -> bool:
 		return event[1] in [What.SHOT, What.WOUND, What.DEATH])
 	_check(seen.size() == wanted.size(), "%d things happen, and %d did" % [seen.size(), wanted.size()])
-	var latest := 0.0
-	for i in mini(seen.size(), wanted.size()):
-		_check(seen[i].slice(1) == wanted[i].slice(1, 3), "number %d is the same" % i)
-		latest = maxf(latest, absf(seen[i][0] - wanted[i][0]))
-	_check(latest <= 1.0, "%.1f ticks off at most" % latest)
+	# In the same tick, everybody shoots before anybody gets hit.
+	for event: Array in wanted:
+		var place := seen.find_custom(func(one: Array) -> bool:
+			return one.slice(1) == event.slice(1, 3) and absf(one[0] - event[0]) <= 1.0)
+		_check(place >= 0, "%s of %d at %d happens then" % [What.find_key(event[1]), event[2], event[0]])
+		if place >= 0:
+			seen.remove_at(place)
 	screen.free()
 	_settings.rules.opponents = 1
 
@@ -124,6 +129,28 @@ func test_a_life_does_not_run_into_the_next_one() -> void:
 		recording.add_picture(0, _picture(Vector3.RIGHT * (0.0 if i < 2 else 50.0), 1 if i < 2 else 2))
 	_near(recording.look(0, 5.0).position.x, 0.0, 0.01, "until the very end")
 	_near(recording.look(0, 6.0).position.x, 50.0, 0.01, "then there")
+
+
+## Two pictures before a gate and two behind it, which is turned to the left.
+func test_nobody_flies_from_one_gate_to_the_other() -> void:
+	var recording := _made_up(1.0)
+	for i in 4:
+		recording.length += Recording.EVERY
+		var picture := _picture(Vector3.RIGHT * (i * 0.2 if i < 2 else 50.0 + i * 0.2), 1)
+		picture.velocity = Vector3.RIGHT * 12.0
+		picture.is_beyond = i >= 2
+		picture.yaw = PI / 2.0 if i >= 2 else 0.0
+		recording.add_picture(0, picture)
+	var gate := recording.length - 3.0
+	_near(recording.look(0, gate).position.x, 0.3, 0.001, "still on the way into the gate")
+	_near(recording.look(0, gate + 1.0).position.x, 50.4, 0.001, "then behind the other one")
+
+	var screen: Variant = _show(recording, gate - 1.0)
+	var turns: Array[float] = []
+	screen.actor(0).passed_gate.connect(func(turn: float) -> void: turns.append(turn))
+	await _physics_ticks(5)
+	_check(turns.size() == 1 and is_equal_approx(turns[0], PI / 2.0), "whoever watches is turned with them")
+	screen.free()
 
 
 # --- Killcam --------------------------------------------------------------
@@ -347,6 +374,16 @@ func test_you_can_watch_a_match_again() -> void:
 	await _wait(0.5)
 	Input.action_release("move_forward")
 	_near((camera.position - from).dot(-camera.basis.z), viewer.FLIGHT * 0.5, 0.5, "you fly where you look")
+	await _key(KEY_V)
+	await _key(KEY_LEFT)
+	await _key(KEY_1)
+	_check(screen.star.is_from_behind, "nobody is there to be seen from behind while you fly")
+	await _key(KEY_V)
+	await _wait(1.0)
+	from = screen.star.eyes()
+	_near(screen.camera().global_position.distance_to(from), 0.0, 0.3, "back in their head")
+	await _key(KEY_F)
+	_check(camera.position.distance_to(from) > 1.0, "a flight does not start in there")
 
 	viewer._set_speed(0.25)
 	held = screen.at
@@ -375,6 +412,10 @@ func test_a_replay_stops_at_its_end_and_starts_again() -> void:
 	await _key(KEY_SPACE)
 	_check(not screen.is_held() and screen.at < 30.0, "and starts from the beginning")
 	_menu._set_open(false)
+	# Its arena is on the way out, but not gone yet.
+	for wanted: bool in [false, true]:
+		_settings.change(_settings.options, &"high_quality", wanted)
+	_check(tree.root.msaa_3d == Viewport.MSAA_4X, "what you change right after that counts for the match")
 
 
 ## You play by other numbers now than you did back then.

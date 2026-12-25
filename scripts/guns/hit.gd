@@ -18,3 +18,8 @@ var from := Vector3.ZERO
 ## In an online match, every game has its own clock. These are the times of the shooter and
 ## of whoever was hit, as the shooter saw them. Zero means that it was right now.
 var clocks := Vector2.ZERO
+
+
+## A sword went right through them, and no place did the rest.
+func cuts_in_two() -> bool:
+	return gun is Katana and place == DeadlyPlace.Kind.NONE

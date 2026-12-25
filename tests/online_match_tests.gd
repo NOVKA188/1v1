@@ -12,6 +12,8 @@ const RAIL := 3
 const GRENADE := 4
 const EAGLE := 6
 const KARAMBIT := 7
+const KATANA := 8
+const BUTTERFLY := 9
 
 var _online: Variant
 var _settings: Variant
@@ -458,35 +460,40 @@ func test_their_rockets_go_off_where_their_game_says() -> void:
 	await _part()
 
 
-func test_the_karambit_moves_the_same_in_both_games() -> void:
+func test_blades_move_the_same_in_both_games() -> void:
 	await _meet()
 	_stand(Vector3(0, 0, 8))
 	await _put(Vector3.ZERO)
 	var friend: Friend = _game.rival()
 	var seen: Array[String] = []
 	friend.wound_up.connect(func() -> void: seen.append("wind up"))
-	friend.twirled.connect(func() -> void: seen.append("twirl"))
-	friend.fired.connect(func(_gun: Gun) -> void: seen.append("strike" if friend.guns.is_heavy else "slash"))
-	_look.gun = KARAMBIT
-	await _wait(0.2)
-	_link.tell([_say.KNIFE, _there, KARAMBIT, false])
-	_link.tell([_say.SHOT, _there, KARAMBIT, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
-	_link.tell([_say.KNIFE, _there, KARAMBIT, true])
-	_link.tell([_say.SHOT, _there, KARAMBIT, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0])
-	await _wait(0.1)
-	_check(friend.gun() is Karambit, "they hold it")
-	_check(seen == ["twirl", "slash", "wind up", "strike"], "you see how they use it (%s)" % ", ".join(seen))
+	friend.twirled.connect(func() -> void: seen.append("show off"))
+	friend.fired.connect(func(_gun: Gun) -> void: seen.append("strike" if friend.guns.is_heavy else "attack"))
+	for which: int in [KARAMBIT, KATANA, BUTTERFLY]:
+		var blade: Blade = _settings.guns[which]
+		seen.clear()
+		_look.gun = which
+		await _wait(0.2)
+		_link.tell([_say.KNIFE, _there, which, false])
+		_link.tell([_say.SHOT, _there, which, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
+		_link.tell([_say.KNIFE, _there, which, true])
+		_link.tell([_say.SHOT, _there, which, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0])
+		await _wait(0.1)
+		_check(friend.gun() == blade, "they hold their %s" % blade.title)
+		_check(seen == ["show off", "attack", "wind up", "strike"], "you see how they use it (%s)" % ", ".join(seen))
 
-	_player.guns.current = KARAMBIT
-	await _press("reload", 0.05)
-	await _press("fire", 0.05)
-	await _wait(1.0)
-	await _press("zoom", 0.05)
-	await _wait(0.5)
-	_check(_told(_say.KNIFE) == [[_say.KNIFE, _here, KARAMBIT, false], [_say.KNIFE, _here, KARAMBIT, true]],
-			"they get to know that you spin it and that you wind up")
-	var strikes := _told(_say.SHOT)
-	_check(strikes.size() == 2 and not strikes[0][6] and strikes[1][6], "and which strike is the heavy one")
+		_heard.clear()
+		_player.guns.current = which
+		await _press("reload", 0.05)
+		await _press("fire", 0.05)
+		await _wait(1.0)
+		await _press("zoom", 0.05)
+		await _wait(0.5)
+		_check(_told(_say.KNIFE) == [[_say.KNIFE, _here, which, false], [_say.KNIFE, _here, which, true]],
+				"they get to know that you show it off and that you wind up")
+		var strikes := _told(_say.SHOT)
+		_check(strikes.size() == 2 and not strikes[0][6] and strikes[1][6], "and which strike is the heavy one")
+		await _wait(1.0)
 	await _part()
 
 
@@ -495,10 +502,11 @@ func test_new_guns_come_with_the_next_life() -> void:
 	_stand(Vector3(0, 0, 8))
 	var before: Array = _player.carried.duplicate()
 	_settings.change(_settings.loadout, &"guns", PackedStringArray(["Plasma gun", "Shotgun", "Rifle"]))
+	_settings.change(_settings.loadout, &"blade", "Katana")
 	await _wait(0.1)
 	_check(_player.carried == before, "nobody swaps their guns in the middle of a fight")
 	_stand(Vector3(0, 0, 8))
-	_check(_player.carried == [5, 1, 0, KARAMBIT], "the next life has them (%s)" % [_player.carried])
+	_check(_player.carried == [5, 1, 0, KATANA], "the next life has them (%s)" % [_player.carried])
 	_settings.reset(_settings.loadout)
 	await _part()
 
