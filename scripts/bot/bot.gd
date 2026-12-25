@@ -93,6 +93,10 @@ const FLAT := Vector3(1.0, 0.0, 1.0)
 const ZOOMING_IN := 12.0
 const ZOOM_TIME := 0.15
 
+## The bullets of a revolver may stray this many metres where you are. It never gets more
+## of them ready than kill you, and one to spare.
+const AROUND_YOU := 0.55
+
 ## Where it aims at a body, standing and sliding.
 const CHEST := 1.05
 const LOW_CHEST := 0.6
@@ -403,7 +407,16 @@ func _aims_in() -> float:
 		return INF
 	if not skill.looks_away or gun() is Blade:
 		return 0.0
-	return maxf(maxf(guns.fire_wait[guns.current], _loading_left()) - LOOK_BACK, 0.0)
+	return maxf(_ready_in() - LOOK_BACK, 0.0)
+
+
+## Seconds until the next shot can leave the gun in hand.
+func _ready_in() -> float:
+	var left := maxf(guns.fire_wait[guns.current], _loading_left())
+	var revolver := gun() as Revolver
+	if revolver:
+		left += maxi(_bullets_for(_known.distance_to(position)) - maxi(guns.charged, 1), 0) * revolver.charge_time
+	return left
 
 
 func _would_rather_hide() -> bool:
@@ -704,7 +717,8 @@ func _floor_below(at: Vector3) -> float:
 
 func _shoot(delta: float) -> void:
 	_trigger.choose = -1
-	_trigger.fire = false
+	# Letting go of it would fire a revolver.
+	_trigger.fire = guns.charged > 0
 	_trigger.second = false
 	_trigger.reload = false
 	_trigger.show_off = false
@@ -745,7 +759,18 @@ func _shoot(delta: float) -> void:
 	var off := look().angle_to(goal - eyes()) * distance
 	# Something that can fire on and on does not have to be right on target.
 	var slack := skill.slack * (2.5 if gun().fire_rate > 5.0 else 1.0)
-	_trigger.fire = off < slack and (_sees or (gun() is GrenadeLauncher and distance < gun().best_to * 1.5))
+	var is_right := off < slack and (_sees or (gun() is GrenadeLauncher and distance < gun().best_to * 1.5))
+	_trigger.fire = not is_right or guns.charged < _bullets_for(distance) if gun() is Revolver else is_right
+
+
+## How many bullets of its revolver are worth waiting for at that distance.
+func _bullets_for(distance: float) -> int:
+	var revolver: Revolver = gun()
+	var most := mini(guns.loaded[guns.current], Revolver.CHAMBERS)
+	var enough := mini(ceili(rules.health / revolver.damage_at(distance)) + 1, most)
+	while enough > 1 and tan(deg_to_rad(revolver.spread_at(zoomed, enough))) * distance > AROUND_YOU:
+		enough -= 1
+	return enough
 
 
 func _best_gun() -> int:

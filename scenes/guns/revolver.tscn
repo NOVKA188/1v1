@@ -1,0 +1,354 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/guns/revolver_model.gd" id="model"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_light.gdshader" id="light_shader"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_frame.res" id="revolver_frame"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_guard.res" id="revolver_guard"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_grip.res" id="revolver_grip"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_barrel.res" id="revolver_barrel"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_posts.res" id="revolver_posts"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_bits.res" id="revolver_bits"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_trigger.res" id="revolver_trigger"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_hammer.res" id="revolver_hammer"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_cylinder.res" id="revolver_cylinder"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_holes.res" id="revolver_holes"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_rims.res" id="revolver_rims"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_primers.res" id="revolver_primers"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_case.res" id="revolver_case"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_cases.res" id="revolver_cases"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/revolver_tips.res" id="revolver_tips"]
+
+[sub_resource type="ShaderMaterial" id="light"]
+shader = ExtResource("light_shader")
+shader_parameter/color = Color(0.356863, 0.54902, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="glow"]
+shader = ExtResource("light_shader")
+shader_parameter/color = Color(0.356863, 0.54902, 1, 1)
+shader_parameter/soft = true
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.223529, 0.254902, 0.309804, 1)
+
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.356863, 0.54902, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="mid"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.356863, 0.396078, 0.466667, 1)
+
+[sub_resource type="ShaderMaterial" id="black"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.062745, 0.07451, 0.105882, 1)
+
+[sub_resource type="ShaderMaterial" id="steel"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.666667, 0.701961, 0.760784, 1)
+
+[sub_resource type="ShaderMaterial" id="bright"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.87451, 0.894118, 0.92549, 1)
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+size = Vector3(0.025, 0.013, 0.141)
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+size = Vector3(0.009, 0.0045, 0.2575)
+
+[sub_resource type="CylinderMesh" id="mesh_3"]
+top_radius = 0.0098
+bottom_radius = 0.0098
+height = 0.004
+radial_segments = 24
+rings = 0
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+size = Vector3(0.02, 0.009, 0.012)
+
+[sub_resource type="PrismMesh" id="mesh_5"]
+left_to_right = 1.0
+size = Vector3(0.022, 0.014, 0.006)
+
+[sub_resource type="CylinderMesh" id="mesh_6"]
+top_radius = 0.0062
+bottom_radius = 0.0062
+height = 0.035
+radial_segments = 24
+rings = 0
+
+[sub_resource type="BoxMesh" id="mesh_7"]
+size = Vector3(0.014, 0.06, 0.005)
+
+[sub_resource type="CylinderMesh" id="mesh_8"]
+top_radius = 0.005
+bottom_radius = 0.005
+height = 0.1
+radial_segments = 16
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_9"]
+top_radius = 0.0352
+bottom_radius = 0.0352
+height = 0.0605
+radial_segments = 48
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_10"]
+top_radius = 0.0107
+bottom_radius = 0.0107
+height = 0.088
+radial_segments = 24
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_11"]
+top_radius = 0.036
+bottom_radius = 0.036
+height = 0.012
+radial_segments = 32
+rings = 0
+
+[sub_resource type="CylinderMesh" id="mesh_12"]
+top_radius = 0.013
+bottom_radius = 0.013
+height = 0.034
+radial_segments = 24
+rings = 0
+
+[sub_resource type="SphereMesh" id="mesh_13"]
+radius = 1.0
+height = 2.0
+radial_segments = 32
+rings = 16
+
+[node name="Revolver" type="Node3D"]
+script = ExtResource("model")
+
+[node name="Held" type="Node3D" parent="."]
+
+[node name="Frame" type="MeshInstance3D" parent="Held"]
+material_override = SubResource("dark")
+mesh = ExtResource("revolver_frame")
+
+[node name="Guard" type="MeshInstance3D" parent="Held"]
+material_override = SubResource("dark")
+mesh = ExtResource("revolver_guard")
+
+[node name="Grip" type="MeshInstance3D" parent="Held"]
+material_override = SubResource("color")
+mesh = ExtResource("revolver_grip")
+
+[node name="Barrel" type="MeshInstance3D" parent="Held"]
+material_override = SubResource("mid")
+mesh = ExtResource("revolver_barrel")
+
+[node name="Strap" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.115, -0.0805)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_1")
+
+[node name="Rib" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12325, -0.28075)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_2")
+
+[node name="Posts" type="MeshInstance3D" parent="Held"]
+material_override = SubResource("dark")
+mesh = ExtResource("revolver_posts")
+
+[node name="Bits" type="MeshInstance3D" parent="Held"]
+material_override = SubResource("mid")
+mesh = ExtResource("revolver_bits")
+
+[node name="Hole" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.092, -0.4235)
+material_override = SubResource("black")
+mesh = SubResource("mesh_3")
+
+[node name="RearSight" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1255, -0.022)
+material_override = SubResource("black")
+mesh = SubResource("mesh_4")
+
+[node name="FrontSight" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.1322, -0.3975)
+material_override = SubResource("color")
+mesh = SubResource("mesh_5")
+
+[node name="Trigger" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -0.048)
+material_override = SubResource("steel")
+mesh = ExtResource("revolver_trigger")
+
+[node name="Hammer" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.058, 0.004)
+material_override = SubResource("steel")
+mesh = ExtResource("revolver_hammer")
+
+[node name="Vent1" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.1148, -0.177)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_6")
+
+[node name="Vent2" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.1148, -0.2185)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_6")
+
+[node name="Vent3" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.1148, -0.26)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_6")
+
+[node name="Vent4" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.1148, -0.3015)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_6")
+
+[node name="Vent5" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.1148, -0.343)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_6")
+
+[node name="Vent6" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.1148, -0.3845)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_6")
+
+[node name="Crane" type="Node3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.004, -0.0825)
+
+[node name="Arm" type="MeshInstance3D" parent="Held/Crane"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0335, -0.0452)
+material_override = SubResource("mid")
+mesh = SubResource("mesh_7")
+
+[node name="Rod" type="MeshInstance3D" parent="Held/Crane"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.0605, -0.094)
+material_override = SubResource("bright")
+mesh = SubResource("mesh_8")
+
+[node name="Cylinder" type="Node3D" parent="Held/Crane"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0605, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+material_override = SubResource("steel")
+mesh = ExtResource("revolver_cylinder")
+
+[node name="Core" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.00925)
+material_override = SubResource("black")
+mesh = SubResource("mesh_9")
+
+[node name="Holes" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+material_override = SubResource("black")
+mesh = ExtResource("revolver_holes")
+
+[node name="Rims" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_rims")
+
+[node name="Primers" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+material_override = SubResource("mid")
+mesh = ExtResource("revolver_primers")
+
+[node name="Light1" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.0275, 0.0018)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_10")
+
+[node name="Light2" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.023816, 0.01375, 0.0018)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_10")
+
+[node name="Light3" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.023816, -0.01375, 0.0018)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_10")
+
+[node name="Light4" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -0.0275, 0.0018)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_10")
+
+[node name="Light5" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.023816, -0.01375, 0.0018)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_10")
+
+[node name="Light6" type="MeshInstance3D" parent="Held/Crane/Cylinder"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.023816, 0.01375, 0.0018)
+visible = false
+material_override = SubResource("light")
+mesh = SubResource("mesh_10")
+
+[node name="Cases" type="Node3D" parent="Held"]
+visible = false
+
+[node name="Case1" type="MeshInstance3D" parent="Held/Cases"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_case")
+
+[node name="Case2" type="MeshInstance3D" parent="Held/Cases"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_case")
+
+[node name="Case3" type="MeshInstance3D" parent="Held/Cases"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_case")
+
+[node name="Case4" type="MeshInstance3D" parent="Held/Cases"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_case")
+
+[node name="Case5" type="MeshInstance3D" parent="Held/Cases"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_case")
+
+[node name="Case6" type="MeshInstance3D" parent="Held/Cases"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_case")
+
+[node name="Loader" type="Node3D" parent="Held"]
+visible = false
+
+[node name="Rounds" type="MeshInstance3D" parent="Held/Loader"]
+material_override = SubResource("bright")
+mesh = ExtResource("revolver_cases")
+
+[node name="Tips" type="MeshInstance3D" parent="Held/Loader"]
+material_override = SubResource("color")
+mesh = ExtResource("revolver_tips")
+
+[node name="Ring" type="MeshInstance3D" parent="Held/Loader"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0.0068)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_11")
+
+[node name="Knob" type="MeshInstance3D" parent="Held/Loader"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0.03)
+material_override = SubResource("dark")
+mesh = SubResource("mesh_12")
+
+[node name="Glow" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.092, -0.43)
+visible = false
+material_override = SubResource("glow")
+mesh = SubResource("mesh_13")
+
+[node name="Muzzle" type="Marker3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.092, -0.427)

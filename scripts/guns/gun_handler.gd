@@ -6,6 +6,9 @@ extends RefCounted
 ## magazine: whatever was left in the old one is gone, and whoever puts the gun away
 ## too early comes back to an empty one. Others take their shots one by one, and firing
 ## stops that. So it pays off to swap guns, and to load while nobody is around.
+##
+## A revolver only fires once the trigger is let go. Until then, more and more of its
+## bullets get ready, and all of them leave at once.
 
 signal fired(gun: Gun, number: int)
 signal swapped(gun: Gun)
@@ -78,19 +81,43 @@ func _handle_gun(s: GunState, gun: Gun, cmd: GunCommand, is_ready: bool, dt: flo
 		return
 	if cmd.reload and s.loaded[s.current] < gun.shots:
 		s.wants_load = true
+	var revolver := gun as Revolver
+	if revolver and cmd.fire and not s.was_pulled:
+		# A click between two shots is over before the gun is ready.
+		s.wants_fire = true
 	if not is_ready:
 		return
 	if s.wants_load or s.loaded[s.current] == 0:
 		_start_loading(s, gun)
+	elif revolver:
+		_charge(s, revolver, cmd, dt)
 	elif cmd.fire or s.wants_fire:
 		_pull_trigger(s, gun, cmd.is_free)
 
 
-func _pull_trigger(s: GunState, gun: Gun, is_free: bool) -> void:
+## The first bullet is ready as soon as the trigger is pulled.
+func _charge(s: GunState, revolver: Revolver, cmd: GunCommand, dt: float) -> void:
+	var most := mini(s.loaded[s.current], Revolver.CHAMBERS)
+	if s.charged == 0 and (cmd.fire or s.wants_fire):
+		s.charged = 1
+		s.charge_left = revolver.charge_time
+	elif cmd.fire and s.charged < most:
+		s.charge_left -= dt
+		if s.charge_left <= dt * 0.5:
+			s.charged += 1
+			s.charge_left += revolver.charge_time
+	s.wants_fire = false
+	if s.charged > 0 and not cmd.fire:
+		_pull_trigger(s, revolver, cmd.is_free, mini(s.charged, most))
+
+
+func _pull_trigger(s: GunState, gun: Gun, is_free: bool, bullets := 1) -> void:
 	if not is_free:
-		s.loaded[s.current] -= 1
+		s.loaded[s.current] -= bullets
 	s.wants_fire = false
 	s.is_heavy = false
+	s.charged = 0
+	s.burst = bullets
 	s.fire_wait[s.current] = 1.0 / gun.fire_rate
 	_fire(s)
 
@@ -147,6 +174,7 @@ func _handle_blade(s: GunState, blade: Blade, cmd: GunCommand, is_ready: bool, d
 ## A heavy strike lands after a moment.
 func _wind_up(s: GunState, blade: Blade) -> void:
 	s.is_heavy = true
+	s.burst = 1
 	s.fire_wait[s.current] = maxf(blade.heavy_pause, blade.heavy_delay)
 	s.strike_wait = blade.heavy_delay
 	s.stop_showing_off()

@@ -316,7 +316,7 @@ func _show(event: Array) -> void:
 		What.MOVE:
 			who.show_move(event[3], event[4])
 		What.SHOT when _is_gun(event[3]):
-			who.show_shot(event[3], event[4], event[5], event[6], event[7], event[8])
+			who.show_shot(event[3], event[4], event[5], event[6], event[7], event[8], event[9])
 		What.LOAD when _is_gun(event[3]):
 			who.show_loading(event[3], event[4], event[5])
 		What.BURST:

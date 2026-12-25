@@ -440,9 +440,9 @@ func _on_fired(which: Gun, number: int) -> void:
 	shot_left.emit(number, eyes(), _trigger.aim)
 	which.shoot(self, eyes(), _trigger.aim, number)
 	if state.mode == MoveState.Mode.AIR:
-		_mover.shove(state, -_trigger.aim * which.kickback)
+		_mover.shove(state, -_trigger.aim * which.kickback * guns.burst)
 	# To one side and the other, but always in the same order.
-	var up := deg_to_rad(which.recoil) / THROW_PEAK
+	var up := deg_to_rad(which.recoil * guns.burst) / THROW_PEAK
 	_throw += Vector2(sin(number * Gun.GOLDEN_TURN) * THROW_ASIDE, 1.0) * up
 	fired.emit(which)
 

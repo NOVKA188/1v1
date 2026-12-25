@@ -5,13 +5,15 @@ const Dummy := preload("res://tests/dummy.gd")
 const FIGHTER := preload("res://scenes/fighter.tscn")
 const TICK := 1.0 / 120.0
 
-enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY }
+enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY, REVOLVER }
 const BLADES: Array[int] = [KARAMBIT, KATANA, BUTTERFLY]
+const SHOOTERS: Array[int] = [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, REVOLVER]
 
 var _guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
+	Revolver.new(),
 ]
 var _shooter: Dummy
 var _target: Dummy
@@ -87,3 +89,35 @@ func _fire_for(gun: Gun, seconds: float) -> int:
 func _run(handler: GunHandler, state: GunState, trigger: GunCommand, seconds: float) -> void:
 	for i in roundi(seconds / TICK):
 		handler.step(state, trigger, TICK)
+
+
+## Hands that hold a few guns, without anybody around them.
+class Hands:
+	var state := GunState.new()
+	var trigger := GunCommand.new()
+	var clicks := 0
+	var _handler: GunHandler
+
+	func _init(guns: Array) -> void:
+		_handler = GunHandler.new(Array(guns, TYPE_OBJECT, &"Resource", Gun))
+		_handler.clicked.connect(func() -> void: clicks += 1)
+		_handler.refill(state)
+
+	func wait(seconds: float) -> void:
+		for i in maxi(roundi(seconds * 120.0), 1):
+			_handler.step(state, trigger, 1.0 / 120.0)
+
+	func pull(seconds: float) -> void:
+		trigger.fire = true
+		wait(seconds)
+		trigger.fire = false
+
+	func press_reload() -> void:
+		trigger.reload = true
+		wait(0.0)
+		trigger.reload = false
+
+	func take_out(which: int) -> void:
+		trigger.choose = which
+		wait(0.0)
+		trigger.choose = -1

@@ -12,6 +12,8 @@ const LONG := 0.15
 const SHORT := 0.085
 const LEANING := 0.35
 const WIDTH := 0.026
+## That much bigger still for each further bullet that leaves at once.
+const EACH_MORE := 0.06
 
 static var _shape: ArrayMesh
 
@@ -35,13 +37,14 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
-## Bigger for a heavy gun, and never twice the same.
-func burst(gun: Gun, longer := 1.0) -> void:
+## Bigger for a heavy gun and for several bullets at once, and never twice the same.
+func burst(gun: Gun, longer := 1.0, bullets := 1) -> void:
+	var heft := gun.heft_of(bullets)
 	material_override.set_shader_parameter(&"color", gun.color.lerp(Color.WHITE, 0.2))
 	rotation.z = randf_range(0.0, PI)
-	scale = Vector3.ONE * randf_range(0.8, 1.1) * lerpf(0.8, 1.5, gun.heft)
+	scale = Vector3.ONE * randf_range(0.8, 1.1) * lerpf(0.8, 1.5, heft) * (1.0 + EACH_MORE * (bullets - 1))
 	visible = true
-	_left = SECONDS * lerpf(0.9, 1.5, gun.heft) * longer
+	_left = SECONDS * lerpf(0.9, 1.5, heft) * longer
 	set_process(true)
 
 

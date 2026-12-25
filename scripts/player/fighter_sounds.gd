@@ -15,6 +15,14 @@ const LOUD := 3.0
 const CLOSEST := 4.0
 ## Hands at work on a gun, in dB.
 const HANDLING := -16.0
+## Your opponent should hear a revolver get ready from across a room. Each further bullet
+## clicks that much higher than the one before.
+const CLICKING := -12.0
+const CLICK_STEP := 1.12
+## The blow that more bullets put behind the first crack: how much quieter than that it is
+## with two of them and with all, in dB, and how high it sounds.
+const BLOW := Vector2(-11.0, -1.0)
+const BLOW_PITCH := Vector2(1.24, 1.0)
 
 ## The sounds of whoever you are are as loud as they come and from no particular side.
 @export var own := false:
@@ -28,6 +36,7 @@ var _shots := {}
 var _handling := {}
 var _rested := 1.0
 var _loading := -1.0
+var _charged := 0
 
 @onready var _fighter: Fighter = get_parent()
 @onready var _steps_heard := 0
@@ -149,7 +158,18 @@ func _on_fired(gun: Gun) -> void:
 	if gun is Blade and _fighter.guns.is_heavy:
 		_play_new($Strike, gun.heavy_sound)
 	else:
-		_play(_shot(gun))
+		_play(_shot(gun, gun.sound))
+		if gun is Revolver and _fighter.guns.burst > 1:
+			_play_blow(gun, _fighter.guns.burst)
+
+
+## The more bullets leave at once, the deeper and louder.
+func _play_blow(gun: Revolver, bullets: int) -> void:
+	var share := inverse_lerp(2.0, Revolver.CHAMBERS, bullets)
+	var sound := _shot(gun, gun.burst_sound)
+	sound.volume_db = gun.volume_db + lerpf(BLOW.x, BLOW.y, share)
+	_place(sound)
+	_play(sound, lerpf(BLOW_PITCH.x, BLOW_PITCH.y, share))
 
 
 func _on_swapped(gun: Gun) -> void:
@@ -171,8 +191,11 @@ func _listen_to_gun() -> void:
 	if not _fighter.down:
 		_play_passed(gun.resting_sounds, _rested, rested)
 		_play_passed(gun.loading_sounds, _loading, loading)
+		if gun is Revolver and _fighter.guns.charged > _charged:
+			_count_bullets(gun, _fighter.guns.charged)
 	_rested = rested
 	_loading = loading
+	_charged = _fighter.guns.charged
 
 
 func _play_passed(sounds: Dictionary, before: float, now: float) -> void:
@@ -181,30 +204,37 @@ func _play_passed(sounds: Dictionary, before: float, now: float) -> void:
 			_play(_hands(sounds[moment]))
 
 
-func _hands(stream: AudioStream) -> AudioStreamPlayer3D:
+## You can hear how many are ready, and that there are no more to come.
+func _count_bullets(gun: Revolver, bullets: int) -> void:
+	_play(_hands(gun.charge_sound, CLICKING), CLICK_STEP ** (bullets - 1))
+	if bullets == Revolver.CHAMBERS:
+		_play(_hands(gun.full_sound, CLICKING))
+
+
+func _hands(stream: AudioStream, volume := HANDLING) -> AudioStreamPlayer3D:
 	if not _handling.has(stream):
 		var sound := AudioStreamPlayer3D.new()
 		sound.stream = stream
-		sound.volume_db = HANDLING
+		sound.volume_db = volume
 		add_child(sound)
 		_place(sound)
 		_handling[stream] = sound
 	return _handling[stream]
 
 
-## Every gun has a player of its own, so swapping does not cut off the last shot.
-func _shot(gun: Gun) -> AudioStreamPlayer3D:
-	if not _shots.has(gun):
+## Every gun has players of its own, so swapping does not cut off the last shot.
+func _shot(gun: Gun, stream: AudioStream) -> AudioStreamPlayer3D:
+	if not _shots.has(stream):
 		var sound := AudioStreamPlayer3D.new()
-		sound.stream = gun.sound
+		sound.stream = stream
 		sound.volume_db = gun.volume_db
 		sound.max_polyphony = 4
 		if not gun is Blade:
 			sound.unit_size *= LOUD
 		add_child(sound)
 		_place(sound)
-		_shots[gun] = sound
-	return _shots[gun]
+		_shots[stream] = sound
+	return _shots[stream]
 
 
 func _place(sound: AudioStreamPlayer3D) -> void:

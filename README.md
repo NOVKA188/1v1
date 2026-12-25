@@ -1,6 +1,6 @@
 # 1v1
 
-A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
+A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eight
 guns, three blades and four maps. Play a duel or a free for all with up to four others:
 friends online, the computer, or both. Draw on your figure and your weapons for them to
 see, and watch your matches again afterwards.
@@ -73,7 +73,8 @@ use up nothing**.
 
 Shots stray less while you zoom in, most of all those of the shotgun. A small ring around
 the dot fills up while you reload, and a white one runs out until a slow gun can fire
-again.
+again. With the revolver, it has a piece for each bullet, and those that are ready light
+up.
 
 | Gun | Good at |
 | --- | --- |
@@ -84,6 +85,7 @@ again.
 | Grenade launcher | Around corners. Bounces, then goes off |
 | Plasma gun | Fills the air with bolts that are hard to run through |
 | Desert Eagle | One shot to the head has enough for three of them, and two to the body kill. Zoom in for that, because from the hip it strays. Each shot throws your aim far up |
+| Revolver | Your choice. A click is one exact bullet. Hold the button, and up to six get ready, one after the other. Let go, and all of them leave at once |
 
 You always have a **blade** with you as well, and it never runs out. Choose yours on the
 same page:

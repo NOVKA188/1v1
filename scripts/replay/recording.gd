@@ -9,8 +9,8 @@ extends RefCounted
 enum What {
 	# Kind of move, and its strength.
 	MOVE,
-	# Gun, number of the shot, from where, which way, whether it is a heavy strike, and
-	# how far they have zoomed in.
+	# Gun, number of the shot, from where, which way, whether it is a heavy strike, how
+	# far they have zoomed in, and how many bullets it was.
 	SHOT,
 	# Gun, the shots that are in it, and whether more are going in.
 	LOAD,
@@ -35,7 +35,7 @@ enum What {
 ## What each of them is made of, after who did it. Nothing else gets in from a file.
 const FORMS := {
 	What.MOVE: [TYPE_INT, TYPE_FLOAT],
-	What.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT],
+	What.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT, TYPE_INT],
 	What.LOAD: [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	What.BURST: [TYPE_INT, TYPE_VECTOR3],
 	What.KNIFE: [TYPE_INT, TYPE_BOOL],
@@ -245,11 +245,18 @@ static func from_data(data: Variant) -> Recording:
 		made.roles.append(role)
 	var before := -INF
 	for event: Variant in data.events:
+		_complete(event)
 		if not _is_event(event, made.roles.size()) or event[0] < before:
 			return null
 		before = event[0]
 		made.events.append(event)
 	return made if made.map in MatchRules.Map.values() and made.own in range(made.roles.size()) else null
+
+
+## Before version 0.13.0, a shot did not say how many bullets it was.
+static func _complete(event: Variant) -> void:
+	if event is Array and event.size() == 2 + FORMS[What.SHOT].size() and event[1] is int and event[1] == What.SHOT:
+		event.append(1)
 
 
 static func _is_event(event: Variant, cast_size: int) -> bool:
