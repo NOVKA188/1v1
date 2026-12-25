@@ -72,12 +72,15 @@ jobs:
       - name: Run all tests
         run: "& $env:GODOT --headless --fixed-fps 120 -s tests/run_tests.gd"
 
+      # Each of these is worth knowing, also when one before it has failed.
       # Most people draw with this driver.
       - name: Paint with Direct3D 12
+        if: ${{ !cancelled() }}
         run: "& $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/painted_pictures.gd"
 
       # The picture is in the log as text, like the one above.
       - name: Look at the dead bodies with Direct3D 12
+        if: ${{ !cancelled() }}
         run: |
           & $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/dead_pictures.gd -- dead.jpg
           $failed = $LASTEXITCODE
@@ -85,6 +88,7 @@ jobs:
           exit $failed
 
       - name: Look at the abilities with Direct3D 12
+        if: ${{ !cancelled() }}
         run: |
           & $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/ability_pictures.gd -- abilities.jpg
           $failed = $LASTEXITCODE
@@ -92,11 +96,14 @@ jobs:
           exit $failed
 
       - name: Let two games play each other with abilities
+        if: ${{ !cancelled() }}
         run: |
           & $env:GODOT --headless -s tests/real_games.gd -- 2 abilities
 
       - name: Let two games play each other
+        if: ${{ !cancelled() }}
         run: "& $env:GODOT --headless -s tests/real_games.gd"
 
       - name: Let five games play each other
+        if: ${{ !cancelled() }}
         run: "& $env:GODOT --headless -s tests/real_games.gd -- 5"

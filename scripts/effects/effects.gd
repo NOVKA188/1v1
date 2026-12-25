@@ -15,6 +15,9 @@ const BEAM := preload("res://scripts/effects/rail_beam.gdshader")
 const BEAM_SECONDS := 0.75
 const SLIT := preload("res://scripts/effects/slit.gdshader")
 const SMOKE := Color("2b2d36")
+## Seconds for which the graphics card gets to see everything before a fight. It has to be
+## several pictures even on a slow computer, where a picture counts for up to 0.13 seconds.
+const WARM_UP := 0.4
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
@@ -36,7 +39,7 @@ static var _fading: StandardMaterial3D
 ## to be where the camera looks, because the graphics card leaves out all the rest.
 static func warm_up(near: Fighter) -> void:
 	var at := near.eyes() + Vector3(0.0, -10.0, -30.0).rotated(Vector3.UP, near.yaw)
-	streak(near, at, at + Vector3.FORWARD, Color.WHITE, 0.02, 0.1)
+	streak(near, at, at + Vector3.FORWARD, Color.WHITE, 0.02, WARM_UP)
 	beam(near, at, at + Vector3.FORWARD, Color.WHITE)
 	burn(near, at, Vector3.UP, Color.WHITE, Color.WHITE, 1.0)
 	scratch(near, at, Vector3.UP, Color.WHITE)
@@ -65,7 +68,7 @@ static func warm_up(near: Fighter) -> void:
 
 static func _show_for_a_moment(near: Node, what: Node3D, at: Vector3) -> void:
 	_put(near, what, at)
-	what.create_tween().tween_callback(what.queue_free).set_delay(0.1)
+	what.create_tween().tween_callback(what.queue_free).set_delay(WARM_UP)
 
 
 ## A straight line that thins out and is gone.

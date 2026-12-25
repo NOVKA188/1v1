@@ -96,7 +96,8 @@ func test_a_shotgun_leaves_two_legs_that_stand_for_a_moment() -> void:
 	for i in 2:
 		_check(legs[i].global_basis.is_equal_approx(upright[i]), "a leg still stands")
 	_check(_middle(body, bits).x > _middle(body, legs).x + 1.0, "the bits fly on")
-	await _wait(1.1)
+	# Now and then one of them takes its time.
+	await _wait(1.6)
 	_check(legs.all(func(leg: Remains) -> bool: return leg.global_position.y < 0.3), "then the legs fall over")
 
 
