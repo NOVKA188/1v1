@@ -1,6 +1,6 @@
 class_name KatanaModel
 extends BladeModel
-## The katana. In your own hands it comes with its sheath.
+## The katana. Your own goes back into its sheath, and a figure wears that at the hip.
 
 ## Where the fist holds the handle, seen from the guard.
 const HELD := Vector3(-0.0005, 0.07, 0.0)
@@ -8,12 +8,15 @@ const LENGTH := 0.7
 ## Where the sheath goes while nobody needs it.
 const AWAY := Vector3(0.22, -0.32, 0.1)
 const OWN_ELBOW := Vector3(-0.27, -0.3, -0.42)
+## Where the mouth of the sheath is at the hips of a figure.
+const AT_THE_HIP := Vector3(-0.19, 0.06, -0.14)
 
 @onready var _sheath: Node3D = $Sheath
 
 
 func _init() -> void:
 	_motion = KatanaMotion.new()
+	size = 1.1
 	closer = -GunView.REST
 	tip = Vector3(-0.112, -LENGTH, 0.0)
 	trail = 0.26
@@ -39,6 +42,14 @@ func step(delta: float) -> void:
 	if _is_own:
 		_sheath.visible = true
 		_sheath.transform = _sheath_at(_motion.pose())
+
+
+## It points back and down, but never into the floor.
+func hang(hips: Transform3D, height: float) -> void:
+	var down := Vector3(-0.12, -minf(0.42, height * 0.4), 0.9)
+	var place := BladeMotion.Pose.of([0.0, AT_THE_HIP, down, Vector3.DOWN, 0.0])
+	_sheath.visible = true
+	_sheath.transform = hips * Transform3D(Basis(place.turn), place.place).scaled_local(Vector3.ONE * size)
 
 
 func _blade_at(pose: BladeMotion.Pose) -> Transform3D:

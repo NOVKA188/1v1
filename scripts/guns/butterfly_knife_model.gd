@@ -16,7 +16,7 @@ const SLIPPED := Vector3(-0.042, 0.022, 0.0)
 
 func _init() -> void:
 	_motion = ButterflyKnifeMotion.new()
-	size = 1.7
+	size = 2.0
 	own_size = 1.35
 	closer = -GunView.REST
 	tip = Vector3(0.0022, -0.0986, 0.0)

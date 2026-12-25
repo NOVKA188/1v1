@@ -97,6 +97,42 @@ const SHOW := [
 ## When light runs along the blade.
 const SHINES: Array[Vector2] = [Vector2(1.3, 1.6), Vector2(2.2, 2.5)]
 
+# Everybody else's, seen from where a figure holds a gun.
+
+const READY := [0.0, Vector3(-0.03, 0.0, 0.07), Vector3(-0.3, 0.42, -0.86), Vector3(0.0, 0.9, 0.44), 0.0, 0.0, 0.0]
+## What the handles do is the same, only further down and in front of them.
+const IN_FRONT := Vector3(-0.12, 0.05, 0.5)
+const THEIR_STABS := [
+	[
+		[0.02, Vector3(0.12, 0.05, 0.16), Vector3(-0.1, 0.1, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.035, Vector3(0.04, 0.08, 0.0), Vector3(-0.1, 0.05, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.05, Vector3(-0.05, 0.1, -0.15), Vector3(-0.1, 0.02, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.09, Vector3(-0.05, 0.1, -0.16), Vector3(-0.1, 0.02, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+		[0.4, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+	], [
+		[0.02, Vector3(-0.27, 0.04, 0.12), Vector3(0.15, 0.1, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.035, Vector3(-0.24, 0.07, -0.01), Vector3(0.15, 0.05, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.05, Vector3(-0.2, 0.09, -0.13), Vector3(0.15, 0.02, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.09, Vector3(-0.2, 0.09, -0.14), Vector3(0.15, 0.02, -0.98), Vector3(-0.8, 0.6, 0.0), 0.0, 0.0, 0.0],
+		[0.4, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+	],
+]
+## Back beside the ear, and out as far as the arm goes.
+const THEIR_WIND_UP := [
+	[0.08, Vector3(0.2, 0.22, 0.24), Vector3(-0.15, 0.1, -0.98), Vector3(0.7, 0.7, 0.0), 0.0, 0.0, 0.0],
+	[0.8, Vector3(0.21, 0.23, 0.26), Vector3(-0.15, 0.1, -0.98), Vector3(0.7, 0.7, 0.0), 0.0, 0.0, 0.0],
+	[1.1, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+]
+const THEIR_STRIKE := [
+	[0.02, Vector3(0.16, 0.2, 0.16), Vector3(-0.1, 0.05, -0.99), Vector3(0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+	[0.04, Vector3(0.05, 0.16, -0.02), Vector3(-0.08, 0.0, -1.0), Vector3(0.5, 0.86, 0.0), 0.0, 0.0, 0.0],
+	[0.06, Vector3(-0.07, 0.1, -0.17), Vector3(-0.05, -0.05, -1.0), Vector3(0.4, 0.9, 0.0), 0.0, 0.0, 0.0],
+	[0.16, Vector3(-0.07, 0.1, -0.17), Vector3(-0.05, -0.05, -1.0), Vector3(0.4, 0.9, 0.0), 0.0, 0.0, 0.0],
+	[0.3, Vector3(-0.05, 0.05, -0.03), Vector3(-0.1, 0.9, -0.4), Vector3(0.95, 0.2, 0.0), -0.139, -0.333, 0.2],
+	[0.44, Vector3(-0.04, 0.02, 0.04), Vector3(-0.2, 0.8, -0.55), Vector3(0.8, 0.5, 0.2), -0.056, -0.111, 0.0],
+	[0.6, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+]
+
 
 func _init() -> void:
 	combo_time = 0.6
@@ -104,21 +140,27 @@ func _init() -> void:
 
 
 func draw() -> void:
-	_start(DRAW, Vector2.INF, true)
+	_start(DRAW if is_own else _before_them(DRAW), Vector2.INF, true)
 
 
 func _attack(number: int) -> void:
-	_start(STABS[number % STABS.size()], STAB_CUTS)
+	var stabs := STABS if is_own else THEIR_STABS
+	_start(stabs[number % stabs.size()], STAB_CUTS)
 
 
 func wind_up() -> void:
-	_start(WIND_UP)
+	_start(WIND_UP if is_own else THEIR_WIND_UP)
 
 
 func _strike() -> void:
-	_start(STRIKE, STRIKE_CUTS)
+	_start(STRIKE if is_own else THEIR_STRIKE, STRIKE_CUTS)
 
 
 func show_off() -> void:
-	_start(SHOW)
+	_start(SHOW if is_own else _before_them(SHOW))
 	_shines = SHINES
+
+
+## The same in the hand of a figure, which ends where that holds the knife.
+static func _before_them(move: Array) -> Array:
+	return _moved(move.slice(0, -1), IN_FRONT) + [[move[-1][0]] + READY.slice(1)]

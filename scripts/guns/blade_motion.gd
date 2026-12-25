@@ -31,6 +31,8 @@ class Pose:
 		return pose
 
 
+## Your own hands may move differently, because you look along them.
+var is_own := false
 ## An attack this soon after another one comes from the other side.
 var combo_time := 0.9
 
@@ -144,3 +146,8 @@ func _start(move: Array, cuts := Vector2.INF, from_scratch := false) -> void:
 	_time = 0.0
 	_cuts = cuts
 	_shines = []
+
+
+## The same move, somewhere else or later.
+static func _moved(move: Array, where: Vector3, later := 0.0) -> Array:
+	return move.map(func(point: Array) -> Array: return [point[0] + later, point[1] + where] + point.slice(2))

@@ -422,6 +422,7 @@ func _place_parts(delta := 0.0) -> void:
 		hand.x = maxf(hand.x, FURTHEST_ACROSS)
 		# The gun goes along with the hand.
 		_gun.position += _bend_arm(1, _clear(hand), delta) - wanted
+		_gun.hang(_gun.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, _twist), hips), hips.y)
 		var helping := _seen_from_chest(_gun.transform * _helps_at - neck)
 		free = Pose.swing(free, helping, _help)
 	_bend_arm(0, _clear(free), delta)

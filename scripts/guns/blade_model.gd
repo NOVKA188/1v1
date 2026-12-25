@@ -68,6 +68,7 @@ func show_close_up(zoom: float) -> void:
 	super(zoom)
 	if not _is_own:
 		_is_own = true
+		_motion.is_own = true
 		_size = own_size
 		_closer = closer
 		step(0.0)

@@ -75,6 +75,12 @@ func elbow() -> Vector3:
 	return ELBOW
 
 
+## For what a figure wears at its hips. Tells where they are, seen from where the model was
+## put, and how high above the floor.
+func hang(_hips: Transform3D, _height: float) -> void:
+	pass
+
+
 func flash(gun: Gun) -> void:
 	if can_flash:
 		_flash.burst(gun)

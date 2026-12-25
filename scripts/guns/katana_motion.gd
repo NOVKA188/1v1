@@ -128,6 +128,76 @@ const SHOW_CUTS := Vector2(0.5, 0.82)
 ## When light runs along the blade.
 const SHINES: Array[Vector2] = [Vector2(1.0, 1.45), Vector2(2.35, 2.7), Vector2(2.8, 3.15)]
 
+# Everybody else's, seen from where a figure holds a gun. The sword is always out.
+
+const READY := [0.0, Vector3(0.05, -0.15, 0.12), Vector3(-0.2, 0.55, -0.81), Vector3(0.0, 0.83, 0.56), 0.0, 0.0, 0.0]
+## From the hip on the left, all the way across.
+const OUT_OF_THE_SHEATH := [
+	[0.0, Vector3(-0.36, -0.36, 0.2), Vector3(-0.2, -0.42, 0.88), Vector3(-0.1, -0.9, -0.42), 0.0, 0.0, 0.0],
+	[0.09, Vector3(-0.2, -0.2, 0.0), Vector3(-0.75, -0.3, 0.55), Vector3(0.45, -0.88, 0.1), 0.0, 0.0, 0.0],
+	[0.16, Vector3(-0.02, 0.0, -0.1), Vector3(-0.6, 0.1, -0.8), Vector3(-0.8, 0.0, 0.6), 0.0, 0.0, 0.0],
+	[0.23, Vector3(0.18, 0.08, 0.05), Vector3(0.6, 0.3, -0.75), Vector3(-0.8, 0.0, -0.6), 0.0, 0.0, 0.0],
+	[0.32, Vector3(0.22, 0.06, 0.12), Vector3(0.75, 0.6, -0.3), Vector3(-0.6, 0.8, 0.0), 0.0, 0.0, 0.0],
+	[0.6, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+]
+const OUT_CUTS := Vector2(0.09, 0.23)
+const WIDE_CUTS := [
+	[
+		[0.03, Vector3(0.22, -0.26, 0.16), Vector3(0.75, -0.55, -0.35), Vector3(0.65, -0.3, 0.7), 0.0, 0.0, 0.0],
+		[0.06, Vector3(0.0, 0.02, -0.1), Vector3(-0.05, 0.1, -1.0), Vector3(0.85, -0.5, 0.0), 0.0, 0.0, 0.0],
+		[0.09, Vector3(-0.32, 0.26, 0.02), Vector3(-0.78, 0.55, -0.3), Vector3(0.6, 0.1, -0.8), 0.0, 0.0, 0.0],
+		[0.14, Vector3(-0.36, 0.28, 0.06), Vector3(-0.75, 0.64, 0.15), Vector3(0.6, 0.6, -0.5), 0.0, 0.0, 0.0],
+		[0.3, Vector3(-0.35, 0.26, 0.07), Vector3(-0.7, 0.7, 0.12), Vector3(0.6, 0.6, -0.5), 0.0, 0.0, 0.0],
+		[0.9, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+	], [
+		[0.03, Vector3(-0.36, 0.14, 0.05), Vector3(-0.92, 0.08, -0.35), Vector3(-0.35, 0.0, 0.92), 0.0, 0.0, 0.0],
+		[0.06, Vector3(-0.02, 0.1, -0.12), Vector3(-0.05, 0.05, -1.0), Vector3(-1.0, 0.0, 0.0), 0.0, 0.0, 0.0],
+		[0.09, Vector3(0.24, 0.1, 0.08), Vector3(0.92, 0.08, -0.35), Vector3(-0.35, 0.0, -0.92), 0.0, 0.0, 0.0],
+		[0.14, Vector3(0.28, 0.08, 0.14), Vector3(0.95, 0.25, 0.1), Vector3(-0.1, 0.5, -0.85), 0.0, 0.0, 0.0],
+		[0.3, Vector3(0.27, 0.06, 0.15), Vector3(0.93, 0.35, 0.05), Vector3(-0.2, 0.6, -0.75), 0.0, 0.0, 0.0],
+		[0.9, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+	], [
+		[0.03, Vector3(0.2, 0.42, 0.16), Vector3(0.5, 0.82, -0.25), Vector3(0.65, 0.0, 0.75), 0.0, 0.0, 0.0],
+		[0.06, Vector3(0.0, 0.12, -0.12), Vector3(0.0, 0.1, -1.0), Vector3(0.7, 0.7, 0.0), 0.0, 0.0, 0.0],
+		[0.09, Vector3(-0.28, -0.18, 0.04), Vector3(-0.72, -0.55, -0.42), Vector3(0.3, 0.5, -0.8), 0.0, 0.0, 0.0],
+		[0.14, Vector3(-0.32, -0.22, 0.08), Vector3(-0.8, -0.55, 0.1), Vector3(-0.1, 0.4, -0.9), 0.0, 0.0, 0.0],
+		[0.3, Vector3(-0.31, -0.22, 0.08), Vector3(-0.82, -0.5, 0.1), Vector3(-0.1, 0.4, -0.9), 0.0, 0.0, 0.0],
+		[0.9, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+	],
+]
+## High above the head, for everybody to see, and down to the floor.
+const ABOVE := [
+	[0.14, Vector3(0.05, 0.42, 0.1), Vector3(-0.15, 0.85, 0.4), Vector3(0.0, -0.4, 0.9), 0.0, 0.0, 0.0],
+	[0.28, Vector3(0.05, 0.5, 0.18), Vector3(-0.25, 0.62, 0.75), Vector3(0.0, -0.75, 0.65), 0.0, 0.0, 0.0],
+	[1.0, Vector3(0.05, 0.51, 0.2), Vector3(-0.27, 0.58, 0.78), Vector3(0.0, -0.8, 0.6), 0.0, 0.0, 0.0],
+	[1.4, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+]
+const DOWN_TO_THE_FLOOR := [
+	[0.03, Vector3(0.02, 0.42, -0.05), Vector3(-0.05, 0.85, -0.5), Vector3(0.0, 0.5, 0.85), 0.0, 0.0, 0.0],
+	[0.06, Vector3(-0.02, 0.05, -0.15), Vector3(-0.05, 0.0, -1.0), Vector3(0.0, 1.0, 0.0), 0.0, 0.0, 0.0],
+	[0.09, Vector3(-0.06, -0.3, -0.02), Vector3(-0.1, -0.75, -0.65), Vector3(0.0, 0.65, -0.75), 0.0, 0.0, 0.0],
+	[0.15, Vector3(-0.07, -0.34, 0.0), Vector3(-0.12, -0.75, -0.65), Vector3(0.0, 0.65, -0.75), 0.0, 0.0, 0.0],
+	[0.45, Vector3(-0.07, -0.33, 0.0), Vector3(-0.12, -0.7, -0.7), Vector3(0.0, 0.7, -0.7), 0.0, 0.0, 0.0],
+	[1.0, READY[1], READY[2], READY[3], 0.0, 0.0, 0.0],
+]
+## Around the hand beside the body, then up before the face and across it.
+const SHOW_THEM := [
+	[0.3, Vector3(0.24, 0.0, 0.05), Vector3(0.12, 0.6, -0.8), Vector3(0.05, 0.8, 0.6), 0.0, 0.0, 0.0],
+	[0.4, Vector3(0.26, 0.02, 0.05), Vector3(0.12, 0.6, -0.8), Vector3(0.05, 0.8, 0.6), 0.2, 0.0, 0.0],
+	[0.9, Vector3(0.26, 0.02, 0.05), Vector3(0.12, 0.6, -0.8), Vector3(0.05, 0.8, 0.6), 1.8, 0.0, 0.0],
+	[1.05, Vector3(0.18, 0.05, 0.05), Vector3(0.05, 0.9, -0.4), Vector3(0.05, 0.4, 0.9), 2.0, 0.0, 0.0],
+	[1.25, Vector3(-0.05, 0.05, 0.02), Vector3(0.0, 1.0, -0.08), Vector3(0.0, 0.08, 1.0), 2.0, 0.0, 0.0],
+	[1.4, Vector3(-0.05, 0.05, 0.02), Vector3(0.0, 1.0, -0.08), Vector3(0.0, 0.08, 1.0), 2.0, 0.0, 0.0],
+	[1.85, Vector3(-0.05, 0.06, 0.02), Vector3(0.0, 1.0, -0.08), Vector3(0.0, 0.08, 1.0), 2.0, 0.0, 0.0],
+	[2.0, Vector3(-0.04, 0.07, 0.02), Vector3(-0.1, 1.0, -0.08), Vector3(0.0, 0.08, 1.0), 2.0, 0.0, 0.0],
+	[2.3, Vector3(0.14, 0.2, -0.06), Vector3(-0.98, 0.08, -0.2), Vector3(0.0, 0.93, 0.36), 2.0, 0.0, 0.0],
+	[2.45, Vector3(0.15, 0.21, -0.06), Vector3(-0.98, 0.08, -0.2), Vector3(0.0, 0.93, 0.36), 2.0, 0.0, 0.0],
+	[3.2, Vector3(0.15, 0.2, -0.06), Vector3(-0.98, 0.1, -0.2), Vector3(0.0, 0.93, 0.36), 2.0, 0.0, 0.0],
+	[3.35, Vector3(0.14, 0.18, -0.05), Vector3(-0.95, 0.15, -0.3), Vector3(0.0, 0.9, 0.45), 2.0, 0.0, 0.0],
+	[3.8, READY[1], READY[2], READY[3], 2.0, 0.0, 0.0],
+]
+const SHOW_THEM_CUTS := Vector2(0.64, 0.9)
+
 ## When a cut is over and nothing else has come, the sword goes back.
 const STAYS_OUT := 0.7
 const PAUSE := 0.55
@@ -142,28 +212,40 @@ func _init() -> void:
 
 
 func draw() -> void:
-	_start(DRAW, DRAW_CUTS, true)
-	_in_at = 0.6
+	if is_own:
+		_start(DRAW, DRAW_CUTS, true)
+		_in_at = 0.6
+	else:
+		_start(OUT_OF_THE_SHEATH, OUT_CUTS, true)
 
 
 func _attack(number: int) -> void:
-	_start(CUTS[number % CUTS.size()] + _later(PUT_AWAY, STAYS_OUT), CUT_CUTS)
-	_in_at = STAYS_OUT + 0.4
+	if is_own:
+		_start(CUTS[number % CUTS.size()] + _moved(PUT_AWAY, Vector3.ZERO, STAYS_OUT), CUT_CUTS)
+		_in_at = STAYS_OUT + 0.4
+	else:
+		_start(WIDE_CUTS[number % WIDE_CUTS.size()], CUT_CUTS)
 
 
 func wind_up() -> void:
-	_start(WIND_UP + _later(PUT_AWAY, 1.0))
+	_start(WIND_UP + _moved(PUT_AWAY, Vector3.ZERO, 1.0) if is_own else ABOVE)
 	_shines = GATHERS
 
 
 func _strike() -> void:
-	_start(STRIKE + _later(PUT_AWAY, PAUSE), STRIKE_CUTS)
-	_in_at = PAUSE + 0.4
+	if is_own:
+		_start(STRIKE + _moved(PUT_AWAY, Vector3.ZERO, PAUSE), STRIKE_CUTS)
+		_in_at = PAUSE + 0.4
+	else:
+		_start(DOWN_TO_THE_FLOOR, STRIKE_CUTS)
 
 
 func show_off() -> void:
-	_start(SHOW, SHOW_CUTS)
-	_in_at = 3.65
+	if is_own:
+		_start(SHOW, SHOW_CUTS)
+		_in_at = 3.65
+	else:
+		_start(SHOW_THEM, SHOW_THEM_CUTS)
 	_shines = SHINES
 
 
@@ -177,8 +259,3 @@ func step(delta: float) -> void:
 func _start(move: Array, cuts := Vector2.INF, from_scratch := false) -> void:
 	super(move, cuts, from_scratch)
 	_in_at = INF
-
-
-## The same points, that many seconds later.
-static func _later(move: Array, seconds: float) -> Array:
-	return move.map(func(point: Array) -> Array: return [point[0] + seconds] + point.slice(1))
