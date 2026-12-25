@@ -58,6 +58,8 @@ const ZOOM_KICKS := {
 	Event.SPEED_TILE: 12.0,
 	Event.DASH: 6.0,
 	Event.DIVE: 9.0,
+	Event.GATE: 8.0,
+	Event.LAUNCH: 14.0,
 }
 ## How hard a move shakes the view, from 0 to 1.
 const SHAKES := {
@@ -68,6 +70,8 @@ const SHAKES := {
 	Event.SPEED_TILE: 0.4,
 	Event.DASH: 0.3,
 	Event.DIVE: 0.3,
+	Event.GATE: 0.25,
+	Event.LAUNCH: 0.5,
 }
 
 ## Landings softer than this do not shake the view. A plain jump lands at 8.4.
@@ -154,6 +158,7 @@ func _ready() -> void:
 	_behind = 1.0 if _player.is_seen_from_behind() else 0.0
 	_player.happened.connect(_on_happened)
 	_player.spawned.connect(_on_spawned)
+	_player.passed_gate.connect(_on_passed_gate)
 	_player.fired.connect(_on_fired)
 	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
@@ -321,7 +326,7 @@ func _on_happened(event: Event, amount: float) -> void:
 			_hit(strength * MEANT if _player.state.diving else strength)
 		Event.DIVE:
 			_dip.push(DIP_ON_DIVE)
-		Event.JUMP_PAD:
+		Event.JUMP_PAD, Event.LAUNCH:
 			_dip.push(-DIP_ON_PAD)
 		Event.BUMP:
 			_hit(clampf(amount / 18.0, 0.0, 0.9))
@@ -382,6 +387,13 @@ func _on_spawned() -> void:
 	# Right away, as the menu may stop the game before the next frame.
 	_process(0.0)
 	_gun._process(0.0)
+
+
+## Everything goes on as it was, only from another place.
+func _on_passed_gate(turn: float) -> void:
+	_last_height = _player.state.position.y
+	_last_velocity = _last_velocity.rotated(Vector3.UP, turn)
+	_trail = _trail.rotated(Vector3.UP, turn)
 
 
 ## Into the direction of travel, or away from the wall while on it.

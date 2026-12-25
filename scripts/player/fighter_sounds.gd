@@ -43,7 +43,7 @@ func _ready() -> void:
 	_fighter.wound_up.connect($Twirl.stop)
 	_fighter.twirled.connect(func() -> void: _play($Twirl))
 	_fighter.clicked.connect(func() -> void: _play($Click))
-	_fighter.died.connect(func(_hit: Hit) -> void: _play($FallApart))
+	_fighter.died.connect(_on_died)
 	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D"):
 		_place(sound)
 	for loop: AudioStreamPlayer3D in [$SlideLoop, $Wind]:
@@ -70,6 +70,16 @@ func _process(delta: float) -> void:
 		_steps_heard = int(_fighter.steps)
 		if not s.low:
 			$Step.play()
+
+
+func _on_died(hit: Hit) -> void:
+	match hit.place:
+		DeadlyPlace.Kind.VOID:
+			_play($Lost)
+		DeadlyPlace.Kind.LAVA:
+			_play($BurnUp)
+		_:
+			_play($FallApart)
 
 
 func _on_happened(event: Event, amount: float) -> void:
@@ -108,6 +118,8 @@ func _on_happened(event: Event, amount: float) -> void:
 			_play($Pad)
 		Event.SPEED_TILE:
 			_play($Tile)
+		Event.LAUNCH:
+			_play($Launch)
 		Event.DASH:
 			_play($Dash)
 		Event.DIVE:

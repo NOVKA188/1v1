@@ -44,7 +44,8 @@ var _is_led := false
 var _unused := {}
 
 
-func _ready() -> void:
+## Not only when it is ready, because the match picks its map before that.
+func _enter_tree() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	if admin == null:
 		admin = Admin.new()
@@ -56,6 +57,15 @@ func _ready() -> void:
 	loadout.mend(guns)
 	_apply()
 	_apply_keys()
+
+
+## A sound that moves gets new volumes in every step of the match. The engine throws the
+## old ones away two pictures later, even if its thread that mixes the sounds is still
+## reading them, and that crashed the game on an overloaded PC. Waiting for the thread once
+## a picture rules it out, and takes next to no time.
+func _process(_delta: float) -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
 
 
 ## Runs ahead of the menu, so Alt+Enter does not also press a button there.

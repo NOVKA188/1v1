@@ -18,6 +18,8 @@ const CHAPTERS := {
 		["Ring around the dot", "Your stamina. It fills up again while you are not on a wall"],
 		["Green pad", "Throws you up"],
 		["Pink tile", "Speeds you up the way you go"],
+		["Big green drum", "Throws you across the town. Its arrows show where to"],
+		["Shining gate", "Takes you to the other one of its colour, as fast as you went in"],
 	],
 	"Fighting": [
 		["{all fire}", "Fire. While you slide, shots use up nothing"],

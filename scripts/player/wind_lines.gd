@@ -18,6 +18,7 @@ var _strength := 0.0
 
 func _ready() -> void:
 	mesh = _make_streaks()
+	_player.passed_gate.connect(func(turn: float) -> void: _travel = _travel.rotated(Vector3.UP, turn))
 
 
 func _process(delta: float) -> void:

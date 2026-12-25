@@ -5,8 +5,10 @@ extends RefCounted
 
 const SIZE := 48
 const TICKS := 120.0
+## As long as nobody knows better, somebody goes on the way they went for this long.
+const GUESS := 0.1
 
-enum { LOW = 8, DOWN = 16, AWAY = 32, REVEALED = 64 }
+enum { LOW = 8, DOWN = 16, AWAY = 32, REVEALED = 64, BEYOND = 128 }
 
 ## Seconds on the clock of whoever sent it.
 var time := 0.0
@@ -31,6 +33,8 @@ var down := false
 var away := false
 ## They stayed in one spot for too long.
 var revealed := false
+## Changes each time they go through a gate. Nobody was anywhere between the two places.
+var is_beyond := false
 
 
 static func of(fighter: Fighter, now: float) -> Snapshot:
@@ -51,6 +55,7 @@ static func of(fighter: Fighter, now: float) -> Snapshot:
 	made.zoomed = fighter.zoomed
 	made.down = fighter.down
 	made.revealed = fighter.is_revealed
+	made.is_beyond = s.gates % 2 == 1
 	return made
 
 
@@ -63,7 +68,7 @@ func to_bytes() -> PackedByteArray:
 	for value: float in [velocity.x, velocity.y, velocity.z, normal.x, normal.y, normal.z]:
 		data.put_half(value)
 	data.put_u8(mode | (LOW if low else 0) | (DOWN if down else 0) | (AWAY if away else 0)
-			| (REVEALED if revealed else 0))
+			| (REVEALED if revealed else 0) | (BEYOND if is_beyond else 0))
 	data.put_u8(gun)
 	data.put_u8(roundi(clampf(zoomed, 0.0, 1.0) * 255.0))
 	return data.data_array
@@ -91,6 +96,7 @@ static func from_bytes(bytes: PackedByteArray) -> Snapshot:
 	made.down = flags & DOWN
 	made.away = flags & AWAY
 	made.revealed = flags & REVEALED
+	made.is_beyond = flags & BEYOND
 	made.gun = data.get_u8()
 	made.zoomed = data.get_u8() / 255.0
 	return made if made._makes_sense() else null
@@ -115,6 +121,26 @@ func towards(next: Snapshot, share: float) -> Snapshot:
 	made.down = down
 	made.away = away
 	made.revealed = revealed
+	made.is_beyond = is_beyond
+	return made
+
+
+## The same, but the next one comes that many seconds later, and may be somewhere else.
+func on_the_way_to(next: Snapshot, share: float, seconds: float) -> Snapshot:
+	# Nobody runs from one life to the next.
+	if next.life != life:
+		return self
+	if next.is_beyond == is_beyond:
+		return towards(next, share)
+	# Up to the gate they went into. The next place is behind the other one.
+	return later(share * seconds)
+
+
+## A moment later, for all that is known.
+func later(seconds: float) -> Snapshot:
+	var made := towards(self, 0.0)
+	made.time += seconds
+	made.position += velocity * minf(seconds, GUESS)
 	return made
 
 

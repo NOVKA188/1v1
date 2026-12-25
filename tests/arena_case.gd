@@ -128,10 +128,10 @@ func _check_the_big_health_is_fair(farthest: float) -> void:
 	_check(ways[0] < farthest, "not far (%.0f m)" % ways[0])
 
 
-func _play_randomly(seed_value: int, seconds: float) -> void:
+## From that place, or from anywhere above the arena.
+func _play_randomly(seed_value: int, seconds: float, start := Vector3.INF) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var start := Vector3.INF
 	while not _is_inside(start):
 		start = Vector3(rng.randf_range(-22, 22), 9.0, rng.randf_range(-15, 15))
 	var sim := _player(start, Vector3.ZERO)
@@ -143,6 +143,9 @@ func _play_randomly(seed_value: int, seconds: float) -> void:
 		var at := sim.s.position
 		if not _is_inside(at) or sim.s.velocity.length() > 60.0:
 			_check(false, "%s: out of bounds at %v, velocity %v" % [label, at, sim.s.velocity])
+			return
+		if DeadlyPlace.kind_at(at, _arena) != DeadlyPlace.Kind.NONE:
+			_check(true, "%s: dead" % label)
 			return
 	_check(true, label)
 

@@ -18,6 +18,7 @@ const MAPS := {
 	MatchRules.Map.FIGURE_EIGHT: "res://scenes/arena/figure_eight",
 	MatchRules.Map.PLAYGROUND: "res://scenes/arena/playground",
 	MatchRules.Map.OCTAGON: "res://scenes/arena/octagon",
+	MatchRules.Map.TEMPLE_TOWN: "res://scenes/arena/temple_town",
 }
 const BOT := preload("res://scenes/bot.tscn")
 const FRIEND := preload("res://scenes/friend.tscn")
@@ -300,7 +301,8 @@ func _use_health_packs() -> void:
 func _on_settings_changed() -> void:
 	var is_new_map := Settings.rules.map != _map
 	if is_new_map:
-		get_tree().call_group(Projectile.GROUP, &"free")
+		for shot in Nearby.all(Projectile.GROUP, self):
+			shot.free()
 		_bring_arena()
 	if not Online.is_guest():
 		var are_new := _bring_bots(is_new_map)

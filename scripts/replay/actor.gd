@@ -22,7 +22,7 @@ func follow(now: Snapshot, delta: float) -> void:
 		_follow(now)
 		_begin(now.life)
 	elif not down:
-		_follow(now)
+		_go_on(now)
 
 
 ## The replay goes on from another moment, before or after this one.

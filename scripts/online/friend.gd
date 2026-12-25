@@ -15,6 +15,8 @@ var playback := Playback.new()
 ## They are not ready to play, or not here yet.
 var is_away := true
 
+var _is_beyond := false
+
 
 func _ready() -> void:
 	super()
@@ -33,7 +35,7 @@ func _physics_process(delta: float) -> void:
 		_follow(now)
 		_begin(now.life)
 	elif not down:
-		_follow(now)
+		_go_on(now)
 
 
 func _decide(_delta: float) -> void:
@@ -105,13 +107,26 @@ func show_knife(is_wind_up: bool) -> void:
 
 
 func show_move(event: PlayerMover.Event, amount: float) -> void:
-	if event in [PlayerMover.Event.JUMP_PAD, PlayerMover.Event.SPEED_TILE]:
+	if event in PlayerMover.PAD_EVENTS:
 		var pads := Nearby.all(ArenaPad.GROUP, self)
 		pads.sort_custom(func(a: ArenaPad, b: ArenaPad) -> bool:
 			return a.global_position.distance_to(position) < b.global_position.distance_to(position))
 		if pads:
 			pads[0].react()
+	elif event == PlayerMover.Event.GATE:
+		var gate := _nearest_gate()
+		if gate:
+			gate.react()
 	happened.emit(event, amount)
+
+
+func _nearest_gate() -> ArenaGate:
+	var nearest: ArenaGate = null
+	for gate in ArenaGate.in_space(get_world_3d().space):
+		if nearest == null or (gate.global_position.distance_to(position)
+				< nearest.global_position.distance_to(position)):
+			nearest = gate
+	return nearest
 
 
 ## Whether that life comes after the one that is shown. They count up to 255 and then
@@ -128,6 +143,16 @@ func _begin(which: int) -> void:
 	spawned.emit()
 
 
+## In the same life, but maybe behind another gate.
+func _go_on(now: Snapshot) -> void:
+	var looked := yaw
+	var was_beyond := _is_beyond
+	_follow(now)
+	if _is_beyond != was_beyond:
+		reset_physics_interpolation()
+		passed_gate.emit(angle_difference(looked, yaw))
+
+
 func _follow(now: Snapshot) -> void:
 	state.position = now.position
 	state.velocity = now.velocity
@@ -142,6 +167,7 @@ func _follow(now: Snapshot) -> void:
 	is_revealed = now.revealed
 	zoomed = now.zoomed
 	position = state.position
+	_is_beyond = now.is_beyond
 	_hold(now.gun)
 
 
