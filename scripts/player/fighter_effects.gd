@@ -128,17 +128,6 @@ func _on_died(hit: Hit) -> void:
 	if hit.place == DeadlyPlace.Kind.VOID:
 		Effects.swallow(_fighter, _fighter.position, DeadlyPlace.CLOUD)
 		return
-	var at := _fighter.middle()
-	var way := (at - hit.from).normalized()
-	if own:
-		Effects.leftovers(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
-	elif hit.gun is ButterflyKnife:
-		var line := _fighter.spine()
-		var look := hit.shooter.look()
-		var inside := Geometry3D.get_closest_points_between_segments(line[0], line[1], hit.from, hit.from + look * SIGHT)[0]
-		Effects.prick(_fighter, inside - look * PlayerMover.RADIUS, look, _fighter.color(), hit.gun.color)
-	elif not hit.cuts_in_two():
-		Effects.burst(_fighter, at, way, _fighter.color(), Remains.force_of(hit))
 
 
 func _on_shot_landed(gun: Gun, where: Trace) -> void:

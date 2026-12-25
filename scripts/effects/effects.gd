@@ -39,7 +39,6 @@ static func warm_up(near: Node) -> void:
 	scratch(near, at, Vector3.UP, Color.WHITE)
 	burst(near, at, Vector3.UP, Color.WHITE, 1.0)
 	slice(near, at, Vector3.RIGHT, Color.WHITE, Color.WHITE)
-	Halves.warm_up(near, at)
 	blast(near, at, 3.0, Color.WHITE)
 	splash(near, at, Color.WHITE)
 

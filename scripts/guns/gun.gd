@@ -56,6 +56,8 @@ var volume_db := -8.0
 ## How much a shot shakes your hands and your view, and how far it blows somebody apart.
 ## 0 is nothing, and 1.5 as much as anybody can hold.
 var heft := 0.5
+## What is left of whoever it kills. Each kind is a script in scripts/bodies.
+var leaves: GDScript = LimpBody
 ## Zooming in with this gun covers everything around what you see.
 var has_scope := false
 ## Its shots go in one after the other, and not all of them at the end.

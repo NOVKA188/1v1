@@ -11,6 +11,7 @@ func _init() -> void:
 	trick = "shows both sides"
 	trick_time = 4.2
 	color = Color("ff3345")
+	leaves = Halves
 	model = preload("res://scenes/guns/katana.tscn")
 	sound = preload("res://audio/katana_cut.wav")
 	draw_sound = preload("res://audio/katana_draw.wav")

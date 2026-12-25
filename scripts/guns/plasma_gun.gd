@@ -6,6 +6,7 @@ func _init() -> void:
 	title = "Plasma gun"
 	role = "Close to middle range. A stream of bolts that keeps a path closed."
 	color = Color("35d3ea")
+	leaves = MeltedBody
 	model = preload("res://scenes/guns/plasma_gun.tscn")
 	shot_model = preload("res://scenes/guns/bolt.tscn")
 	sound = preload("res://audio/plasma.wav")

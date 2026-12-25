@@ -6,6 +6,7 @@ func _init() -> void:
 	title = "Grenade launcher"
 	role = "Around corners. Bounces to where they hide."
 	color = Color("8fdc4a")
+	leaves = HurledBody
 	model = preload("res://scenes/guns/grenade_launcher.tscn")
 	shot_model = preload("res://scenes/guns/grenade.tscn")
 	sound = preload("res://audio/grenade.wav")
