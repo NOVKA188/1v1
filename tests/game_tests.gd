@@ -489,6 +489,26 @@ func test_menu_tells_the_version() -> void:
 	_check(version != "" and version in _game.get_node("Menu").get_node("%Version").text, "it is %s" % version)
 
 
+## Also when you have just started the game, and no page has ever been on the screen.
+func test_every_page_of_the_menu_fits_onto_the_screen() -> void:
+	var window := tree.root.size
+	tree.root.size = Vector2i(1600, 900)
+	_game.free()
+	await prepare()
+	await _tap(KEY_ESCAPE)
+	var menu: Node = _game.get_node("Menu")
+	var panel: Control = menu.get_node("Panel")
+	var pages: TabContainer = menu.get_node("%Pages")
+	for page in pages.get_tab_count():
+		pages.current_tab = page
+		await _wait(0.05)
+		_check(panel.get_viewport_rect().encloses(panel.get_global_rect()), "%s: the menu goes from %.0f to %.0f" % [
+				pages.get_child(page).name, panel.global_position.y, panel.get_global_rect().end.y])
+	pages.current_tab = 0
+	await _tap(KEY_ESCAPE)
+	tree.root.size = window
+
+
 func test_f11_switches_fullscreen() -> void:
 	var before: bool = _settings.options.fullscreen
 	await _tap(KEY_F11)

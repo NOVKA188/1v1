@@ -2,7 +2,7 @@ extends HBoxContainer
 ## The page of the menu where you draw on your figure and your weapons.
 
 const GAP := 12
-const HINT := "Draw with the left mouse button, turn it with the right one and come closer with the wheel. What you draw is saved, and everybody you play with sees it."
+const HINT := "Draw with the left mouse button, turn it with the right one and come closer with the wheel.\nWhat you draw is saved, and everybody you play with sees it."
 const TOOLS := {
 	PaintView.Tool.BRUSH: "Brush", PaintView.Tool.FILL: "Fill", PaintView.Tool.ERASER: "Eraser",
 	PaintView.Tool.PICK: "Pick a colour",
@@ -203,7 +203,6 @@ func _dim(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"Dim"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
 
 
