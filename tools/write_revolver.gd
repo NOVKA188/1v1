@@ -5,6 +5,9 @@ extends "res://tools/shaper.gd"
 ##
 ## The proportions are those of a big double action revolver, about half as large again,
 ## like the other guns. Only the cylinder is a bit thicker than that.
+##
+## What nobody ever sees is left out. It would take up room on the sheet that people paint
+## on, and make the paint coarser everywhere else.
 
 ## Sides are drawn from the right: how far back and how high, seen from the hand. A curve
 ## goes on from the last point, with the next two pulling at it.
@@ -17,8 +20,6 @@ const FRAME := [
 	[Vector2(-0.137, 0.003), Vector2(-0.151, 0.013), Vector2(-0.151, 0.038)],
 ]
 const FRAME_HALF := 0.0175
-const STRAP := [Vector2(-0.151, 0.1085), Vector2(-0.151, 0.1215), Vector2(-0.014, 0.1215), Vector2(-0.006, 0.1085)]
-const STRAP_HALF := 0.0125
 const BEVEL := 0.003
 
 ## Around a joint at the bottom of it.
@@ -57,9 +58,11 @@ const GRIP_BACK: Array[Vector2] = [Vector2(0.033, 0.04), Vector2(0.012, 0.0), Ve
 const GRIP_WIDTH: Array[Vector2] = [Vector2(0.0195, 0.0), Vector2(0.0225, 0.0), Vector2(0.018, 0.0), Vector2(0.0235, 0.0)]
 ## Its top is round. That much of the way it takes to get as wide as it is.
 const GRIP_ROUND := 0.16
-## The frame goes on between both of its sides, and stands out that far all around.
+## The frame goes on between both of its sides, and stands out that far all around. Further
+## in than the last number, the grip covers it.
 const BACKBONE := 0.0016
 const BACKBONE_HALF := 0.0075
+const BACKBONE_DEEP := 0.0035
 const BUTT := 0.004
 const GRIP_STEPS := 24
 const GRIP_SIDES := 36
@@ -78,11 +81,10 @@ const HOLLOW := [38.0, 25.0]
 ## Corners around the barrel and around the lug.
 const ROUNDS := [22, 14]
 
-## Six openings in the rib on top of the barrel.
+## Six openings below the rib on top of the barrel, between seven posts.
 const RIB_FROM := -0.152
 const RIB_BOTTOM := 0.1085
-const RIB_TOP := 0.1255
-const RIB_STRIP := 0.0045
+const RIB_TOP := 0.121
 const RIB_HALF := 0.0045
 const POST := 0.0085
 const OPENING := 0.033
@@ -102,18 +104,23 @@ const CHAMBER_SIZE := 0.0098
 ## Each chamber is open to the outside: half as wide in degrees, and how deep down.
 const GROOVE := 13.5
 const GROOVE_FLOOR := 0.0335
+## There is something black in them that is this thick.
+const CORE := 0.0352
 ## That much of the length is left closed at the back.
 const GROOVE_ENDS := 0.02
 
 ## What comes in sixes, turned around the middle of each chamber: how far back, seen from the
 ## middle of the cylinder, and how wide it is there.
-const HOLES := [[Vector2(-0.0408, CHAMBER_SIZE), Vector2(-0.03, CHAMBER_SIZE)], [Vector2(0.03, CHAMBER_SIZE), Vector2(0.0408, CHAMBER_SIZE)]]
+const HOLES := [[Vector2(-0.0408, CHAMBER_SIZE), Vector2(-0.03, CHAMBER_SIZE)], [Vector2(0.0385, CHAMBER_SIZE), Vector2(0.0408, CHAMBER_SIZE)]]
 const RIMS := [[Vector2(0.0398, 0.0116), Vector2(0.0432, 0.0116), Vector2(0.044, 0.0108)]]
 const PRIMERS := [[Vector2(0.043, 0.004), Vector2(0.0447, 0.004)]]
 ## The rest is seen from the rim of a round.
 const CASE := [Vector2(-0.052, 0.0092), Vector2(-0.0034, 0.0092), Vector2(-0.0034, 0.0116), Vector2(0.0, 0.0116), Vector2(0.0008, 0.0108)]
 const TIP := [Vector2(-0.071, 0.002), Vector2(-0.0695, 0.0048), Vector2(-0.065, 0.0074), Vector2(-0.058, 0.0088), Vector2(-0.051, 0.0088)]
 const TURNED_SIDES := 20
+
+## Whether something hides that point of the shape that is being made.
+var _hidden: Callable
 
 
 func _initialize() -> void:
@@ -123,16 +130,26 @@ func _initialize() -> void:
 	_save(_guard(), "revolver_guard")
 	_save(_grip(), "revolver_grip")
 	_save(_barrel(), "revolver_barrel")
-	_save(_rib(), "revolver_rib")
+	_save(_posts(), "revolver_posts")
 	_save(_bits(), "revolver_bits")
 	_save(_cylinder(), "revolver_cylinder")
-	_save(_turned(HOLES), "revolver_holes")
-	_save(_turned(RIMS), "revolver_rims")
-	_save(_turned(PRIMERS), "revolver_primers")
+	_save(_turned(HOLES, 0.0385), "revolver_holes")
+	_save(_turned(RIMS, 0.0398), "revolver_rims")
+	_save(_turned(PRIMERS, 0.043), "revolver_primers")
 	_save(_turned([CASE]), "revolver_cases")
 	_save(_turned([TIP]), "revolver_tips")
 	_save(_case(), "revolver_case")
 	quit()
+
+
+func _start(hidden := func(_at: Vector3) -> bool: return false) -> SurfaceTool:
+	_hidden = hidden
+	return super()
+
+
+func _face(tool: SurfaceTool, group: int, points: Array, inside: Vector3, sheet: Array[Vector2] = []) -> void:
+	if not points.all(_hidden):
+		super(tool, group, points, inside, sheet)
 
 
 # --- Plates ---------------------------------------------------------------
@@ -141,8 +158,7 @@ func _initialize() -> void:
 func _frame() -> ArrayMesh:
 	var tool := _start()
 	_plate(tool, _drawn(FRAME), FRAME_HALF, BEVEL)
-	_plate(tool, _drawn(STRAP), STRAP_HALF, BEVEL)
-	_plate(tool, _backbone(), BACKBONE_HALF, 0.001)
+	_plate(tool, _backbone(), BACKBONE_HALF, 0.001, 0.0, BACKBONE_DEEP)
 	return _finish(tool)
 
 
@@ -190,30 +206,41 @@ func _drawn(line: Array) -> PackedVector2Array:
 	return points
 
 
-## Something flat with that outline and slanted edges.
-func _plate(tool: SurfaceTool, around: PackedVector2Array, half: float, bevel: float) -> void:
+## Something flat with that outline and slanted edges, that far to the right. If something
+## covers its sides, they only go on as deep as the last number.
+func _plate(tool: SurfaceTool, around: PackedVector2Array, half: float, bevel: float, right := 0.0, deep := 0.0) -> void:
 	var count := around.size()
 	var area := 0.0
 	for i in count:
 		area += around[i - 1].cross(around[i])
 	var inner := PackedVector2Array()
+	var deeper := PackedVector2Array()
 	var corners := PackedInt32Array()
 	var corner := 0
 	for i in count:
 		var before := (around[i] - around[i - 1]).normalized()
 		var after := (around[(i + 1) % count] - around[i]).normalized()
 		var inward := (before + after).normalized().rotated(PI * 0.5 * signf(area))
-		inner.append(around[i] + inward * bevel / maxf(absf(inward.cross(before)), 0.5))
+		inward /= maxf(absf(inward.cross(before)), 0.5)
+		inner.append(around[i] + inward * bevel)
+		deeper.append(around[i] + inward * (bevel + deep))
 		if absf(before.angle_to(after)) > 0.5:
 			corner += 1
 		corners.append(corner)
-	var at := func(point: Vector2, side: float) -> Vector3: return Vector3(side, point.y, point.x)
+	var at := func(point: Vector2, side: float) -> Vector3: return Vector3(right + side, point.y, point.x)
 	# In metres, the engine takes the smallest corners for none at all.
 	var triangles := Geometry2D.triangulate_polygon(Transform2D.IDENTITY.scaled(Vector2.ONE * 1000.0) * inner)
 	for side: float in [1.0, -1.0]:
-		for i in range(0, triangles.size(), 3):
-			var points := [0, 1, 2].map(func(which: int) -> Vector3: return at.call(inner[triangles[i + which]], half * side))
-			_face(tool, 1 if side > 0.0 else 2, points, (points[0] + points[1] + points[2]) / 3.0 - Vector3.RIGHT * side)
+		var pieces := []
+		if deep:
+			for i in count:
+				pieces.append([inner[i], inner[(i + 1) % count], deeper[(i + 1) % count], deeper[i]])
+		else:
+			for i in range(0, triangles.size(), 3):
+				pieces.append([inner[triangles[i]], inner[triangles[i + 1]], inner[triangles[i + 2]]])
+		for piece: Array in pieces:
+			var points := piece.map(func(point: Vector2) -> Vector3: return at.call(point, half * side))
+			_face(tool, 1 if side > 0.0 else 2, points, _middle(PackedVector3Array(points)) - Vector3.RIGHT * side)
 	for i in count:
 		var next := (i + 1) % count
 		# Where a curve runs over the start of the list, it is one with the end of it.
@@ -244,7 +271,7 @@ func _guard() -> ArrayMesh:
 
 
 func _grip() -> ArrayMesh:
-	var tool := _start()
+	var tool := _start(func(at: Vector3) -> bool: return absf(at.x) < BACKBONE_HALF - 0.001)
 	var rings: Array[PackedVector3Array] = []
 	for i in GRIP_STEPS + 2:
 		var along := minf(float(i) / GRIP_STEPS, 1.0)
@@ -268,12 +295,13 @@ func _grip() -> ArrayMesh:
 
 ## Seen from the hand, like all of the frame.
 func _barrel() -> ArrayMesh:
-	var tool := _start()
+	var end := RIB_FROM + 0.002
+	var tool := _start(func(at: Vector3) -> bool: return at.z > end - 0.0001)
 	var rings: Array[PackedVector3Array] = [_barrel_ring(MUZZLE, 0.0, 0.0022)]
 	for i in 9:
 		var along := i / 8.0
 		rings.append(_barrel_ring(MUZZLE + 0.0022 + LUG_ENDS * along, sin(along * PI * 0.5)))
-	rings.append(_barrel_ring(RIB_FROM + 0.002, 1.0))
+	rings.append(_barrel_ring(end, 1.0))
 	_tube(tool, rings, [1], 0.0, 1.0, [0, ROUNDS[0] - 1, ROUNDS[0], ROUNDS[0] + ROUNDS[1] - 1])
 	return _finish(tool)
 
@@ -294,40 +322,31 @@ func _barrel_ring(back: float, lug: float, thinner := 0.0) -> PackedVector3Array
 	return ring
 
 
-## A strip on seven posts.
-func _rib() -> ArrayMesh:
-	var tool := _start()
-	var end := RIB_FROM - CHAMBERS * (POST + OPENING) - POST
-	_block(tool, Vector3(-RIB_HALF, RIB_TOP - RIB_STRIP, end), Vector3(RIB_HALF, RIB_TOP, RIB_FROM))
+## They stand in the barrel.
+func _posts() -> ArrayMesh:
+	var tool := _start(func(at: Vector3) -> bool: return at.y < RIB_BOTTOM + 0.0001)
 	for i in CHAMBERS + 1:
 		var back := RIB_FROM - i * (POST + OPENING)
-		_block(tool, Vector3(-RIB_HALF, RIB_BOTTOM, back - POST), Vector3(RIB_HALF, RIB_TOP - RIB_STRIP, back))
+		var rings: Array[PackedVector3Array] = []
+		for height: float in [RIB_TOP, RIB_BOTTOM]:
+			rings.append(PackedVector3Array([
+				Vector3(-RIB_HALF, height, back - POST), Vector3(RIB_HALF, height, back - POST),
+				Vector3(RIB_HALF, height, back), Vector3(-RIB_HALF, height, back)]))
+		_tube(tool, rings, [], 0.0, 1.0, [0, 1, 2, 3])
 	return _finish(tool)
-
-
-func _block(tool: SurfaceTool, from: Vector3, to: Vector3) -> void:
-	var middle := (from + to) * 0.5
-	for axis in 3:
-		for side: Vector3 in [from, to]:
-			var points := []
-			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				var point := side
-				point[(axis + 1) % 3] = [from, to][corner.x][(axis + 1) % 3]
-				point[(axis + 2) % 3] = [from, to][corner.y][(axis + 2) % 3]
-				points.append(point)
-			_face(tool, -1, points, middle)
 
 
 ## Whatever stands out from the frame a little, on both sides.
 func _bits() -> ArrayMesh:
-	var tool := _start()
-	for at: Vector2 in SCREWS:
-		var rings: Array[PackedVector3Array] = []
-		for level: Vector2 in [Vector2(-1.0, 0.75), Vector2(-0.95, 1.0), Vector2(0.95, 1.0), Vector2(1.0, 0.75)]:
-			var middle := Vector3(level.x * (FRAME_HALF + STUD * 0.5), at.y, at.x)
-			rings.append(_oval(middle, Vector3.UP * SCREW * level.y, Vector3.BACK * SCREW * level.y, TURNED_SIDES))
-		_tube(tool, rings, [1, 2])
-	_plate(tool, _drawn(LATCH), FRAME_HALF + STUD, 0.0012)
+	var foot := FRAME_HALF - 0.001
+	var tool := _start(func(at: Vector3) -> bool: return absf(at.x) < foot + 0.0001)
+	for side: float in [1.0, -1.0]:
+		for at: Vector2 in SCREWS:
+			var rings: Array[PackedVector3Array] = []
+			for level: Vector2 in [Vector2(foot, 1.0), Vector2(FRAME_HALF + 0.0002, 1.0), Vector2(FRAME_HALF + 0.0012, 0.75)]:
+				rings.append(_oval(Vector3(level.x * side, at.y, at.x), Vector3.UP * SCREW * level.y, Vector3.BACK * SCREW * level.y, TURNED_SIDES))
+			_tube(tool, rings, [1])
+		_plate(tool, _drawn(LATCH), STUD, 0.0012, FRAME_HALF * side)
 	return _finish(tool)
 
 
@@ -335,7 +354,9 @@ func _bits() -> ArrayMesh:
 
 
 func _cylinder() -> ArrayMesh:
-	var tool := _start()
+	# Only the floors of the grooves, not the front of it.
+	var tool := _start(func(at: Vector3) -> bool:
+		return Vector2(at.x, at.y).length() < CORE - 0.0005 and at.z > LONG * -0.5 + 0.001)
 	var rings: Array[PackedVector3Array] = []
 	var front := -LONG * 0.5
 	var end := LONG * 0.5 - GROOVE_ENDS
@@ -373,9 +394,9 @@ func _groove_edges() -> Array[int]:
 	return edges
 
 
-## One of these for every chamber.
-func _turned(shapes: Array) -> ArrayMesh:
-	var tool := _start()
+## One of these for every chamber. Whatever is that far back lies in the cylinder.
+func _turned(shapes: Array, inside := INF) -> ArrayMesh:
+	var tool := _start(func(at: Vector3) -> bool: return is_equal_approx(at.z, inside))
 	for chamber in CHAMBERS:
 		var way := Vector2.UP.rotated(TAU * chamber / CHAMBERS) * CHAMBER
 		for shape: Array in shapes:
