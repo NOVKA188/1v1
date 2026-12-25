@@ -40,13 +40,15 @@ func test_actors_are_where_the_fighters_were() -> void:
 	Input.action_release("move_forward")
 
 	var screen: Variant = _show(recording, 60.0)
-	var worst := 0.0
+	var worst := [0.0, 0.0]
 	for i in 480:
 		await tree.physics_frame
-		var there: Array = places[roundi(screen.at)]
-		worst = maxf(worst, _actor(screen, _player).position.distance_to(there[0]))
-		worst = maxf(worst, _actor(screen, rival).position.distance_to(there[1]))
-	_check(worst < 0.1, "nobody is off by more than %.3f metres" % worst)
+		var at := roundi(screen.at)
+		for off: float in [_actor(screen, _player).position.distance_to(places[at][0]),
+				_actor(screen, rival).position.distance_to(places[at][1])]:
+			worst[at % 2] = maxf(worst[at % 2], off)
+	_check(worst[0] < 0.01, "nobody is off by more than %.3f metres where there is a picture" % worst[0])
+	_check(worst[1] < 0.25, "and by %.3f between two, where somebody may have started a dash" % worst[1])
 	screen.free()
 
 
@@ -203,8 +205,8 @@ func test_the_last_kill_of_a_match_is_shown_to_everybody() -> void:
 
 
 func test_a_match_becomes_a_file() -> void:
-	_use_folder()
 	_fight(Level.TARGET, 2)
+	_use_folder()
 	_game.restart()
 	_check(Archive.entries().is_empty(), "nobody wants to see one without a fight")
 	await _wait(1.0)

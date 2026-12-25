@@ -95,6 +95,7 @@ func _initialize() -> void:
 		rules = settings.shared_changes(),
 		ping = _slowest(func(link: Link) -> float: return link.ping),
 		silence = silence,
+		misses = _misses_in_replay(),
 		mistakes = _mistakes.take(),
 	}
 
@@ -220,6 +221,25 @@ func _what_is_seen() -> Dictionary:
 	return fighters
 
 
+## In a replay, a deadly bullet has to go through whoever it kills. This is how far it
+## passes by the middle of their body, for each of them. Nobody sees the others where they
+## are right now, so this only works if the replay knows who saw what.
+func _misses_in_replay() -> Array[float]:
+	var recording: Recording = _game.recorder.recording
+	var misses: Array[float] = []
+	for death in recording.deaths():
+		if not Recording.is_kill(death) or not _game.arsenal[death[4]] is RayGun or _game.arsenal[death[4]] is Shotgun:
+			continue
+		var shot := recording.last_before(death[0] + 1.0, func(event: Array) -> bool:
+			return event[1] == Recording.What.SHOT and event[2] == death[3])
+		var victim := recording.look(death[2], death[0] - death[10])
+		var height := PlayerMover.LOW_HEIGHT if victim.low else PlayerMover.STAND_HEIGHT
+		var near := Geometry3D.get_closest_points_between_segments(shot[5], shot[5] + shot[6] * 200.0,
+				victim.position, victim.position + Vector3.UP * height)
+		misses.append(near[0].distance_to(near[1]))
+	return misses
+
+
 ## Each game knows best about its own player, and the host about the score.
 func _compare(all: Array) -> Array[String]:
 	if not all.all(func(seen: Variant) -> bool: return seen is Dictionary):
@@ -255,6 +275,11 @@ func _compare(all: Array) -> Array[String]:
 	print("Somebody stands up to %.1f cm away from where another game sees them" % (off * 100.0))
 	if off > 0.1:
 		problems.append("They see each other in the wrong place")
+	var misses := []
+	for seen: Dictionary in all:
+		misses.append_array(seen.misses)
+	misses.sort()
+	print("In the replays, deadly bullets pass by the middle of the body by (m): %s" % [misses])
 	print("A guest is the admin and wanted %s" % ", ".join(ORDERS.values()))
 	var ping: float = all.map(func(seen: Dictionary) -> float: return seen.ping).max()
 	var silence: float = all.map(func(seen: Dictionary) -> float: return seen.silence).max()

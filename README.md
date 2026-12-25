@@ -2,7 +2,7 @@
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, seven
 guns, a karambit and three maps. Play a duel or a free for all with up to four others:
-friends online, the computer, or both.
+friends online, the computer, or both. And watch your matches again afterwards.
 
 ## Play
 
@@ -42,7 +42,7 @@ folder and run it with Vulkan instead of Direct3D 12:
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
-| Esc | The menu: settings, match, guns, online play, keys and how to play |
+| Esc | The menu: settings, match, guns, online play, replays, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
 
@@ -116,6 +116,12 @@ The score at the top counts your kills. In a duel, blowing yourself up gives the
 one the point as well, and in a free for all nobody gets one for it. After the last
 kill, the board stays until the next match starts.
 
+When somebody gets you, you are out for five seconds, or for as long as **Respawn after**
+on the Match page says. The first one shows what is left of you. Then comes the killcam:
+their last seconds before it, through their eyes. Jump brings you back early, but not
+before 1.6 seconds are over. If it was your own fault, that is all you wait. After the
+last kill of a match, everybody sees that one. The Settings page can turn the killcam off.
+
 Every death also shows at the top right for five seconds: who did it, a picture of the
 gun, and who died. A gold head means a hit on the head, a blade in the back a stab from
 behind, and a crossed out scope a shot of the rail gun without looking through it. Your
@@ -177,6 +183,30 @@ Cloudflare (STUN) when you host or join. They see your address, like every websi
 you open. It also asks your router to open the port, and to close it again later.
 
 Each game decides itself what its shots hit, and nothing checks for cheats.
+
+## Replays
+
+The game keeps your last 20 matches, unless nobody got killed in them. Press Esc and open
+the Replays page to watch one, or the match you are in right now.
+
+| Key | What it does |
+| --- | --- |
+| Space | Stop, and go on |
+| Left and Right | 5 seconds back or on |
+| Up and Down | To the next kill, or to the one before |
+| 1 to 5 | Look through the eyes of that player |
+| V | See that player from behind |
+| F | Fly around on your own. Hold the right mouse button to look around, move with the keys you run with, and turn the mouse wheel to fly faster |
+| H | Hide everything but the picture |
+| Esc | Back to the menu |
+
+The marks on the line at the bottom are the kills, each in the colour of whoever made it.
+Click anywhere on that line to go there. Next to the buttons below it you choose the
+speed, from a quarter to four times as fast. Only while you play with friends it always
+runs at normal speed, because their match goes on.
+
+**Show the files** opens the folder with your replays. You can send one of the files to a
+friend with the same version of the game, who puts it into that folder on their own PC.
 
 ## Maps
 
@@ -291,6 +321,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/match` | The rules, the score, and what two games tell each other during a match. |
+| `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes, sparks and falls apart, and the marks shots leave on walls. |
 | `scripts/online` | Finds a friend's game and keeps in touch with it, and plays back the friend's moves smoothly. |
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
