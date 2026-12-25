@@ -4,6 +4,9 @@ extends SceneTree
 
 const SIZE := Vector2i(320, 180)
 const COLUMNS := 4
+## The first pictures of a match take longer than the others, on a slow computer this many
+## milliseconds.
+const SLOW := 150
 ## Colours that differ by less look the same.
 const SAME := 0.03
 
@@ -33,8 +36,13 @@ func _open(case: GDScript, degrees: float) -> void:
 	await _picture()
 	_camera.position = who.eyes()
 	_camera.rotation = Vector3(0.0, who.yaw, 0.0)
+	var be_slow := OS.delay_msec.bind(SLOW)
+	process_frame.connect(be_slow)
+	for i in 2:
+		await process_frame
 	Effects.warm_up(who)
-	await create_timer(0.5).timeout
+	await create_timer(1.0).timeout
+	process_frame.disconnect(be_slow)
 	_made = _made_so_far()
 
 
