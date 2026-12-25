@@ -14,6 +14,7 @@ const EAGLE := 6
 const KARAMBIT := 7
 const KATANA := 8
 const BUTTERFLY := 9
+const REVOLVER := 10
 
 var _online: Variant
 var _settings: Variant
@@ -461,7 +462,7 @@ func test_what_a_friend_does_shows_here() -> void:
 	friend.fired.connect(func(gun: Gun) -> void: shots.append(gun))
 	var health: float = _player.health
 	_link.tell([_say.MOVE, _there, Event.SLIDE, 2.0])
-	_link.tell([_say.SHOT, _there, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
+	_link.tell([_say.SHOT, _there, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])
 	await _wait(0.1)
 	_check(events.size() == 1 and events[0] == Event.SLIDE, "a slide")
 	_link.tell([_say.MOVE, _there, Event.DIVE, 20.0])
@@ -484,7 +485,7 @@ func test_you_see_a_friend_load() -> void:
 	_look.gun = EAGLE
 	await _wait(0.1)
 	var friend: Friend = _game.rival()
-	_link.tell([_say.SHOT, _there, EAGLE, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
+	_link.tell([_say.SHOT, _there, EAGLE, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])
 	await _wait(0.1)
 	_check(friend.guns.cooldown(friend.gun()) > 0.3, "their gun has to rest after a shot")
 	_link.tell([_say.LOAD, _there, EAGLE, 0, true])
@@ -505,13 +506,47 @@ func test_you_see_a_friend_load() -> void:
 	await _part()
 
 
+func test_a_revolver_gets_ready_in_both_games() -> void:
+	await _meet()
+	_stand(Vector3(0, 0, 8))
+	await _put(Vector3.ZERO)
+	var friend: Friend = _game.rival()
+	var landed: Array[Gun] = []
+	friend.shot_landed.connect(func(gun: Gun, _found: Trace) -> void: landed.append(gun))
+	_look.gun = REVOLVER
+	_look.charged = 4
+	await _wait(0.2)
+	_check(friend.gun() is Revolver and friend.guns.charged == 4, "you see how many of theirs are ready (%d)" % friend.guns.charged)
+	_link.tell([_say.SHOT, _there, REVOLVER, 1, Vector3(0, 1.6, 0), Vector3.UP, false, 0.0, 4])
+	_look.charged = 0
+	await _wait(0.1)
+	_check(landed.size() == 4 and friend.guns.charged == 0, "%d leave" % landed.size())
+	_link.tell([_say.SHOT, _there, REVOLVER, 2, Vector3(0, 1.6, 0), Vector3.UP, false, 0.0, 99])
+	await _wait(0.1)
+	_check(landed.size() == 4 + Revolver.CHAMBERS, "and never more than there is room for")
+
+	_player.guns.current = REVOLVER
+	_player.guns.raise_left = 0.0
+	_heard.clear()
+	var revolver: Revolver = _settings.guns[REVOLVER]
+	Input.action_press("fire")
+	await _wait(revolver.charge_time * 2.5)
+	_check(_pictures[-1].gun == REVOLVER and _pictures[-1].charged == 3, "they see yours (%d)" % _pictures[-1].charged)
+	Input.action_release("fire")
+	await _wait(0.2)
+	var shots := _told(_say.SHOT)
+	_check(shots.size() == 1 and shots[0][8] == 3, "and get to know how many leave")
+	_player.guns.current = RIFLE
+	await _part()
+
+
 func test_their_rockets_go_off_where_their_game_says() -> void:
 	await _meet()
 	_stand(Vector3(0, 0, 8))
 	await _put(Vector3.ZERO)
 	var health: float = _player.health
 	for gun: int in [ROCKET, GRENADE]:
-		_link.tell([_say.SHOT, _there, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
+		_link.tell([_say.SHOT, _there, gun, gun, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])
 		await _wait(0.1)
 		var shots := tree.get_nodes_in_group(Projectile.GROUP)
 		_check(shots.size() == 1, "it flies here, too")
@@ -541,9 +576,9 @@ func test_blades_move_the_same_in_both_games() -> void:
 		_look.gun = which
 		await _wait(0.2)
 		_link.tell([_say.KNIFE, _there, which, false])
-		_link.tell([_say.SHOT, _there, which, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0])
+		_link.tell([_say.SHOT, _there, which, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])
 		_link.tell([_say.KNIFE, _there, which, true])
-		_link.tell([_say.SHOT, _there, which, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0])
+		_link.tell([_say.SHOT, _there, which, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0, 1])
 		await _wait(0.1)
 		_check(friend.gun() == blade, "they hold their %s" % blade.title)
 		_check(seen == ["show off", "attack", "wind up", "strike"], "you see how they use it (%s)" % ", ".join(seen))
@@ -809,7 +844,7 @@ func test_each_game_tells_how_well_its_own_player_aims() -> void:
 	_player._on_fired(_settings.guns[RIFLE], 1)
 	await _wait(0.3)
 	_check(_told(_say.ACCURACY)[-1] == [_say.ACCURACY, _here, 1, 1, 0], "one shot, no hit: %s" % [_told(_say.ACCURACY)])
-	_link.tell([_say.SHOT, _there, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.UP, false, 0.0])
+	_link.tell([_say.SHOT, _there, RIFLE, 4, Vector3(0, 1.6, 0), Vector3.UP, false, 0.0, 1])
 	_link.tell([_say.ACCURACY, _there, 1, 8, 6])
 	_link.tell([_say.ACCURACY, _there, 0, 99, 99])
 	await _wait(0.1)

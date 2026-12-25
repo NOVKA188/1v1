@@ -4,6 +4,9 @@ extends "res://tests/fight_case.gd"
 
 func test_guns_fire_at_their_own_rate() -> void:
 	for gun in _guns:
+		if gun is Revolver:
+			# Holding the trigger does not fire it.
+			continue
 		var fired := _fire_for(gun, 2.0)
 		var wanted := mini(floori(2.0 * gun.fire_rate) + 1, gun.shots)
 		_near(fired, wanted, 1, "%s: shots in two seconds" % gun.title)
@@ -165,7 +168,7 @@ func test_grenades_bounce_and_go_off_in_time() -> void:
 
 func test_you_can_only_take_out_what_you_carry() -> void:
 	await _face_off(10.0)
-	_check(_shooter.carried == [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT], "everything, if nobody says otherwise")
+	_check(_shooter.carried == SHOOTERS + [KARAMBIT], "everything, if nobody says otherwise")
 	_shooter.take_out(SHOTGUN)
 	await _wait(0.3)
 	_shooter.guns.loaded[RAIL] = 1

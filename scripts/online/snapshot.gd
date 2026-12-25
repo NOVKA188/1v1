@@ -9,6 +9,9 @@ const TICKS := 120.0
 const GUESS := 0.1
 
 enum { LOW = 8, DOWN = 16, AWAY = 32, REVEALED = 64, BEYOND = 128 }
+## The gun in hand and the bullets that are ready to go share a byte. These bits are for
+## the gun.
+const GUN_BITS := 5
 
 ## Seconds on the clock of whoever sent it.
 var time := 0.0
@@ -26,6 +29,8 @@ var pitch := 0.0
 var steps := 0.0
 var health := 0.0
 var gun := 0
+## How many bullets of their revolver are ready to go.
+var charged := 0
 ## How far they have zoomed in, from 0 to 1.
 var zoomed := 0.0
 var down := false
@@ -52,6 +57,7 @@ static func of(fighter: Fighter, now: float) -> Snapshot:
 	made.steps = fighter.steps
 	made.health = fighter.health
 	made.gun = fighter.guns.current
+	made.charged = fighter.guns.charged
 	made.zoomed = fighter.zoomed
 	made.down = fighter.down
 	made.revealed = fighter.is_revealed
@@ -69,7 +75,7 @@ func to_bytes() -> PackedByteArray:
 		data.put_half(value)
 	data.put_u8(mode | (LOW if low else 0) | (DOWN if down else 0) | (AWAY if away else 0)
 			| (REVEALED if revealed else 0) | (BEYOND if is_beyond else 0))
-	data.put_u8(gun)
+	data.put_u8(gun | charged << GUN_BITS)
 	data.put_u8(roundi(clampf(zoomed, 0.0, 1.0) * 255.0))
 	return data.data_array
 
@@ -97,7 +103,9 @@ static func from_bytes(bytes: PackedByteArray) -> Snapshot:
 	made.away = flags & AWAY
 	made.revealed = flags & REVEALED
 	made.is_beyond = flags & BEYOND
-	made.gun = data.get_u8()
+	var hands := data.get_u8()
+	made.gun = hands & ((1 << GUN_BITS) - 1)
+	made.charged = hands >> GUN_BITS
 	made.zoomed = data.get_u8() / 255.0
 	return made if made._makes_sense() else null
 
@@ -117,6 +125,7 @@ func towards(next: Snapshot, share: float) -> Snapshot:
 	made.low = low
 	made.health = health
 	made.gun = gun
+	made.charged = charged
 	made.zoomed = lerpf(zoomed, next.zoomed, share)
 	made.down = down
 	made.away = away

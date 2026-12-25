@@ -4,6 +4,9 @@ extends "res://tests/test_case.gd"
 
 const RAIL := 3
 const KARAMBIT := 7
+const REVOLVER := 10
+## Everything but the blades.
+const GUNS: Array[int] = [0, 1, 2, RAIL, 4, 5, 6, REVOLVER]
 
 var _game: Node
 # These two are left untyped. Their scripts use the Settings autoload, which
@@ -141,7 +144,7 @@ func test_left_mouse_fires_and_keys_swap_guns() -> void:
 func test_you_carry_the_three_guns_you_choose() -> void:
 	var list: Node = _game.get_node("Hud").find_children("*", "GridContainer", true, false).filter(
 			func(node: Node) -> bool: return node.get_script() != null and node.get_script().resource_path.ends_with("gun_list.gd"))[0]
-	for i in KARAMBIT:
+	for i in GUNS:
 		await _take_out(i)
 		_check(_player.guns.current == i, "%s is on key 1" % _settings.guns[i].title)
 		_check(_player.carried.size() == 4 and _player.carried[-1] == KARAMBIT, "with two others and the karambit")
@@ -150,7 +153,7 @@ func test_you_carry_the_three_guns_you_choose() -> void:
 	var others: Array = _player.carried.slice(1)
 	for i in 4:
 		await _tap(MOUSE_BUTTON_WHEEL_DOWN)
-		_check(_player.guns.current == (others + [KARAMBIT - 1])[i], "the wheel only goes through what you carry")
+		_check(_player.guns.current == (others + [GUNS[-1]])[i], "the wheel only goes through what you carry")
 	_settings.reset(_settings.loadout)
 	await _wait(0.5)
 
@@ -249,7 +252,7 @@ func test_right_mouse_zooms_in_with_every_gun() -> void:
 	await _put(Vector3(-15, 0.05, -14))
 	await _wait(0.5)
 	var wide := camera.fov
-	for i in KARAMBIT:
+	for i in GUNS:
 		await _take_out(i)
 		await _wait(0.4)
 		_press(MOUSE_BUTTON_RIGHT)
@@ -285,7 +288,7 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 	for behind: bool in [false, true]:
 		_settings.options.third_person = behind
 		await _put(Vector3(-15, 0.05, -14))
-		for i in KARAMBIT:
+		for i in GUNS:
 			await _take_out(i)
 			await _wait(0.4)
 			_check(not scope.visible, "nothing in the way before")
@@ -304,7 +307,7 @@ func test_only_the_rail_gun_has_a_scope() -> void:
 func test_the_rail_gun_has_no_crosshair_without_its_scope() -> void:
 	var crosshair: Control = _game.get_node("Hud/Screen/Sight/Crosshair")
 	await _put(Vector3(-15, 0.05, -14))
-	for i in KARAMBIT + 1:
+	for i in GUNS + [KARAMBIT]:
 		await _take_out(i)
 		_check(crosshair.has_dot() == (i != 3), "gun %d: a dot to aim with is %s" % [i + 1, crosshair.has_dot()])
 
@@ -689,6 +692,8 @@ func _shoot(rate: float) -> Dictionary:
 	var view: Variant = _player.get_node("View")
 	var gun: Variant = camera.get_node("Gun")
 	var rest: Vector3 = gun.position
+	# Every shot shakes the view a little differently, but these are here to be compared.
+	view._shake_time = 0.0
 	_player.fired.emit(_settings.guns[3])
 	var knocked := {turn = 0.0, gun = 0.0}
 	for i in roundi(rate * 1.5):

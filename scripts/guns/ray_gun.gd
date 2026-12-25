@@ -14,9 +14,7 @@ const REACH := 200.0
 func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	# A blast of pellets counts as one hit, or it would sound like many.
 	var hits := {}
-	for i in pellets:
-		var way := _strayed(aim, i, pellets, shooter.zoomed) if pellets > 1\
-				else _strayed(aim, number, SPREAD_STEPS, shooter.zoomed)
+	for way in _ways(shooter, aim, number):
 		var found := Trace.line(shooter, eyes, eyes + way * REACH, shooter)
 		shooter.shot_landed.emit(self, found)
 		if found.target == null or not shooter.decides_hits():
@@ -33,6 +31,17 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 		hit.gun = self
 		hit.from = eyes
 		target.take(hit)
+
+
+## Where the pellets of a shot go, or its only one.
+func _ways(shooter: Fighter, aim: Vector3, number: int) -> Array[Vector3]:
+	var degrees := spread_at(shooter.zoomed)
+	if pellets == 1:
+		return [_strayed(aim, number, SPREAD_STEPS, degrees)]
+	var ways: Array[Vector3] = []
+	for i in pellets:
+		ways.append(_strayed(aim, i, pellets, degrees))
+	return ways
 
 
 func damage_at(distance: float) -> float:

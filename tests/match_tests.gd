@@ -110,9 +110,9 @@ func test_accuracy_is_how_many_shots_hit() -> void:
 	await _wait(0.1)
 	_check(_text("YourAim") == "50 % hit" and _text("TheirAim") == "", "and the score at the top tells")
 
-	_player.guns.current = _settings.guns.size() - 1
+	_player.guns.current = _player.carried[-1]
 	_player._trigger.aim = Vector3.UP
-	_player._on_fired(_settings.guns[-1], 5)
+	_player._on_fired(_player.gun(), 5)
 	_check(yours.shots == 4, "a slash is no shot")
 	_beat(_player, _player, 5.0)
 	_check(yours.hits == 2, "hurting yourself is no hit")

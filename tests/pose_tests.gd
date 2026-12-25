@@ -108,7 +108,7 @@ func test_loading_keeps_the_arms_right_too() -> void:
 	_worst.clear()
 	var ways := _ways_to_move()
 	var state := _fighter_shown.guns
-	for which in KARAMBIT:
+	for which in SHOOTERS:
 		var gun := _guns[which]
 		_take_out(which)
 		_move(ways[(which * 11) % ways.size()], [-50.0, 0.0, 40.0][which % 3])
