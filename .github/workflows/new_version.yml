@@ -72,6 +72,10 @@ jobs:
       - name: Run all tests
         run: "& $env:GODOT --headless --fixed-fps 120 -s tests/run_tests.gd"
 
+      # Most people draw with this driver.
+      - name: Paint with Direct3D 12
+        run: "& $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/painted_pictures.gd"
+
       - name: Let two games play each other
         run: "& $env:GODOT --headless -s tests/real_games.gd"
 

@@ -74,10 +74,12 @@ func _init() -> void:
 	_ring.draw.connect(_draw_ring)
 	add_child(_ring)
 	mouse_exited.connect(_forget_hit)
+	hidden.connect(_end_stroke)
 
 
 ## Puts the model in that file on the table, with the paint it has so far.
 func work_on(file: String, paintwork: Paintwork, own_color: Color) -> void:
+	_end_stroke()
 	if _model:
 		_model.free()
 	_model = load(file).instantiate()
@@ -93,9 +95,13 @@ func work_on(file: String, paintwork: Paintwork, own_color: Color) -> void:
 	else:
 		paintwork.put_on(_model)
 	_view.add_child(_model)
+	if not is_figure:
+		_model.spread_out()
 	painter = _painters.get(file)
 	if painter == null or painter.painting != painting:
-		painter = Painter.new(PaintSheet.new(_model), painting)
+		painter = Painter.new(painter.sheet if painter else _new_sheet(file), painting)
+		if not is_figure:
+			painter.mirror = _model.mirror()
 		_painters[file] = painter
 	_box = painter.sheet.extent()
 	_middle = _box.get_center()
@@ -104,6 +110,17 @@ func work_on(file: String, paintwork: Paintwork, own_color: Color) -> void:
 	_turn = START_WIDE if _box.size.x > _box.size.z else START_LONG
 	_forget_hit()
 	_place_camera()
+
+
+func _new_sheet(file: String) -> PaintSheet:
+	var sheet := PaintSheet.of(file).for_model(_model)
+	sheet.prepare()
+	return sheet
+
+
+func _exit_tree() -> void:
+	for file in _painters:
+		_painters[file].sheet.stop_preparing()
 
 
 ## Shows what was painted, and tells the rest of the game.
@@ -120,9 +137,8 @@ func _gui_input(event: InputEvent) -> void:
 	if click and click.button_index == MOUSE_BUTTON_LEFT:
 		if click.pressed:
 			_begin(click.position)
-		elif _is_drawing:
-			_is_drawing = false
-			show_paint()
+		else:
+			_end_stroke()
 	elif click and click.pressed and click.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_come_closer(click.button_index == MOUSE_BUTTON_WHEEL_UP)
 	elif motion:
@@ -147,16 +163,25 @@ func _begin(at: Vector2) -> void:
 		if found is Color:
 			picked.emit(found)
 		return
-	painter.remember()
 	if tool == Tool.FILL:
 		if hit:
+			painter.begin()
 			painter.fill(hit, color)
+			painter.finish()
 			show_paint()
 		return
+	painter.begin()
 	_is_drawing = true
 	_last = at
 	_dab(hit)
 	painter.painting.refresh()
+
+
+func _end_stroke() -> void:
+	if _is_drawing:
+		_is_drawing = false
+		painter.finish()
+		show_paint()
 
 
 ## The mouse may have come a long way since the last time.

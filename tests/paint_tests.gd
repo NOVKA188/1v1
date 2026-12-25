@@ -39,13 +39,19 @@ func test_no_two_places_of_a_model_share_their_paint() -> void:
 		_check(sheet.texel < (0.009 if file == Paintwork.FIGURE else 0.003), "a texel is %.1f mm wide" % (sheet.texel * 1000.0))
 
 
-## The figure that you paint on stands, and the one in the match runs.
-func test_the_sheet_does_not_depend_on_how_a_figure_stands() -> void:
-	var figure: Node3D = load(Paintwork.FIGURE).instantiate()
-	figure.set_script(null)
-	load("res://scripts/player/player_body.gd").stand(figure)
-	_check(PaintSheet.new(figure).plan() == PaintSheet.of(Paintwork.FIGURE).plan(), "it is the same")
-	figure.free()
+## The figure that you paint on stands, and the one in the match runs. A blade is larger in
+## its hand, and a sword may be in its sheath.
+func test_the_sheet_does_not_depend_on_where_the_parts_are() -> void:
+	for file in _files():
+		var model := _on_the_table(file)
+		var all := PaintSheet.of(file)
+		var sheet := all.for_model(model)
+		_check(sheet.plan == all.plan and sheet.size == all.size, "%s: it is the same" % file.get_file())
+		_check(sheet.parts.size() == all.parts.size(), "and none of its %d parts is missing" % all.parts.size())
+		for part in sheet.parts:
+			if [part.corner, part.count] != all.plan[part.title]:
+				_check(false, "%s lies somewhere else" % part.title)
+		model.free()
 
 
 # --- The tools ------------------------------------------------------------
@@ -124,6 +130,27 @@ func test_filling_leaves_no_holes() -> void:
 		_check(bare < 40, "%s: %d fills until all of it was red" % [file.get_file(), bare])
 
 
+## You should see it with the next picture.
+func test_filling_does_not_keep_you_waiting() -> void:
+	for file in _files():
+		var painter := _painter(file)
+		painter.sheet.know_ways()
+		var slowest := 0.0
+		for part in painter.sheet.parts:
+			var hit := _on_the_outside(painter, part)
+			if hit.is_empty():
+				continue
+			# Whatever else the computer does in the meantime does not count.
+			var took := INF
+			for i in 5:
+				painter.painting.texels.fill(0)
+				var start := Time.get_ticks_usec()
+				painter.fill(hit, RED)
+				took = minf(took, (Time.get_ticks_usec() - start) / 1000.0)
+			slowest = maxf(slowest, took)
+		_check(slowest < 40.0, "%s: %.0f ms for its largest part" % [file.get_file(), slowest])
+
+
 func test_both_sides_can_be_painted_at_once() -> void:
 	var painter := _painter(Paintwork.FIGURE)
 	painter.is_mirrored = true
@@ -135,13 +162,39 @@ func test_both_sides_can_be_painted_at_once() -> void:
 	_check(painter.color_at(arm) == BLUE and painter.color_at(other) == BLUE, "filled together, too")
 
 
+## Whichever way it lies on the table.
+func test_the_two_sides_of_a_weapon_are_its_flat_ones() -> void:
+	for gun in _guns:
+		var model := _on_the_table(gun.model.resource_path)
+		var painter := Painter.new(PaintSheet.of(gun.model.resource_path).for_model(model), Painting.new(PaintSheet.of(gun.model.resource_path)))
+		painter.mirror = model.mirror()
+		painter.is_mirrored = true
+		var tried := 0
+		var both := 0
+		for part in painter.sheet.parts:
+			var from := part.place * part.box.get_center() + painter.mirror.normal * FAR
+			var hit := painter.meet(from, -painter.mirror.normal)
+			if hit.is_empty() or hit.normal.dot(painter.mirror.normal) < 0.7:
+				continue
+			painter.painting.texels.fill(0)
+			painter.dab(hit.point, hit.normal, 0.01, RED)
+			var other := painter.meet(painter.mirror.project(from) * 2.0 - from, painter.mirror.normal)
+			tried += 1
+			both += int(other and painter.color_at(other) == RED)
+		# Some have a sight or a handle on one side only.
+		_check(tried > 0 and both >= tried * 0.6, "%s: the other side as well for %d of %d spots" % [gun.title, both, tried])
+		model.free()
+
+
 func test_everything_can_be_taken_back_and_done_again() -> void:
 	var painter := _painter(Paintwork.FIGURE)
 	var hit := painter.meet(Vector3(0, 1.1, -FAR), Vector3.BACK)
 	var looks: Array[PackedByteArray] = [painter.painting.texels.duplicate()]
 	for color: Color in [RED, BLUE]:
-		painter.remember()
+		painter.begin()
 		painter.dab(hit.point, hit.normal, 0.05 if color == RED else 0.02, color)
+		_check(not painter.can_undo(), "not in the middle of a stroke")
+		painter.finish()
 		looks.append(painter.painting.texels.duplicate())
 	painter.undo()
 	_check(painter.painting.texels == looks[1], "the last stroke is gone")
@@ -151,8 +204,12 @@ func test_everything_can_be_taken_back_and_done_again() -> void:
 	painter.redo()
 	_check(painter.painting.texels == looks[2] and not painter.can_redo(), "both are back")
 	painter.undo()
-	painter.remember()
+	painter.begin()
+	painter.finish()
+	_check(painter.can_redo(), "what changes nothing is no step")
+	painter.begin()
 	painter.fill_all(RED)
+	painter.finish()
 	_check(not painter.can_redo(), "something new is the end of what you took back")
 
 
@@ -250,8 +307,10 @@ func test_broken_paint_does_no_harm() -> void:
 	]:
 		var values := good.duplicate()
 		values[bad[0]] = bad[1]
-		_check(Paintwork.from_values({Paintwork.FIGURE: values}) == null, "%s does not go through" % [bad])
-	_check(Paintwork.from_values({5: good}) == null, "nor does paint for a number")
+		var rifle: String = _guns[RIFLE].model.resource_path
+		var read := Paintwork.from_values({Paintwork.FIGURE: values, rifle: good})
+		_check(read.paintings.keys() == [rifle], "%s does not go through, and the other one does" % [bad])
+	_check(Paintwork.from_values({5: good}).paintings.is_empty(), "nor does paint for a number")
 	# Paint for parts that lie outside of the sheet, or are none.
 	for plan: Dictionary in [{}, {"Head": 5}, {"Head": [Vector2i(-5, 0), Vector3i.ONE]}, {"Head": [Vector2i(9999, 0), Vector3i(9, 9, 9)]}]:
 		var painting := Painting.from_values([good[0], good[1], plan, good[3]])
@@ -442,7 +501,103 @@ func test_you_can_paint_in_the_menu() -> void:
 	tree.root.size = window
 
 
+## Fill, undo and redo on each of them, the way you do it.
+func test_every_model_shows_what_was_painted() -> void:
+	await _play()
+	_settings.paintwork.paintings.clear()
+	var window := tree.root.size
+	tree.root.size = Vector2i(1600, 900)
+	var pages: TabContainer = _game.get_node("Menu").get_node("%Pages")
+	var page: Control = pages.get_node("Paint")
+	await _tap(KEY_ESCAPE)
+	pages.current_tab = page.get_index()
+	await _wait(0.1)
+	var view: Control = page._view
+	page._use(RED)
+	view.tool = 1
+	for file in _files():
+		page._work_on(file)
+		await _wait(0.02)
+		var painting: Painting = _settings.paintwork.paintings[file]
+		_mouse(view, Vector2.ONE, MOUSE_BUTTON_LEFT, true)
+		_mouse(view, Vector2.ONE, MOUSE_BUTTON_LEFT, false)
+		_check(page._undo.disabled, "%s: a click beside it is nothing to take back" % file.get_file())
+		var spot := _spot_on_the_model(view)
+		_mouse(view, spot, MOUSE_BUTTON_LEFT, true)
+		_mouse(view, spot, MOUSE_BUTTON_LEFT, false)
+		var filled := painting.texels.duplicate()
+		_check(filled.count(1) > 50, "a click on it fills %d texels" % filled.count(1))
+		_check(_shows_all_of(painting, view._model, file) and _shows_all_of(painting, _dressed(file), file), "you see it here and in the match")
+		page._undo.pressed.emit()
+		_check(painting.is_blank() and painting.texels.size() == filled.size(), "undo")
+		_check(_shows_all_of(painting, view._model, file) and _shows_all_of(painting, _dressed(file), file), "you see that, too")
+		page._redo.pressed.emit()
+		_check(painting.texels == filled, "and redo")
+		var saved := Paintwork.from_bytes(_settings.paintwork.to_bytes())
+		_check(saved.paintings.has(file) and saved.paintings[file].texels == filled, "it can be saved")
+	_settings.paintwork.paintings.clear()
+	_settings.paintwork.changed.emit()
+	await _tap(KEY_ESCAPE)
+	tree.root.size = window
+
+
 # --- Helpers --------------------------------------------------------------
+
+
+## A model the way you see it on the page.
+func _on_the_table(file: String) -> Node3D:
+	var model: Node3D = load(file).instantiate()
+	if file == Paintwork.FIGURE:
+		model.set_script(null)
+		load("res://scripts/player/player_body.gd").stand(model)
+	stage.add_child(model)
+	if file != Paintwork.FIGURE:
+		model.spread_out()
+	return model
+
+
+## One that somebody has in the match, with your paint.
+func _dressed(file: String) -> Node3D:
+	var model: Node3D = load(file).instantiate()
+	if file == Paintwork.FIGURE:
+		model.set_script(null)
+	stage.add_child(model)
+	if file == Paintwork.FIGURE:
+		_settings.paintwork.put_on_figure(model, model.get_node("Head").material_override)
+	else:
+		_settings.paintwork.put_on(model)
+	model.queue_free()
+	return model
+
+
+## Whether the painting hangs on every part of a model, each with its own place, and has as
+## many texels as its picture.
+func _shows_all_of(painting: Painting, model: Node3D, file: String) -> bool:
+	var picture := painting._picture_shown
+	var fits := picture != null and painting.texels.size() == picture.get_width() * picture.get_height()
+	return fits and PaintSheet.of(file).parts.all(func(part: PaintSheet.Part) -> bool:
+		var instance: MeshInstance3D = model.get_node(part.title)
+		return instance.material_override.get_shader_parameter(&"paint") == picture\
+				and instance.get_instance_shader_parameter(&"paint_corner") == Vector2(part.corner))
+
+
+## Where a click hits something that is no smaller than a few pixels.
+func _spot_on_the_model(view: Control) -> Vector2:
+	for i in 4000:
+		var at := view.size * 0.5 + Vector2.from_angle(i * 0.37) * i * 0.05
+		if view._under(at):
+			return at
+	return Vector2.ZERO
+
+
+## Where a line from outside meets this part first. Empty if others hide it from all sides.
+func _on_the_outside(painter: Painter, part: PaintSheet.Part) -> Dictionary:
+	for side in PaintSheet.SIDES:
+		var way := -part.facing(side)
+		var hit := painter.meet(part.place * part.box.get_center() - way * FAR, way)
+		if hit and painter.sheet.parts[hit.part] == part:
+			return hit
+	return {}
 
 
 func _files() -> Array[String]:

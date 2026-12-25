@@ -115,7 +115,7 @@ middle one moves it.
 | Fill | Colours everything around there that has the same colour, as far as that part goes |
 | Eraser | Brings the plain colour back |
 | Pick a colour | Takes one from what you have painted |
-| Both sides | Paints the other half in the same way |
+| Both sides | Paints the other side in the same way |
 
 Ctrl+Z takes back the last thing you did, and Ctrl+Y does it again. Everything is saved at
 once. Everybody you play with sees it, even while you are still drawing in the middle of a
@@ -406,9 +406,16 @@ godot --headless -s tests/real_games.gd
 godot --headless -s tests/real_games.gd -- 5
 ```
 
+The tests have no pictures either. After changing how paint is drawn, compare real ones:
+
+```
+godot -s tests/painted_pictures.gd
+```
+
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
-does, starts it, runs all tests and lets two games play each other, and then five.
+does, starts it, runs all tests, compares painted pictures, and lets two games play each
+other, and then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

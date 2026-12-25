@@ -173,14 +173,17 @@ func _step_on() -> void:
 
 
 func _fill_all() -> void:
-	_view.painter.remember()
-	_view.painter.fill_all(_view.color)
-	_view.show_paint()
+	_cover(_view.color)
 
 
 func _clear_all() -> void:
-	_view.painter.remember()
-	_view.painter.fill_all(null)
+	_cover(null)
+
+
+func _cover(color: Variant) -> void:
+	_view.painter.begin()
+	_view.painter.fill_all(color)
+	_view.painter.finish()
 	_view.show_paint()
 
 

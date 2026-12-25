@@ -7,6 +7,8 @@ const HELD := Vector3(-0.0005, 0.07, 0.0)
 const LENGTH := 0.7
 ## Where the sheath goes while nobody needs it.
 const AWAY := Vector3(0.22, -0.32, 0.1)
+## How far below the sword it lies while you paint both, seen from the sword.
+const BELOW := Vector3(0.12, 0.0, 0.0)
 const OWN_ELBOW := Vector3(-0.27, -0.3, -0.42)
 ## Where the mouth of the sheath is at the hips of a figure.
 const AT_THE_HIP := Vector3(-0.19, 0.06, -0.14)
@@ -42,6 +44,11 @@ func step(delta: float) -> void:
 	if _is_own:
 		_sheath.visible = true
 		_sheath.transform = _sheath_at(_motion.pose())
+
+
+func spread_out() -> void:
+	_sheath.visible = true
+	_sheath.transform = (_hand.transform * _blade.transform).translated_local(BELOW)
 
 
 ## It points back and down, but never into the floor.

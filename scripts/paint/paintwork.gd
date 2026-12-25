@@ -81,14 +81,14 @@ func to_values() -> Dictionary:
 	return values
 
 
-## Null if they are not a paintwork. They may come from anywhere.
+## They may come from anywhere. Whatever is no painting is left out, so the others are not
+## lost with it.
 static func from_values(values: Dictionary) -> Paintwork:
 	var paintwork := Paintwork.new()
 	for file: Variant in values:
 		var painting := Painting.from_values(values[file])
-		if not file is String or painting == null:
-			return null
-		paintwork.paintings[file] = painting
+		if file is String and painting:
+			paintwork.paintings[file] = painting
 	return paintwork
 
 

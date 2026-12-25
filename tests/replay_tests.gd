@@ -299,7 +299,10 @@ func test_everybody_wears_their_paint_in_a_replay() -> void:
 	var old := Recording.from_data(data)
 	_check(old != null and old.roles[1].paintwork.is_blank(), "older files still open")
 	data.roles[0].append({Paintwork.FIGURE: "paint"})
-	_check(Recording.from_data(data) == null, "broken paint does not go through")
+	old = Recording.from_data(data)
+	_check(old != null and old.roles[0].paintwork.is_blank(), "so do those with broken paint, but without it")
+	data.roles[0].append("paint")
+	_check(Recording.from_data(data) == null, "something else in its place does not go through")
 	_drop_folder()
 
 

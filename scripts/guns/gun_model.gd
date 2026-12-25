@@ -67,6 +67,16 @@ func extent() -> AABB:
 	return all
 
 
+## Shows all of it side by side, so that you can paint it.
+func spread_out() -> void:
+	pass
+
+
+## What lies between its two sides, which look the same.
+func mirror() -> Plane:
+	return Plane(Vector3.RIGHT, 0.0)
+
+
 ## Where the hand is, seen from where the model was put.
 func hand() -> Vector3:
 	return Vector3.ZERO

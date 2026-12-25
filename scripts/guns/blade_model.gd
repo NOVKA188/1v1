@@ -55,6 +55,12 @@ func belong_to(fighter: Fighter) -> void:
 			_motion.attack())
 
 
+## Right through the flat of the blade.
+func mirror() -> Plane:
+	var place := _hand.transform * _blade.transform
+	return Plane(place.basis.z.normalized(), place.origin)
+
+
 func hand() -> Vector3:
 	return _hand.position
 
