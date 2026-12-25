@@ -157,7 +157,7 @@ func _physics_process(delta: float) -> void:
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN] and state.dash_left <= 0.0:
 		steps += state.flat_speed() * delta / STEP_LENGTH
 	_push_left -= delta
-	var place := DeadlyPlace.kind_at(position, get_tree())
+	var place := DeadlyPlace.kind_at(position, self)
 	if place != DeadlyPlace.Kind.NONE:
 		_perish(place)
 		return

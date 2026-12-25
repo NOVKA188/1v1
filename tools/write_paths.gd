@@ -39,6 +39,7 @@ var _mover: PlayerMover
 var _clumsy: PlayerMover
 var _pilot: Pilot
 var _space: PhysicsDirectSpaceState3D
+var _deadly: Array[DeadlyPlace] = []
 var _hull := PhysicsShapeQueryParameters3D.new()
 var _grid := GRID
 ## The pad whose links are being looked for.
@@ -65,6 +66,7 @@ func _write(file: String) -> void:
 	await physics_frame
 	await physics_frame
 	_space = root.get_world_3d().direct_space_state
+	_deadly = DeadlyPlace.in_space(root.get_world_3d().space)
 	_mover = PlayerMover.new(root.get_world_3d().space, MoveTuning.new())
 	var tired := MoveTuning.new()
 	tired.run_speed *= CLUMSY
@@ -81,7 +83,7 @@ func _write(file: String) -> void:
 	_paths = ArenaPaths.new()
 	_columns.clear()
 	_grid = WIDE_GRID if _is_wide(arena) else GRID
-	_find_spots()
+	_find_spots(arena)
 	_paths.prepare()
 	_link_neighbours()
 	_link_pads(arena)
@@ -111,7 +113,7 @@ func _is_wide(arena: Node3D) -> bool:
 # --- Spots ----------------------------------------------------------------
 
 
-func _find_spots() -> void:
+func _find_spots(arena: Node3D) -> void:
 	for x in range(-REACH, REACH + 1):
 		for z in range(-REACH, REACH + 1):
 			var from := Vector3(x * _grid, TOP, z * _grid)
@@ -121,7 +123,7 @@ func _find_spots() -> void:
 					break
 				from = floor_below.position + Vector3.DOWN * 0.05
 				if (floor_below.normal.y >= PlayerMover.WALKABLE
-						and DeadlyPlace.kind_at(floor_below.position, self) == DeadlyPlace.Kind.NONE):
+						and DeadlyPlace.kind_at(floor_below.position, arena) == DeadlyPlace.Kind.NONE):
 					_try_spot(Vector2i(x, z), floor_below.position)
 
 
@@ -231,7 +233,7 @@ func _is_dangerous(from: int, to: int) -> bool:
 	var goal := _paths.spots[to]
 	for i in range(1, ceili(start.distance_to(goal) * 2.0)):
 		var at := start.move_toward(goal, i * 0.5)
-		for place: DeadlyPlace in get_nodes_in_group(DeadlyPlace.GROUP):
+		for place in _deadly:
 			if place.lies_below(at) and _ray(at, at + Vector3.DOWN * DEEPEST_DROP).is_empty():
 				return true
 	return false

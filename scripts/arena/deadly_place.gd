@@ -110,9 +110,9 @@ func holds(feet: Vector3) -> bool:
 			and inside.y < 0.0 and inside.y > -size.y)
 
 
-## What somebody whose feet are there dies of.
-static func kind_at(feet: Vector3, tree: SceneTree) -> Kind:
-	for place: DeadlyPlace in tree.get_nodes_in_group(GROUP):
+## What somebody whose feet are there dies of. They are in the same arena as that node.
+static func kind_at(feet: Vector3, near: Node3D) -> Kind:
+	for place: DeadlyPlace in Nearby.all(GROUP, near):
 		if place.holds(feet):
 			return place.kind
 	return Kind.NONE
