@@ -412,6 +412,10 @@ func test_a_replay_stops_at_its_end_and_starts_again() -> void:
 	await _key(KEY_SPACE)
 	_check(not screen.is_held() and screen.at < 30.0, "and starts from the beginning")
 	_menu._set_open(false)
+	# Its arena is on the way out, but not gone yet.
+	for wanted: bool in [false, true]:
+		_settings.change(_settings.options, &"high_quality", wanted)
+	_check(tree.root.msaa_3d == Viewport.MSAA_4X, "what you change right after that counts for the match")
 
 
 ## You play by other numbers now than you did back then.
