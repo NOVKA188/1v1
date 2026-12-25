@@ -46,6 +46,8 @@ const LEAN := 0.004
 const GRIP := Vector3(0.27, -0.09, -0.43)
 ## The gun points where they look, but the hand goes only this much of the way up or down.
 const HAND_SHARE := 0.65
+## The same for the head, in case a face is painted on it.
+const HEAD_SHARE := 0.6
 ## What can be seen of somebody behind a wall. The next pass is the line around it.
 const SEEN_THROUGH := preload("res://scenes/seen_through.tres")
 ## How far the shoulders turn, in radians, for each metre the hand moves aside, and as a
@@ -183,7 +185,27 @@ func _ready() -> void:
 		_last_velocity = _last_velocity.rotated(Vector3.UP, turn))
 	_fighter.was_hit.connect(_on_was_hit)
 	_fighter.died.connect(_on_died)
+	_fighter.repainted.connect(_dress)
+	_fighter.paintwork.put_on_figure(self, _skin)
 	_show_parts()
+
+
+## Puts the parts of a figure that nobody plays where they are when somebody just stands
+## there, with arms and legs a little apart.
+static func stand(figure: Node3D) -> void:
+	var pose := Pose.new()
+	figure.get_node("Head").position = pose.neck + Vector3.UP * HEAD_ABOVE
+	for side in 2:
+		var way := _outward(side)
+		var leg := (Vector3.DOWN + way * 0.16).normalized() * LEG_BONE
+		var arm := (Vector3.DOWN + way * 0.36).normalized() * ARM_BONE
+		var hip := pose.hips + way * HIP_WIDTH
+		var shoulder := pose.neck + way * SHOULDER_WIDTH
+		var title := "LR"[side]
+		_stretch(figure.get_node("Thigh" + title), hip, hip + leg, Vector3.BACK)
+		_stretch(figure.get_node("Shin" + title), hip + leg, hip + leg * 2.0, Vector3.BACK)
+		_stretch(figure.get_node("UpperArm" + title), shoulder, shoulder + arm, Vector3.BACK)
+		_stretch(figure.get_node("Forearm" + title), shoulder + arm, shoulder + arm * 2.0, Vector3.BACK)
 
 
 func head() -> Vector3:
@@ -413,12 +435,14 @@ func _place_parts(delta := 0.0) -> void:
 	_turn_chest(hips, neck, delta)
 	$Torso.transform = _chest
 	$Head.position = neck + _chest.basis.y.lerp(Vector3.UP, 0.5).normalized() * HEAD_ABOVE
+	$Head.basis = Basis(Vector3.RIGHT, _fighter.pitch * HEAD_SHARE)
 	for side in 2:
 		var hip := hips + _outward(side, _twist) * HIP_WIDTH
 		var foot := _within(hip, _pose.feet[side], LEG_BONE)
 		var knee := _joint(2 + side, hip, foot, LEG_BONE, _pose.knees[side], delta)
-		_stretch(_thighs[side], hip, knee)
-		_stretch(_shins[side], knee, foot)
+		var back := -_bends[2 + side]
+		_stretch(_thighs[side], hip, knee, back)
+		_stretch(_shins[side], knee, foot, back)
 
 	var free := _beside(_pose.hand)
 	if _gun:
@@ -458,8 +482,9 @@ func _bend_arm(side: int, hand: Vector3, delta: float) -> Vector3:
 	var way := ((hand - shoulder) * mirror).normalized()
 	var bend := Quaternion(ARM_AHEAD.normalized(), way) * ELBOW_AHEAD * mirror
 	var elbow := _joint(side, shoulder, hand, ARM_BONE, bend, delta)
-	_stretch(_upper_arms[side], _chest * shoulder, _chest * elbow)
-	_stretch(_forearms[side], _chest * elbow, _chest * hand)
+	var back := _chest.basis * _bends[side]
+	_stretch(_upper_arms[side], _chest * shoulder, _chest * elbow, back)
+	_stretch(_forearms[side], _chest * elbow, _chest * hand, back)
 	return _chest * hand
 
 
@@ -497,6 +522,12 @@ func _show_parts() -> void:
 		_gun.can_flash = not shadow_only
 
 
+func _dress() -> void:
+	_fighter.paintwork.put_on_figure(self, _skin)
+	if _gun:
+		_hold(_fighter.gun())
+
+
 func _hold(gun: Gun) -> void:
 	var is_first := _gun == null
 	var hand := Vector3.ZERO
@@ -504,6 +535,7 @@ func _hold(gun: Gun) -> void:
 		hand = _gun.transform * _gun.hand()
 		_gun.free()
 	_gun = gun.model.instantiate()
+	_fighter.paintwork.put_on(_gun)
 	add_child(_gun)
 	_gun.belong_to(_fighter)
 	# It comes from where the hand was with the last one.
@@ -607,10 +639,11 @@ func _joint(limb: int, from: Vector3, to: Vector3, bone: float, towards: Vector3
 	return from + half + bend * aside
 
 
-## Lays a round shape from one point to another.
-static func _stretch(part: Node3D, from: Vector3, to: Vector3) -> void:
+## Lays a round shape from one point to another. Its back faces that way, so what is
+## painted on it stays where it is while it moves.
+static func _stretch(part: Node3D, from: Vector3, to: Vector3, back: Vector3) -> void:
 	var up := (to - from).normalized()
-	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	var side := up.cross(back).normalized()
 	part.transform = Transform3D(Basis(side, up, side.cross(up)), (from + to) * 0.5)
 
 

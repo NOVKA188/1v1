@@ -45,6 +45,7 @@ static func cut(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 	var along := side.cross(aim)
 	var color: Color = trunk.material_override.get_shader_parameter(&"color")
 	var skin := _skin(color, hit.gun.color)
+	Painting.copy(trunk.material_override, skin)
 	var inside := StandardMaterial3D.new()
 	inside.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
@@ -129,6 +130,7 @@ static func _piece(arena: Node, group: Array, plane: Plane, skin: Material, insi
 		var side := part.global_transform.affine_inverse() * plane
 		var look := piece.add_look(part.mesh, skin, here * part.global_transform)
 		look.set_instance_shader_parameter(&"side", Vector4(side.x, side.y, side.z, side.d))
+		PaintSheet.copy_place(part, look)
 		var line := _line(part, plane)
 		piece.add_solid(part.mesh.radius, line[0].distance_to(line[1]) + part.mesh.radius * 2.0,
 				here * Transform3D(part.global_basis.orthonormalized(), (line[0] + line[1]) * 0.5))

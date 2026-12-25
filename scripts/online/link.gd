@@ -60,6 +60,11 @@ func tell(message: Array) -> void:
 	_out.append_array(length + bytes)
 
 
+## Bytes of messages that they may not have yet.
+func waiting() -> int:
+	return _out.size()
+
+
 ## Sends one packet with the messages still on their way and this picture.
 func send(picture := PackedByteArray()) -> void:
 	if not is_open:

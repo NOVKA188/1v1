@@ -29,6 +29,7 @@ const SUITES: Array[GDScript] = [
 	preload("res://tests/online_menu_tests.gd"),
 	preload("res://tests/admin_tests.gd"),
 	preload("res://tests/settings_tests.gd"),
+	preload("res://tests/paint_tests.gd"),
 	preload("res://tests/replay_tests.gd"),
 	preload("res://tests/news_tests.gd"),
 	preload("res://tests/game_tests.gd"),
@@ -62,6 +63,7 @@ static func use_other_settings(settings: Variant, file: String) -> void:
 	Archive.folder = ""
 	for target: Resource in settings._sections().values():
 		settings.reset(target)
+	settings.paintwork.paintings.clear()
 
 
 func _initialize() -> void:

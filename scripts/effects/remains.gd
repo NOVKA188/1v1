@@ -72,7 +72,8 @@ static func _loosen(part: MeshInstance3D, arena: Node, along := 0.0) -> Remains:
 	var skin: ShaderMaterial = part.material_override.duplicate()
 	skin.set_shader_parameter(&"flash", 0.0)
 	var mesh: PrimitiveMesh = _half(part.mesh) if along else part.mesh
-	piece.add_look(mesh, skin, Transform3D(Basis.from_scale(part.scale), Vector3.ZERO))
+	var look := piece.add_look(mesh, skin, Transform3D(Basis.from_scale(part.scale), Vector3.ZERO))
+	PaintSheet.copy_place(part, look, Vector3.UP * along)
 	piece.add_solid(mesh.radius, mesh.height)
 	arena.add_child(piece)
 	piece.global_transform = part.global_transform.orthonormalized().translated_local(Vector3.UP * along)

@@ -15,7 +15,7 @@ enum Say {
 	# A guest tells the host.
 	NAME, WISH,
 	# Every game tells about its own fighters.
-	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, KNIFE, ACCURACY,
+	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, KNIFE, ACCURACY, PAINT,
 }
 
 const FROM_THE_HOST := {
@@ -62,17 +62,22 @@ const ABOUT_A_FIGHTER := {
 	Say.KNIFE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	# In which match, how many shots they fired and how many of them hit.
 	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT],
+	# A piece of what they have painted. More about it in PaintPost.
+	Say.PAINT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_PACKED_BYTE_ARRAY],
 }
 ## Somebody died in a deadly place without anybody's help.
 const NO_GUN := -1
 ## Pictures of everybody go out every so many ticks, and messages as soon as there are any.
 const EVERY := 2
 ## The rules only this often, or moving a slider would send hundreds. The same goes for
-## how well you aim.
+## how well you aim, and for paint.
 const RULES_EVERY := 24
 const PINGS_EVERY := 120
 ## Pictures of one fighter that the host passes on at once. Packets do not arrive evenly.
 const MOST_PICTURES := 2
+## With paint, only this many bytes of messages may be on their way to a game at once. The
+## rest of each packet stays free for shots and moves.
+const PAINT_UP_TO := Link.PORTION - 300
 
 
 ## Another game this one talks to: the host's, or that of a guest.
@@ -80,6 +85,7 @@ class Contact:
 	var seat := 0
 	var link: Link
 	var wishes: Wishes
+	var paint := PaintPost.new()
 	var has_news := false
 	## They have changed values, so they are the admin.
 	var has_wished := false
@@ -99,6 +105,12 @@ var _round := 0
 var _pictures := {}
 ## Milliseconds from each seat to the host, as the host says.
 var _pings := PackedInt32Array()
+## What you have painted, packed, and whether you have gone on since then.
+var _own_paint := Settings.paintwork.to_bytes()
+var _is_repainted := false
+## What the others have painted, by their seats, and whether you want to see it.
+var _paints: Dictionary[int, PackedByteArray] = {}
+var _shows_paints := Settings.options.paint_of_others
 
 
 func _init(player: Player) -> void:
@@ -114,6 +126,8 @@ func _ready() -> void:
 	for who in _own_fighters():
 		_speak_for(who)
 	watch_packs()
+	Settings.paintwork.changed.connect(_on_repainted)
+	Settings.changed.connect(_on_settings_changed)
 
 
 func _physics_process(_delta: float) -> void:
@@ -123,6 +137,7 @@ func _physics_process(_delta: float) -> void:
 		_tell_wishes()
 		_tell_name()
 		_tell_accuracy()
+		_tell_paint()
 	if _ticks % PINGS_EVERY == 0:
 		_tell_pings()
 	_send()
@@ -136,6 +151,7 @@ func meet(seat: int) -> void:
 	contact.link.heard.connect(_on_heard.bind(contact))
 	contact.link.seen.connect(_on_seen.bind(contact))
 	contact.wishes = Wishes.new(Settings.admin, contact.link.session)
+	contact.paint.arrived.connect(_on_paint_arrived.bind(contact))
 	_contacts[seat] = contact
 	if Online.is_host:
 		_tell([Say.RULES, _sent_rules], contact)
@@ -143,9 +159,13 @@ func meet(seat: int) -> void:
 		for who in _match.everybody():
 			_tell(_introduction(who), contact)
 		_tell([Say.TICKET, contact.wishes.give_ticket()], contact)
+		for painter in _paints:
+			contact.paint.post(painter, _paints[painter])
 	else:
 		_tell([Say.NAME, _sent_name], contact)
 		Settings.wished.connect(contact.wishes.add)
+	if _own_paint:
+		contact.paint.post(_player.seat, _own_paint)
 
 
 ## They are gone.
@@ -154,6 +174,7 @@ func forget(seat: int) -> void:
 		Settings.give_back()
 	_contacts.erase(seat)
 	_pictures.erase(seat)
+	_forget_paint(seat)
 
 
 ## The time on the clock of the game that moves them, in what this one shows.
@@ -356,6 +377,9 @@ func _send() -> void:
 			_pictures[who.seat] = [_framed(who.seat, picture.to_bytes())]
 	for contact: Contact in _contacts.values():
 		if is_time:
+			var piece := contact.paint.next(PAINT_UP_TO - contact.link.waiting())
+			if piece:
+				_tell([Say.PAINT] + piece, contact)
 			contact.link.send(_bundle_for(contact))
 		elif contact.has_news:
 			contact.link.send()
@@ -394,6 +418,56 @@ func _on_seen(bundle: PackedByteArray, from: Contact) -> void:
 				waiting.pop_front()
 
 
+# --- Paint ----------------------------------------------------------------
+
+
+## It changes all the time while you paint, so the others get it once you play on.
+func _tell_paint() -> void:
+	if not _is_repainted or _player.hands_off:
+		return
+	_is_repainted = false
+	_own_paint = Settings.paintwork.to_bytes()
+	for contact: Contact in _contacts.values():
+		contact.paint.post(_player.seat, _own_paint)
+
+
+func _on_repainted() -> void:
+	_is_repainted = true
+
+
+## A host only passes it on when all of it is here, because it goes to everybody at their
+## own pace.
+func _on_paint_arrived(seat: int, paint: PackedByteArray, from: Contact) -> void:
+	if Paintwork.from_bytes(paint) == null:
+		return
+	_paints[seat] = paint
+	_dress(seat)
+	if Online.is_host:
+		for contact: Contact in _contacts.values():
+			if contact != from:
+				contact.paint.post(seat, paint)
+
+
+## Whoever takes that seat next may not have painted anything.
+func _forget_paint(seat: int) -> void:
+	_paints.erase(seat)
+	for contact: Contact in _contacts.values():
+		contact.paint.forget(seat)
+
+
+func _on_settings_changed() -> void:
+	if Settings.options.paint_of_others != _shows_paints:
+		_shows_paints = Settings.options.paint_of_others
+		for seat in _paints:
+			_dress(seat)
+
+
+func _dress(seat: int) -> void:
+	var friend := _friend_at(seat)
+	if friend:
+		friend.paintwork = Paintwork.from_bytes(_paints[seat]) if _shows_paints else Paintwork.new()
+
+
 # --- What the other games say ---------------------------------------------
 
 
@@ -425,6 +499,7 @@ func _hear_host(message: Array, host: Contact) -> void:
 				_match.bring_friend(message[1], message[2], title)
 		Say.GONE when _friend_at(message[1]):
 			_match.remove_friend(_friend_at(message[1]))
+			_forget_paint(message[1])
 		Say.START when message[2] in range(_match.spawns().size()):
 			_round = message[1]
 			_player.spawn = _match.spawns()[message[2]]
@@ -482,6 +557,9 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 		Say.ACCURACY when message[2] == _round:
 			_match.tally_of(who).shots = message[3]
 			_match.tally_of(who).hits = message[4]
+		Say.PAINT:
+			from.paint.take(who.seat, message[2], message[3], message[4])
+			return false
 		_:
 			return false
 	return true

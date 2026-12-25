@@ -44,17 +44,21 @@ static func is_worth_it(recording: Recording) -> bool:
 
 ## Returns where it is, or nothing if it could not be written.
 static func keep(recording: Recording) -> String:
+	return write(about(recording), recording.to_data())
+
+
+## The same with everything taken out of the recording before, which may go on meanwhile.
+static func write(entry: Entry, data: Dictionary) -> String:
 	DirAccess.make_dir_recursive_absolute(folder)
-	var title := Time.get_datetime_string_from_unix_time(recording.began + time_zone(), true).replace(":", ".")
+	var title := Time.get_datetime_string_from_unix_time(entry.began + time_zone(), true).replace(":", ".")
 	var path := folder.path_join("%s.%s" % [title, ENDING])
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return ""
-	var entry := about(recording)
 	var players := entry.players.map(func(one: Contender) -> Array:
 		return [one.title, one.seat, one.is_person, one.points])
 	var head := var_to_bytes({began = entry.began, map = entry.map, seconds = entry.seconds, players = players})
-	var body := var_to_bytes(recording.to_data())
+	var body := var_to_bytes(data)
 	var packed := body.compress(FileAccess.COMPRESSION_ZSTD)
 	file.store_buffer(MARK.to_ascii_buffer())
 	for number: int in [FORMAT, head.size(), body.size()]:

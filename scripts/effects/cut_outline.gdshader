@@ -6,7 +6,7 @@ render_mode unshaded, cull_front, world_vertex_coords, shadows_disabled;
 const float WIDTH = 0.0024;
 
 // As in cut_skin.gdshader.
-instance uniform vec4 side : instance_index(0) = vec4(0.0, 1.0, 0.0, -1000.0);
+instance uniform vec4 side : instance_index(4) = vec4(0.0, 1.0, 0.0, -1000.0);
 
 varying float inside;
 

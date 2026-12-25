@@ -33,6 +33,8 @@ signal landed_hit(target: Fighter, hit: Hit)
 signal killed(target: Fighter, hit: Hit)
 signal died(hit: Hit)
 signal healed(amount: float)
+## Their figure or their weapons have other colours now.
+signal repainted
 
 const GROUP := &"fighters"
 const SPAWNS := &"spawns"
@@ -70,6 +72,14 @@ var seat := Seat.FIRST:
 		seat = value
 		if is_node_ready():
 			_paint()
+
+var paintwork := Paintwork.new():
+	set(value):
+		if paintwork.changed.is_connected(_on_repainted):
+			paintwork.changed.disconnect(_on_repainted)
+		paintwork = value
+		paintwork.changed.connect(_on_repainted)
+		repainted.emit()
 
 var tuning: MoveTuning
 var rules: MatchRules
@@ -329,6 +339,10 @@ func color() -> Color:
 
 func _paint() -> void:
 	_body.paint(color())
+
+
+func _on_repainted() -> void:
+	repainted.emit()
 
 
 ## Draws their shape in front of every wall, as clearly as the colour is solid.

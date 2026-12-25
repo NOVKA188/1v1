@@ -94,6 +94,8 @@ func play(what: Recording, from: float) -> void:
 		recording = what
 	hold(false)
 	jump_to(from)
+	for role: int in _actors:
+		_dress(role)
 
 
 ## Goes on from another moment.
@@ -267,9 +269,19 @@ func _bring_actors() -> void:
 		new.rules = rules
 		new.arsenal = arsenal
 		_actors[role] = new
+		_dress(role)
 		_late[role] = _lateness(role)
 		_cast.add_child(new)
 		new.jump_to(recording.look(role, _time_of(role)))
+
+
+## In the paint that they had, unless you do not want to see that of others.
+func _dress(role: int) -> void:
+	var paint := recording.roles[role].paintwork
+	if role != recording.own and not Settings.options.paint_of_others:
+		paint = Paintwork.new()
+	if _actors[role].paintwork != paint:
+		_actors[role].paintwork = paint
 
 
 func _look_away() -> void:

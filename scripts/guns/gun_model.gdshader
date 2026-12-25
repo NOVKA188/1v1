@@ -6,6 +6,8 @@ stencil_mode write, 1;
 // One plain colour. Sides are darker than tops, so the shapes can be told apart
 // without any lights.
 
+#include "res://scripts/paint/paint.gdshaderinc"
+
 uniform vec3 color : source_color = vec3(0.5);
 // A blade may turn into two more colours on its way from the top of its sheet to the
 // bottom.
@@ -25,6 +27,8 @@ varying float light;
 void vertex() {
 	vec3 facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	light = 0.78 + 0.24 * dot(facing, normalize(LIGHT_FROM));
+	paint_at = paint_place(VERTEX);
+	paint_facing = NORMAL;
 	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
 	if (close_up > 0.0) {
 		POSITION.xy *= close_up;
@@ -39,5 +43,5 @@ void fragment() {
 		plain = mix(mix(color, halfway, smoothstep(0.0, 0.5, UV.y)), at_the_end, smoothstep(0.45, 1.0, UV.y));
 	}
 	float lit = max(1.0 - abs(UV.y - shine) * 5.0, 0.0);
-	ALBEDO = mix(plain * light, vec3(1.0), lit * lit);
+	ALBEDO = mix(painted(plain) * light, vec3(1.0), lit * lit);
 }

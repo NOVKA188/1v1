@@ -6,6 +6,7 @@ const ONLINE_PAGE := preload("res://scenes/ui/online_page.tscn")
 const GunsPage := preload("res://scripts/ui/guns_page.gd")
 const HowToPlay := preload("res://scripts/ui/how_to_play.gd")
 const NewsPage := preload("res://scripts/ui/news_page.gd")
+const PaintPage := preload("res://scripts/ui/paint_page.gd")
 const ReplaysPage := preload("res://scripts/ui/replays_page.gd")
 const VIEWER := preload("res://scenes/ui/viewer.tscn")
 const KEYS_HINT := "Click a key, then press the new one. Esc cancels, Backspace clears it."
@@ -34,6 +35,9 @@ func _ready() -> void:
 	choice.name = "Guns"
 	_pages.add_child(choice)
 	_targets[choice] = Settings.loadout
+	var paint := PaintPage.new()
+	paint.player = player
+	_pages.add_child(paint)
 	var meeting := ONLINE_PAGE.instantiate()
 	meeting.game = game
 	_pages.add_child(meeting)

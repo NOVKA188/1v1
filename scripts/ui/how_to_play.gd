@@ -47,6 +47,7 @@ const CHAPTERS := {
 		["Void and lava", "Nobody survives them. Whoever hit you in the {push} seconds before gets the kill"],
 		["{all respawn}", "Start again, with a new match. With friends, only the host can"],
 		["{all switch_view}", "First or third person"],
+		["Paint", "On that page you draw on your figure and your weapons. Everybody you play with sees it"],
 		["Replays", "That page keeps your last matches. Watch them again through anybody's eyes, slowly, or while you fly around"],
 		["Esc", "This menu. With friends, the match goes on while it is open"],
 	],

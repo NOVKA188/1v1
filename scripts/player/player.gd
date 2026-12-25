@@ -25,6 +25,7 @@ func _ready() -> void:
 	tuning = Settings.tuning
 	rules = Settings.rules
 	arsenal = Settings.guns
+	paintwork = Settings.paintwork
 	super()
 	Settings.changed.connect(_on_settings_changed)
 

@@ -152,6 +152,26 @@ func _tell_death(killer: int, gun: int, is_special := false, is_unscoped := fals
 
 
 ## The number of a spawn on the map they both play.
+## Puts one colour all over the figure.
+func _paint(paintwork: Paintwork, color: Color) -> void:
+	Painter.new(PaintSheet.of(Paintwork.FIGURE), paintwork.painting_for(Paintwork.FIGURE)).fill_all(color)
+	paintwork.changed.emit()
+
+
+## All that they got of your paint so far, put together again.
+func _told_paint() -> Array:
+	var whole := []
+	var post := PaintPost.new()
+	post.arrived.connect(func(_seat: int, paint: PackedByteArray) -> void: whole.append(paint))
+	for message: Array in _told(_say.PAINT):
+		post.take.callv(message.slice(1))
+	return whole
+
+
+func _tell_paint(paint: PackedByteArray) -> void:
+	_link.tell([_say.PAINT, _there, paint.size(), 0, paint])
+
+
 func _place_of(title: String) -> int:
 	return _game.spawns().find(_game.arena.get_node(title))
 
@@ -299,6 +319,51 @@ func test_the_computer_is_back_when_the_friend_leaves() -> void:
 
 
 # --- What you see of them -------------------------------------------------
+
+
+func test_your_paint_goes_to_the_friend() -> void:
+	_paint(_settings.paintwork, Color.RED)
+	await _meet()
+	await _wait(0.3)
+	_check(_told_paint() == [_settings.paintwork.to_bytes()], "they have all of it")
+	var menu: Variant = _game.get_node("Menu")
+	menu._set_open(true)
+	_paint(_settings.paintwork, Color.BLUE)
+	await _wait(0.5)
+	_check(_told_paint().size() == 1, "nothing goes out while you still paint")
+	menu._set_open(false)
+	await _wait(0.5)
+	_check(_told_paint().size() == 2 and _told_paint()[1] == _settings.paintwork.to_bytes(), "but as soon as you play on")
+	_settings.paintwork.paintings.clear()
+	_settings.paintwork.changed.emit()
+	await _wait(0.5)
+	_check(_told_paint().size() == 3 and _told_paint()[2].is_empty(), "and they hear that it is gone")
+	await _part()
+
+
+func test_you_see_the_friends_paint() -> void:
+	var theirs := Paintwork.new()
+	_paint(theirs, Color.GREEN)
+	for as_host: bool in [true, false]:
+		await _meet(as_host)
+		_check(_game.rival().paintwork.is_blank(), "they come in plain colours")
+		_tell_paint(theirs.to_bytes())
+		await _wait(0.3)
+		_check(_game.rival().paintwork.to_values() == theirs.to_values(), "and then you see it")
+		_tell_paint("no paint at all".to_ascii_buffer())
+		await _wait(0.3)
+		_check(_game.rival().paintwork.to_values() == theirs.to_values(), "nonsense changes nothing")
+		_settings.change(_settings.options, &"paint_of_others", false)
+		_check(_game.rival().paintwork.is_blank(), "you do not have to look at it")
+		_settings.change(_settings.options, &"paint_of_others", true)
+		_check(_game.rival().paintwork.to_values() == theirs.to_values(), "but it is still there")
+		_tell_paint(PackedByteArray())
+		await _wait(0.3)
+		_check(_game.rival().paintwork.is_blank(), "and they can take it off")
+		_tell_paint(theirs.to_bytes())
+		await _wait(0.3)
+		await _part()
+		_check(_game.rival().paintwork.is_blank(), "nobody else gets it when they leave")
 
 
 func test_a_friend_moves_smoothly_over_a_bad_connection() -> void:

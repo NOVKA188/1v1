@@ -50,10 +50,11 @@ func _ready() -> void:
 	add_child(_left_arm)
 	_player.fired.connect(_on_fired)
 	_player.swapped.connect(_take_out)
+	_player.repainted.connect(_dress)
 	_player.passed_gate.connect(func(turn: float) -> void: _last_look.x += turn)
 	_player.spawned.connect(func() -> void: _take_out(_player.gun()))
 	if _player.is_node_ready():
-		_take_out(_player.gun())
+		_dress()
 
 
 func paint(color: Color) -> void:
@@ -110,10 +111,17 @@ func _process(delta: float) -> void:
 		_left_arm.set_instance_shader_parameter(&"close_up", _zoom())
 
 
+func _dress() -> void:
+	_player.paintwork.put_part_on("ForearmR", _arm)
+	_player.paintwork.put_part_on("ForearmL", _left_arm)
+	_take_out(_player.gun())
+
+
 func _take_out(gun: Gun) -> void:
 	if _model:
 		_model.free()
 	_model = gun.model.instantiate()
+	_player.paintwork.put_on(_model)
 	add_child(_model)
 	_model.show_close_up(_zoom())
 	_model.belong_to(_player)
