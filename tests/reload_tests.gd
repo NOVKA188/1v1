@@ -297,7 +297,7 @@ class Showing:
 		model = which.model.instantiate()
 		stage.add_child(model)
 		for part: Node3D in model.find_children("*", "Node3D"):
-			_rest[part] = [part.transform, part.visible]
+			_rest[part] = [part.transform, part.is_visible_in_tree()]
 
 	func fire() -> void:
 		hands.pull(0.0)
@@ -317,17 +317,20 @@ class Showing:
 	func tipped() -> float:
 		return model.get_node("Held").basis.get_rotation_quaternion().get_angle()
 
-	## Parts that are not where the scene has them.
+	## Parts that you see somewhere else than the scene has them.
 	func moved() -> PackedStringArray:
 		var names := PackedStringArray()
 		for part: Node3D in _rest:
-			# A drum with four chambers looks the same after a quarter turn.
+			# What turns from chamber to chamber looks the same after every one of them.
 			var now := part.transform
-			if part.name == "Drum":
-				now.basis = Basis(Vector3.BACK, roundf(now.basis.get_euler().z / (PI * 0.5)) * -PI * 0.5) * now.basis
+			var chambers: int = {"Drum": 4, "Cylinder": Revolver.CHAMBERS}.get(String(part.name), 0)
+			if chambers:
+				var turn := TAU / chambers
+				now.basis = Basis(Vector3.BACK, roundf(now.basis.get_euler().z / turn) * -turn) * now.basis
 			var rest: Transform3D = _rest[part][0]
 			var away := now.origin.distance_to(rest.origin) \
 					+ now.basis.x.distance_to(rest.basis.x) + now.basis.z.distance_to(rest.basis.z)
-			if part.visible != _rest[part][1] or part.visible and away > 0.002:
+			var is_seen := part.is_visible_in_tree()
+			if is_seen != _rest[part][1] or is_seen and away > 0.002:
 				names.append(part.name)
 		return names

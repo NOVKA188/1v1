@@ -17,10 +17,12 @@ const DRIFT_LIMIT := 0.03
 ## How far a shot throws the heaviest gun back, and how many degrees up.
 const KICK_BACK := 0.045
 const KICK_UP := 5.4
-## The same for each degree a gun throws your aim up, on top of that.
+## The same for each degree a gun throws your aim up, on top of that. More bullets at once
+## add less and less, or the gun would jump out of the picture.
 const RECOIL_BACK := 0.007
 const RECOIL_LIFT := 0.011
 const RECOIL_UP := 3.6
+const RECOIL_OF_MORE := 0.75
 ## Where it moves while you zoom in.
 const AIMED := Vector3(-0.09, 0.012, 0.03)
 const LOWERED := Vector3(0.05, -0.32, 0.12)
@@ -106,7 +108,7 @@ func _process(delta: float) -> void:
 
 	var low := ease(_player.guns.raise_left / GunHandler.SWAP_TIME, 0.6)
 	position = GunModel.IN_YOUR_HAND + (bob + _drift + Vector3(-_lag.x, -_lag.y, 0.0)) * motion
-	var recoil := _player.gun().recoil
+	var recoil := _player.gun().recoil * _player.guns.burst ** RECOIL_OF_MORE
 	position += LOWERED * low
 	position += Vector3(0.0, RECOIL_LIFT * recoil, KICK_BACK + RECOIL_BACK * recoil) * _kick.value
 	position += AIMED * clampf(inverse_lerp(1.0, maxf(_player.gun().zoom, 1.01), _view.closer), 0.0, 1.0)
@@ -149,8 +151,8 @@ func _show_cloaked() -> void:
 
 
 func _on_fired(gun: Gun) -> void:
-	_kick.push(gun.heft)
-	_model.flash(gun)
+	_kick.push(gun.heft_of(_player.guns.burst))
+	_model.flash(gun, _player.guns.burst)
 
 
 ## The arm from there back to the elbow, which stays out of sight.

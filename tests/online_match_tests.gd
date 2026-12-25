@@ -523,10 +523,13 @@ func test_a_revolver_gets_ready_in_both_games() -> void:
 	_look.charged = 4
 	await _wait(0.2)
 	_check(friend.gun() is Revolver and friend.guns.charged == 4, "you see how many of theirs are ready (%d)" % friend.guns.charged)
+	var lights := func() -> int: return friend.get_node("Body")._gun.find_children("Light*").filter(
+			func(light: Node3D) -> bool: return light.visible).size()
+	_check(lights.call() == 4, "because as many chambers are lit (%d)" % lights.call())
 	_link.tell([_say.SHOT, _there, REVOLVER, 1, Vector3(0, 1.6, 0), Vector3.UP, false, 0.0, 4])
 	_look.charged = 0
 	await _wait(0.1)
-	_check(landed.size() == 4 and friend.guns.charged == 0, "%d leave" % landed.size())
+	_check(landed.size() == 4 and friend.guns.charged == 0 and lights.call() == 0, "%d leave, and it is dark" % landed.size())
 	_link.tell([_say.SHOT, _there, REVOLVER, 2, Vector3(0, 1.6, 0), Vector3.UP, false, 0.0, 99])
 	await _wait(0.1)
 	_check(landed.size() == 4 + Revolver.CHAMBERS, "and never more than there is room for")

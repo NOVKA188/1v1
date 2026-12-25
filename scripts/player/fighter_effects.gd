@@ -15,6 +15,8 @@ const THICK := 0.034
 const THICK_SECONDS := 0.12
 ## A hole that the pellets of one blast leave in a wall is at least and at most this wide.
 const HOLE := Vector2(0.3, 1.5)
+## So heavy is a blast that has everything. A lighter one throws up less.
+const FULL_BLAST := 1.5
 
 ## A dash leaves lines behind that start here from the feet, one piece every so many ticks.
 const TRAILS := [Vector3(0, 0.35, 0), Vector3(0, 0.95, 0), Vector3(0, 1.5, 0)]
@@ -39,7 +41,8 @@ const SIGHT := 5.0
 ## They are your own, and you look out of this fighter's eyes.
 @export var own := false
 
-## Where the pellets of a blast went, until all of them have landed.
+## Where the pellets of a blast went, or several bullets of a revolver, until all of them
+## have landed.
 var _pellets: Array[Trace] = []
 
 var _dash_left := 0.0
@@ -106,18 +109,20 @@ func _raise_dust(impact: float) -> void:
 
 
 func _on_fired(gun: Gun) -> void:
-	if not gun is RayGun or gun.heft < HEAVY:
+	var heft := gun.heft_of(_fighter.guns.burst)
+	if not gun is RayGun or heft < HEAVY and _pellets.is_empty():
 		return
 	var at := _fighter.muzzle()
 	var way := _fighter.look()
-	Effects.glow(_fighter, at, gun.color.lerp(Color.WHITE, 0.4), 2.2 * gun.heft, 7.0, 0.12)
+	Effects.glow(_fighter, at, gun.color.lerp(Color.WHITE, 0.4), 2.2 * heft, 7.0, 0.12)
+	if gun is RailGun or _pellets:
+		Effects.ring(_fighter, at, way, gun.color.lerp(Color.WHITE, 0.4), 0.38, 0.14)
 	if _pellets:
-		Effects.sparks(_fighter, at, way, gun.color, 26, 22.0, 24.0, 0.22)
-		_show_blast(gun)
+		var strength := heft / FULL_BLAST
+		Effects.sparks(_fighter, at, way, gun.color, ceili(26 * strength), 22.0, 24.0, 0.22)
+		_show_blast(gun, strength)
 	else:
 		Effects.sparks(_fighter, at, way, gun.color, 12, 17.0, 14.0, 0.18)
-	if gun is RailGun or gun.pellets > 1:
-		Effects.ring(_fighter, at, way, gun.color.lerp(Color.WHITE, 0.4), 0.38, 0.14)
 
 
 ## Not in your own face, though. You should see who got you.
@@ -148,10 +153,11 @@ func _on_shot_landed(gun: Gun, where: Trace) -> void:
 	if gun is RailGun:
 		_on_rail(gun, where)
 		return
-	var is_heavy := gun.heft >= HEAVY
+	var bullets := _fighter.guns.burst
+	var is_heavy := gun.heft_of(bullets) >= HEAVY
 	Effects.streak(_fighter, _fighter.muzzle(), where.point, gun.color,
 			THICK if is_heavy else THIN, THICK_SECONDS if is_heavy else THIN_SECONDS)
-	if gun.pellets > 1:
+	if gun.pellets > 1 or bullets > 1:
 		_pellets.append(where)
 		if where.normal != Vector3.ZERO and where.target == null:
 			Effects.mark(_fighter, where.point, where.normal, _color_at(where).darkened(0.45), 1.5)
@@ -172,14 +178,14 @@ func _on_shot_landed(gun: Gun, where: Trace) -> void:
 
 ## A whole blast lands at once. It tears at everybody who is in its way, and where the rest
 ## of it meets a wall, dust and crumbs fly.
-func _show_blast(gun: Gun) -> void:
+func _show_blast(gun: Gun, strength: float) -> void:
 	var groups := {}
 	for where in _pellets:
 		if where.target or where.normal != Vector3.ZERO:
 			var what: Variant = where.target if where.target else where.normal.snappedf(0.1)
 			groups.get_or_add(what, []).append(where)
 	for group: Array in groups.values():
-		var share: float = float(group.size()) / _pellets.size()
+		var share: float = strength * group.size() / _pellets.size()
 		var first: Trace = group[0]
 		var out := _way_out(first)
 		var at := Vector3.ZERO
@@ -201,7 +207,7 @@ func _show_blast(gun: Gun) -> void:
 		Effects.ring(_fighter, at + out * 0.05, out, color.lightened(0.4), wide * 1.2 + 0.3 * share, 0.2)
 		Effects.chips(_fighter, at + out * 0.05, out, color, ceili(36 * share), 5.0 + 7.0 * share, 2.6)
 		if share > 0.25:
-			Effects.sound(_fighter, at, SHOTGUN_HIT, -9.0)
+			Effects.sound(_fighter, at, SHOTGUN_HIT, -9.0 + linear_to_db(strength))
 	_pellets.clear()
 
 

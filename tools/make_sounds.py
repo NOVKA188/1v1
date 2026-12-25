@@ -830,6 +830,109 @@ def knife_flips():
     ), 3.0)
 
 
+def revolver():
+    """One bullet: a dry, hard snap, higher and shorter than that of the Desert Eagle."""
+    bang = np.tanh(crack(0.16, 650, 8000, 0.019) * 3.8)
+    far = band_noise(0.16, 350, 2200) * envelope(0.16, 0.002, 0.028) * 2.0
+    return pressed(mix(
+        crack(0.04, 2600, 14000, 0.0028) * 1.6,
+        bang * 1.1,
+        punch(0.17, 760, 165, 0.034) * 0.9,
+        later(0.045, ring(0.16, 2650.0, 0.03) * 0.35),
+        later(0.07, far * 0.42), later(0.13, far * 0.2),
+    ), 2.4)
+
+
+def revolver_burst():
+    """What more bullets add to that: snaps right behind each other, steel that rings, and a
+    blow that is as deep as the first one is dry."""
+    blow = mix(
+        np.tanh(crack(0.5, 190, 3400, 0.05) * 4.2) * 1.2,
+        punch(0.55, 390, 64, 0.1, 5.0) * 1.2,
+        np.tanh(band_noise(0.5, 48, 240) * envelope(0.5, 0.004, 0.105) * 7.0) * 0.6,
+        tone(0.75, 88, 39, 0.09) * envelope(0.75, 0.004, 0.18) * 0.7,
+    )
+    far = pressed(mix(
+        band_noise(0.45, 150, 1500) * envelope(0.45, 0.005, 0.075) * 2.4,
+        tone(0.45, 104, 58, 0.05) * envelope(0.45, 0.005, 0.09),
+    ), 1.6)
+    return pressed(mix(
+        *[later(0.0055 * i, crack(0.06, 1500 - 140 * i, 11000 - 900 * i, 0.005) * 1.3) for i in range(5)],
+        later(0.004, blow),
+        later(0.03, ring(0.5, 1240.0, 0.1) * 0.3),
+        later(0.035, echoes(1.3, 0.3) * 0.65),
+        later(0.14, far * 0.32), later(0.31, far * 0.14),
+    ), 2.3)
+
+
+def revolver_charge():
+    """The cylinder turns on by one chamber and stops there."""
+    return mix(
+        crack(0.02, 2400, 8000, 0.003) * 0.5,
+        later(0.026, crack(0.04, 1500, 7000, 0.005) * 0.9),
+        later(0.026, tone(0.05, 900, 660, 0.01) * envelope(0.05, 0.0006, 0.011) * 0.7),
+        later(0.026, ring(0.2, 1180.0, 0.05) * 0.8),
+    )
+
+
+def revolver_full():
+    """All of them are ready: the hammer locks, and the steel hums with it."""
+    return mix(
+        crack(0.05, 900, 5200, 0.008),
+        tone(0.1, 420, 300, 0.015) * envelope(0.1, 0.001, 0.025) * 0.8,
+        later(0.01, ring(0.6, 1760.0, 0.16) * 0.5),
+        later(0.02, glint(0.45) * 1.5),
+    )
+
+
+def revolver_open():
+    """The latch, and the cylinder that swings out until it stops."""
+    return pressed(mix(
+        crack(0.03, 1900, 7000, 0.0045) * 0.8,
+        later(0.03, whoosh(0.2, 800, 1700) * envelope(0.2, 0.06, 0.05) * 0.6),
+        later(0.19, crack(0.06, 600, 3600, 0.01)),
+        later(0.19, tone(0.1, 330, 230, 0.02) * envelope(0.1, 0.001, 0.024) * 0.7),
+        later(0.19, ring(0.25, 2100.0, 0.05) * 0.3),
+    ), 1.8)
+
+
+def revolver_cases():
+    """The empty cases are pushed out, and a moment later they jump on the floor."""
+    falls = []
+    for start in 0.36 + np.sort(rng.uniform(0.0, 0.2, 6)):
+        pitch = rng.uniform(2500, 4200)
+        for gap, loud in [(0.0, 1.0), (0.11, 0.45), (0.18, 0.2)]:
+            touch = mix(crack(0.012, 3000, 9000, 0.0015) * 0.5, ring(0.2, pitch, 0.045) * 0.6)
+            falls.append(later(start + gap + rng.uniform(-0.012, 0.012), touch * loud))
+    return mix(
+        crack(0.04, 1000, 5000, 0.007) * 0.9,
+        later(0.01, whoosh(0.13, 1500, 2600) * envelope(0.13, 0.02, 0.035) * 0.7),
+        *falls,
+    )
+
+
+def revolver_in():
+    """Six rounds slide in together, and the ring lets go of them."""
+    return pressed(mix(
+        *[later(0.02 + 0.017 * i, crack(0.03, 1200, 5200, 0.004) * 0.35) for i in range(5)],
+        whoosh(0.16, 900, 1900) * envelope(0.16, 0.05, 0.05) * 0.7,
+        later(0.15, crack(0.06, 500, 3000, 0.011)),
+        later(0.15, tone(0.12, 270, 170, 0.02) * envelope(0.12, 0.001, 0.028) * 0.8),
+        later(0.31, crack(0.03, 2000, 7000, 0.0045) * 0.6),
+    ), 1.8)
+
+
+def revolver_shut():
+    """It snaps in and goes around one more time, slower and slower."""
+    ticks = [(0.04, 0.5), (0.071, 0.46), (0.102, 0.42), (0.134, 0.36), (0.175, 0.3), (0.25, 0.26)]
+    return pressed(mix(
+        crack(0.05, 1300, 6500, 0.007) * 1.1,
+        tone(0.1, 520, 300, 0.015) * envelope(0.1, 0.001, 0.02) * 0.9,
+        ring(0.2, 2400.0, 0.04) * 0.35,
+        *[later(at, mix(crack(0.02, 2200, 8000, 0.003), ring(0.08, 2900.0, 0.014) * 0.5) * loud) for at, loud in ticks],
+    ), 1.8)
+
+
 # The abilities.
 
 
@@ -1024,6 +1127,8 @@ if __name__ == "__main__":
         gate, launch, lava_loop, abyss_loop, lost, burn_up,
         katana_draw, katana_cut, katana_heavy, katana_in, katana_show,
         knife_draw, knife_stab, knife_heavy, knife_flips, katana_ready, katana_through,
+        revolver, revolver_burst, revolver_charge, revolver_full,
+        revolver_open, revolver_cases, revolver_in, revolver_shut,
         grapple, grapple_off, shockwave, blink, rewind, wall_up, wall_down, wall_breaks,
         swap_throw, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
     ]):

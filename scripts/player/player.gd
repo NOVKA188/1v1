@@ -31,6 +31,8 @@ func _ready() -> void:
 	arsenal = Settings.guns
 	abilities = Settings.abilities
 	paintwork = Settings.paintwork
+	carry(Settings.loadout.packed(arsenal))
+	guns.current = carried[0]
 	super()
 	Settings.changed.connect(_on_settings_changed)
 
