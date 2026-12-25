@@ -10,15 +10,14 @@ const AWAY := Vector3(0.22, -0.32, 0.1)
 const OWN_ELBOW := Vector3(-0.27, -0.3, -0.42)
 
 @onready var _sheath: Node3D = $Sheath
-@onready var _steel: Array[MeshInstance3D] = [$Hand/Blade/Back, $Hand/Blade/Side, $Hand/Blade/Edge]
 
 
 func _init() -> void:
 	_motion = KatanaMotion.new()
 	closer = -GunView.REST
 	tip = Vector3(-0.112, -LENGTH, 0.0)
-	trail = 0.24
-	trail_width = 0.24
+	trail = 0.26
+	trail_width = 0.26
 
 
 func _ready() -> void:
@@ -37,12 +36,9 @@ func elbow() -> Vector3:
 
 func step(delta: float) -> void:
 	super(delta)
-	var motion: KatanaMotion = _motion
-	for part in _steel:
-		part.set_instance_shader_parameter(&"shine", motion.shine())
 	if _is_own:
 		_sheath.visible = true
-		_sheath.transform = _sheath_at(motion.pose())
+		_sheath.transform = _sheath_at(_motion.pose())
 
 
 func _blade_at(pose: BladeMotion.Pose) -> Transform3D:
@@ -59,5 +55,5 @@ func _sheath_at(pose: BladeMotion.Pose) -> Transform3D:
 
 
 func _on_sheathed(fighter: Fighter) -> void:
-	_flash.burst(fighter.gun())
+	_flash.burst(fighter.gun(), 2.0)
 	fighter.sheathed.emit()

@@ -36,12 +36,12 @@ func _process(delta: float) -> void:
 
 
 ## Bigger for a heavy gun, and never twice the same.
-func burst(gun: Gun) -> void:
+func burst(gun: Gun, longer := 1.0) -> void:
 	material_override.set_shader_parameter(&"color", gun.color.lerp(Color.WHITE, 0.2))
 	rotation.z = randf_range(0.0, PI)
 	scale = Vector3.ONE * randf_range(0.8, 1.1) * lerpf(0.8, 1.5, gun.heft)
 	visible = true
-	_left = SECONDS * lerpf(0.9, 1.5, gun.heft)
+	_left = SECONDS * lerpf(0.9, 1.5, gun.heft) * longer
 	set_process(true)
 
 

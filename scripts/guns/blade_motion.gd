@@ -38,6 +38,8 @@ var _points: Array[Pose] = []
 var _time := 0.0
 ## When the blade cuts in this move. Most of them do not.
 var _cuts := Vector2.INF
+## When light runs along the blade in this move.
+var _shines: Array[Vector2] = []
 var _last_attack := INF
 var _in_a_row := 0
 
@@ -110,6 +112,19 @@ func along_cut(ago: float) -> float:
 	return clampf(inverse_lerp(_cuts.x, _cuts.y, _time - ago), 0.0, 1.0)
 
 
+## Where hand and blade are when that much of the cut is over.
+func in_cut(along: float) -> Pose:
+	return pose(_time - lerpf(_cuts.x, _cuts.y, along))
+
+
+## How far down the blade light shines on it now, or -1 for not at all.
+func shine() -> float:
+	for run in _shines:
+		if _time > run.x and _time < run.y:
+			return lerpf(-0.2, 1.2, inverse_lerp(run.x, run.y, _time))
+	return -1.0
+
+
 ## Goes on from wherever the hand is now, and cuts between these two moments.
 func _start(move: Array, cuts := Vector2.INF, from_scratch := false) -> void:
 	var points: Array[Pose] = []
@@ -128,3 +143,4 @@ func _start(move: Array, cuts := Vector2.INF, from_scratch := false) -> void:
 	_points = points
 	_time = 0.0
 	_cuts = cuts
+	_shines = []

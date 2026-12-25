@@ -3,8 +3,11 @@ class_name BladeModel
 extends GunModel
 ## A blade in somebody's fist, which moves as its fighter attacks.
 
-## How many parts the trail of a strike is made of.
+## How many parts the trail of a strike is made of, and how much of its width is on either
+## side of the way of the tip.
 const PARTS := 28
+const OUTSIDE := -0.2
+const INSIDE := 0.8
 
 ## The figure has bigger fists than your own, and may need a bigger blade. Your own hand is
 ## that much closer to you.
@@ -25,6 +28,8 @@ var _closer := Vector3.ZERO
 @onready var _hand: Node3D = $Hand
 @onready var _blade: Node3D = $Hand/Blade
 @onready var _trail: ImmediateMesh = $Trail.mesh
+## What light can run along.
+@onready var _steel := find_children("Back") + find_children("Side") + find_children("Edge")
 
 
 ## Where the blade is, seen from the hand.
@@ -73,6 +78,8 @@ func step(delta: float) -> void:
 	var now := _motion.pose()
 	_hand.transform = _hand_at(now)
 	_blade.transform = _blade_at(now)
+	for part: MeshInstance3D in _steel:
+		part.set_instance_shader_parameter(&"shine", _motion.shine())
 	_draw_trail()
 
 
@@ -87,26 +94,44 @@ func _draw_trail() -> void:
 	var cut := _motion.cut(trail)
 	if cut.y <= cut.x:
 		return
-	var tips := PackedVector3Array()
+	var along := PackedFloat64Array()
 	for i in PARTS + 1:
-		tips.append(_tip_at(_motion.pose(lerpf(cut.x, cut.y, float(i) / PARTS))))
+		along.append(_motion.along_cut(lerpf(cut.x, cut.y, float(i) / PARTS)))
+	var tips := _arc(along)
 	var camera := get_viewport().get_camera_3d()
 	var eye := to_local(camera.global_position) if camera else Vector3.ZERO
-	var middle := tips[PARTS / 2]
-	var aside := (tips[0] - tips[-1]).cross(middle - eye)
-	var side := signf(aside.dot(_hand.position - middle)) * trail_width
-	_trail.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in PARTS + 1:
-		var ago := lerpf(cut.x, cut.y, float(i) / PARTS)
-		var along := _motion.along_cut(ago)
-		var way := tips[maxi(i - 1, 0)] - tips[mini(i + 1, PARTS)]
-		var out := way.cross(tips[i] - eye).normalized() * side * pow(sin(PI * along), 0.8)
-		_trail.surface_set_color(Color(1.0, 1.0, 1.0, 1.0 - ago / trail))
-		_trail.surface_set_uv(Vector2(along, 0.0))
-		_trail.surface_add_vertex(tips[i] - out * 0.16)
-		_trail.surface_set_uv(Vector2(along, 1.0))
-		_trail.surface_add_vertex(tips[i] + out * 0.84)
-	_trail.surface_end()
+	var side := -signf((tips[-1] - tips[0]).cross(tips[0] - eye).dot(_hand.position - tips[0])) * trail_width
+	for way: float in [OUTSIDE, INSIDE]:
+		_trail.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in PARTS + 1:
+			var ahead := tips[maxi(i - 1, 0)] - tips[mini(i + 1, PARTS)]
+			var out := ahead.cross(tips[i] - eye).normalized() * side * pow(sin(PI * along[i]), 0.8)
+			_trail.surface_set_color(Color(1.0, 1.0, 1.0, 1.0 - lerpf(cut.x, cut.y, float(i) / PARTS) / trail))
+			_trail.surface_set_uv(Vector2(along[i], 0.0))
+			_trail.surface_add_vertex(tips[i])
+			_trail.surface_set_uv(Vector2(along[i], way))
+			_trail.surface_add_vertex(tips[i] + out * way)
+		_trail.surface_end()
+
+
+## Points on the part of a circle that goes through where the tip is when the cut begins,
+## when it is halfway and when it ends.
+func _arc(along: PackedFloat64Array) -> PackedVector3Array:
+	var from := _tip_at(_motion.in_cut(0.0))
+	var over := _tip_at(_motion.in_cut(0.5))
+	var to := _tip_at(_motion.in_cut(1.0))
+	var a := from - over
+	var b := to - over
+	var around := b.cross(a)
+	var middle := over + (b * a.length_squared() - a * b.length_squared()).cross(-around) / (2.0 * around.length_squared())
+	around = around.normalized()
+	var first := fposmod((from - middle).signed_angle_to(over - middle, around), TAU)
+	var second := fposmod((over - middle).signed_angle_to(to - middle, around), TAU)
+	var points := PackedVector3Array()
+	for share in along:
+		var angle := first * share * 2.0 if share < 0.5 else first + second * (share * 2.0 - 1.0)
+		points.append(middle + (from - middle).rotated(around, angle))
+	return points
 
 
 func _tip_at(pose: BladeMotion.Pose) -> Vector3:

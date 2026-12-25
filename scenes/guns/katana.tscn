@@ -34,15 +34,15 @@ shader_parameter/color = Color(0.95, 0.71, 0.32, 1)
 
 [sub_resource type="ShaderMaterial" id="steel"]
 shader = ExtResource("shader")
-shader_parameter/color = Color(0.42, 0.45, 0.54, 1)
+shader_parameter/color = Color(0.72, 0.08, 0.17, 1)
 
 [sub_resource type="ShaderMaterial" id="ground"]
 shader = ExtResource("shader")
-shader_parameter/color = Color(0.7, 0.74, 0.82, 1)
+shader_parameter/color = Color(1, 0.24, 0.29, 1)
 
 [sub_resource type="ShaderMaterial" id="edge"]
 shader = ExtResource("shader")
-shader_parameter/color = Color(1, 0.95, 0.95, 1)
+shader_parameter/color = Color(1, 0.9, 0.88, 1)
 
 [sub_resource type="ShaderMaterial" id="trail"]
 shader = ExtResource("cut")
@@ -113,5 +113,4 @@ material_override = SubResource("trail")
 custom_aabb = AABB(-2.5, -2.5, -2.5, 5, 5, 5)
 mesh = SubResource("trail_mesh")
 
-[node name="Muzzle" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
+[node name="Muzzle" type="Marker3D" parent="Hand/Blade"]

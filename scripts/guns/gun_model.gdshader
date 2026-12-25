@@ -38,6 +38,6 @@ void fragment() {
 	if (fades) {
 		plain = mix(mix(color, halfway, smoothstep(0.0, 0.5, UV.y)), at_the_end, smoothstep(0.45, 1.0, UV.y));
 	}
-	float lit = max(1.0 - abs(UV.y - shine) * 7.0, 0.0);
+	float lit = max(1.0 - abs(UV.y - shine) * 5.0, 0.0);
 	ALBEDO = mix(plain * light, vec3(1.0), lit * lit);
 }
