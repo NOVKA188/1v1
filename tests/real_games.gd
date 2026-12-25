@@ -19,6 +19,7 @@ const GUNS := [
 	["Rail gun", "Rocket launcher", "Rifle"],
 	["Plasma gun", "Grenade launcher", "Desert Eagle"],
 ]
+const BLADES := ["Katana", "Butterfly knife", "Karambit"]
 const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
 ## The first guest is the admin. Everybody gets a pair of keys that only exists for this
 ## test, and in the middle of the fight that guest opens the console and types this.
@@ -60,6 +61,7 @@ func _initialize() -> void:
 	if count > 2:
 		settings.rules.map = MatchRules.Map.TEMPLE_TOWN
 	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
+	settings.change(settings.loadout, &"blade", BLADES[_number % BLADES.size()])
 
 	if _number == 0:
 		_online.host()
@@ -163,7 +165,7 @@ func _slowest(number_of: Callable) -> float:
 
 
 ## Runs and dashes at whoever is nearest and around, and shoots badly with one gun after
-## the other. The karambit slashes and strikes in turns.
+## the other. A blade attacks and strikes hard in turns.
 func _fight(tick: int) -> void:
 	var target: Variant = _nearest()
 	if target == null:
@@ -173,7 +175,7 @@ func _fight(tick: int) -> void:
 		_aim_error = Vector3(_random.randfn(0.0, 0.35), _random.randfn(0.0, 0.3), _random.randfn(0.0, 0.35))
 	for i in KEYS.size():
 		_hold(KEYS[i], tick % 320 == i * 80)
-	var is_close: bool = _player.gun() is Karambit
+	var is_close: bool = _player.gun() is Blade
 	var there: Vector3 = target.middle() + _aim_error - _player.eyes()
 	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
 	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y), 0.2)
