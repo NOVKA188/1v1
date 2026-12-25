@@ -175,8 +175,10 @@ func test_you_see_through_their_eyes_how_they_got_you() -> void:
 	_check(not _game.get_node("Hud").get_node("%Sight").visible, "your own health makes room for theirs")
 	var deaths: Array[Fighter] = []
 	_killcam.stage.somebody_died.connect(func(who: Fighter, _hit: Hit) -> void: deaths.append(who))
-	await _wait(_settings.rules.respawn_after - _player.LOOK - 0.3)
-	_check(deaths.size() == 1 and deaths[0].seat == _player.seat, "you see yourself die, once")
+	await _wait(_settings.rules.respawn_after - _player.LOOK - 1.2)
+	_check(deaths.size() == 1 and deaths[0].seat == _player.seat, "you see yourself die, and a second of what is left")
+	await _wait(0.9)
+	_check(deaths.size() == 1, "only once")
 	await _wait(0.4)
 	_check(not _player.down and not _killcam.is_on() and _shown() == null, "it ends when you are back")
 	_check(_game.get_node("Hud").get_node("%Sight").visible, "and so is your health")

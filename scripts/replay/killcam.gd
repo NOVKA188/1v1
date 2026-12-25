@@ -6,10 +6,10 @@ extends CanvasLayer
 const What := Recording.What
 ## Seconds in which you first look at what is left of you.
 const LOOK := Player.LOOK
-## It goes on for this many seconds after the kill.
-const AFTERWARDS := 0.6
+## It goes on for this many seconds after the kill, so that you see what is left of you.
+const AFTERWARDS := 1.2
 ## Nobody would understand anything shorter.
-const SHORTEST := 1.2
+const SHORTEST := 1.8
 const FINAL := 4.0
 const EDGE := 5.0
 const FADE := 0.18
