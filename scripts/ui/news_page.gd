@@ -9,6 +9,7 @@ const NEWS := {
 		["How many", "The small ring around the dot has a piece for each bullet. Those that are ready light up. The more there are, the further they spread, and the harder they throw you back"],
 		["What others notice", "Each bullet that gets ready lights up a chamber and clicks a little higher than the one before. Whoever is near you sees and hears how many are coming"],
 		["The computer", "It uses the revolver, too, and gets more bullets ready the closer you are"],
+		["Your first gun", "A match now begins with the gun of key {gun_1} in hand"],
 	],
 	"0.12.1": [
 		["Hiding", "Whoever makes no sound for more than 10 seconds is now shown through walls, wherever they are. Steps, jumps, shots and loading make one, but standing and sneaking do not"],
