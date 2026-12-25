@@ -10,7 +10,8 @@ extends Resource
 const HELP := {
 	damage = "Health a hit takes. You start with 100",
 	head_bonus = "A hit on the head does this many times as much",
-	fire_rate = "Shots per second while you hold the button",
+	fire_rate = "Shots per second, at most",
+	charge_time = "Hold the button, and one more bullet gets ready each time this has passed. Damage, recoil, push and kickback are for one bullet",
 	zoom = "How many times closer things look while you hold {zoom}",
 	shots = "Shots it holds when full",
 	reload_time = "How long it takes to load it, or one shot if they go in one by one",
@@ -40,6 +41,10 @@ const GOLDEN_TURN := 2.399963
 const SPREAD_STEPS := 12
 ## A scope is up once somebody has zoomed in this far, from 0 to 1.
 const SCOPED := 0.6
+## The most that anybody can hold, and how much each further bullet adds, as a share of
+## the first.
+const HEAVIEST := 1.6
+const ONE_MORE := 0.3
 
 const OUT := preload("res://audio/load_out.wav")
 const IN := preload("res://audio/load_in.wav")
@@ -54,7 +59,7 @@ var model: PackedScene
 var sound: AudioStream
 var volume_db := -8.0
 ## How much a shot shakes your hands and your view, and how far it blows somebody apart.
-## 0 is nothing, and 1.5 as much as anybody can hold.
+## 0 is nothing.
 var heft := 0.5
 ## What is left of whoever it kills. Each kind is a script in scripts/bodies.
 var leaves: GDScript = LimpBody
@@ -85,15 +90,20 @@ var best_to := 10.0
 @abstract func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void
 
 
-## How far shots stray for somebody who has zoomed in that far, from 0 to 1.
-func spread_at(zoomed: float) -> float:
+## How far shots stray for somebody who has zoomed in that far, from 0 to 1. A revolver
+## lets that many bullets go at once.
+func spread_at(zoomed: float, _bullets := 1) -> float:
 	return spread * lerpf(1.0, zoom_spread, zoomed)
+
+
+## The heft of a shot with that many bullets.
+func heft_of(bullets: int) -> float:
+	return minf(heft * (1.0 + ONE_MORE * (bullets - 1)), HEAVIEST)
 
 
 ## Where one shot of many goes. They fill the spread evenly and in a fixed order,
 ## so there is no luck in it.
-func _strayed(aim: Vector3, index: int, count: int, zoomed: float) -> Vector3:
-	var degrees := spread_at(zoomed)
+static func _strayed(aim: Vector3, index: int, count: int, degrees: float) -> Vector3:
 	if degrees <= 0.0:
 		return aim
 	var out := tan(deg_to_rad(degrees)) * sqrt((index % count + 0.5) / count)

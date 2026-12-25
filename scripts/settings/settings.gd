@@ -26,12 +26,18 @@ var profile := Profile.new()
 var paintwork := Paintwork.new()
 var tuning := MoveTuning.new()
 var rules := MatchRules.new()
-## The blades come last.
+## Replays and messages know them by their place in here, so a new one goes to the end.
 var guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
+	Revolver.new(),
 ]
+## The order of the menus: first everything that shoots, then the blades.
+var guns_then_blades: Array[Gun]:
+	get:
+		return guns.filter(func(gun: Gun) -> bool: return not gun is Blade)\
+				+ guns.filter(func(gun: Gun) -> bool: return gun is Blade)
 
 ## The version whose news you have read. Empty after an update from one that had none yet.
 var news_read := ""

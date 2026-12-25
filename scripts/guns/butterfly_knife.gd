@@ -7,8 +7,6 @@ extends Blade
 func _init() -> void:
 	title = "Butterfly knife"
 	role = "Right in their face. Two quick cuts and a stab."
-	attack = "hit"
-	trick = "flips it around"
 	trick_time = 3.6
 	color = Color("e66bff")
 	leaves = StabbedBody

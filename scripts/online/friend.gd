@@ -73,11 +73,13 @@ func take(hit: Hit) -> void:
 	hit.shooter.landed_hit.emit(self, hit)
 
 
-func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: bool, how_close: float) -> void:
+func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: bool, how_close: float,
+		bullets: int) -> void:
 	_hold(which)
 	guns.stop_loading()
 	guns.fire_wait[which] = 1.0 / arsenal[which].fire_rate
 	guns.is_heavy = is_heavy
+	guns.burst = clampi(bullets, 1, Revolver.CHAMBERS)
 	zoomed = how_close
 	shot_left.emit(number, from, way)
 	arsenal[which].shoot(self, from, way, number)
@@ -169,6 +171,8 @@ func _follow(now: Snapshot) -> void:
 	position = state.position
 	_is_beyond = now.is_beyond
 	_hold(now.gun)
+	# Their shot is heard of before the last pictures of it getting ready.
+	guns.charged = now.charged if gun() is Revolver and guns.fire_wait[guns.current] <= 0.0 else 0
 
 
 func _hold(which: int) -> void:
