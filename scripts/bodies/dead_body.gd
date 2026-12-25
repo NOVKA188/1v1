@@ -57,16 +57,6 @@ static func leave(body: PlayerBody, last: Hit, own: bool) -> void:
 	dead._fall()
 
 
-## See Effects.warm_up.
-static func warm_up(near: Node, at: Vector3) -> void:
-	var sample := MeshInstance3D.new()
-	sample.mesh = CapsuleMesh.new()
-	sample.material_override = _new_skin()
-	sample.position = at
-	near.get_parent().add_child(sample)
-	sample.create_tween().tween_callback(sample.queue_free).set_delay(0.1)
-
-
 ## What becomes of them.
 @abstract func _fall() -> void
 
@@ -94,7 +84,7 @@ func _remember(body: PlayerBody, last: Hit, own: bool) -> void:
 
 
 func _make_skin(from: ShaderMaterial) -> void:
-	skin = _new_skin()
+	skin = new_skin()
 	_tell(&"color", color)
 	_tell(&"inside", color.darkened(0.55))
 	if hit.gun:
@@ -102,7 +92,7 @@ func _make_skin(from: ShaderMaterial) -> void:
 	Painting.copy(from, skin)
 
 
-static func _new_skin() -> ShaderMaterial:
+static func new_skin() -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = SKIN
 	made.next_pass = ShaderMaterial.new()

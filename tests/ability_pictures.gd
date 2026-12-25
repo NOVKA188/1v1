@@ -14,7 +14,7 @@ const MOMENTS: Array[Array] = [[0.2, 8], [0.06, 1000], [0.05, 200], [0.2, 100], 
 
 func _initialize() -> void:
 	await process_frame
-	_open(load("res://tests/ability_tests.gd"), 48.0)
+	await _open(load("res://tests/ability_tests.gd"), 48.0)
 	for which in _case._abilities.size():
 		await _look_at(which)
 	_close()
@@ -48,6 +48,7 @@ func _look_at(which: int) -> void:
 		_check(solid > 400 and glass > 5 and glass < solid / 2, "%s: %d pixels of them are left of %d" % [title, glass, solid])
 	else:
 		_check(pixels > MOMENTS[which][1], "%s: %d pixels" % [title, pixels])
+	_check_nothing_was_new(title)
 
 
 func _pixels_of(who: Fighter) -> int:

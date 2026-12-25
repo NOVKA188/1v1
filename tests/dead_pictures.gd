@@ -12,7 +12,7 @@ const MOMENTS: Dictionary[float, int] = {0.03: 700, 0.3: 250}
 
 func _initialize() -> void:
 	await process_frame
-	_open(load("res://tests/body_tests.gd"), 48.0)
+	await _open(load("res://tests/body_tests.gd"), 48.0)
 	for seconds in MOMENTS:
 		for which in _case._guns.size():
 			await _look_at(which, seconds)
@@ -34,7 +34,9 @@ func _look_at(which: int, seconds: float) -> void:
 	var without := await _picture()
 	paused = false
 	var pixels := _difference(with, without)
-	_check(pixels > MOMENTS[seconds], "%s after %.2f s: %d pixels" % [_case._guns[which].title, seconds, pixels])
+	var title: String = _case._guns[which].title
+	_check(pixels > MOMENTS[seconds], "%s after %.2f s: %d pixels" % [title, seconds, pixels])
+	_check_nothing_was_new(title)
 
 
 ## No sparks, no smoke, and nobody else.

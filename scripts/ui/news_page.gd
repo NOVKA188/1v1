@@ -4,6 +4,14 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.15.0": [
+		["Ability duel", "A new mode on the page Match: everybody has one gun, a blade and two of eight abilities. It brings a map of its own, Yin Yang"],
+		["Choose two", "The page Abilities has all eight. {ability_1} uses the first one, {ability_2} the second"],
+		["What they do", "None of them kills by itself. They get you to a better place or the others to a worse one, and your aim does the rest. The computer uses them, too"],
+		["Yin Yang", "Two halves lie around each other, with a deep drop between them. The best health waits on the island in the middle. Throw somebody down, and the kill is yours"],
+		["Fewer words", "Guns and abilities only show their picture and their name now. Press More to read about one"],
+		["Dead bodies", "The rail gun no longer leaves scraps, nobody stays on their feet after the revolver, and the killcam shows what is left of you for longer"],
+	],
 	"0.14.0": [
 		["Dead bodies", "Every weapon now leaves one of its own kind. Your friends see it, too, and so do the killcam and your replays"],
 		["Bullets", "The rifle leaves a limp body full of holes. The Desert Eagle throws them back in one piece. Each bullet of the revolver knocks one part off, and the rail gun burns them to ash from where it hit"],

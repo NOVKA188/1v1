@@ -78,6 +78,13 @@ func _ready() -> void:
 	_bring_bots()
 	restart()
 	_use_health_packs()
+	_warm_up()
+
+
+## The first picture after loading comes so late that nothing short would be seen in it.
+func _warm_up() -> void:
+	for i in 3:
+		await get_tree().process_frame
 	Effects.warm_up(_player)
 
 

@@ -12,6 +12,7 @@ var _camera := Camera3D.new()
 var _view := SubViewport.new()
 var _pictures: Array[Image] = []
 var _failed := 0
+var _made := 0
 
 
 ## Takes the fighters from another test. The camera sees that many degrees from top to bottom.
@@ -26,6 +27,15 @@ func _open(case: GDScript, degrees: float) -> void:
 	_view.add_child(_camera)
 	_camera.fov = degrees
 	root.add_child(_view)
+	await _case._face_off(5.0)
+	var who: Fighter = _case._shooter
+	_camera.look_at_from_position(_case._target.eyes() + Vector3.BACK * 5.0, who.middle())
+	await _picture()
+	_camera.position = who.eyes()
+	_camera.rotation = Vector3(0.0, who.yaw, 0.0)
+	Effects.warm_up(who)
+	await create_timer(0.5).timeout
+	_made = _made_so_far()
 
 
 func _close() -> void:
@@ -39,6 +49,19 @@ func _picture() -> Image:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	return _view.get_texture().get_image()
+
+
+## The game stops for a moment whenever the card has to learn to draw something new. All of
+## that should be over before a fight.
+func _check_nothing_was_new(title: String) -> void:
+	var now := _made_so_far()
+	_check(now == _made, "%s: %d new things to learn" % [title, now - _made])
+	_made = now
+
+
+func _made_so_far() -> int:
+	return (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE)
+			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW))
 
 
 ## How many pixels are not the same.

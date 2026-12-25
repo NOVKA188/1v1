@@ -161,7 +161,8 @@ know what they can see or hear, and need a moment to react. They have trained to
 fast without going straight on for long, so lead your shots and watch for the next turn.
 The easy one takes it slower. They take three other guns in each life. The better ones
 dash out of the way of your rockets and come from behind with their blade. They load
-their guns while nobody is around, and come for you while you do.
+their guns while nobody is around, and come for you while you do. With abilities they take
+two others in each life, too, and the better ones see more chances to use them.
 
 **Opponents** on the same page is how many you fight, from one to four. With more than
 one it is a free for all: everybody against everybody, each in a colour of their own.

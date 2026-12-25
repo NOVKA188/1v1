@@ -53,18 +53,18 @@ func _spill(at: Vector3, up: Vector3) -> void:
 		while far > 0.1 and _floor_below(puddle.global_transform * (way * far), up).is_empty():
 			far *= 0.8
 		edge.append(way * far)
-	_pour(puddle, edge, LINE, 0.0, Color.WHITE)
-	_pour(puddle, edge, 0.0, 0.005, hit.gun.color)
+	puddle.looks.add_child(pour(edge, LINE, 0.0, Color.WHITE))
+	puddle.looks.add_child(pour(edge, 0.0, 0.005, hit.gun.color))
 	puddle.looks.scale = Vector3.ONE * 0.2
 	_in_time().tween_property(puddle.looks, "scale", Vector3.ONE, MELTS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
-## One flat shape of it, that much wider than its edge.
-func _pour(puddle: Remains, edge: PackedVector3Array, wider: float, high: float, tint: Color) -> void:
+## One flat shape of a puddle, that much wider than its edge.
+static func pour(edge: PackedVector3Array, wider: float, high: float, tint: Color) -> MeshInstance3D:
 	var shape := ImmediateMesh.new()
 	shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in CORNERS:
-		for corner: Vector3 in [Vector3.ZERO, edge[(i + 1) % CORNERS], edge[i]]:
+	for i in edge.size():
+		for corner: Vector3 in [Vector3.ZERO, edge[(i + 1) % edge.size()], edge[i]]:
 			shape.surface_add_vertex(corner + corner.normalized() * wider + Vector3.UP * high)
 	shape.surface_end()
 	var look := MeshInstance3D.new()
@@ -73,4 +73,4 @@ func _pour(puddle: Remains, edge: PackedVector3Array, wider: float, high: float,
 	look.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.material_override.albedo_color = tint
 	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	puddle.looks.add_child(look)
+	return look
