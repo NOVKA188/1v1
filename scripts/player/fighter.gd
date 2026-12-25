@@ -30,6 +30,8 @@ signal landed_hit(target: Fighter, hit: Hit)
 signal killed(target: Fighter, hit: Hit)
 signal died(hit: Hit)
 signal healed(amount: float)
+## Their figure or their weapons have other colours now.
+signal repainted
 
 const GROUP := &"fighters"
 const SPAWNS := &"spawns"
@@ -67,6 +69,11 @@ var seat := Seat.FIRST:
 		seat = value
 		if is_node_ready():
 			_paint()
+
+var paintwork := Paintwork.new():
+	set(value):
+		paintwork = value
+		repainted.emit()
 
 var tuning: MoveTuning
 var rules: MatchRules

@@ -22,6 +22,8 @@ var options := GameOptions.new()
 var keys := KeyBinds.new()
 var loadout := Loadout.new()
 var profile := Profile.new()
+## What you have painted on your figure and your weapons. It has a file of its own.
+var paintwork := Paintwork.new()
 var tuning := MoveTuning.new()
 var rules := MatchRules.new()
 ## The blades come last.
@@ -42,6 +44,7 @@ var _is_led := false
 ## What the file says about values that only the admin can change. On other PCs they
 ## have no effect, but they stay in the file.
 var _unused := {}
+var _is_repainted := false
 
 
 func _ready() -> void:
@@ -54,6 +57,7 @@ func _ready() -> void:
 		_load(section, sections[section])
 	_free_chosen_keys()
 	loadout.mend(guns)
+	_load_paint()
 	_apply()
 	_apply_keys()
 
@@ -220,6 +224,22 @@ func save() -> void:
 	for section: String in sections:
 		_store(file, section, sections[section])
 	file.save(path)
+	if _is_repainted:
+		_is_repainted = false
+		var paint := FileAccess.open(_paint_file(), FileAccess.WRITE)
+		if paint:
+			paint.store_buffer(paintwork.to_bytes(Paintwork.MOST_UNPACKED))
+
+
+func _paint_file() -> String:
+	return path.get_basename() + ".paint"
+
+
+func _load_paint() -> void:
+	var saved := Paintwork.from_bytes(FileAccess.get_file_as_bytes(_paint_file()))
+	if saved:
+		paintwork = saved
+	paintwork.changed.connect(func() -> void: _is_repainted = true)
 
 
 ## What goes where in the file.

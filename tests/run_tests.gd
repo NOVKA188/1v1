@@ -57,6 +57,7 @@ static func use_other_settings(settings: Variant, file: String) -> void:
 	Archive.folder = ""
 	for target: Resource in settings._sections().values():
 		settings.reset(target)
+	settings.paintwork.paintings.clear()
 
 
 func _initialize() -> void:

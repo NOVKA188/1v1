@@ -29,7 +29,7 @@ static func scatter(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D"):
 		var is_head := part.mesh is SphereMesh
 		for along: float in _pieces(part):
-			var piece := Remains.new(part, absf(along) > 0.0)
+			var piece := Remains.new(part, along)
 			arena.add_child(piece)
 			piece.global_transform = part.global_transform.orthonormalized().translated_local(Vector3.UP * along)
 			piece.reset_physics_interpolation()
@@ -55,18 +55,20 @@ static func _pieces(part: MeshInstance3D) -> Array[float]:
 	return [part.mesh.height * -0.25, part.mesh.height * 0.25] if is_long else [0.0]
 
 
-func _init(part: MeshInstance3D, is_half := false) -> void:
+## Of a long part, only the half that lies this far along it.
+func _init(part: MeshInstance3D, along := 0.0) -> void:
 	collision_layer = 0
 	collision_mask = PlayerMover.WORLD_LAYER
 	var look := MeshInstance3D.new()
 	look.mesh = part.mesh
 	look.visibility_range_begin = IN_YOUR_FACE
-	if is_half:
+	if along:
 		look.mesh = part.mesh.duplicate()
 		look.mesh.height = part.mesh.height * 0.5 + part.mesh.radius
 	look.scale = part.scale
 	look.material_override = part.material_override.duplicate()
 	look.material_override.set_shader_parameter(&"flash", 0.0)
+	PaintSheet.copy_place(part, look, Vector3.UP * along)
 	add_child(look)
 
 	var solid := CollisionShape3D.new()
