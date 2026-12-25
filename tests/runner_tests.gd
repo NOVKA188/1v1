@@ -6,7 +6,6 @@ const Trail := preload("res://tools/trail.gd")
 const Level := MatchRules.Opponent
 const ARENAS: Array[String] = ["figure_eight", "playground", "octagon", "yin_yang"]
 const LEVELS: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD, Level.EXTRA_HARD]
-const TICK := 1.0 / Sim.HZ
 
 
 ## What came out of a run from goal to goal.

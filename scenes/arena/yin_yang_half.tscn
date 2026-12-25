@@ -357,7 +357,7 @@ transform = Transform3D(0.951, 0, -0.3091, 0, 1, 0, 0.3091, 0, 0.951, -9.7, -0.5
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(0.4351, 0, -1.0877, -0.3649, 0, -1.1304, -0.3649, 0, 1.0524, 0.4351, 0, 1.0152, 0.4351, 0.5, -1.0877, -0.3649, 0.5, -1.1304, -0.3649, 0.5, 1.0524, 0.4351, 0.5, 1.0152)
+corners = PackedVector3Array(0.4351, 0, -1.0877, -0.3649, 0, -1.1304, -0.3649, 0, 1.0429, 0.4351, 0, 1.0152, 0.4351, 0.5, -1.0877, -0.3649, 0.5, -1.1304, -0.3649, 0.5, 1.0429, 0.4351, 0.5, 1.0152)
 joined = 13
 
 [node name="YardCliff20" type="StaticBody3D" parent="."]
@@ -365,39 +365,39 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.3, -10.5, -6.7)
 script = ExtResource("block")
 shape = 3
 role = 6
-corners = PackedVector3Array(-0.3322, 0, -1.3475, -1.0377, 0, 0.8232, 0.3621, 0, 1.2073, 1.0229, 0, -0.8259, -0.3322, 10, -1.3475, -1.0377, 10, 0.8232, 0.3621, 10, 1.2073, 1.0229, 10, -0.8259)
+corners = PackedVector3Array(-0.3322, 0, -1.3475, -1.0311, 0, 0.8029, 0.3634, 0, 1.2034, 1.0229, 0, -0.8259, -0.3322, 10, -1.3475, -1.0311, 10, 0.8029, 0.3634, 10, 1.2034, 1.0229, 10, -0.8259)
 trimmed = false
 
 [node name="YardRim21" type="StaticBody3D" parent="."]
-transform = Transform3D(0.9756, 0, -0.2195, 0, 1, 0, 0.2195, 0, 0.9756, -10.2, -0.5, -4.5)
+transform = Transform3D(0.9701, 0, -0.2425, 0, 1, 0, 0.2425, 0, 0.9701, -10.2, -0.5, -4.6)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(0.3878, 0, -1.0098, -0.4122, 0, -1.0469, -0.4122, 0, 1.0956, 0.3878, 0, 1.0402, 0.3878, 0.5, -1.0098, -0.4122, 0.5, -1.0469, -0.4122, 0.5, 1.0956, 0.3878, 0.5, 1.0402)
+corners = PackedVector3Array(0.3881, 0, -0.9216, -0.4119, 0, -0.9493, -0.4119, 0, 0.9967, 0.3881, 0, 0.9338, 0.3881, 0.5, -0.9216, -0.4119, 0.5, -0.9493, -0.4119, 0.5, 0.9967, 0.3881, 0.5, 0.9338)
 joined = 13
 
 [node name="YardCliff21" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.9, -10.5, -4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.9, -10.5, -4.7)
 script = ExtResource("block")
 shape = 3
 role = 6
-corners = PackedVector3Array(-0.4377, 0, -1.2768, -0.9334, 0, 0.9264, 0.5032, 0, 1.1468, 0.9621, 0, -0.8927, -0.4377, 10, -1.2768, -0.9334, 10, 0.9264, 0.5032, 10, 1.1468, 0.9621, 10, -0.8927)
+corners = PackedVector3Array(-0.4311, 0, -1.1971, -0.9306, 0, 0.8008, 0.5038, 0, 1.0418, 0.9634, 0, -0.7966, -0.4311, 10, -1.1971, -0.9306, 10, 0.8008, 0.5038, 10, 1.0418, 0.9634, 10, -0.7966)
 trimmed = false
 
 [node name="YardRim22" type="StaticBody3D" parent="."]
-transform = Transform3D(0.9965, 0, -0.083, 0, 1, 0, 0.083, 0, 0.9965, -10.5, -0.5, -2.5)
+transform = Transform3D(0.9961, 0, -0.0879, 0, 1, 0, 0.0879, 0, 0.9961, -10.5, -0.5, -2.8)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(0.3737, 0, -0.9343, -0.4263, 0, -0.9896, -0.4263, 0, 0.9053, 0.3737, 0, 0.872, 0.3737, 0.5, -0.9343, -0.4263, 0.5, -0.9896, -0.4263, 0.5, 0.9053, 0.3737, 0.5, 0.872)
+corners = PackedVector3Array(0.3779, 0, -0.8365, -0.4221, 0, -0.8994, -0.4221, 0, 0.9054, 0.3779, 0, 0.8701, 0.3779, 0.5, -0.8365, -0.4221, 0.5, -0.8994, -0.4221, 0.5, 0.9054, 0.3779, 0.5, 0.8701)
 joined = 13
 
 [node name="YardCliff22" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, -10.5, -2.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, -10.5, -2.9)
 script = ExtResource("block")
 shape = 3
 role = 6
-corners = PackedVector3Array(-0.6334, 0, -1.0736, -0.8, 0, 0.9251, 0.65, 0, 0.9854, 0.8032, 0, -0.8532, -0.6334, 10, -1.0736, -0.8, 10, 0.9251, 0.65, 10, 0.9854, 0.8032, 10, -0.8532)
+corners = PackedVector3Array(-0.6306, 0, -0.9992, -0.8, 0, 0.9207, 0.65, 0, 0.9846, 0.8038, 0, -0.7582, -0.6306, 10, -0.9992, -0.8, 10, 0.9207, 0.65, 10, 0.9846, 0.8038, 10, -0.7582)
 trimmed = false
 
 [node name="YardRim23" type="StaticBody3D" parent="."]
@@ -405,32 +405,32 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, -0.5, -0.1)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(0.4, 0, -1.5, -0.4, 0, -1.5333, -0.4, 0, 1.376, 0.4, 0, 1.7, 0.4, 0.5, -1.5, -0.4, 0.5, -1.5333, -0.4, 0.5, 1.376, 0.4, 0.5, 1.7)
+corners = PackedVector3Array(0.4, 0, -1.8, -0.4, 0, -1.8352, -0.4, 0, 1.6349, 0.4, 0, 2, 0.4, 0.5, -1.8, -0.4, 0.5, -1.8352, -0.4, 0.5, 1.6349, 0.4, 0.5, 2)
 trimmed = false
 joined = 13
 
 [node name="YardCliff23" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.3, -10.5, -0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.3, -10.5, -0.3)
 script = ExtResource("block")
 shape = 3
 role = 6
-corners = PackedVector3Array(-0.7, 0, -1.4749, -0.7, 0, 1.071, 0.75, 0, 1.6582, 0.75, 0, -1.4146, -0.7, 10, -1.4749, -0.7, 10, 1.071, 0.75, 10, 1.6582, 0.75, 10, -1.4146)
+corners = PackedVector3Array(-0.7, 0, -1.6793, -0.7, 0, 1.3785, 0.75, 0, 2.0403, 0.75, 0, -1.6154, -0.7, 10, -1.6793, -0.7, 10, 1.3785, 0.75, 10, 2.0403, 0.75, 10, -1.6154)
 trimmed = false
 
 [node name="YardRim24" type="StaticBody3D" parent="."]
-transform = Transform3D(0.7182, 0, -0.6959, 0, 1, 0, 0.6959, 0, 0.7182, -11.5, -0.5, 2.3)
+transform = Transform3D(0.6552, 0, -0.7555, 0, 1, 0, 0.7555, 0, 0.6552, -11.5, -0.5, 2.5)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(0.4465, 0, -1.4073, -0.3535, 0, -1.0833, -0.3535, 0, 1.2291, 0.4465, 0, 1.2093, 0.4465, 0.5, -1.4073, -0.3535, 0.5, -1.0833, -0.3535, 0.5, 1.2291, 0.4465, 0.5, 1.2093)
+corners = PackedVector3Array(0.3985, 0, -1.3752, -0.4015, 0, -1.0101, -0.4015, 0, 1.0897, 0.3985, 0, 1.035, 0.3985, 0.5, -1.3752, -0.4015, 0.5, -1.0101, -0.4015, 0.5, 1.0897, 0.3985, 0.5, 1.035)
 joined = 13
 
 [node name="YardCliff24" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -10.5, 2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, -10.5, 2.1)
 script = ExtResource("block")
 shape = 3
 role = 6
-corners = PackedVector3Array(0, 0, -1.129, -1.3446, 0, 0.2587, -0.2782, 0, 1.2419, 1.45, 0, -0.5418, 0, 10, -1.129, -1.3446, 10, 0.2587, -0.2782, 10, 1.2419, 1.45, 10, -0.5418)
+corners = PackedVector3Array(0, 0, -1.0215, -1.2931, 0, 0.0999, -0.2682, 0, 1.1304, 1.45, 0, -0.3597, 0, 10, -1.0215, -1.2931, 10, 0.0999, -0.2682, 10, 1.1304, 1.45, 10, -0.3597)
 trimmed = false
 
 [node name="YardRim25" type="StaticBody3D" parent="."]
@@ -438,7 +438,7 @@ transform = Transform3D(0.7518, 0, -0.6593, 0, 1, 0, 0.6593, 0, 0.7518, -13.1, -
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(0.402, 0, -1.1783, -0.398, 0, -1.1982, -0.398, 0, 1.0978, 0.402, 0, 1.0454, 0.402, 0.5, -1.1783, -0.398, 0.5, -1.1982, -0.398, 0.5, 1.0978, 0.402, 0.5, 1.0454)
+corners = PackedVector3Array(0.402, 0, -1.1783, -0.398, 0, -1.233, -0.398, 0, 1.0978, 0.402, 0, 1.0454, 0.402, 0.5, -1.1783, -0.398, 0.5, -1.233, -0.398, 0.5, 1.0978, 0.402, 0.5, 1.0454)
 joined = 13
 
 [node name="YardCliff25" type="StaticBody3D" parent="."]
@@ -446,7 +446,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, -10.5, 3.6)
 script = ExtResource("block")
 shape = 3
 role = 6
-corners = PackedVector3Array(0.2554, 0, -1.3413, -1.3181, 0, 0.4529, -0.1653, 0, 1.3375, 1.3218, 0, -0.3581, 0.2554, 10, -1.3413, -1.3181, 10, 0.4529, -0.1653, 10, 1.3375, 1.3218, 10, -0.3581)
+corners = PackedVector3Array(0.3069, 0, -1.4001, -1.3181, 0, 0.4529, -0.1653, 0, 1.3375, 1.3318, 0, -0.3696, 0.3069, 10, -1.4001, -1.3181, 10, 0.4529, -0.1653, 10, 1.3375, 1.3318, 10, -0.3696)
 trimmed = false
 
 [node name="YardRim26" type="StaticBody3D" parent="."]
@@ -739,11 +739,11 @@ corners = PackedVector3Array(0.229, 0, 0.0642, -0.4855, 0, 1.3016, -1.4039, 0, 2
 trimmed = false
 
 [node name="YardGround0" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, -0.5, 0.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, -0.5, 0.8)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(0.5, 0, -2.5333, 0.5, 0, 0.376, -1.1092, 0, 2.0368, 0.5, 0.5, -2.5333, 0.5, 0.5, 0.376, -1.1092, 0.5, 2.0368)
+corners = PackedVector3Array(0.5, 0, -2.7352, 0.5, 0, 0.7349, -1.0863, 0, 2.1106, 0.5, 0.5, -2.7352, 0.5, 0.5, 0.7349, -1.0863, 0.5, 2.1106)
 trimmed = false
 
 [node name="YardGround1" type="StaticBody3D" parent="."]
@@ -799,7 +799,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.2, -0.5, -0.9)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(5.5023, 0, -6.7878, 4.8277, 0, -4.7119, -10.4259, 0, 11.5146, 5.5023, 0.5, -6.7878, 4.8277, 0.5, -4.7119, -10.4259, 0.5, 11.5146)
+corners = PackedVector3Array(5.5023, 0, -6.7878, 4.8306, 0, -4.7209, -10.4259, 0, 11.5146, 5.5023, 0.5, -6.7878, 4.8306, 0.5, -4.7209, -10.4259, 0.5, 11.5146)
 trimmed = false
 
 [node name="YardGround8" type="StaticBody3D" parent="."]
@@ -823,15 +823,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.3, -0.5, 2.5)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(4.4574, 0, -6.0216, 1.1769, 0, 2.163, -0.1167, 0, 4.0991, -10.3259, 0, 8.1146, 4.9277, 0, -8.1119, 4.4574, 0.5, -6.0216, 1.1769, 0.5, 2.163, -0.1167, 0.5, 4.0991, -10.3259, 0.5, 8.1146, 4.9277, 0.5, -8.1119)
+corners = PackedVector3Array(4.4586, 0, -6.233, 1.1769, 0, 2.163, -0.1167, 0, 4.0991, -10.3259, 0, 8.1146, 4.9306, 0, -8.1209, 4.4586, 0.5, -6.233, 1.1769, 0.5, 2.163, -0.1167, 0.5, 4.0991, -10.3259, 0.5, 8.1146, 4.9306, 0.5, -8.1209)
 trimmed = false
 
 [node name="YardGround11" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, -0.5, 0.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.1, -0.5, 0.5)
 script = ExtResource("block")
 shape = 3
 role = 7
-corners = PackedVector3Array(1.1, 0, -2.2333, -0.5092, 0, 2.3368, -2.0231, 0, 4.063, 1.2574, 0, -4.1216, 1.1, 0.5, -2.2333, -0.5092, 0.5, 2.3368, -2.0231, 0.5, 4.063, 1.2574, 0.5, -4.1216)
+corners = PackedVector3Array(1.1, 0, -2.4352, -0.4863, 0, 2.4106, -2.0231, 0, 4.163, 1.2586, 0, -4.233, 1.1, 0.5, -2.4352, -0.4863, 0.5, 2.4106, -2.0231, 0.5, 4.163, 1.2586, 0.5, -4.233)
 trimmed = false
 
 [node name="YardGround12" type="StaticBody3D" parent="."]
@@ -1014,11 +1014,11 @@ corners = PackedVector3Array(-4.5, 0, -1.1, -4.5, 0, 1.1, -4.5, 3.2172, -1.1, -4
 trimmed = false
 
 [node name="IslandRamp" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, -2.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, -2.5, 0)
 script = ExtResource("block")
 shape = 3
 role = 3
-corners = PackedVector3Array(-3.6, 2, -1.5, -3.6, 2, 1.5, -3.6, 2.5, -1.5, -3.6, 2.5, 1.5, 3.6, 0, -1.5, 3.6, 0, 1.5, 3.6, 0.5, -1.5, 3.6, 0.5, 1.5)
+corners = PackedVector3Array(-3.7, 2, -1.8, -3.7, 2, 1.8, -3.7, 2.5, -1.8, -3.7, 2.5, 1.8, 3.65, 0, -1.8, 3.65, 0, 1.8, 3.65, 0.5, -1.8, 3.65, 0.5, 1.8)
 joined = 3
 
 [node name="FinTop" type="StaticBody3D" parent="."]
@@ -1029,19 +1029,19 @@ role = 5
 corners = PackedVector3Array(-0.6, 0, -11.7, 0.6, 0, -11.7, -0.6, 0, 12.1, 0.6, 0, 12.1, -0.6, 4.15, -11.7, 0.6, 4.15, -11.7, -0.6, 5.05, -6.3, 0.6, 5.05, -6.3, -0.6, 5.35, -0.3, 0.6, 5.35, -0.3, -0.6, 4.65, 5.7, 0.6, 4.65, 5.7, -0.6, 3.15, 12.1, 0.6, 3.15, 12.1)
 
 [node name="FinNorth" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -10.5, -7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -10.5, -7.2)
 script = ExtResource("block")
 shape = 3
 role = 5
-corners = PackedVector3Array(-0.6, 0, -5.4, 0.6, 0, -5.4, -0.6, 0, 5.4, 0.6, 0, 5.4, -0.6, 11.95, -5.4, 0.6, 11.95, -5.4, -0.6, 11.95, 5.4, 0.6, 11.95, 5.4)
+corners = PackedVector3Array(-0.6, 0, -5.2, 0.6, 0, -5.2, -0.6, 0, 5.3, 0.6, 0, 5.3, -0.6, 11.95, -5.2, 0.6, 11.95, -5.2, -0.6, 11.95, 5.3, 0.6, 11.95, 5.3)
 trimmed = false
 
 [node name="FinSouth" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -10.5, 6.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, -10.5, 6.7)
 script = ExtResource("block")
 shape = 3
 role = 5
-corners = PackedVector3Array(-0.6, 0, -4.9, 0.6, 0, -4.9, -0.6, 0, 4.9, 0.6, 0, 4.9, -0.6, 11.95, -4.9, 0.6, 11.95, -4.9, -0.6, 11.95, 4.9, 0.6, 11.95, 4.9)
+corners = PackedVector3Array(-0.6, 0, -4.8, 0.6, 0, -4.8, -0.6, 0, 4.7, 0.6, 0, 4.7, -0.6, 11.95, -4.8, 0.6, 11.95, -4.8, -0.6, 11.95, 4.7, 0.6, 11.95, 4.7)
 trimmed = false
 
 [node name="FinStep" type="StaticBody3D" parent="."]
@@ -1060,7 +1060,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.014, 2, -17.6889)
 script = ExtResource("pad")
 
 [node name="GalleryTile" type="StaticBody3D" parent="."]
-transform = Transform3D(0.2588, 0, 0.9659, 0, 1, 0, -0.9659, 0, 0.2588, -23.8584, 3, -6.3928)
+transform = Transform3D(0.5736, 0, 0.8192, 0, 1, 0, -0.8192, 0, 0.5736, -20.2331, 3, -14.1673)
 script = ExtResource("pad")
 kind = 1
 size = Vector2(4, 2.6)
@@ -1114,14 +1114,30 @@ role = 6
 size = Vector3(3, 3.2, 3)
 
 [node name="Fence0" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7133, 0, 0.7009, 0, 1, 0, -0.7009, 0, 0.7133, -16.9, 0, 15.2)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(0.2497, 0, -0.3696, 0.2497, 1.1, -0.3696, -0.2003, 0, -0.3696, -0.2003, 1.1, -0.3696, -0.2003, 0, 0.4867, -0.2003, 1.1, 0.4867, 0.2497, 0, 0.3287, 0.2497, 1.1, 0.3287)
+joined = 8
+
+[node name="Fence1" type="StaticBody3D" parent="."]
+transform = Transform3D(0.7133, 0, 0.7009, 0, 1, 0, -0.7009, 0, 0.7133, -15.9, -0.0012, 16.2)
+script = ExtResource("block")
+shape = 3
+role = 6
+corners = PackedVector3Array(-0.2126, 0.3018, 0.9909, -0.2126, 1.4018, 0.9909, 0.2374, 0.3224, 0.9634, 0.2374, 1.4224, 0.9634, 0.2374, 0, -1.0855, 0.2374, 1.1, -1.0855, -0.2126, 0, -0.9275, -0.2126, 1.1, -0.9275)
+joined = 12
+
+[node name="Fence2" type="StaticBody3D" parent="."]
 transform = Transform3D(0.6225, 0, 0.7826, 0, 1, 0, -0.7826, 0, 0.6225, -14.1, 0.3006, 17.8)
 script = ExtResource("block")
 shape = 3
 role = 6
 corners = PackedVector3Array(0.2498, 0.0206, -1.4196, 0.2498, 1.1206, -1.4196, -0.2002, 0, -1.4471, -0.2002, 1.1, -1.4471, -0.2002, 0.4565, 1.3551, -0.2002, 1.5565, 1.3551, 0.2498, 0.468, 1.3276, 0.2498, 1.568, 1.3276)
-joined = 8
+joined = 12
 
-[node name="Fence1" type="StaticBody3D" parent="."]
+[node name="Fence3" type="StaticBody3D" parent="."]
 transform = Transform3D(0.5225, 0, 0.8526, 0, 1, 0, -0.8526, 0, 0.5225, -11.9, 0.7571, 19.3)
 script = ExtResource("block")
 shape = 3
@@ -1129,7 +1145,7 @@ role = 6
 corners = PackedVector3Array(0.2157, 0.0115, -1.3114, 0.2157, 1.1115, -1.3114, -0.2343, 0, -1.3389, -0.2343, 1.1, -1.3389, -0.2343, 0.465, 1.4623, -0.2343, 1.565, 1.4623, 0.2157, 0.4676, 1.4358, 0.2157, 1.5676, 1.4358)
 joined = 12
 
-[node name="Fence2" type="StaticBody3D" parent="."]
+[node name="Fence4" type="StaticBody3D" parent="."]
 transform = Transform3D(0.4187, 0, 0.9081, 0, 1, 0, -0.9081, 0, 0.4187, -9.5, 1.2221, 20.6)
 script = ExtResource("block")
 shape = 3
@@ -1137,7 +1153,7 @@ role = 6
 corners = PackedVector3Array(0.2212, 0.0026, -1.2726, 0.2212, 3.3779, -1.2726, -0.2288, 0, -1.2992, -0.2288, 3.3779, -1.2992, -0.2288, 0.4287, 1.2725, -0.2288, 3.3779, 1.2725, 0.2212, 0.4279, 1.2786, 0.2212, 3.3779, 1.2786)
 joined = 8
 
-[node name="Fence3" type="StaticBody3D" parent="."]
+[node name="Fence5" type="StaticBody3D" parent="."]
 transform = Transform3D(0.4428, 0, 0.8966, 0, 1, 0, -0.8966, 0, 0.4428, -7.4, 1.65, 21.6)
 script = ExtResource("block")
 shape = 3
