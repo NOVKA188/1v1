@@ -430,11 +430,13 @@ news into `scripts/ui/news_page.gd`. Then run it, try the game, commit and push.
 on `Update` finds it. Only the same versions can play each other online.
 
 The tests only use a pretend network. After changing how games talk to each other, let
-two real ones, or up to five, fight on this PC for a minute and compare what they saw:
+two real ones, or up to five, fight on this PC for a minute and compare what they saw.
+They can also use abilities:
 
 ```
 godot --headless -s tests/real_games.gd
 godot --headless -s tests/real_games.gd -- 5
+godot --headless -s tests/real_games.gd -- 2 abilities
 ```
 
 The tests have no pictures either. After changing how paint is drawn, compare real ones:
@@ -453,7 +455,7 @@ godot -s tests/ability_pictures.gd -- abilities.jpg
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
 does, starts it, runs all tests, compares painted pictures, looks at the dead bodies and
-the abilities, and lets two games play each other, and then five.
+the abilities, and lets two games play each other, with abilities and without, and then five.
 
 After changing a gun, let the computer fight itself to see how strong it is now:
 

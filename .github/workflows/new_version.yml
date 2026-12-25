@@ -91,6 +91,10 @@ jobs:
           [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/abilities.jpg"), "InsertLineBreaks")
           exit $failed
 
+      - name: Let two games play each other with abilities
+        run: |
+          & $env:GODOT --headless -s tests/real_games.gd -- 2 abilities
+
       - name: Let two games play each other
         run: "& $env:GODOT --headless -s tests/real_games.gd"
 
