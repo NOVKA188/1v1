@@ -5,6 +5,7 @@ class_name Halves
 
 const SKIN := preload("res://scripts/effects/cut_skin.gdshader")
 const OUTLINE := preload("res://scripts/effects/cut_outline.gdshader")
+const THROUGH := preload("res://audio/katana_through.wav")
 ## Parts hang together with this much air between them, like the head and the shoulders.
 const GAP := 0.05
 ## Corners of the face that the cut leaves on each part. They are searched for in so many
@@ -46,7 +47,6 @@ static func cut(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 	var skin := _skin(color, hit.gun.color)
 	var inside := StandardMaterial3D.new()
 	inside.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	inside.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	for way: float in [1.0, -1.0]:
 		var plane := Plane(side * way, middle)
@@ -62,10 +62,21 @@ static func cut(body: PlayerBody, velocity: Vector3, hit: Hit) -> void:
 	cooling.tween_interval(BEAT)
 	if not body.shadow_only:
 		cooling.tween_callback(Effects.slice.bind(body.get_parent(), middle, along, color, hit.gun.color))
+		cooling.tween_callback(Effects.sound.bind(body.get_parent(), middle, THROUGH, -8.0))
 	cooling.tween_method(func(heat: float) -> void:
 		skin.set_shader_parameter(&"seam", SEAM * heat)
 		inside.albedo_color = color.darkened(0.45).lerp(hit.gun.color, smoothstep(0.0, 0.5, heat))\
 				.lerp(Color.WHITE, smoothstep(0.5, 0.95, heat)), 1.0, 0.0, COOLS)
+
+
+## Shows the skin once where nobody can see it, for the same reason as Effects.
+static func warm_up(near: Node, at: Vector3) -> void:
+	var sample := MeshInstance3D.new()
+	sample.mesh = CapsuleMesh.new()
+	sample.material_override = _skin(Color.WHITE, Color.WHITE)
+	sample.position = at
+	near.get_parent().add_child(sample)
+	sample.create_tween().tween_callback(sample.queue_free).set_delay(0.1)
 
 
 static func _skin(color: Color, glow: Color) -> ShaderMaterial:

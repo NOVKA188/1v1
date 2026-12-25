@@ -14,7 +14,6 @@ const CLOSE := 2.4
 const BEAM := preload("res://scripts/effects/rail_beam.gdshader")
 const BEAM_SECONDS := 0.75
 const SLIT := preload("res://scripts/effects/slit.gdshader")
-const THROUGH := preload("res://audio/katana_through.wav")
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
@@ -40,6 +39,7 @@ static func warm_up(near: Node) -> void:
 	scratch(near, at, Vector3.UP, Color.WHITE)
 	burst(near, at, Vector3.UP, Color.WHITE, 1.0)
 	slice(near, at, Vector3.RIGHT, Color.WHITE, Color.WHITE)
+	Halves.warm_up(near, at)
 	blast(near, at, 3.0, Color.WHITE)
 
 
@@ -272,7 +272,6 @@ static func slice(near: Node, at: Vector3, along: Vector3, color: Color, blade: 
 	sparks(near, at, along, blade, 22, 17.0, 16.0, 0.35)
 	sparks(near, at, -along, blade, 10, 10.0, 16.0, 0.3)
 	chips(near, at, along + Vector3.UP * 0.4, color, 16, 7.0, 1.8)
-	sound(near, at, THROUGH, -8.0)
 
 
 ## A stab that went in here and out behind: small, sharp and over at once.
