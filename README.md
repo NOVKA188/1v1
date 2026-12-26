@@ -187,13 +187,14 @@ off **Paint of others** on the Settings page.
 The first to ten kills wins, and then the next match starts. Press Esc and open the
 Match page to choose the opponent: nobody, a dummy that stands still, a target that
 only runs away, or an easy, medium, hard or extra hard one. Each of the last four beats
-the one before it about two times out of three. All of them play by your rules. They move with the same moves, only
-know what they can see or hear, and need a moment to react. They have trained to stay
-fast without going straight on for long, so lead your shots and watch for the next turn.
-The easy one takes it slower. They take three other guns in each life. The better ones
-dash out of the way of your rockets and come from behind with their melee weapon. They load
-their guns while nobody is around, and come for you while you do. With abilities they take
-two others in each life, too, and the better ones see more chances to use them.
+the one before it about two times out of three. All of them play by your rules. They move
+with the same moves, only know what they can see or hear, and need a moment to react. They
+have trained to stay fast without going straight on for long, so lead your shots and watch
+for the next turn. The easy one takes it slower. They take three other guns in each life.
+The better ones dash out of the way of your rockets, come from behind with their melee
+weapon, and use a baseball bat if there is an edge behind you. They load their guns while
+nobody is around, and come for you while you do. With abilities they take two others in
+each life, too, and the better ones see more chances to use them.
 
 **Opponents** on the same page is how many you fight, from one to four. With more than
 one it is a free for all: everybody against everybody, each in a colour of their own.
