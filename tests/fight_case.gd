@@ -100,6 +100,21 @@ func _shoot(which: int, at: Vector3) -> Hit:
 	return _hits[-1] if _hits.size() > before else null
 
 
+## A rocket of a dodgeball match that somebody has just hit. It flies from their eyes at
+## whoever it is after.
+func _dodge_rocket(from: Fighter, after: Fighter, speed: float) -> DodgeRocket:
+	var first := DodgeRocket.Course.new()
+	first.by = from
+	first.after = after
+	first.at = from.eyes()
+	first.velocity = from.eyes().direction_to(after.eyes()) * speed
+	var rocket := DodgeRocket.new(_guns[ROCKETS], first)
+	stage.add_child(rocket)
+	rocket.place(first.at, first.at)
+	rocket._age = -rocket._hangs()
+	return rocket
+
+
 ## How often a gun fires while the button is held.
 func _fire_for(gun: Gun, seconds: float) -> int:
 	var handler := GunHandler.new([gun] as Array[Gun])

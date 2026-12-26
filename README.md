@@ -185,9 +185,10 @@ somebody else.
 - It leaves your bat the way you look, and goes after whoever is closest to there. It cannot
   turn on the spot. So aim past them, and it comes in a curve: around a corner, over a roof,
   or from behind.
-- While it is after you, there is a thin ring around it, and two short notes tell you when it
-  has turned to you. If you cannot see it, the ring is at the edge of the screen, with an arrow
-  in it. A second ring closes in, and when the two meet it is time to swing.
+- While it is after you, there is a ring around it, and two short notes tell you when it has
+  turned to you. If you cannot see it, there is a bigger ring at the edge of the screen, with
+  an arrow that points to where it comes from. A second ring closes in, and when the two meet
+  it is time to swing.
 - Nobody can run away or hide for ever. After three seconds without a hit it gets faster by
   itself, and once it has lost sight of you for four, no wall stops it any more.
 - When it has got somebody, the next one comes a second after at least two of you are there
@@ -224,7 +225,9 @@ The first to ten kills wins, and then the next match starts. Press Esc and open 
 Match page to choose the opponent: nobody, a dummy that stands still, a target that
 only runs away, or an easy, medium, hard or extra hard one. Each of the last four beats
 the one before it about two times out of three. All of them play by your rules. They move
-with the same moves, only know what they can see or hear, and need a moment to react. They
+with the same moves and only know what they can see or hear. Whatever happens, they need a
+moment to notice it: the easy one 0.45 seconds and the extra hard one 0.17, and none of them
+ever less than 0.1. So if you drop in right in front of one, the first move is yours. They
 have trained to stay fast without going straight on for long, so lead your shots and watch
 for the next turn. The easy one takes it slower. They take three other guns in each life.
 The better ones dash out of the way of your rockets and come from behind with their melee
@@ -518,7 +521,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, how the guns look, and what the hands do with them. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
-| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
+| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, and what two games tell each other during a match. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |

@@ -34,6 +34,7 @@ const SUITES: Array[GDScript] = [
 	preload("res://tests/health_tests.gd"),
 	preload("res://tests/runner_tests.gd"),
 	preload("res://tests/bot_tests.gd"),
+	preload("res://tests/reaction_tests.gd"),
 	preload("res://tests/kill_tests.gd"),
 	preload("res://tests/body_tests.gd"),
 	preload("res://tests/match_tests.gd"),
@@ -106,11 +107,12 @@ func _initialize() -> void:
 		await suite.prepare()
 		for test_name in names:
 			var before: int = suite.failures.size()
+			suite.current = test_name.trim_prefix("test_")
 			await suite.call(test_name)
 			for mistake in mistakes.take():
-				suite.failures.append("%s: %s" % [test_name.trim_prefix("test_"), mistake])
+				suite.failures.append("%s: %s" % [suite.current, mistake])
 			var passed: bool = suite.failures.size() == before
-			print("%s %s" % ["ok  " if passed else "FAIL", test_name.trim_prefix("test_")])
+			print("%s %s" % ["ok  " if passed else "FAIL", suite.current])
 		suite.stage.free()
 		ran += names.size()
 		checks += suite.checks

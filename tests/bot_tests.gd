@@ -88,7 +88,9 @@ func test_it_hears_shots_but_only_roughly_where() -> void:
 	await _settle()
 	_check(_bot._unseen_for == INF, "knows nothing yet")
 	_target.hold_fire()
-	await _physics_ticks(3)
+	await _wait(_bot.skill.reaction * 0.8)
+	_check(_bot._unseen_for == INF, "and it takes a moment")
+	await _wait(_bot.skill.reaction * 0.3)
 	_check(_bot._unseen_for < Bot.MEMORY, "a shot gives you away")
 	_between(_bot._known.distance_to(_target.position), 0.01, 3.0, "metres off")
 
@@ -99,10 +101,13 @@ func test_it_hears_a_blade_only_from_nearby() -> void:
 		_block(Vector3(distance * 0.5, 0, 0), Vector3(0.5, 6, 60))
 		await _settle()
 		_target.take_out(KARAMBIT)
-		await _wait(0.3)
+		# Until it has noticed how they came down there, too.
+		await _wait(0.5)
 		_bot._unseen_for = INF
 		_target.hold_fire()
 		await _physics_ticks(3)
+		_target.hold_fire(false)
+		await _wait(_bot.skill.reaction)
 		_check(_target.guns.fired == 1, "one slash")
 		_check((_bot._unseen_for < Bot.MEMORY) == (distance < 10.0), "%d m away, behind a wall" % distance)
 
@@ -324,6 +329,8 @@ func test_it_brings_no_knife_to_a_gunfight() -> void:
 		_look_at_each_other()
 		_bot.rules.health = 100000.0
 		_bot.health = 100000.0
+		# Until it has noticed anybody it runs with its blade.
+		await _wait(0.5)
 		var farthest := 0.0
 		for tick in 5 * 120:
 			_target.look_at_point(_bot.middle())
@@ -384,12 +391,11 @@ func test_a_good_one_comes_for_you_while_you_load() -> void:
 		await _meet(12.0, level)
 		_block(Vector3(6, 0, 0), Vector3(0.5, 6, 60))
 		await _settle()
-		await _wait(0.3)
-		_bot._sightings.clear()
+		await _wait(0.5)
 		_bot._unseen_for = INF
 		_target.take_out(RIFLE)
 		_target.guns.loaded[RIFLE] = 0
-		await _physics_ticks(30)
+		await _physics_ticks(60)
 		_check(_target.guns.is_loading, "they load")
 		_check((_bot._unseen_for < Bot.MEMORY) == (level == Level.EXTRA_HARD), "%s %s it" % [
 				Level.find_key(level), "hears" if level == Level.EXTRA_HARD else "does not make use of"])
@@ -600,7 +606,7 @@ func test_a_better_one_misses_fewer_chances() -> void:
 		_abilities[OVERDRIVE].cooldown = 0.1
 		var used: Array[int] = [0]
 		_bot.used.connect(func(_use: AbilityUse) -> void: used[0] += 1)
-		for i in 60:
+		for i in 200:
 			_bot._idea_wait = 0.0
 			_bot._missed_left.fill(0.0)
 			_bot.uses.wait.fill(0.0)
@@ -609,7 +615,7 @@ func test_a_better_one_misses_fewer_chances() -> void:
 			used[0] += int(_bot._keys.pressed[0])
 		taken.append(used[0])
 	_abilities[OVERDRIVE].cooldown = Overdrive.new().cooldown
-	_check(taken[0] > 5 and taken[3] < 60, "none takes all, and none takes no chance (%s of 60)" % [taken])
+	_check(taken[0] > 20 and taken[3] < 200, "none takes all, and none takes no chance (%s of 200)" % [taken])
 	for i in 3:
 		_check(taken[i] < taken[i + 1], "%s: %d, %s: %d" % [Level.keys()[PLAYING[i]], taken[i], Level.keys()[PLAYING[i + 1]], taken[i + 1]])
 
@@ -622,6 +628,7 @@ func test_it_blinks_out_of_the_way_of_rockets() -> void:
 		await _meet(20.0, Level.EXTRA_HARD, 3)
 		_bot._runner.ideas = 1
 		_bot.skill.dashes = 0.0
+		_bot.skill.looks_away = false
 		_bot.carry([RAIL, KARAMBIT])
 		if blinks:
 			_bot.equip([BLINK])
@@ -722,8 +729,12 @@ func test_it_only_takes_out_its_bat_if_there_is_time() -> void:
 		await _meet(case[0], Level.EXTRA_HARD, 3)
 		_bot.skill.dashes = 0.0
 		_bot.skill.bats_back = 1.0
-		_bot.skill.shoots = false
+		_bot.skill.looks_away = false
 		_bot.skill.runs_light = false
+		_bot.skill.knifes = 0.0
+		# So slow that it stays that far away.
+		_bot.tuning.run_speed = 1.0
+		_bot._runner.ideas = 1
 		_bot.carry([RAIL, BAT])
 		_look_at_each_other()
 		var taken: Array[Gun] = []
@@ -780,10 +791,16 @@ func test_the_ball_of_a_swap_meets_somebody_who_runs() -> void:
 
 
 func test_after_a_swap_it_turns_around_to_you() -> void:
+	seed(1)
 	await _face_with(SWAP, 14.0)
-	await _wait(1.2)
+	await _wait(0.4)
 	_check(_bot.position.x > _target.position.x, "they have traded places")
-	_check(_bot._sees, "and it sees you again")
+	_check(not _bot._sees, "so you are behind it")
+	var time := 0.0
+	while not _bot._sees and time < 3.0:
+		await tree.physics_frame
+		time += TICK
+	_check(time < 1.0, "and it sees you again after %.2f s" % time)
 
 
 func test_it_does_not_see_somebody_cloaked_unless_they_are_close() -> void:

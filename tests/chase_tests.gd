@@ -41,6 +41,7 @@ func test_a_ring_marks_the_rocket_only_while_it_is_after_you() -> void:
 
 func test_an_arrow_shows_where_it_comes_from() -> void:
 	var screen: Vector2 = _sign().size
+	var height: float = ProjectSettings.get_setting("display/window/size/viewport_height")
 	for turn: Array in [[90.0, "behind you"], [0.0, "from the right"], [180.0, "from the left"]]:
 		await _face_it()
 		_player.yaw = deg_to_rad(turn[0])
@@ -48,6 +49,9 @@ func test_an_arrow_shows_where_it_comes_from() -> void:
 		await _wait(0.1)
 		var at: Vector2 = _sign().pointer.spot
 		_check(_sign().is_shown() and not _sign().pointer.is_in_view, "%s: it is out of view" % turn[1])
+		_check(_sign().ring() * 2.0 > height * 0.08, "you see it from the corner of your eye")
+		var room := Rect2(Vector2.ZERO, screen).grow(0.1 - _sign().ring() - _sign().WIDER)
+		_check(room.has_point(at), "and all of it is on the screen, with its second ring")
 		match turn[1]:
 			"from the right":
 				_check(at.x > screen.x * 0.8, "at that edge (%.0f)" % at.x)

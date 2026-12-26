@@ -10,6 +10,8 @@ var tree: SceneTree
 var stage := Node3D.new()
 var checks := 0
 var failures: Array[String] = []
+## The name of the test that is on.
+var current := ""
 
 var _next_plot := 0
 
@@ -146,7 +148,7 @@ func _random_commands(seconds: float, seed_value: int) -> Array[MoveCommand]:
 func _check(passed: bool, what: String) -> void:
 	checks += 1
 	if not passed:
-		failures.append("%s: %s" % [_caller(), what])
+		failures.append("%s: %s" % [current, what])
 
 
 func _near(value: float, wanted: float, slack: float, what: String) -> void:
@@ -155,10 +157,3 @@ func _near(value: float, wanted: float, slack: float, what: String) -> void:
 
 func _between(value: float, low: float, high: float, what: String) -> void:
 	_check(value >= low and value <= high, "%s is %.3f, wanted %.2f to %.2f" % [what, value, low, high])
-
-
-func _caller() -> String:
-	for frame in get_stack():
-		if frame.function.begins_with("test_"):
-			return frame.function.trim_prefix("test_")
-	return "?"

@@ -4,6 +4,11 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.21.1": [
+		["The computer needs a moment", "Drop in right in front of an opponent, and it no longer pulls its knife at once. Whatever it sees, hears or feels, it notices a moment later: never sooner than 0.1 seconds, and the easy one takes 0.45"],
+		["Surprises pay off", "That goes for a hit in the back, a noise behind a wall and a rocket from around a corner, too. If a blast throws an opponent, it aims past you for a moment"],
+		["Dodgeball", "The sign that shows where the rocket comes from is three times as big, and the ring around the rocket is nearly twice as big"],
+	],
 	"0.21.0": [
 		["Dodgeball", "A new mode on the page Match: everybody only has a bat, and there is a single rocket. It kills whoever it is after, unless they bat it away. Each swing makes it faster"],
 		["When to swing", "While it is after you, there is a thin ring around it. A second one closes in, and when the two meet, press {fire}. A hard swing with {zoom} makes the rocket much faster, but takes a moment longer"],

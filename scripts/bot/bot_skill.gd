@@ -3,8 +3,14 @@ extends RefCounted
 ## How well an opponent plays. A better one sees sooner and aims steadier, but none
 ## of them can do anything that you cannot.
 
-## Seconds between something happening and the opponent noticing.
-var reaction := 0.0
+## Nobody notices anything any sooner than this, so no opponent may either, in seconds.
+const QUICKEST := 0.1
+
+## Seconds between something happening and the opponent noticing. That goes for all that it
+## sees, hears and feels.
+var reaction := QUICKEST:
+	set(value):
+		reaction = maxf(value, QUICKEST)
 ## Degrees its aim wanders off, and how fast it can turn.
 var shake := 0.0
 var turning := 0.0

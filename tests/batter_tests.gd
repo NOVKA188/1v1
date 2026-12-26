@@ -39,13 +39,14 @@ func test_it_turns_around_for_a_rocket_from_behind() -> void:
 ## Everybody has a bat in their hands all the time, and nobody wants to be chased with it.
 func test_it_stays_away_instead_of_coming_for_you() -> void:
 	for level in PLAYING:
-		seed(1)
-		await _meet(level)
 		var total := 0.0
-		for i in 80:
-			await _wait(0.1)
-			total += _bot.position.distance_to(_target.position)
-		_check(total / 80.0 > 8.0, "%s was %.1f m away on average" % [Level.find_key(level), total / 80.0])
+		for turn in 4:
+			seed(turn)
+			await _meet(level)
+			for i in 40:
+				await _wait(0.1)
+				total += _bot.position.distance_to(_target.position)
+		_check(total / 160.0 > 8.0, "%s was %.1f m away on average" % [Level.find_key(level), total / 160.0])
 
 
 func test_it_hits_whoever_comes_too_close() -> void:
@@ -152,18 +153,8 @@ func _meet(level: Level) -> void:
 	await _wait(0.3)
 
 
-## From somebody's eyes, as if they had just hit it.
 func _send(speed: float, from := _target as Fighter) -> DodgeRocket:
-	var first := DodgeRocket.Course.new()
-	first.by = from
-	first.after = _bot
-	first.at = from.eyes()
-	first.velocity = from.eyes().direction_to(_bot.eyes()) * speed
-	var rocket := DodgeRocket.new(_guns[ROCKETS], first)
-	stage.add_child(rocket)
-	rocket.place(first.at, first.at)
-	rocket._age = -rocket._hangs()
-	return rocket
+	return _dodge_rocket(from, _bot, speed)
 
 
 ## Whether it sends it back before it is hit. Then the rocket is gone.

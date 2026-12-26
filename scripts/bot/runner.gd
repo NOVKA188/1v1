@@ -181,6 +181,8 @@ var their_velocity := Vector3.ZERO
 var aims_in := INF
 ## It would rather not be seen.
 var hides := false
+## Something has thrown it off its way, but it has yet to notice that.
+var is_off_balance := false
 ## It is not the only one that thinks, so none of them may take long in one tick.
 var in_portions := false
 ## Somebody who shoots at it sees this many seconds late, and misses if they are off by
@@ -338,7 +340,7 @@ func _remember(s: MoveState, dt: float) -> void:
 	if _trail_left > 0.0:
 		return
 	_trail_left += TRAIL
-	if _is_carefree and _slips(s):
+	if _is_carefree and not is_off_balance and _slips(s):
 		# It did not see that coming, so it thinks again at once.
 		_decides_at = _time
 		_is_thinking = false

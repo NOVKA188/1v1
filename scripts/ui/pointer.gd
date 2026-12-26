@@ -13,6 +13,8 @@ const BOTTOM := 200.0
 ## How far it slides down at the side for something straight behind you.
 const LOWER := 0.35
 
+## Something big has to stay this much further in.
+var further_in := 0.0
 var spot := Vector2.ZERO
 ## Where an arrow there points: down at something in view, and else towards the edge.
 var points := Vector2.DOWN
@@ -41,7 +43,7 @@ func find(there: Vector3, on: Control) -> void:
 			_side = signf(seen.x)
 		var steep := -seen.y / Vector2(seen.x, seen.z).length()
 		points = Vector2(_side, steep + (turned * 2.0 - 1.0) * LOWER).normalized()
-	var inside := room(on)
+	var inside := room(on).grow(-further_in)
 	var across := (inside.end.x - middle.x if points.x > 0.0 else middle.x - inside.position.x) / maxf(absf(points.x), 0.001)
 	var down := (inside.end.y - middle.y if points.y > 0.0 else middle.y - inside.position.y) / maxf(absf(points.y), 0.001)
 	spot = middle + points * minf(across, down)

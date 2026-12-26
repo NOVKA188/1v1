@@ -28,15 +28,17 @@ const THROWN := 7.0
 const FLAT := Vector3(1.0, 0.0, 1.0)
 
 ## What the opponent knows about the fight. It fills that in before it asks.
-var enemy: Fighter
 var sees := false
 var unseen_for := INF
 var them := Vector3.ZERO
 var their_velocity := Vector3.ZERO
 var their_look := Vector3.FORWARD
+var their_gun: Gun
 ## Where it wants to go, as the number of a spot, and whether it would rather not be seen.
 var goal := -1
 var hides := false
+## As healthy as this it feels.
+var health := 0.0
 ## It falls, and no floor will catch it.
 var is_lost := false
 ## A shot that will go off next to it, and whether a rail gun is about to fire at it.
@@ -149,8 +151,8 @@ func _should_go_back(rewind: Rewind) -> bool:
 		return false
 	if is_lost:
 		return _runner.floor_under(then.state.position) != Vector3.INF
-	var gain := minf(then.health - _bot.health, rewind.healing) / _bot.rules.health
-	return _bot.health < _bot.rules.health * HURT and gain > WORTH_IT
+	var gain := minf(then.health - health, rewind.healing) / _bot.rules.health
+	return health < _bot.rules.health * HURT and gain > WORTH_IT
 
 
 # --- Those that do something to others ------------------------------------
@@ -165,7 +167,7 @@ func _wave(wave: Shockwave) -> Vector3:
 	var far := _far(them)
 	if not sees or far > wave.reach * 0.85:
 		return Vector3.ZERO
-	var is_too_close := _bot.gun().best_from > far or hides or enemy.gun() is Blade
+	var is_too_close := _bot.gun().best_from > far or hides or their_gun is Blade
 	return way if is_too_close or _runner.falls_off(them, _bot.position, THROWN) else Vector3.ZERO
 
 
