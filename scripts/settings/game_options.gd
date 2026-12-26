@@ -12,10 +12,17 @@ const HELP := {
 	paint_of_others = "See what the others have painted on themselves and their weapons",
 	camera_motion = "Zoom, leaning, dips, shakes and wind lines. 0 keeps the view steady",
 	volume = "All sounds",
-	fullscreen = "F11 and Alt+Enter also switch this",
+}
+
+## These have a page of their own. Everything that costs the graphics card a lot is there.
+const GRAPHICS_HELP := {
+	render_size = "Fewer pixels for the arena, blown up to your screen. Text and crosshair stay sharp",
+	shadows = "Simple ones are rougher and end sooner",
+	smooth_edges = "Against jagged edges. Full looks best, and costs the most of all",
+	soft_shade = "Darker corners, where things meet",
+	frame_limit = "Above what your screen shows, it only costs power, but the mouse feels a little quicker",
 	vsync = "Stops the picture from tearing, but the mouse feels slower",
-	frame_limit = "Most frames per second to draw",
-	high_quality = "Smoother edges and soft shade. Turn it off if the game runs slowly",
+	fullscreen = "F11 and Alt+Enter also switch this",
 }
 
 ## This one stands on the page with the keys.
@@ -24,6 +31,20 @@ const KEYS_HELP := {
 }
 
 enum WallJump { LOOK, KEYS }
+enum Quality { LOW, MEDIUM, HIGH }
+enum Shadows { OFF, SIMPLE, FULL }
+enum Smoothing { OFF, SIMPLE, FULL }
+
+## What one click on the page sets. Low is for a PC without a real graphics card.
+const QUALITIES := {
+	Quality.LOW: {render_size = 65.0, shadows = Shadows.OFF, smooth_edges = Smoothing.OFF, soft_shade = false},
+	Quality.MEDIUM: {render_size = 100.0, shadows = Shadows.SIMPLE, smooth_edges = Smoothing.SIMPLE, soft_shade = false},
+	Quality.HIGH: {render_size = 100.0, shadows = Shadows.FULL, smooth_edges = Smoothing.FULL, soft_shade = true},
+}
+## The lowest frame limit stands for whatever the screen can show.
+const AS_SCREEN := 20.0
+## For a screen that does not tell.
+const USUAL_SCREEN := 120.0
 
 @export_group("Settings")
 @export_range(0.05, 8.0, 0.05) var mouse_sensitivity := 1.5
@@ -34,8 +55,32 @@ enum WallJump { LOOK, KEYS }
 @export var paint_of_others := true
 @export_range(0.0, 200.0, 5.0, "suffix:%") var camera_motion := 100.0
 @export_range(0.0, 100.0, 5.0, "suffix:%") var volume := 60.0
-@export var fullscreen := true
+@export_range(40.0, 100.0, 5.0, "suffix:%") var render_size := 100.0
+@export var shadows := Shadows.FULL
+@export var smooth_edges := Smoothing.FULL
+@export var soft_shade := true
+@export_range(20.0, 500.0, 10.0, "suffix:fps") var frame_limit := AS_SCREEN
 @export var vsync := false
-@export_range(30.0, 500.0, 10.0, "suffix:fps") var frame_limit := 240.0
-@export var high_quality := true
+@export var fullscreen := true
 @export var wall_jump := WallJump.LOOK
+
+
+## The most frames per second on a screen that shows that many.
+func most_frames(screen_rate: float) -> int:
+	if frame_limit > AS_SCREEN:
+		return int(frame_limit)
+	return ceili(screen_rate if screen_rate > 0.0 else USUAL_SCREEN)
+
+
+func use(wanted: Quality) -> void:
+	for property: String in QUALITIES[wanted]:
+		set(property, QUALITIES[wanted][property])
+
+
+## Which of the qualities that is, or -1 for a mix of your own.
+func quality() -> int:
+	for one: Quality in QUALITIES:
+		var values: Dictionary = QUALITIES[one]
+		if values.keys().all(func(property: String) -> bool: return get(property) == values[property]):
+			return one
+	return -1

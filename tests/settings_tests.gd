@@ -27,7 +27,7 @@ func prepare() -> void:
 func test_every_value_is_explained_and_starts_on_its_slider() -> void:
 	for target: Resource in [GameOptions.new(), MatchRules.new(), MoveTuning.new()]:
 		var texts: Dictionary = target.get_script().get_script_constant_map()
-		var help: Dictionary = texts.HELP.merged(texts.get("KEYS_HELP", {}))
+		var help: Dictionary = texts.HELP.merged(texts.get("KEYS_HELP", {})).merged(texts.get("GRAPHICS_HELP", {}))
 		_check(help.size() == _check_values(target, help), "one explanation per value")
 
 
@@ -83,6 +83,56 @@ func test_changes_survive_a_restart() -> void:
 
 	_check(_start().changes(MoveTuning.new()).is_empty(), "a reset is remembered too")
 	_is_admin = false
+
+
+func test_one_click_sets_the_whole_quality() -> void:
+	var options := GameOptions.new()
+	_check(options.quality() == GameOptions.Quality.HIGH, "it starts with everything on")
+	for quality: GameOptions.Quality in GameOptions.QUALITIES:
+		options.use(quality)
+		_check(options.quality() == quality, "%s sets it all" % GameOptions.Quality.find_key(quality))
+	options.shadows = GameOptions.Shadows.OFF
+	_check(options.quality() == -1, "a mix of your own is none of them")
+
+
+## Up to version 0.16.0 there was one switch, High quality.
+func test_who_had_high_quality_off_gets_medium() -> void:
+	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	file.store_string("[options]\nhigh_quality=false\n")
+	file.close()
+	var settings := _start()
+	_check(settings.options.quality() == GameOptions.Quality.MEDIUM, "off has become Medium")
+	settings.options.use(GameOptions.Quality.HIGH)
+	settings.free()
+	_check(_start().options.quality() == GameOptions.Quality.HIGH, "but what you choose from then on stays")
+
+
+func test_nothing_is_drawn_that_the_screen_cannot_show() -> void:
+	var options := GameOptions.new()
+	_check(options.most_frames(59.94) == 60 and options.most_frames(144.0) == 144, "as many pictures as the screen shows")
+	_check(options.most_frames(-1.0) == 120, "enough for most, if it does not tell")
+	options.frame_limit = 240.0
+	_check(options.most_frames(60.0) == 240, "and more, if you want that")
+
+
+func test_the_menu_and_a_window_behind_others_draw_less() -> void:
+	var before := Engine.max_fps
+	var settings := _start()
+	settings.change(settings.options, &"frame_limit", 240.0)
+	var seen := [Engine.max_fps]
+	settings.is_menu_open = true
+	seen.append(Engine.max_fps)
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	seen.append(Engine.max_fps)
+	settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	seen.append(Engine.max_fps)
+	settings.is_menu_open = false
+	seen.append(Engine.max_fps)
+	_check(seen == [240, 60, 30, 60, 240], "%s frames per second in a fight, in the menu, elsewhere and back" % [seen])
+	settings.change(settings.options, &"frame_limit", 50.0)
+	settings.is_menu_open = true
+	_check(Engine.max_fps == 50, "never more than you want")
+	Engine.max_fps = before
 
 
 ## When the program starts, everything enters the tree at once. The match picks its map

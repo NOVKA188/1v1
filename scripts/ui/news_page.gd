@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.17.0": [
+		["Graphics", "A new page with three qualities. Low is made for a weak PC: no shadows, no smooth edges and fewer pixels. Medium stays sharp and leaves out what costs the most"],
+		["One by one", "Render size, shadows, smooth edges and soft shade can also be set by themselves"],
+		["Less work", "The game now draws as many pictures as your screen can show, not 240 a second on every PC. Behind the menu or another window it draws even fewer"],
+		["If you want more", "Pull up Frame limit on the same page. The mouse then feels a little quicker"],
+		["Your old choice", "Whoever had High quality off now has Medium"],
+	],
 	"0.16.0": [
 		["Coaster Park", "A new big map for up to five of you: an amusement park at dusk, with a pirate ship, a haunted house, a circus and more. Choose it on the page Match"],
 		["Ride the rails", "Jump onto a rail of the roller coaster, and it carries you through the whole park, faster than you can run. Shoot wherever you like on the way. The computer rides, too"],

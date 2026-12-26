@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_open_view(75.0)
 	for name: String in load("res://scripts/match/match.gd").MAPS.values():
 		await _look_at(load(name + ".tscn"))
+	await _look_at_each_quality()
 	await _look_at_a_shark()
 	_close()
 
@@ -28,9 +29,9 @@ func _look_at(scene: PackedScene) -> void:
 	if _map:
 		_map.free()
 	_map = scene.instantiate()
-	root.add_child(_map)
-	var start: Node3D = get_nodes_in_group(&"spawns")[0]
-	_camera.look_at_from_position(start.global_position + Vector3.UP * ABOVE, Vector3.ZERO)
+	# In there it also gets smooth edges.
+	_view.add_child(_map)
+	_look_from_above()
 	_pictures.append(await _picture())
 	var colours := _colours(_pictures[-1])
 	_check(colours > COLOURS, "%s: %d colours" % [_map.name, colours])
@@ -55,6 +56,31 @@ func _look_at_one(thing: Node3D, kind: String) -> void:
 	_camera.look_at_from_position(at + thing.global_basis * BESIDE[kind], at)
 	var pixels := await _pixels_of(thing)
 	_check(pixels > PIXELS, "%s in %s: %d pixels" % [kind, _map.name, pixels])
+
+
+func _look_from_above() -> void:
+	var start: Node3D = get_nodes_in_group(&"spawns")[0]
+	_camera.look_at_from_position(start.global_position + Vector3.UP * ABOVE, Vector3.ZERO)
+
+
+## Whatever you choose on the page Graphics, you have to see where you are.
+func _look_at_each_quality() -> void:
+	_look_from_above()
+	var options: GameOptions = root.get_node("Settings").options
+	for quality: GameOptions.Quality in GameOptions.QUALITIES:
+		options.use(quality)
+		await _look_with_options(GameOptions.Quality.find_key(quality))
+	# A small picture with smooth edges is made bigger in another way.
+	options.render_size = 65.0
+	await _look_with_options("Fewer pixels")
+	options.render_size = 100.0
+
+
+func _look_with_options(title: String) -> void:
+	root.get_node("Settings").changed.emit()
+	_pictures.append(await _picture())
+	var colours := _colours(_pictures[-1])
+	_check(colours > COLOURS, "%s: %d colours" % [title, colours])
 
 
 func _look_at_a_shark() -> void:

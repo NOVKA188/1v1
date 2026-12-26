@@ -32,7 +32,11 @@ var _viewer: Viewer
 
 
 func _ready() -> void:
-	_add_tab("Settings", Settings.options, GameOptions.HELP)
+	_add_options("Settings", GameOptions.HELP)
+	var graphics := _add_options("Graphics", GameOptions.GRAPHICS_HELP)
+	var quality := QualityRow.new()
+	graphics.add_child(quality)
+	graphics.move_child(quality, 0)
 	_add_tab("Match", Settings.rules, MatchRules.HELP)
 	var choice := GunsPage.new()
 	choice.name = "Guns"
@@ -62,6 +66,7 @@ func _ready() -> void:
 	_pages.add_child(news)
 
 	%Version.text = "Version %s" % Online.version()
+	visibility_changed.connect(func() -> void: Settings.is_menu_open = visible)
 	_pages.tab_changed.connect(func(_tab: int) -> void: _show_buttons())
 	%Resume.pressed.connect(_set_open.bind(false))
 	%Quit.pressed.connect(get_tree().quit)
@@ -123,6 +128,7 @@ func _pause_or_not() -> void:
 
 ## A replay runs in another way while there is a match with friends.
 func _on_online_changed() -> void:
+	Settings.is_with_friends = Online.is_playing()
 	if is_watching() and _viewer.is_match_on != Online.is_playing():
 		_set_open(true)
 	_pause_or_not()
@@ -171,6 +177,14 @@ func _add_tab(title: String, target: Resource, help: Dictionary, hint := "") -> 
 	var tabs := _add_sub_tabs(title)
 	for group: String in groups:
 		_fill(_add_page(tabs, group, target, hint), groups[group], help)
+
+
+## A page with some of the options. Returns the list with the rows.
+func _add_options(title: String, help: Dictionary) -> VBoxContainer:
+	var list := _add_page(_pages, title, Settings.options, "")
+	_names[list.get_parent()] = help.keys().map(func(option: String) -> StringName: return option)
+	_fill(list, Settings.exported(Settings.options), help)
+	return list
 
 
 ## How a wall jump works is up to your fingers too.

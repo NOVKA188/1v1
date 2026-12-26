@@ -89,6 +89,9 @@ func test_you_host_and_a_friend_joins() -> void:
 	_friend_joins(wire, _page.get_node("%Code").text)
 	await _wait(0.5)
 	_check(_online.is_playing() and _friend.link != null, "which lets the friend in")
+	_settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(Engine.max_fps > 30, "they hear from you as often while you are in another window")
+	_settings.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	_check(not tree.paused and _game.rival() is Friend, "and the game goes on, against them")
 
 	_menu._set_open(true)

@@ -1,7 +1,7 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eight
-guns, three blades, eight abilities and five maps. Play a duel with guns or with
+guns, three blades, eight abilities and six maps. Play a duel with guns or with
 abilities, or a free for all, with up to four others: friends online, the computer, or
 both. Draw on your figure and your weapons for them to see, and watch your matches again
 afterwards.
@@ -26,6 +26,14 @@ folder and run it with Vulkan instead of Direct3D 12:
 ```
 .\1v1.exe --rendering-driver vulkan
 ```
+
+If the game runs slowly, or your graphics card gets loud, press Esc and open the page
+**Graphics**. **Low** is made for a weak PC: no shadows, no smooth edges, and only two
+thirds of the pixels each way. **Medium** keeps the picture sharp and leaves out what
+costs the most. You can also set each part by itself.
+
+The game draws as many pictures as your screen can show, and fewer behind the menu or
+another window. **Frame limit** on the same page changes that.
 
 ## Controls
 

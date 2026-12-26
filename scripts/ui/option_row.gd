@@ -19,7 +19,7 @@ var _choices: Array[Button] = []
 var _keys: Array[KeyButton] = []
 var _value: Label
 var _explanation := Label.new()
-var _undo := Button.new()
+var _undo := undo_button()
 
 
 func _init(target: Resource, property: Dictionary, help: String) -> void:
@@ -29,16 +29,7 @@ func _init(target: Resource, property: Dictionary, help: String) -> void:
 	_help = help
 	add_theme_constant_override("separation", int(GAP))
 
-	var title := Label.new()
-	title.text = KeyBinds.capitalised(String(_name).replace("_", " "))
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", -2)
-	words.add_child(title)
-	_explanation.theme_type_variation = &"Dim"
-	words.add_child(_explanation)
-	add_child(words)
-
+	add_child(words(KeyBinds.capitalised(String(_name).replace("_", " ")), _explanation))
 	if property.type == TYPE_BOOL:
 		_add_switch()
 		_add_value()
@@ -50,8 +41,6 @@ func _init(target: Resource, property: Dictionary, help: String) -> void:
 		_add_slider()
 		_add_value()
 
-	_undo.theme_type_variation = &"TextButton"
-	_undo.text = "Undo"
 	_undo.pressed.connect(func() -> void: _change(Settings.default_of(_target, _name)))
 	add_child(_undo)
 
@@ -67,12 +56,49 @@ func wrap() -> void:
 	_explanation.add_theme_constant_override("line_spacing", -2)
 
 
+## The left side of a row: a name, and below it what there is to say.
+static func words(title: String, explanation: Label) -> VBoxContainer:
+	var both := VBoxContainer.new()
+	both.size_flags_horizontal = SIZE_EXPAND_FILL
+	both.add_theme_constant_override("separation", -2)
+	var heading := Label.new()
+	heading.text = title
+	both.add_child(heading)
+	explanation.theme_type_variation = &"Dim"
+	both.add_child(explanation)
+	return both
+
+
+## Buttons in a row, one for each of the names.
+static func choice_buttons(names: PackedStringArray) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = SIZE_SHRINK_CENTER
+	row.add_theme_constant_override("separation", 4)
+	for title in names:
+		var button := Button.new()
+		button.theme_type_variation = &"Choice"
+		button.text = title
+		button.toggle_mode = true
+		row.add_child(button)
+	return row
+
+
+## Nobody sees it while it is disabled, but it keeps its place.
+static func undo_button() -> Button:
+	var button := Button.new()
+	button.theme_type_variation = &"TextButton"
+	button.text = "Undo"
+	return button
+
+
 ## A value the way people write it.
 static func written(property: Dictionary, value: Variant) -> String:
 	if property.type == TYPE_BOOL:
 		return "On" if value else "Off"
 	if property.hint == PROPERTY_HINT_ENUM:
 		return choices(property)[Settings.choice_numbers(property).find(value)]
+	if property.name == "frame_limit" and value <= GameOptions.AS_SCREEN:
+		return "Your screen"
 	var unit := ""
 	for part: String in property.hint_string.split(","):
 		if part.begins_with("suffix:"):
@@ -103,18 +129,10 @@ func _add_switch() -> void:
 
 func _add_choices() -> void:
 	var group := ButtonGroup.new()
-	var row := HBoxContainer.new()
-	row.size_flags_vertical = SIZE_SHRINK_CENTER
-	row.add_theme_constant_override("separation", 4)
-	var names := choices(_property)
-	for i in names.size():
-		var button := Button.new()
-		button.theme_type_variation = &"Choice"
-		button.text = names[i]
-		button.toggle_mode = true
+	var row := choice_buttons(choices(_property))
+	for button: Button in row.get_children():
 		button.button_group = group
-		button.pressed.connect(_change.bind(Settings.choice_numbers(_property)[i]))
-		row.add_child(button)
+		button.pressed.connect(_change.bind(Settings.choice_numbers(_property)[_choices.size()]))
 		_choices.append(button)
 	add_child(row)
 

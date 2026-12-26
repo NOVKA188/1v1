@@ -540,6 +540,40 @@ func test_the_menu_lists_every_value_that_everybody_can_change() -> void:
 	_check(&"health" not in names and &"damage" not in names and &"run_speed" not in names, "the rest is up to the admin")
 
 
+func test_the_quality_you_choose_is_what_the_graphics_card_gets() -> void:
+	var page: Node = _game.get_node("Menu").get_node("%Pages").get_node("Graphics")
+	var row: Variant = page.find_children("*", "QualityRow", true, false)[0]
+	var sun: DirectionalLight3D = _game.find_child("Sun", true, false)
+	var sky: WorldEnvironment = _game.find_child("Sky", true, false)
+	var reach := sun.directional_shadow_max_distance
+	row._buttons[GameOptions.Quality.LOW].pressed.emit()
+	_check(not sun.shadow_enabled and not sky.environment.ssao_enabled, "no shadows with Low")
+	_check(tree.root.msaa_3d == Viewport.MSAA_DISABLED and tree.root.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED,
+			"no smooth edges")
+	_check(tree.root.scaling_3d_scale < 0.8, "and fewer pixels")
+	row._buttons[GameOptions.Quality.MEDIUM].pressed.emit()
+	_check(sun.shadow_enabled and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL, "simple shadows with Medium")
+	_check(tree.root.msaa_3d == Viewport.MSAA_DISABLED and tree.root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA,
+			"and simple edges")
+	_settings.change(_settings.options, &"shadows", GameOptions.Shadows.OFF)
+	_check(row._buttons.all(func(button: Button) -> bool: return not button.button_pressed), "a mix of your own is none of the three")
+	row._buttons[GameOptions.Quality.HIGH].pressed.emit()
+	_check(sun.shadow_enabled and sun.directional_shadow_max_distance == reach and sky.environment.ssao_enabled,
+			"everything is back with High")
+	_check(tree.root.msaa_3d == Viewport.MSAA_4X and tree.root.scaling_3d_scale == 1.0, "as sharp as before")
+	_check(row._buttons[GameOptions.Quality.HIGH].button_pressed, "and the button shows it")
+
+
+func test_the_match_gets_more_pictures_than_the_menu() -> void:
+	_settings.change(_settings.options, &"frame_limit", 200.0)
+	_check(Engine.max_fps == 200, "as many as you want")
+	await _tap(KEY_ESCAPE)
+	_check(Engine.max_fps < 100, "but not of the menu")
+	await _tap(KEY_ESCAPE)
+	_check(Engine.max_fps == 200, "and the match has them again")
+	_settings.reset(_settings.options)
+
+
 func test_without_the_key_you_only_hear_what_the_console_needs() -> void:
 	var note: CanvasLayer = _game.get_node("Console").get_node("%Note")
 	for key: Key in [KEY_QUOTELEFT, KEY_F1]:

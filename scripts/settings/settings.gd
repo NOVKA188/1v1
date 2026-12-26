@@ -14,6 +14,9 @@ signal wished(section: String, values: Dictionary)
 const KEYS_BEFORE := {dash = "E", latch = "Shift"}
 ## Nobody else has a say in these, and a match does not depend on them.
 const PERSONAL := ["options", "keys", "loadout", "profile"]
+## The most frames per second behind the open menu, and while you are in another window.
+const MENU_FRAMES := 60
+const AWAY_FRAMES := 30
 
 var path := "user://settings.cfg"
 ## Tests put one of their own here.
@@ -46,7 +49,17 @@ var guns_then_blades: Array[Gun]:
 
 ## The version whose news you have read. Empty after an update from one that had none yet.
 var news_read := ""
+## The menu keeps these two up to date. They decide how many pictures are worth drawing.
+var is_menu_open := false:
+	set(on):
+		is_menu_open = on
+		_limit_frames()
+var is_with_friends := false:
+	set(on):
+		is_with_friends = on
+		_limit_frames()
 
+var _is_away := false
 ## An untouched copy of each kind of values. Exported programs cannot look up
 ## what a script's defaults were.
 var _untouched := {}
@@ -72,6 +85,7 @@ func _enter_tree() -> void:
 	var sections := _sections()
 	for section: String in sections:
 		_load(section, sections[section])
+	_load_old_quality()
 	_load_news_read()
 	_free_chosen_keys()
 	loadout.mend(guns, abilities)
@@ -87,6 +101,12 @@ func _enter_tree() -> void:
 func _process(_delta: float) -> void:
 	AudioServer.lock()
 	AudioServer.unlock()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_is_away = what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		_limit_frames()
 
 
 ## Runs ahead of the menu, so Alt+Enter does not also press a button there.
@@ -379,6 +399,13 @@ func _load(section: String, target: Resource) -> void:
 			target.set(property.name, value)
 
 
+## Up to version 0.16.0, a single switch turned off what cost the most.
+func _load_old_quality() -> void:
+	var file := ConfigFile.new()
+	if file.load(path) == OK and not file.get_value("options", "high_quality", true):
+		options.use(GameOptions.Quality.MEDIUM)
+
+
 ## Whoever starts the game for the first time has missed nothing.
 func _load_news_read() -> void:
 	var file := ConfigFile.new()
@@ -407,7 +434,7 @@ func _fits(property: Dictionary, value: Variant) -> bool:
 
 func _apply() -> void:
 	AudioServer.set_bus_volume_linear(0, options.volume / 100.0)
-	Engine.max_fps = int(options.frame_limit)
+	_limit_frames()
 	DisplayServer.window_set_vsync_mode(
 			DisplayServer.VSYNC_ENABLED if options.vsync else DisplayServer.VSYNC_DISABLED)
 	var window := get_window()
@@ -418,6 +445,17 @@ func _apply() -> void:
 		window.mode = Window.MODE_WINDOWED
 		window.size = DisplayServer.screen_get_usable_rect(window.current_screen).size * 3 / 4
 		window.move_to_center()
+
+
+## Nobody needs many pictures of the menu, and even fewer while they are in another window.
+## Friends still have to hear from this game often enough.
+func _limit_frames() -> void:
+	var most := options.most_frames(DisplayServer.screen_get_refresh_rate(get_window().current_screen))
+	if is_menu_open:
+		most = mini(most, MENU_FRAMES)
+	if _is_away and not is_with_friends:
+		most = mini(most, AWAY_FRAMES)
+	Engine.max_fps = most
 
 
 ## A new version may bring an action whose key you already use for something else, or
