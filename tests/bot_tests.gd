@@ -1,7 +1,6 @@
 extends "res://tests/fight_case.gd"
 ## What the opponent notices, how it aims, and whether it finds its way.
 
-const BOT := preload("res://scenes/bot.tscn")
 const Level := MatchRules.Opponent
 const PLAYING: Array[Level] = [Level.EASY, Level.MEDIUM, Level.HARD, Level.EXTRA_HARD]
 const ARENAS: Array[String] = ["figure_eight", "playground", "octagon", "yin_yang"]
@@ -940,24 +939,6 @@ func _meet(distance: float, level: Level, room := 41, hole := Rect2()) -> void:
 	_bot.paths = _open_floor(room, mini(room, 21), 0.0, hole)
 	_bot.skill = BotSkill.of(level)
 	_enter(_bot, Vector3.ZERO)
-
-
-## Every metre of the floor, with a way to each neighbour. There may be a hole in it.
-func _open_floor(length := 41, width := 21, height := 0.0, hole := Rect2()) -> ArenaPaths:
-	var paths := ArenaPaths.new()
-	for x in length:
-		for z in width:
-			paths.spots.append(_origin() + Vector3(x - length / 2, height, z - width / 2))
-	for x in length:
-		for z in width:
-			for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]:
-				var to := Vector2i(x, z) + step
-				var is_free := not hole.has_point(Vector2(x - length / 2, z - width / 2))\
-						and not hole.has_point(Vector2(to.x - length / 2, to.y - width / 2))
-				if to.x < length and to.y >= 0 and to.y < width and is_free:
-					paths.links.append_array([x * width + z, to.x * width + to.y, ArenaPaths.Way.WALK])
-	paths.prepare()
-	return paths
 
 
 ## Both stand so far apart and see each other, and it has this ability.

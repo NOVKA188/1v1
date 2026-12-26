@@ -11,8 +11,8 @@ const RISE := 0.4
 const LIVELIER := 1.1
 ## But never faster than this, in m/s, or nobody could see it any more.
 const FASTEST := 100.0
-## Whatever has just left your own hands or your bat flies on for this many seconds.
-const JUST_LEFT := 0.3
+## Metres that a shot flies within reach before it gets whoever holds the bat.
+const WITHIN_REACH := 2.1
 
 @export_range(0.0, 60.0, 0.5, "suffix:m/s") var heavy_push := 27.0
 @export_range(0.0, 1.0, 0.05, "suffix:s") var swing_time := 0.2
@@ -56,19 +56,27 @@ func throw(shooter: Fighter, target: Fighter, aim: Vector3) -> Vector3:
 
 
 ## For as long as somebody swings: every shot within reach flies to where they aim, and is
-## theirs from now on. It starts from their eyes like all of their own shots, so it cannot
-## come out behind a wall.
+## theirs from now on.
 func send_back(who: Fighter, aim: Vector3) -> void:
 	var is_heavy := who.guns.is_heavy
 	for shot: Projectile in Nearby.all(Projectile.GROUP, who):
 		if not _meets(who, shot, aim, heavy_width if is_heavy else width):
 			continue
-		var speed := maxf(shot.velocity.length(), shot.gun.flight_speed) * (home_run if is_heavy else LIVELIER)
-		who.turn_shot(shot, who.eyes(), shot.gun.lifted(aim) * minf(speed, FASTEST), home_run if is_heavy else 1.0)
+		var speed := maxf(shot.velocity.length(), shot.least_speed()) * (home_run if is_heavy else LIVELIER)
+		who.turn_shot(shot, shot.start_from(who), shot.gun.lifted(aim) * minf(speed, FASTEST), home_run if is_heavy else 1.0)
+		if shot is DodgeRocket:
+			# It may be back before anybody could swing a second time.
+			who.guns.fire_wait[who.guns.current] = 0.0
+
+
+## A swing may begin a little too early or too late and still meets a shot of that speed. The
+## middle of all these moments is so many seconds before it comes within reach.
+func early_for(speed: float) -> float:
+	return (swing_time - WITHIN_REACH / speed) * 0.5
 
 
 func _meets(who: Fighter, shot: Projectile, aim: Vector3, how_wide: float) -> bool:
-	if not shot.is_flying() or (shot.shooter == who and shot.on_its_way_for() < JUST_LEFT):
+	if not shot.can_be_batted_by(who):
 		return false
 	var way := shot.global_position - who.eyes()
 	return (way.length() < reach and aim.angle_to(way) < deg_to_rad(how_wide)

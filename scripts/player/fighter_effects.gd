@@ -311,7 +311,7 @@ func _on_shot_turned(shot: Projectile, _new_number: int, _at: Vector3, velocity:
 	Effects.sparks(_fighter, at, way, shot.gun.color, ceili(26 * strength), 20.0, 32.0, 0.3)
 	if is_big:
 		Effects.glow(_fighter, at, shot.gun.color.lerp(Color.WHITE, 0.4), 3.0 * strength, 7.0, 0.16)
-	var pitch := lerpf(1.0, FAST_PITCH, clampf(velocity.length() / shot.gun.flight_speed - 1.0, 0.0, 1.0))
+	var pitch := lerpf(1.0, FAST_PITCH, clampf(velocity.length() / shot.least_speed() - 1.0, 0.0, 1.0))
 	Effects.sound(_fighter, at, BAT_SHOT, -4.0 if is_big else -11.0, pitch)
 	if _fighter.guns.is_heavy:
 		Effects.sound(_fighter, at, HOME_RUN, -7.0 if is_big else -13.0)

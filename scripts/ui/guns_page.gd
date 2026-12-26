@@ -32,7 +32,9 @@ func _ready() -> void:
 
 func _show_hint() -> void:
 	_about.text = "You carry three guns and one melee weapon. The buttons put a gun on that key."
-	if Online.is_playing():
+	if Settings.rules.mode == MatchRules.Mode.DODGEBALL:
+		_about.text += " In a match of dodgeball, everybody only has a bat."
+	elif Online.is_playing():
 		_about.text += " In this match, they come with your next life."
 	if Settings.rules.mode == MatchRules.Mode.ABILITIES:
 		_about.text += Settings.keys.fill_in(" In a match with abilities you only have the gun on {gun_1} and your melee weapon. The weaker guns hit harder there.")

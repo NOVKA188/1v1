@@ -194,6 +194,42 @@ func _points(who: Fighter) -> int:
 	return _game.tally_of(who).points
 
 
+func _meet_for_dodgeball(as_host := true) -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
+	_settings.change(_settings.rules, &"map", MatchRules.Map.OCTAGON)
+	await _meet(as_host, {} if as_host else _settings.shared_changes())
+	# With nothing around them, so the rocket can get there.
+	_look.position = Vector3(9, 0, -8)
+	_look.gun = BAT
+	await _wait(_game.GET_READY)
+
+
+func _part_from_dodgeball() -> void:
+	await _part()
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_settings.change(_settings.rules, &"map", MatchRules.Map.FIGURE_EIGHT)
+
+
+## Which match this is, for both.
+func _round_of(as_host: bool) -> int:
+	return _game.online._round if as_host else 1
+
+
+func _tell_chase(count: int, by: int, after: int, at: Vector3, velocity: Vector3, age := 0.5) -> void:
+	_link.tell([_say.CHASE, _there, _game.online._round, count, by, after, at, velocity, age])
+
+
+## The same for this game, by the seats.
+func _course(by: int, after: int, at: Vector3, velocity: Vector3) -> DodgeRocket.Course:
+	var course := DodgeRocket.Course.new()
+	course.by = _game.fighters[by]
+	course.after = _game.fighters[after]
+	course.at = at
+	course.velocity = velocity
+	course.age = 1.0
+	return course
+
+
 ## Puts the player there, facing that way, ready to go.
 func _stand(at: Vector3, yaw := 0.0) -> void:
 	var spot := Marker3D.new()
@@ -876,6 +912,77 @@ func test_you_see_and_hear_a_friend_bat_a_shot_back() -> void:
 		var clangs := _sounds_in(_game, "bat_shot.wav", before)
 		_check(clangs == int(which == BAT), "%s in their hands: %d clangs" % [_settings.guns[which].title, clangs])
 	await _part()
+
+
+## Both hear of everything that happens to it. Whoever it is after decides.
+func test_the_rocket_of_a_dodgeball_match_is_the_same_in_both_games() -> void:
+	for as_host: bool in [true, false]:
+		await _meet_for_dodgeball(as_host)
+		var game: Dodgeball = _game.dodgeball
+		if as_host:
+			await _wait(Dodgeball.BREAK + 0.1)
+			_check(_told(_say.CHASE)[0].slice(1, 4) == [_here, _round_of(as_host), 1], "a new rocket is news for them")
+			# The host picks anybody for the first one.
+			game.rocket.follow(_course(_there, _there, Vector3(5, 3, 5), Vector3.UP * 18.0))
+		else:
+			await _wait(3.0)
+			_check(not is_instance_valid(game.rocket) and _told(_say.CHASE).is_empty(), "a guest does not bring any")
+			_tell_chase(1, _there, _there, Vector3(5, 3, 5), Vector3.UP * 18.0)
+			await _wait(0.1)
+			_check(is_instance_valid(game.rocket) and game.rocket.target == _game.rival(), "but sees the one of the host")
+		await _wait(2.0)
+		_check(is_instance_valid(game.rocket) and not _game.rival().down, "it stays with them until their game says something")
+		# It may have come from above, and then it is as far as that from their middle to their head.
+		_near(game.rocket.global_position.distance_to(_game.rival().middle()), 0.6, 0.6, "m away from them")
+
+		_heard.clear()
+		var from: Vector3 = _game.rival().eyes()
+		_link.tell([_say.SHOT, _there, BAT, 9, from, Vector3.BACK, false, 0.0, 1])
+		_link.tell([_say.TURN, _there, _there, 0, -1, from, Vector3.BACK * 19.8])
+		_tell_chase(2, _there, _here, from, Vector3.BACK * 19.8, -0.1)
+		await _wait(0.3)
+		_check(game.count == 2 and game.rocket.target == _player and game.rocket.shooter == _game.rival(), "they batted it to you")
+		_near(game.rocket.velocity.length(), 19.8, 0.1, "m/s")
+		var words := _told(_say.CHASE)
+		_check(words.size() > 1 and words[0].slice(1, 6) == [_here, _round_of(as_host), 2, _there, _here], "now you say where it is")
+		await _wait(2.5)
+		_check(_told(_say.DEATH).size() == 1 and _told(_say.DEATH)[0].slice(4, 6) == [_there, ROCKET], "and that it got you")
+		var last: Array = _told(_say.CHASE).filter(func(message: Array) -> bool: return message[3] == 3)[-1]
+		_check(last[5] == -1, "and that it is over")
+		await _part_from_dodgeball()
+
+
+func test_a_rocket_that_you_bat_goes_after_them_in_both_games() -> void:
+	await _meet_for_dodgeball()
+	var game: Dodgeball = _game.dodgeball
+	await _wait(Dodgeball.BREAK + 0.1)
+	_heard.clear()
+	var ahead: Vector3 = _player.eyes() + _player.look() * 1.5
+	game.rocket.follow(_course(_there, _here, ahead - _player.look(), Vector3.BACK * 18.0))
+	await _press("fire", 0.05)
+	var order := _heard.map(func(message: Array) -> int: return message[0])
+	_check(order.find(_say.TURN) >= 0 and order.find(_say.TURN) < order.rfind(_say.CHASE), "they hear the clang and where it goes")
+	var word: Array = _told(_say.CHASE)[-1]
+	_check(word.slice(3, 6) == [2, _here, _there] and word[8] < 0.0, "after them, once it has left your bat")
+	_check(game.rocket.target == _game.rival(), "here, too")
+	var words := _told(_say.CHASE).size()
+	await _wait(1.0)
+	_check(_told(_say.CHASE).size() == words, "from now on they are the ones to say something")
+	_tell_chase(3, _here, -1, _look.position, Vector3.ZERO)
+	_tell_death(_here, ROCKET, true)
+	await _wait(0.2)
+	_check(not is_instance_valid(game.rocket) and _points(_player) == 1, "it got them, and that is your point")
+	await _part_from_dodgeball()
+
+
+func test_a_rocket_after_somebody_who_leaves_is_over() -> void:
+	await _meet_for_dodgeball()
+	var game: Dodgeball = _game.dodgeball
+	await _wait(Dodgeball.BREAK + 0.1)
+	game.rocket.follow(_course(_there, _there, Vector3(0, 9, 0), Vector3.UP * 18.0))
+	await _part_from_dodgeball()
+	await _physics_ticks(5)
+	_check(not is_instance_valid(game.rocket), "nobody has to go on without them")
 
 
 func test_two_games_trade_places() -> void:

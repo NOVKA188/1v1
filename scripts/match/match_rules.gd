@@ -3,25 +3,29 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	mode = "Three guns and a melee weapon, or one gun, a melee weapon and two abilities, for the computer too. You choose yours on their own pages",
-	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five",
+	mode = "Three guns, one gun and two abilities, or only bats and one rocket that gets faster with every hit",
+	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five. Launch Site is made for dodgeball",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
 	health = "Health everybody starts with",
 	health_packs = "White crosses that heal you. Their ring shows when they are back",
-	respawn_after = "You wait this long until you are back, or until you press {jump}",
+	respawn_after = "You wait this long until you are back, or until you press {jump}. In dodgeball it is never more than 3 s",
 	self_damage = "How much your own blasts hurt you, compared to others",
 	slide_free_after = "While you slide, shots use up nothing. It starts this long after the slide began",
 	reveal_after = "Make no sound for this long and they see you through walls. 0 turns it off",
 }
 
-## What everybody takes along: guns, or a gun and abilities.
-enum Mode { GUNS, ABILITIES }
-enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG, COASTER_PARK }
+## What everybody takes along: guns, a gun and abilities, or only a bat against the rocket.
+enum Mode { GUNS, ABILITIES, DODGEBALL }
+enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG, COASTER_PARK, LAUNCH_SITE }
 ## In the order of the menu. Settings and replays hold these numbers, so they never change,
 ## and a new one gets the next that is free.
 enum Opponent { NONE = 0, DUMMY = 6, TARGET = 1, EASY = 2, MEDIUM = 3, HARD = 4, EXTRA_HARD = 5 }
+
+## In dodgeball nobody has anything to do until everybody is back. It is still long enough to
+## see how they got you.
+const LONGEST_BREAK := 3.0
 
 ## Everybody can choose these in the menu. The rest is up to the admin.
 const FOR_EVERYBODY := ["mode", "map", "opponent", "opponents", "kills_to_win"]
@@ -38,3 +42,8 @@ const FOR_EVERYBODY := ["mode", "map", "opponent", "opponents", "kills_to_win"]
 @export_range(0.0, 100.0, 5.0, "suffix:%") var self_damage := 25.0
 @export_range(0.0, 3.0, 0.01, "suffix:s") var slide_free_after := 0.05
 @export_range(0.0, 60.0, 1.0, "suffix:s") var reveal_after := 10.0
+
+
+## Seconds until you are back after somebody got you.
+func time_out() -> float:
+	return minf(respawn_after, LONGEST_BREAK) if mode == Mode.DODGEBALL else respawn_after

@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 
 const Dummy := preload("res://tests/dummy.gd")
 const FIGHTER := preload("res://scenes/fighter.tscn")
+const BOT := preload("res://scenes/bot.tscn")
 const TICK := 1.0 / 120.0
 
 enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY, REVOLVER, BAT }
@@ -72,6 +73,24 @@ func _face_off(distance: float) -> void:
 	_target.was_hit.connect(_hits.append)
 	_shooter.was_hit.connect(_own_hits.append)
 	await _wait(0.1)
+
+
+## Every metre of the floor, with a way to each neighbour. There may be a hole in it.
+func _open_floor(length := 41, width := 21, height := 0.0, hole := Rect2()) -> ArenaPaths:
+	var paths := ArenaPaths.new()
+	for x in length:
+		for z in width:
+			paths.spots.append(_origin() + Vector3(x - length / 2, height, z - width / 2))
+	for x in length:
+		for z in width:
+			for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]:
+				var to := Vector2i(x, z) + step
+				var is_free := not hole.has_point(Vector2(x - length / 2, z - width / 2))\
+						and not hole.has_point(Vector2(to.x - length / 2, to.y - width / 2))
+				if to.x < length and to.y >= 0 and to.y < width and is_free:
+					paths.links.append_array([x * width + z, to.x * width + to.y, ArenaPaths.Way.WALK])
+	paths.prepare()
+	return paths
 
 
 ## One shot at a point. Returns the hit if it landed at once.

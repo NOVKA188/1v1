@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.21.0": [
+		["Dodgeball", "A new mode on the page Match: everybody only has a bat, and there is a single rocket. It kills whoever it is after, unless they bat it away. Each swing makes it faster"],
+		["When to swing", "While it is after you, there is a thin ring around it. A second one closes in, and when the two meet, press {fire}. A hard swing with {zoom} makes the rocket much faster, but takes a moment longer"],
+		["Where it goes", "It flies off where you look, and then turns to whoever is closest to there. Send it around a corner, and they see it late"],
+		["Launch Site", "The mode brings a map of its own. Every rocket rises out of the silo in the middle, and nobody survives a fall into it"],
+		["The computer", "It plays dodgeball, too. The harder it is, the faster the rocket has to be before it misses. With nobody to fight, it always comes back to you, so you can practise"],
+	],
 	"0.20.0": [
 		["Bat rockets back", "Swing your baseball bat just before a rocket, a grenade or a bolt of plasma gets to you. It flies where you look, and now it is yours"],
 		["Two swings", "{fire} is quick and safe. A hard one with {zoom} takes a moment longer, but makes the shot 1.5 times as fast and as strong. A rocket then kills whoever it meets"],

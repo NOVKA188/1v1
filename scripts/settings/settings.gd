@@ -72,8 +72,13 @@ var _is_led := false
 ## have no effect, but they stay in the file.
 var _unused := {}
 var _is_repainted := false
-## The map that each mode was played on last. Abilities have one that was made for them.
-var _maps := {MatchRules.Mode.GUNS: MatchRules.Map.FIGURE_EIGHT, MatchRules.Mode.ABILITIES: MatchRules.Map.YIN_YANG}
+## The map that each mode was played on last. Abilities and dodgeball have one that was made
+## for them.
+var _maps := {
+	MatchRules.Mode.GUNS: MatchRules.Map.FIGURE_EIGHT,
+	MatchRules.Mode.ABILITIES: MatchRules.Map.YIN_YANG,
+	MatchRules.Mode.DODGEBALL: MatchRules.Map.LAUNCH_SITE,
+}
 
 
 ## Not only when it is ready, because the match picks its map before that.

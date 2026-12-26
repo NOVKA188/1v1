@@ -712,6 +712,18 @@ func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 	await _wait(0.5)
 
 
+func test_the_guns_page_says_what_a_mode_leaves_you() -> void:
+	var page: Variant = _game.get_node("Menu").get_node("%Pages").get_node("Guns")
+	for mode: Array in [[MatchRules.Mode.GUNS, ""], [MatchRules.Mode.ABILITIES, "only have the gun on 1"],
+			[MatchRules.Mode.DODGEBALL, "everybody only has a bat"]]:
+		_settings.change(_settings.rules, &"mode", mode[0])
+		var said: String = page._about.text
+		_check(said.begins_with("You carry three guns"), "at first what is always so")
+		_check(mode[1] in said if mode[1] else not "only" in said, "then the rest (%s)" % said)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+
+
 func test_the_cards_explain_a_thing_only_when_you_ask_for_more() -> void:
 	var pages: TabContainer = _game.get_node("Menu").get_node("%Pages")
 	await _tap(KEY_ESCAPE)
@@ -782,6 +794,7 @@ func test_how_to_play_explains_every_key() -> void:
 	for text: String in words:
 		_check(text != "" and "{" not in text and "no key" not in text, "says what it means: %s" % text)
 	_check(words.any(func(text: String) -> bool: return "no sound for 10 seconds" in text), "and how long you may be silent")
+	_check(_explained("Bat it away").text == "Left mouse", "and which key bats the rocket of a dodgeball match")
 
 
 func test_keys_can_be_changed_in_the_menu() -> void:

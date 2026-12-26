@@ -4,7 +4,8 @@ extends Node3D
 ## place and keeps the score.
 ##
 ## With two of you it is a duel: whoever dies gives the other one the point, no matter
-## how. With more it is a free for all, in which only your own kills count.
+## how. With more it is a free for all, in which only your own kills count. In dodgeball
+## that is the same, but a single rocket does nearly all the killing.
 
 ## The score changed, or what it is about.
 signal scored
@@ -21,6 +22,7 @@ const MAPS := {
 	MatchRules.Map.TEMPLE_TOWN: "res://scenes/arena/temple_town",
 	MatchRules.Map.YIN_YANG: "res://scenes/arena/yin_yang",
 	MatchRules.Map.COASTER_PARK: "res://scenes/arena/coaster_park",
+	MatchRules.Map.LAUNCH_SITE: "res://scenes/arena/launch_site",
 }
 const BOT := preload("res://scenes/bot.tscn")
 const FRIEND := preload("res://scenes/friend.tscn")
@@ -40,6 +42,7 @@ var arena: Node3D
 ## Only while you play with friends.
 var online: OnlineMatch
 var arsenal := Settings.guns
+var dodgeball := Dodgeball.new()
 var recorder := Recorder.new(self)
 
 ## Kills do not count until the next match starts.
@@ -70,6 +73,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_mode = Settings.rules.mode
+	dodgeball.launcher = Dodgeball.launcher_among(arsenal)
+	add_child(dodgeball)
 	add_child(recorder)
 	_take_seat(_player, Seat.FIRST)
 	_watch(_player)
@@ -108,6 +113,11 @@ func everybody() -> Array[Fighter]:
 
 func others() -> Array[Fighter]:
 	return fighters.filter(func(who: Fighter) -> bool: return who != null and who != _player)
+
+
+## Nobody carries the gun that its rockets belong to.
+func is_dodgeball() -> bool:
+	return _mode == MatchRules.Mode.DODGEBALL
 
 
 func is_duel() -> bool:
@@ -249,6 +259,7 @@ func start(held := 0.0) -> void:
 		who.start_over(held)
 	for pack: HealthPack in Nearby.all(HealthPack.GROUP, self):
 		pack.renew()
+	dodgeball.begin(_mode == MatchRules.Mode.DODGEBALL, not Online.is_guest())
 	recorder.begin()
 	scored.emit()
 
@@ -299,6 +310,7 @@ func _bring_arena() -> void:
 	move_child(arena, 0)
 	_paths = load(MAPS[_map] + "_paths.res")
 	_paths.prepare()
+	dodgeball.paths = _paths
 	$Player.spawn = arena.get_node("SpawnA")
 	recorder.watch_packs(Nearby.all(HealthPack.GROUP, self))
 	if online:
@@ -382,6 +394,7 @@ func _end() -> void:
 	for who in everybody():
 		if who.down:
 			who.stay_down(INF)
+	dodgeball.stop()
 	recorder.finish()
 	ended.emit(ranking()[0])
 
@@ -415,6 +428,7 @@ func _on_joined(seat: int) -> void:
 ## Nothing counts until everybody has closed the menu.
 func _wait_for_friends() -> void:
 	start()
+	dodgeball.stop()
 	_is_over = true
 	_start_wait = 0.0
 	scored.emit()

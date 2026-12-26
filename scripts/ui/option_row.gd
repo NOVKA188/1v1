@@ -29,6 +29,9 @@ func _init(target: Resource, property: Dictionary, help: String) -> void:
 	_help = help
 	add_theme_constant_override("separation", int(GAP))
 
+	# A long one takes two lines. Otherwise it would make the whole page wider.
+	_explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_explanation.add_theme_constant_override("line_spacing", -2)
 	add_child(words(KeyBinds.capitalised(String(_name).replace("_", " ")), _explanation))
 	if property.type == TYPE_BOOL:
 		_add_switch()
@@ -48,12 +51,6 @@ func _init(target: Resource, property: Dictionary, help: String) -> void:
 func _ready() -> void:
 	Settings.changed.connect(_show_value)
 	_show_value()
-
-
-## Lets a long explanation take two lines. Otherwise it makes the whole page wider.
-func wrap() -> void:
-	_explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_explanation.add_theme_constant_override("line_spacing", -2)
 
 
 ## The left side of a row: a name, and below it what there is to say.

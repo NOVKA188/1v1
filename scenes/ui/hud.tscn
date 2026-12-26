@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/ui/reveal.gd" id="reveal"]
+[ext_resource type="Script" path="res://scripts/ui/rocket_sign.gd" id="rocket_sign"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
 [ext_resource type="Script" path="res://scripts/ui/ability_signs.gd" id="ability_signs"]
 [ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
@@ -11,6 +12,7 @@
 [ext_resource type="Theme" path="res://scenes/ui/theme.tres" id="theme"]
 [ext_resource type="AudioStream" path="res://audio/warn.wav" id="warn"]
 [ext_resource type="AudioStream" path="res://audio/reveal.wav" id="revealed"]
+[ext_resource type="AudioStream" path="res://audio/dodge_on_you.wav" id="on_you"]
 [ext_resource type="PackedScene" path="res://scenes/ui/sight.tscn" id="sight"]
 
 [node name="Hud" type="CanvasLayer"]
@@ -71,6 +73,18 @@ volume_db = -16.0
 [node name="Revealed" type="AudioStreamPlayer" parent="Screen/Reveal"]
 stream = ExtResource("revealed")
 volume_db = -14.0
+
+[node name="Rocket" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("rocket_sign")
+
+[node name="OnYou" type="AudioStreamPlayer" parent="Screen/Rocket"]
+stream = ExtResource("on_you")
+volume_db = -12.0
 
 [node name="KillFeed" type="Control" parent="Screen"]
 layout_mode = 1

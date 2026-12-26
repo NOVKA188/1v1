@@ -1,10 +1,10 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eight
-guns, four melee weapons, eight abilities and six maps. Play a duel with guns or with
-abilities, or a free for all, with up to four others: friends online, the computer, or
-both. Draw on your figure and your weapons for them to see, and watch your matches again
-afterwards.
+guns, four melee weapons, eight abilities and seven maps. Play a duel with guns or with
+abilities, dodgeball with bats and a single rocket, or a free for all, with up to four
+others: friends online, the computer, or both. Draw on your figure and your weapons for
+them to see, and watch your matches again afterwards.
 
 ## Play
 
@@ -172,6 +172,33 @@ ready again.
 Abilities bring a [map](#maps) of their own, Yin Yang, but you can play them on any other.
 The game remembers for each mode where you played it last.
 
+## Dodgeball
+
+Set **Mode** on the Match page to **Dodgeball**, and all the guns are gone. Everybody has a
+baseball bat, and there is a single rocket. It passes through everybody else, finds its way
+around walls, and kills whoever it is after. Only they can bat it away, and then it goes after
+somebody else.
+
+- It starts at 18 m/s, and each swing makes it faster: a light one by a tenth, and a heavy one
+  by half, but you have to begin that one 0.4 seconds earlier. It can get as fast as 100 m/s.
+  The number at the top of the screen tells how fast it is.
+- It leaves your bat the way you look, and goes after whoever is closest to there. It cannot
+  turn on the spot. So aim past them, and it comes in a curve: around a corner, over a roof,
+  or from behind.
+- While it is after you, there is a thin ring around it, and two short notes tell you when it
+  has turned to you. If you cannot see it, the ring is at the edge of the screen, with an arrow
+  in it. A second ring closes in, and when the two meet it is time to swing.
+- Nobody can run away or hide for ever. After three seconds without a hit it gets faster by
+  itself, and once it has lost sight of you for four, no wall stops it any more.
+- When it has got somebody, the next one comes a second after at least two of you are there
+  again. It goes after whoever made the last point. Nobody has to wait longer than three
+  seconds to be back.
+
+The computer plays along: the harder it is, the faster the rockets that it still meets. With
+nobody to fight, the rocket comes back to you every time, which is good practice.
+
+Dodgeball brings a [map](#maps) of its own, too, Launch Site.
+
 ## Painting
 
 Press Esc and open the Paint page. Choose yourself or a weapon on the left, and draw on it
@@ -218,10 +245,11 @@ one the point as well, and in a free for all nobody gets one for it. After the l
 kill, the board stays until the next match starts.
 
 When somebody gets you, you are out for five seconds, or for as long as **Respawn after**
-on the Match page says. The first one shows what is left of you. Then comes the killcam:
-their last seconds before it, through their eyes. Jump brings you back early, but not
-before 1.6 seconds are over. If it was your own fault, that is all you wait. After the
-last kill of a match, everybody sees that one. The Settings page can turn the killcam off.
+in the [console](#change-how-it-feels) says. The first one shows what is left of you. Then
+comes the killcam: their last seconds before it, through their eyes. Jump brings you back
+early, but not before 1.6 seconds are over. If it was your own fault, that is all you wait.
+After the last kill of a match, everybody sees that one. The Settings page can turn the
+killcam off.
 
 Every death also shows at the top right for five seconds: who did it, a picture of the
 gun, and who died. A gold head means a hit on the head, a blade in the back a stab from
@@ -352,6 +380,21 @@ a tower on it, and a tail that climbs along the outer wall to the hill of the ot
 - The roofs of the violet walls are a way, too: from the bridge over the tower to the
   other hill, in full view of everybody.
 
+**Launch Site** is where rockets start, and made for [dodgeball](#dodgeball). Each one rises
+out of the silo in the middle, so everybody sees it come. Red and teal mark the two halves,
+which are the same map turned around.
+
+- Nobody survives a fall into the silo. It is 9 metres wide, too far for a plain jump, so
+  dash on the way or jump off the very rim.
+- The pit around it lies lower than the yards. A slide down one of the two yellow lanes
+  carries you right over the silo and up onto the deck on the other side.
+- The tanks, the truck and the container give you a moment to think, and the rocket a corner
+  to come around. But every place has at least two ways out, and none of them hides you for
+  long.
+- The ways above are the quickest: a catwalk leads from each deck to the top of a gantry,
+  whose arm reaches out over the pit. The big white cross at its end gives 50 health, up to
+  150. The small ones lie in the tunnels below the decks.
+
 **Temple Town** is by far the biggest one, about 90 m across, for up to five of you. A
 pagoda stands in the middle of it, with a shrine on a hill in the north, the canal in the
 west, the market in the south, and a garden, a court and a bell foundry in the east.
@@ -477,7 +520,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
-| `scripts/match` | The rules, the score, and what two games tell each other during a match. |
+| `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, and what two games tell each other during a match. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |
@@ -507,12 +550,13 @@ on `Update` finds it. Only the same versions can play each other online.
 
 The tests only use a pretend network. After changing how games talk to each other, let
 two real ones, or up to five, fight on this PC for a minute and compare what they saw.
-They can also use abilities:
+They can also use abilities or play dodgeball:
 
 ```
 godot --headless -s tests/real_games.gd
 godot --headless -s tests/real_games.gd -- 5
 godot --headless -s tests/real_games.gd -- 2 abilities
+godot --headless -s tests/real_games.gd -- 2 dodgeball
 ```
 
 The tests have no pictures either. After changing how paint is drawn, compare real ones:
@@ -532,8 +576,8 @@ godot -s tests/map_pictures.gd -- maps.jpg
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
 does, starts it, runs all tests, compares painted pictures, looks at the dead bodies, the
-abilities and the maps, and lets two games play each other, with abilities and without, and
-then five.
+abilities and the maps, and lets real games play each other: two in every mode, and five in a
+free for all.
 
 After changing a gun, let the computer fight itself to see how strong it is now, also as
 somebody's only gun in a match with abilities:

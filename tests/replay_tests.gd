@@ -485,6 +485,45 @@ func test_a_replay_has_the_clang_of_a_bat() -> void:
 		screen.free()
 
 
+## Also if you jump to the middle of its flight.
+func test_the_rocket_of_a_dodgeball_match_flies_in_the_replay() -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
+	seed(3)
+	_fight(Level.EXTRA_HARD)
+	var recording: Recording = _game.recorder.recording
+	var places := {}
+	for i in 120 * 14:
+		await tree.physics_frame
+		var rocket: Variant = _game.dodgeball.rocket
+		if is_instance_valid(rocket):
+			places[recording.length] = [rocket.global_position, _game.recorder._role_of(rocket.target)]
+	_check(places.size() > 500, "a rocket was there for %d ticks" % places.size())
+
+	var screen: Variant = _show(recording, 60.0)
+	for share: float in [0.0, 0.4, 0.8]:
+		var from: int = places.keys()[int(places.size() * share)]
+		screen.jump_to(from)
+		var off: Array[float] = []
+		var right := 0
+		var wanted := 0
+		for i in 300:
+			await tree.physics_frame
+			var place: Variant = places.get(roundi(screen.at))
+			var rocket: Variant = screen._dodgeball.rocket
+			wanted += int(place != null)
+			if place and is_instance_valid(rocket):
+				off.append(rocket.global_position.distance_to(place[0]))
+				right += int(rocket.target.role == place[1])
+		off.sort()
+		_check(off.size() > wanted * 0.95, "from %d on it is there for %d of %d ticks" % [from, off.size(), wanted])
+		_check(off and off[int(off.size() * 0.95)] < 1.0, "%.2f m away from where it was" % (off[int(off.size() * 0.95)] if off else INF))
+		_check(right > off.size() * 0.97, "and after the same one in %d of them" % right)
+	screen.free()
+	var file := Recording.from_data(recording.to_data())
+	_check(file != null and file.events.size() == recording.events.size(), "and it fits into a file")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+
+
 func test_only_the_last_ones_are_kept() -> void:
 	_use_folder()
 	var recording := _made_up(1.0)

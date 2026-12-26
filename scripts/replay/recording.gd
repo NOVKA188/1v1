@@ -37,6 +37,9 @@ enum What {
 	# Whose shot they turned around, its old and its new number, from where and how fast it
 	# goes on.
 	TURN,
+	# The rocket of a dodgeball match, which they have hit last: whom it is after or -1 if it is
+	# over, where it is, how fast, and seconds since it left the bat.
+	CHASE,
 }
 
 ## What each of them is made of, after who did it. Nothing else gets in from a file.
@@ -54,6 +57,7 @@ const FORMS := {
 	What.ABILITY: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 	What.ABILITY_OVER: [TYPE_INT, TYPE_VECTOR3, TYPE_BOOL],
 	What.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	What.CHASE: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT],
 }
 ## A role in a file. From version 0.12.0 on, there is also what they have painted.
 const ROLE_FORM := [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_INT, TYPE_PACKED_BYTE_ARRAY]
@@ -184,6 +188,12 @@ func score(at: float) -> PackedInt32Array:
 	return nothing
 
 
+## The values come out of a file, where anything can be.
+func is_dodgeball() -> bool:
+	var rules: Variant = values.get("match")
+	return rules is Dictionary and rules.get("mode") == MatchRules.Mode.DODGEBALL
+
+
 ## Somebody else did it.
 static func is_kill(death: Array) -> bool:
 	return death[3] >= 0 and death[3] != death[2]
@@ -197,6 +207,8 @@ func tell(death: Array, guns: Array[Gun], abilities: Array[Ability]) -> String:
 	var hit := Hit.new()
 	hit.set_cause(death[4], guns, abilities)
 	var means := " with the %s" % hit.gun.title if hit.gun else " with a %s" % hit.ability.title.to_lower() if hit.ability else ""
+	if hit.gun is RocketLauncher and is_dodgeball():
+		means = " with the rocket"
 	return "%s got %s%s" % ["You" if death[3] == own else roles[death[3]].title, victim, means]
 
 
@@ -276,7 +288,7 @@ static func _is_event(event: Variant, cast_size: int) -> bool:
 			or not FORMS.has(event[1]) or not Form.fits(event.slice(3), FORMS[event[1]]):
 		return false
 	match event[1]:
-		What.WOUND, What.DEATH, What.TURN when event[3] >= cast_size:
+		What.WOUND, What.DEATH, What.TURN, What.CHASE when event[3] >= cast_size:
 			return false
 		What.PACK, What.PACKS:
 			return true

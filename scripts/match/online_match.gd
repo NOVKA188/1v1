@@ -15,7 +15,7 @@ enum Say {
 	# A guest tells the host.
 	NAME, WISH,
 	# Every game tells about its own fighters.
-	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, GESTURE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN,
+	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, GESTURE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN, CHASE,
 }
 
 const FROM_THE_HOST := {
@@ -72,6 +72,10 @@ const ABOUT_A_FIGHTER := {
 	# Whose shot they turned around, its old and its new number, from where and how fast it
 	# goes on.
 	Say.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
+	# What the game of that fighter has decided about the rocket of a dodgeball match: in which
+	# match, the count of that, who hit it last, and whom it is after or -1 if it is over. Then
+	# where it is, how fast, and seconds since it left the bat.
+	Say.CHASE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT],
 }
 ## Pictures of everybody go out every so many ticks, and messages as soon as there are any.
 const EVERY := 2
@@ -132,6 +136,7 @@ func _ready() -> void:
 	for who in _own_fighters():
 		_speak_for(who)
 	watch_packs()
+	_match.dodgeball.went_on.connect(_on_rocket_went_on)
 	Settings.paintwork.changed.connect(_on_repainted)
 	Settings.changed.connect(_on_settings_changed)
 
@@ -306,6 +311,13 @@ func _speak_for(who: Fighter) -> void:
 		var clocks := hit.clocks if hit.clocks else _clocks(hit.shooter, who)
 		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _cause(hit), hit.push, hit.from,
 				hit.is_special, hit.is_unscoped, hit.place, clocks]))
+
+
+func _on_rocket_went_on(is_ours: bool) -> void:
+	if is_ours:
+		var now := _match.dodgeball.course()
+		_tell_all([Say.CHASE, _player.seat, _round, _match.dodgeball.count, _seat_of(now.by), _seat_of(now.after), now.at,
+				now.velocity, now.age])
 
 
 ## A shot from here hit a friend, so their game has to hear about it.
@@ -594,6 +606,14 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			who.show_end_of_ability(message[2], message[3], message[4])
 		Say.TURN when _fighter_at(message[2], null):
 			who.show_turn(_fighter_at(message[2], null), message[3], message[4], message[5], message[6])
+		Say.CHASE when message[2] == _round:
+			var now := DodgeRocket.Course.new()
+			now.after = _fighter_at(message[5], null)
+			now.by = _fighter_at(message[4], now.after)
+			now.at = message[6]
+			now.velocity = message[7]
+			now.age = message[8]
+			_match.dodgeball.hear(message[3], now, who.ping * 0.5)
 		_:
 			return false
 	return true
@@ -637,6 +657,10 @@ func _friend_at(seat: int) -> Friend:
 func _fighter_at(seat: int, otherwise: Fighter) -> Fighter:
 	var found := _match.fighters[seat] if seat in range(Seat.MOST) else null
 	return found if found else otherwise
+
+
+func _seat_of(who: Fighter) -> int:
+	return who.seat if who else -1
 
 
 func _is_gun(number: int) -> bool:

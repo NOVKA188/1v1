@@ -3,7 +3,8 @@ extends Node
 ## Writes down what happens in the match, so that it can be shown again.
 ##
 ## Friends are shown a moment late, but what they do is heard of right away. In here it
-## gets the time at which they are shown doing it.
+## gets the time at which they are shown doing it. Only in a dodgeball match everything stays
+## the way it was seen, because the rocket is never late.
 
 const What := Recording.What
 ## Longer matches lose their beginning, a minute at a time.
@@ -29,6 +30,7 @@ var _writing := -1
 func _init(of_match: Match) -> void:
 	_match = of_match
 	_match.scored.connect(_note_standing)
+	_match.dodgeball.went_on.connect(_note_rocket)
 	# After everybody has moved, and the news of the others are in.
 	process_physics_priority = 110
 
@@ -133,16 +135,28 @@ func _note(what: What, who: Fighter, more: Array, wait := _lag(who)) -> void:
 ## Ticks until somebody is shown doing what this PC has just heard of.
 func _lag(who: Fighter) -> int:
 	var friend := who as Friend
-	return mini(roundi(friend.playback.lag() * Recording.SECOND), FAR_OFF) if friend else 0
+	return mini(roundi(friend.playback.lag() * Recording.SECOND), FAR_OFF) if friend and not _is_dodgeball() else 0
 
 
 ## Ticks until somebody is shown the way they were at that time on the clock of their own
 ## game. None if there is no such time.
 func _until(who: Fighter, time: float) -> int:
-	if time <= 0.0 or _match.online == null:
+	if time <= 0.0 or _match.online == null or _is_dodgeball():
 		return 0
 	var ticks := roundi((time - _match.online.clock_of(who)) * Recording.SECOND)
 	return ticks if absi(ticks) < FAR_OFF else 0
+
+
+func _is_dodgeball() -> bool:
+	return Settings.rules.mode == MatchRules.Mode.DODGEBALL
+
+
+## If whoever hit it last has left, nobody else has to answer for it.
+func _note_rocket(_is_ours: bool) -> void:
+	var now := _match.dodgeball.course()
+	if is_running():
+		recording.note([recording.length, What.CHASE, _roles.get(now.by, recording.own), _role_of(now.after), now.at, now.velocity,
+				now.age])
 
 
 ## The score, and whether there are health packs, as soon as it is not what it was.

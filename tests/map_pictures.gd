@@ -12,7 +12,6 @@ const COLOURS := 60
 const PIXELS := 400
 
 var _map: Node3D
-var _pool: DeadlyPlace
 
 
 func _initialize() -> void:
@@ -21,7 +20,6 @@ func _initialize() -> void:
 	for name: String in load("res://scripts/match/match.gd").MAPS.values():
 		await _look_at(load(name + ".tscn"))
 	await _look_at_each_quality()
-	await _look_at_a_shark()
 	_close()
 
 
@@ -51,11 +49,11 @@ func _look_at_one(thing: Node3D, kind: String) -> void:
 		at = thing.place(thing.length * 0.5)
 	elif thing is ArenaGate:
 		at += Vector3.UP * 1.6
-	elif thing.kind == DeadlyPlace.Kind.SHARKS:
-		_pool = thing
 	_camera.look_at_from_position(at + thing.global_basis * BESIDE[kind], at)
 	var pixels := await _pixels_of(thing)
 	_check(pixels > PIXELS, "%s in %s: %d pixels" % [kind, _map.name, pixels])
+	if thing is DeadlyPlace and thing.kind == DeadlyPlace.Kind.SHARKS:
+		await _look_at_a_shark(thing)
 
 
 func _look_from_above() -> void:
@@ -83,10 +81,10 @@ func _look_with_options(title: String) -> void:
 	_check(colours > COLOURS, "%s: %d colours" % [title, colours])
 
 
-func _look_at_a_shark() -> void:
-	var at := _pool.global_position + Vector3(9.0, 0.0, 9.0)
+func _look_at_a_shark(pool: DeadlyPlace) -> void:
+	var at := pool.global_position + Vector3(9.0, 0.0, 9.0)
 	_camera.look_at_from_position(at + BESIDE["DeadlyPlace"], at)
-	Shark.jump(_pool, at)
+	Shark.jump(pool, at)
 	await create_timer(0.2).timeout
 	var pixels := await _pixels_of(_map.find_children("*", "Shark", true, false)[0])
 	_check(pixels > PIXELS, "Shark: %d pixels" % pixels)

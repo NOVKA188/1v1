@@ -197,7 +197,7 @@ func test_the_menu_changes_the_map() -> void:
 	_game.restart()
 	_beat(_game.rival(), _player)
 	for map: MatchRules.Map in [MatchRules.Map.PLAYGROUND, MatchRules.Map.OCTAGON, MatchRules.Map.TEMPLE_TOWN,
-			MatchRules.Map.YIN_YANG, MatchRules.Map.COASTER_PARK, MatchRules.Map.FIGURE_EIGHT]:
+			MatchRules.Map.YIN_YANG, MatchRules.Map.COASTER_PARK, MatchRules.Map.LAUNCH_SITE, MatchRules.Map.FIGURE_EIGHT]:
 		_settings.change(_settings.rules, &"map", map)
 		await _wait(0.2)
 		var title: String = MatchRules.Map.find_key(map)
@@ -276,6 +276,57 @@ func test_health_packs_can_be_switched_off() -> void:
 	_settings.change(_settings.rules, &"health_packs", true)
 
 
+func test_dodgeball_leaves_everybody_only_a_bat_and_brings_one_rocket() -> void:
+	_settings.rules.opponents = 2
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
+	var bat: int = _settings.guns.find_custom(func(gun: Gun) -> bool: return gun is BaseballBat)
+	_check(_game.everybody().size() == 3, "three of you")
+	for who: Fighter in _game.everybody():
+		_check(who.carried == [bat] and who.gun() is BaseballBat and who.equipped.is_empty(), "%s has nothing else" % _game.name_of(who))
+	await _wait(Dodgeball.BREAK + 0.2)
+	_check(_rockets().size() == 1 and _game.dodgeball.rocket == _rockets()[0], "there is a rocket")
+	_check(_game.dodgeball.rocket.paths == _game.others()[0].paths, "which knows its way around")
+	await _wait(8.0)
+	_check(_rockets().size() <= 1, "and never a second one")
+
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(Dodgeball.BREAK + 0.2)
+	_check(_rockets().is_empty() and _player.carried.size() == 4, "with guns there is none")
+	_settings.change(_settings.rules, &"opponents", 1)
+
+
+func test_whoever_misses_the_rocket_gives_the_other_one_a_point() -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
+	var them: Fighter = _game.rival()
+	for case: Array in [[them, _player, [1, 0]], [_player, them, [0, 1]], [them, them, [1, 0]]]:
+		_game.restart()
+		_serve(case[0], case[1])
+		_check([_points(_player), _points(them)] == case[2], "after a rocket from %s to %s it stands %d to %d" % [
+				_game.name_of(case[1]), _game.name_of(case[0]), _points(_player), _points(them)])
+		var kills: int = _game.tally_of(case[1]).kills
+		_check(kills == (1 if case[0] != case[1] else 0), "which is a kill only for whoever batted it")
+		_check(_game.tally_of(_player).accuracy() == "-", "and has nothing to do with how well anybody aims")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+
+
+func test_the_last_rocket_ends_a_match_of_dodgeball() -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
+	_game.restart()
+	_serve(_game.rival(), _player)
+	await _wait(Fighter.RESPAWN_TIME + Dodgeball.BREAK + 0.2)
+	_check(_rockets().size() == 1, "after a hit the next one comes")
+	_serve(_game.rival(), _player)
+	_check(_game.is_over() and _shows("You win"), "until somebody has won")
+	await _wait(_game.LAST_LOOK - 0.5)
+	_check(_rockets().is_empty(), "then no more of them come")
+	await _wait(Dodgeball.BREAK + 1.0)
+	_check(not _game.is_over() and _rockets().size() == 1, "before the next match")
+	_settings.change(_settings.rules, &"map", MatchRules.Map.PLAYGROUND)
+	_check(_rockets().is_empty(), "another map begins without one")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_settings.change(_settings.rules, &"map", MatchRules.Map.FIGURE_EIGHT)
+
+
 ## Left alone, the engine lets every sound that is close enough grow just as loud.
 func test_nothing_beside_you_gets_painfully_loud() -> void:
 	_check(AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter, "a limiter keeps the mix from distorting")
@@ -313,6 +364,22 @@ func _beat(who: Fighter, by: Fighter, damage := 10000.0) -> void:
 	hit.shooter = by
 	hit.gun = _settings.guns[0]
 	who.take(hit)
+
+
+## Somebody has batted the rocket, and it gets the other one at once. Nobody has hit the first
+## one yet.
+func _serve(to: Fighter, from: Fighter) -> void:
+	var game: Dodgeball = _game.dodgeball
+	if not is_instance_valid(game.rocket):
+		game._serve(to)
+	game.rocket.shooter = from
+	game.rocket.target = to
+	game.rocket.is_turned = from != to
+	game.rocket._strike()
+
+
+func _rockets() -> Array[Node]:
+	return Nearby.all(Projectile.GROUP, _game).filter(func(shot: Projectile) -> bool: return not shot.is_queued_for_deletion())
 
 
 func _points(who: Fighter) -> int:

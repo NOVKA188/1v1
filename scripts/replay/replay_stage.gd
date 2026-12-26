@@ -19,6 +19,8 @@ const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.GESTURE, 
 const CATCH_UP := 12.0
 ## Nothing takes longer to load or to come back, in ticks.
 const LONGEST_WAIT := 120 * 120
+## There is news of a rocket at least this often, in ticks. Without any it is gone.
+const NEWS := 60
 const ACTOR := preload("res://scenes/actor.tscn")
 const VIEW := preload("res://scenes/player_view.tscn")
 
@@ -39,6 +41,7 @@ var _map := -1
 var _cast := Node3D.new()
 ## By the number of their role.
 var _actors: Dictionary[int, Actor] = {}
+var _dodgeball := Dodgeball.new()
 ## Ticks by which each role is shown late. In an online match, everybody saw the others a
 ## moment ago. So whoever you watch would miss, unless you see the others where they did.
 var _late: Dictionary[int, float] = {}
@@ -60,6 +63,7 @@ func _init() -> void:
 	gui_disable_input = true
 	_cast.name = "Cast"
 	add_child(_cast)
+	_cast.add_child(_dodgeball)
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_camera)
 
@@ -94,6 +98,7 @@ func play(what: Recording, from: float) -> void:
 		star = null
 		recording = what
 	hold(false)
+	_dodgeball.launcher = Dodgeball.launcher_among(arsenal)
 	jump_to(from)
 	for role: int in _actors:
 		_dress(role)
@@ -102,8 +107,9 @@ func play(what: Recording, from: float) -> void:
 ## Goes on from another moment.
 func jump_to(when: float) -> void:
 	at = when
+	_dodgeball.begin(true, false)
 	for child in _cast.get_children():
-		if not child is Actor:
+		if not (child is Actor or child is Dodgeball):
 			child.free()
 	_bring_actors()
 	_find_kills()
@@ -114,12 +120,19 @@ func jump_to(when: float) -> void:
 	_put_packs()
 	for event in recording.between(at - LONGEST_WAIT, at):
 		_go_on_with(event)
+	var chase := recording.last_of(What.CHASE, at)
+	if chase and at - chase[0] < NEWS:
+		_show(chase)
 
 
 ## Time stands still, but you can still look around.
 func hold(still: bool) -> void:
 	set_physics_process(not still)
 	_cast.process_mode = PROCESS_MODE_DISABLED if still else PROCESS_MODE_INHERIT
+
+
+func is_dodgeball() -> bool:
+	return recording.is_dodgeball()
 
 
 func is_held() -> bool:
@@ -130,8 +143,10 @@ func stop() -> void:
 	leave()
 	set_physics_process(false)
 	_look_away()
+	_dodgeball.begin(true, false)
 	for child in _cast.get_children():
-		child.free()
+		if child != _dodgeball:
+			child.free()
 	_actors.clear()
 	recording = null
 
@@ -331,6 +346,14 @@ func _show(event: Array) -> void:
 			who.show_end_of_ability(event[3], event[4], event[5])
 		What.TURN when _actors.has(event[3]):
 			who.show_turn(_actors[event[3]], event[4], event[5], event[6], event[7])
+		What.CHASE:
+			var now := DodgeRocket.Course.new()
+			now.by = who
+			now.after = _actors.get(event[3])
+			now.at = event[4]
+			now.velocity = event[5]
+			now.age = event[6]
+			_dodgeball.hear(0, now, _seconds_since(event))
 		What.WOUND when not who.down:
 			var hit := _hit(who, event[3], event[4], event[7])
 			hit.amount = event[5]

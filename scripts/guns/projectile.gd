@@ -19,6 +19,9 @@ const OFF_WALL := 0.08
 ## It flies from the eyes, so it goes where you aim, but it is drawn coming out of
 ## the barrel. After this many seconds the two have met.
 const JOIN_TIME := 0.15
+## Whatever has just left somebody's own hands or their bat flies on for this many seconds
+## before they can bat it.
+const JUST_LEFT := 0.3
 ## One that was sent back this many times as fast as a new one leaves a line behind it, in the
 ## colour of whoever did that. A new piece of it comes every so many ticks.
 const FAST := 1.3
@@ -42,7 +45,9 @@ var is_turned := false
 ## Seconds since it was fired or sent another way.
 var _age := 0.0
 var _look: Node3D
-var _from_barrel := Vector3.ZERO
+## How far beside its way it was drawn at first, and seconds until it no longer is.
+var _aside := Vector3.ZERO
+var _join_left := 0.0
 var _leaves_line := false
 var _line_from := Vector3.ZERO
 var _line_wait := 0
@@ -61,15 +66,25 @@ func _init(fired_from: Launcher, fired_by: Fighter, start_velocity: Vector3, sho
 	velocity = start_velocity
 	number = shot_number
 	add_to_group(GROUP)
-	_look = gun.shot_model.instantiate()
+	_look = _model().instantiate()
 	add_child(_look)
 
 
+func _model() -> PackedScene:
+	return gun.shot_model
+
+
 func place(eyes: Vector3, muzzle: Vector3) -> void:
-	global_position = eyes
-	_from_barrel = muzzle - eyes
-	_draw()
+	_put(eyes, muzzle)
 	reset_physics_interpolation()
+
+
+## It is there from now on, but you still see it at another place for a moment.
+func _put(at: Vector3, seen_at: Vector3) -> void:
+	global_position = at
+	_aside = seen_at - at
+	_join_left = JOIN_TIME
+	_draw()
 
 
 func _physics_process(delta: float) -> void:
@@ -77,6 +92,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_age += delta
+	_join_left -= delta
 	if _has_arrived:
 		_wait(delta)
 		return
@@ -117,6 +133,22 @@ func is_flying() -> bool:
 	return not _has_arrived
 
 
+## Whether somebody with a bat can send it back right now.
+func can_be_batted_by(who: Fighter) -> bool:
+	return is_flying() and (shooter != who or _age >= JUST_LEFT)
+
+
+## A bat never makes it slower than this.
+func least_speed() -> float:
+	return gun.flight_speed
+
+
+## Where it starts again when somebody bats it. All of their own shots start from their eyes,
+## so it goes where they aim.
+func start_from(who: Fighter) -> Vector3:
+	return who.eyes()
+
+
 ## Seconds until it is closest to somebody who is there and moves like this, or goes off by
 ## itself. A second at most.
 func time_to(at: Vector3, moving: Vector3) -> float:
@@ -146,7 +178,7 @@ func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> v
 	is_turned = true
 	_age = 0.0
 	_has_arrived = false
-	_leaves_line = velocity.length() > gun.flight_speed * FAST
+	_leaves_line = velocity.length() > least_speed() * FAST
 	_line_from = _look.global_position
 	_line_wait = LINE_TICKS
 	place(at, _look.global_position)
@@ -197,6 +229,11 @@ func go_off(at: Vector3, struck: Fighter = null) -> void:
 	shooter.shot_burst.emit(number, at)
 	gun.burst(at, shooter, struck, self)
 	RaisedWall.take_blast(self, at, gun)
+	_burst(at)
+
+
+## All there is to see and to hear of it when it goes off.
+func _burst(at: Vector3) -> void:
 	var big := gun.blast_radius > 2.0
 	Effects.blast(self, at, gun.blast_radius, gun.color)
 	Effects.sound(self, at, EXPLOSION, 0.0 if big else -14.0, 1.0 if big else 2.4)
@@ -205,7 +242,7 @@ func go_off(at: Vector3, struck: Fighter = null) -> void:
 
 
 func _draw() -> void:
-	_look.position = _from_barrel * maxf(1.0 - _age / JOIN_TIME, 0.0)
+	_look.position = _aside * maxf(_join_left / JOIN_TIME, 0.0)
 	if velocity.length() > REST_SPEED:
 		var side := Vector3.UP if absf(velocity.normalized().y) < 0.99 else Vector3.RIGHT
 		_look.basis = Basis.looking_at(velocity, side)

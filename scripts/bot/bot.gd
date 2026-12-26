@@ -64,6 +64,11 @@ const PAST_YOU := 1.2
 const SLOW := 4.0
 ## A swing of a bat throws you at least this far.
 const BATTED := 7.0
+## In a dodgeball match it likes to be this far away from you, to see the rocket coming.
+const COURT := 14.0
+## So many metres off the right distance are as bad for a place as anything else can be.
+const FAR_OFF := 10.0
+const FAR_OFF_COURT := 4.0
 
 ## While its gun is not ready, a good one looks where it runs. This many seconds before
 ## the next shot it looks back at you.
@@ -172,6 +177,7 @@ var _bats_ball := false
 var _rally_left := 0.0
 
 var _dash_wait := 0.0
+var _batter: Batter
 var _wits: Wits
 var _idea_wait := 0.0
 ## Seconds until it looks for a chance to use each of its abilities again.
@@ -191,6 +197,7 @@ func _ready() -> void:
 	_runner = Runner.new(get_world_3d().space, tuning, paths)
 	_runner.ideas = skill.ideas
 	_runner.mouse = skill.turning
+	_batter = Batter.new(self, skill)
 	_wits = Wits.new(self, paths, _pilot, _runner)
 	spawned.connect(_on_spawned)
 	was_hit.connect(_on_was_hit)
@@ -207,9 +214,13 @@ func start_over(held := 0.0) -> void:
 
 ## With other guns and abilities each time.
 func appear_at(spot: Node3D) -> void:
-	carry(_pick_guns() + _blade)
+	carry(Loadout.for_dodgeball(arsenal) if _plays_dodgeball() else _pick_guns() + _blade)
 	equip(_pick_abilities())
 	super(spot)
+
+
+func _plays_dodgeball() -> bool:
+	return rules.mode == MatchRules.Mode.DODGEBALL
 
 
 ## A dummy comes back where it stood, so that you can go on trying things out on it.
@@ -227,6 +238,8 @@ func _decide(delta: float) -> void:
 		_choose_left = CHOOSE_TIME
 		_find_enemy()
 	_look_out(delta)
+	if _plays_dodgeball():
+		_batter.look_out(delta)
 	_go(delta)
 	_aim(delta)
 	_dash(delta)
@@ -437,6 +450,8 @@ func _tell_runner() -> void:
 
 ## Seconds until it has to look at them, or INF while it can look where it goes.
 func _aims_in() -> float:
+	if _batter.is_busy():
+		return 0.0
 	if not skill.shoots or (_unseen_for > AIMS_ON and not (_is_told() and gun() is GrenadeLauncher)):
 		return INF
 	if not skill.looks_away or gun() is Blade:
@@ -462,10 +477,16 @@ func _is_sneaking() -> bool:
 	return is_hidden() and not _would_rather_hide()
 
 
-## With its blade out or unseen, straight at them. A good one goes past them, to be behind
-## them when it strikes. Returns false if something is in the way.
+## With its blade out or unseen. In a dodgeball match everybody has nothing else, so there it
+## is no reason to come close.
+func _rushes() -> bool:
+	return (gun() is Blade or _is_sneaking()) and _unseen_for < 0.6 and not _plays_dodgeball()
+
+
+## Straight at them. A good one goes past them, to be behind them when it strikes. Returns
+## false if something is in the way.
 func _goes_for_them() -> bool:
-	if not (gun() is Blade or _is_sneaking()) or _unseen_for > 0.6:
+	if not _rushes():
 		return false
 	var goal := _where_they_are()
 	if skill.strikes_hard and _pilot.is_open(position, goal - _their_look() * PAST_YOU):
@@ -484,7 +505,7 @@ func _make_plan() -> void:
 	if pack:
 		_plan_left = 2.0
 		_runner.go_to(paths.nearest(pack.global_position))
-	elif (gun() is Blade or _is_sneaking()) and _unseen_for < 0.6:
+	elif _rushes():
 		_plan_left = 0.3
 		_runner.go_to(paths.nearest(_known))
 	elif _is_told() and not _sees:
@@ -533,7 +554,8 @@ func _pack_worth_a_detour(here: int) -> HealthPack:
 ## for the gun, is it high up? Once badly hurt it would rather hide.
 func _best_place(here: int) -> int:
 	var hides := _would_rather_hide()
-	var ideal := (gun().best_from + gun().best_to) * 0.5
+	var ideal := COURT if _plays_dodgeball() else (gun().best_from + gun().best_to) * 0.5
+	var far_off := FAR_OFF_COURT if _plays_dodgeball() else FAR_OFF
 	if _are_they_loading() and not hides:
 		ideal = minf(ideal, PUNISHING)
 	var best := here
@@ -544,7 +566,7 @@ func _best_place(here: int) -> int:
 		var open := Trace.is_clear(self, at + Vector3.UP * EYES, _known + Vector3.UP * EYES)
 		var score := randf_range(0.0, 1.0)
 		score += (-1.5 if hides else 1.5) if open else 0.0
-		score -= absf(at.distance_to(_known) - ideal) / 10.0
+		score -= absf(at.distance_to(_known) - ideal) / far_off
 		score += clampf((at.y - _known.y) * 0.15, -0.6, 0.6)
 		if score > best_score:
 			best_score = score
@@ -611,10 +633,11 @@ func _way_out_of_a_blast() -> Vector3:
 	return _way_from(shot) if shot and not _will_bat(shot) else Vector3.ZERO
 
 
-## One of theirs that it has noticed, and that will go off next to it.
+## One of theirs that it has noticed, and that will go off next to it. The rocket of a dodgeball
+## match never does that.
 func _shot_to_fear() -> Projectile:
 	for shot: Projectile in Nearby.all(Projectile.GROUP, self):
-		if shot.shooter == self or shot.gun.blast_radius < 2.0 or shot.on_its_way_for() < skill.reaction:
+		if shot is DodgeRocket or shot.shooter == self or shot.gun.blast_radius < 2.0 or shot.on_its_way_for() < skill.reaction:
 			continue
 		var at := shot.global_position
 		if look().angle_to(at - eyes()) > deg_to_rad(VIEW) or not Trace.is_clear(self, eyes(), at):
@@ -661,6 +684,8 @@ func _way_out_of_a_line() -> Vector3:
 
 ## Straight at them, if what it holds only works from closer.
 func _way_closer() -> Vector3:
+	if _plays_dodgeball():
+		return Vector3.ZERO
 	var way := (_where_they_are() - position) * FLAT
 	var far := way.length()
 	var blade := gun() as Blade
@@ -742,6 +767,8 @@ func _aim(delta: float) -> void:
 		_trigger.aim = look()
 		return
 	var way := _aim_point() - eyes()
+	if _batter.is_busy():
+		way = _batter.way(_where_they_are() + Vector3.UP * CHEST)
 	if way.length() < 0.1:
 		return
 	way = way.normalized()
@@ -824,6 +851,9 @@ func _shoot(delta: float) -> void:
 		_burst_left = (skill.burst if _firing else skill.rest) * randf_range(0.6, 1.4)
 	_blade_left -= delta
 	_rally_left -= delta
+	if _batter.is_busy():
+		_batter.swing(_trigger)
+		return
 	var shot := _shot_to_fear()
 	if _will_bat(shot):
 		_bat_back(shot)

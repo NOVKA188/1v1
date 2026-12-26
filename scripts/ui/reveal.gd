@@ -4,20 +4,13 @@ extends Control
 ## of view. If it is about to be you, a few words tell you, and an eye that opens.
 
 const COLOR := Reveals.COLOR
-const SHADE := Color(0.08, 0.095, 0.14, 0.85)
+const SHADE := Pointer.SHADE
 
 ## Seconds before the others see you that you hear of it.
 const WARNING := 3.0
 
 ## The arrow floats this many metres above their head.
 const ABOVE := 0.42
-## It never gets closer than this to the left, the top, the right and the bottom.
-const LEFT := 70.0
-const TOP := 70.0
-const RIGHT := 70.0
-const BOTTOM := 200.0
-## How far the arrow slides down at the side for somebody straight behind you.
-const LOWER := 0.35
 const ARROW := 13.0
 ## From the arrow to the middle of the text. At its side, a text wider than this needs
 ## more room.
@@ -32,11 +25,7 @@ const EYE_WIDE := 21.0
 
 ## The way to whoever has a seat.
 class Way:
-	## Where the arrow is and where it points.
-	var spot := Vector2.ZERO
-	var points := Vector2.DOWN
-	## For somebody right behind you, either side is as good. It stays where it was.
-	var side := 1.0
+	extends Pointer
 	## Bigger for a moment when it appears.
 	var pop := 0.0
 	var clearness := 0.0
@@ -112,7 +101,9 @@ func _point(way: Way, who: Fighter, delta: float) -> void:
 	if not is_shown:
 		return
 
-	_find(way, who.head() + Vector3.UP * ABOVE)
+	way.find(who.head() + Vector3.UP * ABOVE, self)
+	var room := Pointer.room(self)
+	way.spot = way.spot.clamp(room.position, room.end)
 	way.distance.text = "%d m" % roundi(who.position.distance_to(_player.position))
 	way.rim = SHADE
 	if not _match.is_duel():
@@ -122,31 +113,6 @@ func _point(way: Way, who: Fighter, delta: float) -> void:
 	way.distance.reset_size()
 	var away := TEXT_AWAY + absf(way.points.x) * maxf(way.distance.size.x - TEXT_WIDE, 0.0) * 0.5
 	way.distance.position = way.spot - way.points * away - way.distance.size * 0.5
-
-
-## The place on the screen, or the closest one at its edge.
-func _find(way: Way, there: Vector3) -> void:
-	var camera := get_viewport().get_camera_3d()
-	var seen := camera.global_transform.affine_inverse() * there
-	var middle := size * 0.5
-	var room := Rect2(LEFT, TOP, size.x - LEFT - RIGHT, size.y - TOP - BOTTOM)
-	if seen.z < 0.0:
-		var spot := camera.unproject_position(there)
-		if Rect2(Vector2.ZERO, size).has_point(spot):
-			way.spot = spot.clamp(room.position, room.end)
-			way.points = Vector2.DOWN
-			return
-		way.points = (spot - middle).normalized()
-	else:
-		var turned := absf(atan2(seen.x, -seen.z)) / PI
-		if turned < 0.96:
-			way.side = signf(seen.x)
-		var steep := -seen.y / Vector2(seen.x, seen.z).length()
-		way.points = Vector2(way.side, steep + (turned * 2.0 - 1.0) * LOWER).normalized()
-	var to := way.points
-	var across := (room.end.x - middle.x if to.x > 0.0 else middle.x - room.position.x) / maxf(absf(to.x), 0.001)
-	var down := (room.end.y - middle.y if to.y > 0.0 else middle.y - room.position.y) / maxf(absf(to.y), 0.001)
-	way.spot = middle + to * minf(across, down)
 
 
 # --- Drawing --------------------------------------------------------------

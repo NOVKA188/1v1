@@ -1330,6 +1330,38 @@ def far_star():
     )
 
 
+# --- The rocket of a dodgeball match --------------------------------------
+
+
+def dodge_loop():
+    """A small fire that roars and hums. The hum tells how fast it is, once it is played higher."""
+    seconds = 1.5
+    roar = band_noise(seconds, 90, 520) * flutter(seconds, 26.0, 0.35) * 1.5
+    hiss = band_noise(seconds, 1400, 5200) * flutter(seconds, 34.0, 0.5) * 0.5
+    # Whole waves only, or the loop would click.
+    hum = sum(np.sin(2.0 * np.pi * pitch * times(seconds)) * loud for pitch, loud in [(130.0, 1.0), (196.0, 0.5), (392.0, 0.3)])
+    return roar + hiss + hum * flutter(seconds, 9.0, 0.3) * 0.3
+
+
+def dodge_serve():
+    """The next one catches fire and gets ready."""
+    return mix(
+        tone(0.12, 900, 420, 0.02) * envelope(0.12, 0.001, 0.02) * 0.4,
+        later(0.06, band_noise(0.3, 300, 3000) * envelope(0.3, 0.004, 0.06) * 1.6),
+        later(0.1, whoosh(1.1, 220, 700, 1700, width=0.9) * np.minimum(times(1.1) / 0.8, 1.0) * envelope(1.1, 0.9, 0.08) * 1.5),
+        later(0.1, tone(1.1, 90, 210, 0.7) * envelope(1.1, 0.7, 0.12) * 0.35),
+    )
+
+
+def dodge_on_you():
+    """It has turned to you: two short notes, the second one higher."""
+    note = lambda pitch: mix(
+        tone(0.13, pitch, pitch) * envelope(0.13, 0.002, 0.035),
+        tone(0.13, pitch * 2.0, pitch * 2.0) * envelope(0.13, 0.001, 0.014) * 0.35,
+    )
+    return mix(note(784.0), later(0.075, note(1175.0)))
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1363,5 +1395,6 @@ if __name__ == "__main__":
         gun_catch, rail_turn, tumble, ball_run, drum_run, revolver_run, revolver_twirl,
         bat_draw, bat_swing, bat_heavy, bat_hit, bat_home_run, bat_bonk, bat_show, far_away, far_star,
         bat_shot,
+        dodge_loop, dodge_serve, dodge_on_you,
     ]):
         save_changed(make, seed)

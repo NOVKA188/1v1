@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.352941, 0.270588, 1)
+
+[sub_resource type="ShaderMaterial" id="light"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 1, 1, 1)
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.168627, 0.176471, 0.211765, 1)
+
+[sub_resource type="CylinderMesh" id="body"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.6
+radial_segments = 20
+rings = 0
+
+[sub_resource type="CylinderMesh" id="nose"]
+top_radius = 0.0
+bottom_radius = 0.14
+height = 0.3
+radial_segments = 20
+rings = 0
+
+[sub_resource type="CylinderMesh" id="band"]
+top_radius = 0.128
+bottom_radius = 0.128
+height = 0.09
+radial_segments = 20
+rings = 0
+
+[sub_resource type="CylinderMesh" id="nozzle"]
+top_radius = 0.075
+bottom_radius = 0.105
+height = 0.08
+radial_segments = 20
+rings = 0
+
+[sub_resource type="PrismMesh" id="fin"]
+left_to_right = 0.0
+size = Vector3(0.2, 0.24, 0.022)
+
+[sub_resource type="Curve" id="shrink"]
+_data = [Vector2(0, 1), 0.0, -1.0, 0, 0, Vector2(1, 0), -1.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="StandardMaterial3D" id="smoke"]
+shading_mode = 0
+
+[sub_resource type="SphereMesh" id="puff"]
+material = SubResource("smoke")
+radius = 0.13
+height = 0.26
+radial_segments = 10
+rings = 5
+
+[node name="DodgeRocket" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+material_override = SubResource("light")
+mesh = SubResource("body")
+
+[node name="Nose" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.45)
+material_override = SubResource("color")
+mesh = SubResource("nose")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.06)
+material_override = SubResource("color")
+mesh = SubResource("band")
+
+[node name="Nozzle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0.34)
+material_override = SubResource("dark")
+mesh = SubResource("nozzle")
+
+[node name="FinRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.215, 0, 0.18)
+material_override = SubResource("color")
+mesh = SubResource("fin")
+
+[node name="FinUp" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0.215, 0.18)
+material_override = SubResource("color")
+mesh = SubResource("fin")
+
+[node name="FinLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, -0.215, 0, 0.18)
+material_override = SubResource("color")
+mesh = SubResource("fin")
+
+[node name="FinDown" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, -0.215, 0.18)
+material_override = SubResource("color")
+mesh = SubResource("fin")
+
+[node name="Trail" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.42)
+cast_shadow = 0
+amount = 48
+lifetime = 0.45
+mesh = SubResource("puff")
+spread = 180.0
+gravity = Vector3(0, 0.6, 0)
+initial_velocity_min = 0.1
+initial_velocity_max = 0.6
+scale_amount_min = 0.7
+scale_amount_max = 1.2
+scale_amount_curve = SubResource("shrink")

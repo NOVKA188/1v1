@@ -30,6 +30,19 @@ static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = nu
 	return found
 
 
+## The same for a shot that goes through everybody but this one fighter, and perhaps even
+## through walls.
+static func at_one(fighter: Fighter, from: Vector3, to: Vector3, width := 0.0, through_walls := false) -> Trace:
+	var found := Trace.new()
+	found.point = to
+	if not through_walls:
+		found = line(fighter, from, to, null, 0.0, false)
+	if not fighter.down and not fighter.is_safe():
+		found._meet(fighter, from, width)
+	found.distance = from.distance_to(found.point)
+	return found
+
+
 static func is_clear(near: Node3D, from: Vector3, to: Vector3) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(from, to, PlayerMover.WORLD_LAYER)
 	return near.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()

@@ -92,7 +92,7 @@ func is_seen_from_behind() -> bool:
 
 ## Long enough to see how they got you.
 func _wait_after(hit: Hit) -> float:
-	return super(hit) if hit.shooter == self else rules.respawn_after
+	return super(hit) if hit.shooter == self else rules.time_out()
 
 
 ## Whoever dies while hopping still has that key down, so only a press after the first look

@@ -56,6 +56,15 @@ const CHAPTERS := {
 		["Cloak", "Hardly anybody sees you, as long as you are slow and far away. A shot or another ability gives you away"],
 		["Overdrive", "For a few seconds you run, shoot and load faster, and are not tired"],
 	],
+	"Dodgeball": [
+		["Match, Mode", "With dodgeball everybody only has a bat, and there is a single rocket. It passes through everybody else and kills whoever it is after"],
+		["Ring around the rocket", "It is after you. A second ring closes in, and when the two meet it is time to swing. Out of view, the ring is at the edge of the screen, with an arrow in it"],
+		["{all fire}", "Bat it away. It flies where you look, and then goes after whoever is closest to there. Each swing makes it faster"],
+		["{all zoom}", "Bat it away hard. Then it is 1.5 times as fast, but you have to begin earlier"],
+		["Looking aside", "Sends it off to the side or up, and from there it turns to them. So it comes around a corner or from behind"],
+		["Running away", "Only gives you time. It finds its way around walls, and gets faster by itself after 3 seconds without a hit"],
+		["Nobody to fight", "Then it comes back to you every time, which is good practice"],
+	],
 	"The match": [
 		["First to {goal}", "One point for every kill. With only two of you, also when they blow themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of everybody"],

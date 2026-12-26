@@ -34,8 +34,8 @@ tools/test.sh gun_tests  # one file
 - Plain colours, no textures. The figure is as plain as the one on a restroom door.
 - The screen stays calm: no names of moves, thin little circles, and explanations only
   behind a "More" button.
-- Everybody carries a melee weapon and three guns, or one gun and two abilities. Each new
-  weapon needs a trick of its own (`inspect`, Y), a dead body of its own (`scripts/bodies`),
+- Everybody carries a melee weapon and three guns, or one gun and two abilities, and in
+  dodgeball only a bat. Each new weapon needs a trick of its own (`inspect`, Y), a dead body of its own (`scripts/bodies`),
   a picture in the kill feed, and motions that show whether it is loading or only getting
   ready again. The computer has to know how to use it, and the README, "How to play" and the
   news have to tell about it.

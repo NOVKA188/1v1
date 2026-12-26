@@ -10,6 +10,7 @@ const LETTERS := 21
 const MARK := Vector2(22.0, 24.0)
 const SCOPE := Vector2(26.0, 26.0)
 const PLACE := Vector2(26.0, 26.0)
+const ROCKET := Vector2(46.0, 18.0)
 const LAVA := Color("ff7a2e")
 const WATER := Color("6cc7e4")
 
@@ -17,6 +18,7 @@ var age := 0.0
 
 
 ## Nobody did it if they blew themselves up or fell somewhere. Then there is only the one name.
+## A gun without a picture is the one that the rockets of a dodgeball match belong to.
 func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, victim: String, victim_color: Color, is_yours: bool) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var box := StyleBoxFlat.new()
@@ -47,6 +49,8 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 		row.add_child(shape)
 	elif hit.ability:
 		row.add_child(_drawn(PLACE, hit.ability.draw_icon.bind(PLACE * 0.5, PLACE.x, FAINT)))
+	elif hit.gun:
+		row.add_child(_drawn(ROCKET, _draw_rocket))
 	if hit.is_unscoped:
 		row.add_child(_drawn(SCOPE, _draw_no_scope))
 		row.add_child(_name("No scope", GOLD))
@@ -80,6 +84,14 @@ func _drawn(how_big: Vector2, draws: Callable) -> Control:
 	on.mouse_filter = MOUSE_FILTER_IGNORE
 	on.draw.connect(func() -> void: draws.call(on))
 	return on
+
+
+## On its way to whoever stands on the right.
+static func _draw_rocket(on: Control) -> void:
+	var nose := PackedVector2Array([Vector2(33.0, 3.5), Vector2(39.5, 5.0), Vector2(46.0, 9.0), Vector2(39.5, 13.0), Vector2(33.0, 14.5)])
+	on.draw_colored_polygon(nose, FAINT)
+	on.draw_rect(Rect2(9.0, 3.5, 22.0, 11.0), FAINT)
+	on.draw_colored_polygon(PackedVector2Array([Vector2(0.0, 0.0), Vector2(7.0, 3.5), Vector2(7.0, 14.5), Vector2(0.0, 18.0)]), FAINT)
 
 
 ## A scope, crossed out.

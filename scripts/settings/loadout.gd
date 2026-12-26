@@ -2,7 +2,7 @@ class_name Loadout
 extends Resource
 ## What you take into the arena: three guns, in the order of their keys, and one blade. A
 ## match with abilities leaves you only the first gun, but gives you two of those as well.
-## You choose all of them in the menu.
+## You choose all of them in the menu. In dodgeball everybody has the same.
 
 const SIZE := 3
 const ABILITIES := 2
@@ -40,8 +40,16 @@ func numbers(all: Array[Gun]) -> Array[int]:
 	return found
 
 
+## All that anybody takes into a match of dodgeball.
+static func for_dodgeball(all: Array[Gun]) -> Array[int]:
+	var bat: Array[int] = [all.find_custom(func(gun: Gun) -> bool: return gun is BaseballBat)]
+	return bat
+
+
 ## Those you take into a match of that kind, and the blade, which comes last.
 func packed(all: Array[Gun], mode := MatchRules.Mode.GUNS) -> Array[int]:
+	if mode == MatchRules.Mode.DODGEBALL:
+		return for_dodgeball(all)
 	var found := numbers(all)
 	if mode == MatchRules.Mode.ABILITIES:
 		found.resize(1)

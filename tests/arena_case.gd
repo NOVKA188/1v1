@@ -362,6 +362,34 @@ func _jump_to(sim: Sim, target: Vector3) -> void:
 	sim.run(0.5)
 
 
+## Runs from one stop to the next. Returns false if one of them takes too long.
+func _walk(sim: Sim, stops: Array) -> bool:
+	sim.forward()
+	for stop: Vector3 in stops:
+		var there := sim.run_until(func() -> bool:
+			_face(sim, stop)
+			return Vector2(sim.s.position.x - stop.x, sim.s.position.z - stop.z).length() < 0.8, 5.0)
+		if not there:
+			return false
+	return true
+
+
+## Runs that way at that speed and jumps a good step before the rim, or with the last bit of
+## ground under the feet. A dash comes on top once the jump goes down again.
+func _leap(sim: Sim, way: Vector3, speed: float, dashes: bool, is_perfect := false) -> void:
+	sim.s.velocity = way * speed
+	sim.forward()
+	var early := TICK * 1.5 if is_perfect else 0.13
+	sim.run_until(func() -> bool:
+		var feet := sim.s.position - way * PlayerMover.RADIUS + sim.s.velocity * early + Vector3.UP * 0.5
+		return not _blocked(feet, feet + Vector3.DOWN), 2.0)
+	sim.press_jump()
+	sim.run(0.3)
+	if dashes:
+		sim.press_dash()
+	sim.run_until(func() -> bool: return sim.grounded() or _kills(sim), 3.0)
+
+
 func _blocked(from: Vector3, to: Vector3) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(from, to, PlayerMover.WORLD_LAYER)
 	return not tree.root.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()

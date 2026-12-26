@@ -169,18 +169,6 @@ func _is_inside(at: Vector3) -> bool:
 # --- Helpers --------------------------------------------------------------
 
 
-## Runs from one stop to the next. Returns false if one of them takes too long.
-func _walk(sim: Sim, stops: Array) -> bool:
-	sim.forward()
-	for stop: Vector3 in stops:
-		var there := sim.run_until(func() -> bool:
-			_face(sim, stop)
-			return Vector2(sim.s.position.x - stop.x, sim.s.position.z - stop.z).length() < 0.8, 5.0)
-		if not there:
-			return false
-	return true
-
-
 ## Metres from the middle of that wall, two and a half metres in front of it.
 func _along_the_south_west_wall(along: float, height: float) -> Vector3:
 	var out := Vector3(-1, 0, 1).normalized()

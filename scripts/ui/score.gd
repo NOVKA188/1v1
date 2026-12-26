@@ -26,6 +26,7 @@ func _process(_delta: float) -> void:
 	%Banner.modulate.a = 0.0 if owner.gives_way else 1.0
 	%YourAim.text = _aim_of(_player)
 	%TheirAim.text = _aim_of(_game.rival())
+	_show_goal()
 	var missing := _game.missing()
 	var was_waiting := _is_waiting
 	_is_waiting = _player.held_left > 0.0 or not missing.is_empty()
@@ -49,7 +50,14 @@ func _show_score() -> void:
 		_show_points(_player, %Yours)
 		_show_points(rival, %Theirs)
 		%TheirName.text = _game.name_of(rival)
-		%Goal.text = "First to %d" % Settings.rules.kills_to_win
+
+
+## Below it stands how fast the rocket of a dodgeball match is by now.
+func _show_goal() -> void:
+	%Goal.text = "First to %d" % Settings.rules.kills_to_win
+	var rocket := _game.dodgeball.rocket
+	if is_instance_valid(rocket):
+		%Goal.text += "\n%d m/s" % roundi(rocket.velocity.length())
 
 
 func _show_points(who: Fighter, label: Label) -> void:
@@ -69,7 +77,8 @@ func _on_died(hit: Hit) -> void:
 	if where:
 		_announce("You fell %s" % where if is_own else "%s pushed you %s" % [killer, where], "")
 	else:
-		_announce("You blew yourself up" if is_own else "%s got you" % killer, "")
+		var fault := "The rocket got you" if _game.is_dodgeball() else "You blew yourself up"
+		_announce(fault if is_own else "%s got you" % killer, "")
 
 
 func _on_ended(winner: Fighter) -> void:

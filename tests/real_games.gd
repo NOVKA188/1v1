@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --headless -s tests/real_games.gd
 ## That is two of them. With "-- 5" at the end it is five, all against all, in the amusement
 ## park, and each begins on the roller coaster.
-## With "-- 2 abilities" they have those, too.
+## With "-- 2 abilities" they have those, too, and with "-- 2 dodgeball" only bats and a rocket.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
 const Tests := preload("res://tests/run_tests.gd")
@@ -24,6 +24,11 @@ const GUNS := [
 ]
 const BLADES := ["Baseball bat", "Katana", "Butterfly knife", "Karambit"]
 const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
+## What they can play instead of a match with guns, and where.
+const OTHERS := {
+	"abilities": [MatchRules.Mode.ABILITIES, MatchRules.Map.OCTAGON],
+	"dodgeball": [MatchRules.Mode.DODGEBALL, MatchRules.Map.LAUNCH_SITE],
+}
 ## Each goes through all of these, and starts with another pair. This many seconds later
 ## comes the next, with a new life.
 const ABILITIES := [["Grapple", "Swap"], ["Cloak", "Barrier"], ["Shockwave", "Rewind"], ["Blink", "Overdrive"]]
@@ -32,11 +37,16 @@ const NEXT_PAIR := 15.0
 ## test, and in the middle of the fight that guest opens the console and types this.
 const KEY_FILE := "user://real_games.key"
 const ORDERS := {10.0: "rail damage 45", 15.0: "run speed 10.5", 20.0: "reset rail", 25.0: "rocket damage 60"}
+## A rocket that ends closer than this to the middle of somebody has got them, in metres.
+const AT_THEM := 2.5
 const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 10.5}}
 
 ## 0 is the host.
 var _number := 0
-var _with_abilities := false
+## One of those above, or nothing.
+var _kind := ""
+## Knows when to swing at the rocket.
+var _batter: Batter
 ## Uses that found nothing, like a grapple in the open. Nobody else hears of those.
 var _in_vain := 0
 var _game: Variant
@@ -53,8 +63,10 @@ var _aim_error := Vector3.ZERO
 func _initialize() -> void:
 	OS.add_logger(_mistakes)
 	var words := Array(OS.get_cmdline_user_args())
-	_with_abilities = "abilities" in words
-	words.erase("abilities")
+	for kind: String in OTHERS:
+		if kind in words:
+			_kind = kind
+			words.erase(kind)
 	var count := int(words[0]) if words else 2
 	if words.size() > 1:
 		_number = int(words[1])
@@ -73,9 +85,10 @@ func _initialize() -> void:
 	settings.rules.opponents = 0
 	if count > 2:
 		settings.rules.map = MatchRules.Map.COASTER_PARK
-	if _with_abilities:
-		settings.rules.mode = MatchRules.Mode.ABILITIES
-		settings.rules.map = MatchRules.Map.OCTAGON
+	if _kind:
+		settings.rules.mode = OTHERS[_kind][0]
+		settings.rules.map = OTHERS[_kind][1]
+	_batter = Batter.new(_player, BotSkill.of(MatchRules.Opponent.HARD))
 	_take_pair(settings, 0.0)
 	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
 	settings.change(settings.loadout, &"blade", BLADES[_number % BLADES.size()])
@@ -88,7 +101,7 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(RESULT % number)
 			OS.create_process(OS.get_executable_path(), ["--headless", "--path",
 					ProjectSettings.globalize_path("res://"), "-s", "tests/real_games.gd", "--",
-					str(count), str(number), _online.code_text()] + (["abilities"] if _with_abilities else []))
+					str(count), str(number), _online.code_text()] + ([_kind] if _kind else []))
 	else:
 		_online.join_by(words[2])
 	if not await _until(func() -> bool: return _online.is_playing() and _game.others().size() == count - 1):
@@ -97,7 +110,7 @@ func _initialize() -> void:
 		return
 
 	_game.get_node("Menu")._set_open(false)
-	if count > 2:
+	if count > 2 and not _kind:
 		var rail: ArenaRail = _game.arena.find_child("RailLoop", true, false)
 		_player.state.position = rail.place(rail.length * _number / count) + Vector3.UP * 0.3
 	var silence := 0.0
@@ -108,6 +121,7 @@ func _initialize() -> void:
 	while seconds < FIGHT + CALM:
 		if seconds < FIGHT:
 			_fight(ticks)
+			_bat()
 			_take_pair(settings, seconds)
 			if orders and seconds > orders.keys()[0]:
 				var next: float = orders.keys()[0]
@@ -131,6 +145,7 @@ func _initialize() -> void:
 		silence = silence,
 		speed = ticks / seconds / 120.0,
 		misses = _misses_in_replay(),
+		ends = _ends_of_rockets(),
 		mistakes = _mistakes.take(),
 	}
 
@@ -219,7 +234,22 @@ func _fight(tick: int) -> void:
 	_hold("fire", tick % 240 < 200 and not Input.is_action_pressed("zoom")
 			and Trace.is_clear(_player, _player.eyes(), target.middle()))
 	for place in Loadout.ABILITIES:
-		_hold("ability_%d" % (place + 1), _with_abilities and (tick + place * 90) % 180 < 60)
+		_hold("ability_%d" % (place + 1), _kind == "abilities" and (tick + place * 90) % 180 < 60)
+
+
+## Turns to the rocket of a dodgeball match when it comes, and sends it to whoever is nearest.
+func _bat() -> void:
+	_batter.look_out(1.0 / Engine.physics_ticks_per_second)
+	var target: Variant = _nearest()
+	if not _batter.is_busy() or target == null:
+		return
+	var way := _batter.way(target.middle())
+	_player.yaw = atan2(-way.x, -way.z)
+	_player.pitch = asin(way.y)
+	var trigger := GunCommand.new()
+	_batter.swing(trigger)
+	_hold("fire", trigger.fire)
+	_hold("zoom", trigger.second)
 
 
 func _take_pair(settings: Variant, seconds: float) -> void:
@@ -244,8 +274,10 @@ func _hold(action: String, on: bool) -> void:
 		Input.action_release(action)
 
 
-## Nobody gets off a roller coaster without the key to slide.
+## Nobody gets off a roller coaster without the key to slide, and no rocket may get somebody
+## while the games already look at the score.
 func _let_go() -> void:
+	_game.dodgeball.stop()
 	for action in InputMap.get_actions():
 		if action != &"slide" or _player.state.on_ground():
 			Input.action_release(action)
@@ -301,6 +333,21 @@ func _misses_in_replay() -> Array[float]:
 	return misses
 
 
+## How far from the middle of whoever it got the rocket of a dodgeball match has ended, in the
+## replay of this game.
+func _ends_of_rockets() -> Array[float]:
+	var recording: Recording = _game.recorder.recording
+	var ends: Array[float] = []
+	for death in recording.deaths():
+		if not recording.is_dodgeball() or not _game.arsenal[death[4]] is RocketLauncher:
+			continue
+		var end := recording.last_before(death[0] + 1.0, func(event: Array) -> bool:
+			return event[1] == Recording.What.CHASE and event[3] < 0)
+		var victim := recording.look(death[2], death[0])
+		ends.append(end[4].distance_to(victim.position + Vector3.UP * PlayerMover.STAND_HEIGHT * 0.5) if end else INF)
+	return ends
+
+
 ## Each game knows best about its own player, and the host about the score.
 func _compare(all: Array) -> Array[String]:
 	if not all.all(func(seen: Variant) -> bool: return seen is Dictionary):
@@ -345,6 +392,14 @@ func _compare(all: Array) -> Array[String]:
 		misses.append_array(seen.misses)
 	misses.sort()
 	print("In the replays, deadly bullets pass by the middle of the body by (m): %s" % [misses])
+	if _kind == "dodgeball":
+		var ends := []
+		for seen: Dictionary in all:
+			ends.append_array(seen.ends)
+		ends.sort()
+		print("There, the rocket ends so far from the middle of whoever it got (m): %s" % [ends])
+		if ends.is_empty() or ends[-1] > AT_THEM:
+			problems.append("A replay does not show how the rocket got somebody")
 	print("A guest is the admin and wanted %s" % ", ".join(ORDERS.values()))
 	var ping: float = all.map(func(seen: Dictionary) -> float: return seen.ping).max()
 	var silence: float = all.map(func(seen: Dictionary) -> float: return seen.silence).max()
