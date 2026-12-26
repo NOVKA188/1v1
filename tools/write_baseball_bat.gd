@@ -18,6 +18,8 @@ const TAPE := 0.225
 const TURN := 0.018
 const OVERLAP := 0.0014
 const SIDES := 32
+## The handle is thin, so that this many are enough for it.
+const TAPE_SIDES := 16
 ## The two rings around it, and the cap of its end.
 const RINGS: Array[Vector2] = [Vector2(0.435, 0.018), Vector2(0.464, 0.007)]
 const CAP := 0.038
@@ -38,8 +40,8 @@ func _radius(down: float) -> float:
 	return lerpf(THIN, THICK, smoothstep(0.0, 1.0, clampf(inverse_lerp(WIDENS, WIDE, down), 0.0, 1.0)))
 
 
-func _ring(down: float, radius: float) -> PackedVector3Array:
-	return _oval(Vector3.DOWN * down, Vector3.RIGHT * radius, Vector3.BACK * radius, SIDES)
+func _ring(down: float, radius: float, sides := SIDES) -> PackedVector3Array:
+	return _oval(Vector3.DOWN * down, Vector3.RIGHT * radius, Vector3.BACK * radius, sides)
 
 
 func _round(places: Array, sharp: Array[int] = []) -> ArrayMesh:
@@ -69,9 +71,9 @@ func _tape() -> ArrayMesh:
 	var steps := roundi((TAPE - from) / 0.003)
 	for i in steps + 1:
 		var down := lerpf(from, TAPE, float(i) / steps)
-		var ring := _ring(down, 1.0)
-		for side in SIDES:
-			var along := fposmod((down - from) / TURN - float(side) / SIDES, 1.0)
+		var ring := _ring(down, 1.0, TAPE_SIDES)
+		for side in TAPE_SIDES:
+			var along := fposmod((down - from) / TURN - float(side) / TAPE_SIDES, 1.0)
 			var out := _radius(down) + 0.0012 + OVERLAP * along
 			ring[side] = Vector3(ring[side].x * out, ring[side].y, ring[side].z * out)
 		rings.append(ring)

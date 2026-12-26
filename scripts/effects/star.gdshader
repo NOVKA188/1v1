@@ -1,9 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
 
-// A star far away in the sky: four long points with four short ones in between, in its own
-// colour and white inside. It pops up, turns a little and is gone. It always shows its face
-// to the camera.
+// A star far away in the sky: four long points in its own colour, and white inside. It pops
+// up, turns a little and is gone. It always shows its face to the camera.
 
 uniform vec3 color : source_color = vec3(0.18, 0.88, 0.65);
 // As long as the star is high, in metres.
@@ -13,8 +12,7 @@ uniform float age = 0.0;
 
 // It is biggest after this share of its time.
 const float BIGGEST = 0.18;
-// So big are the short points and the white inside.
-const float SHORT = 0.5;
+// So big is the white inside.
 const float WHITE = 0.55;
 const float TURN = 0.5;
 
@@ -42,7 +40,6 @@ void vertex() {
 void fragment() {
 	float pixel = 2.0 * fwidth(UV.x);
 	vec2 at = turned(UV * 2.0 - 1.0, age * TURN) * 1.05;
-	float all = min(outside(at), outside(turned(at, PI * 0.25) / SHORT) * SHORT);
 	ALBEDO = mix(color, vec3(1.0), 1.0 - smoothstep(-pixel, 0.0, outside(at / WHITE) * WHITE));
-	ALPHA = 1.0 - smoothstep(-pixel, 0.0, all);
+	ALPHA = 1.0 - smoothstep(-pixel, 0.0, outside(at));
 }

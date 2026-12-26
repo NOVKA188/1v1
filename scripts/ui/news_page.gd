@@ -4,6 +4,12 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.19.0": [
+		["Baseball bat", "A new melee weapon on the page Guns. It hardly hurts, but whoever it hits flies away"],
+		["Two swings", "{fire} throws them about 8 m, and {zoom} winds up and throws them about 24 m. Come running, and they fly even further"],
+		["Edges", "Bat somebody into the void, into the lava or to the sharks, and the kill is yours. A good computer does the same to you"],
+		["Home run", "Whoever it kills flies out of the arena, and all that is left is a star in the sky. A hard strike in the back always kills, as with every melee weapon"],
+	],
 	"0.18.1": [
 		["Even guns for abilities", "There you have a single gun, and some of them nearly always lost. Now the rifle, the plasma gun and both launchers fire faster and hit harder there, and the revolver is a little slower"],
 		["Three guns", "In a match without abilities, all guns are as they were. The cards on the page Guns show the numbers for the mode you play"],
