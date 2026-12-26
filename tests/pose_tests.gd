@@ -103,6 +103,28 @@ func test_the_left_hand_comes_to_help_and_goes_back() -> void:
 	_at_most("left elbow inwards", 0.2)
 
 
+func test_showing_off_keeps_the_arms_right_too() -> void:
+	await _go_through_everything()
+	_worst.clear()
+	var ways := _ways_to_move()
+	var state := _fighter_shown.guns
+	for which in SHOOTERS:
+		var gun := _guns[which]
+		_take_out(which)
+		_move(ways[(which * 11) % ways.size()], [-50.0, 0.0, 40.0][which % 3])
+		_step(40)
+		state.twirl_left = gun.trick_time
+		while state.twirl_left > 0.0:
+			_doing = "showing off the %s after %.2f s" % [gun.title, state.showing(gun)]
+			state.twirl_left -= TICK
+			_step(1)
+	for side: String in ["left", "right"]:
+		_at_most("%s hand moved" % side, 0.28)
+		_at_most("%s arm in the trunk" % side, 0.03)
+		_at_most("%s arm in the head" % side, 0.0)
+		_at_most("%s arm stretched" % side, 0.003)
+
+
 func test_loading_keeps_the_arms_right_too() -> void:
 	await _go_through_everything()
 	_worst.clear()

@@ -130,8 +130,8 @@ func _decide(delta: float) -> void:
 	_trigger.fire = Input.is_action_pressed("fire") or Input.is_action_just_pressed("fire")
 	_trigger.second = Input.is_action_pressed("zoom")
 	_trigger.reload = Input.is_action_just_pressed("reload")
-	# The key that takes out the blade shows it off when it is in hand already.
-	_trigger.show_off = Input.is_action_just_pressed("knife") and gun() is Blade
+	# The key that takes out the blade also shows it off when it is in hand already.
+	_trigger.show_off = Input.is_action_just_pressed("inspect") or (Input.is_action_just_pressed("knife") and gun() is Blade)
 	_trigger.choose = _chosen_gun()
 	zoomed = clampf(inverse_lerp(1.0, maxf(gun().zoom, 1.01), _view.closer), 0.0, 1.0)
 	for place in Loadout.ABILITIES:

@@ -310,7 +310,7 @@ func _name_of(motion: BladeMotion) -> String:
 
 
 ## How far a hand is from where it was, with what it holds turned the other way as a metre.
-func _apart(a: BladeMotion.Pose, b: BladeMotion.Pose) -> float:
+func _apart(a: HandPose, b: HandPose) -> float:
 	var turned := 0.0
 	for i in a.spins.size():
 		turned += absf(wrapf(a.spins[i] - b.spins[i], -0.5, 0.5))

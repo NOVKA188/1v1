@@ -222,9 +222,32 @@ func test_right_mouse_strikes_hard_with_the_karambit() -> void:
 	_check(twirls[0] == 0, "R does nothing with it")
 	await _tap(KEY_F)
 	_check(twirls[0] == 1 and _player.gun() is Blade, "F spins it")
+	await _wait((_player.gun() as Blade).trick_time)
+	await _tap(KEY_Y)
+	_check(twirls[0] == 2, "and so does Y")
 	_player.fired.disconnect(keep)
 	_player.twirled.disconnect(count)
 	await _wait(1.0)
+
+
+func test_y_shows_off_the_gun_in_your_hand() -> void:
+	await _put(Vector3(-15, 0.05, -14))
+	var view: Node3D = _player.get_node("View").get_node("Camera/Gun")
+	for key: Key in [KEY_1, KEY_2, KEY_3]:
+		await _tap(key)
+		await _wait(0.5)
+		var gun: Gun = _player.gun()
+		var rest: Vector3 = view._arm.position
+		await _tap(KEY_F)
+		await _tap(key)
+		await _wait(0.5)
+		_check(_player.guns.showing(gun) < 0.0, "%s: F takes out the blade, whatever you hold" % gun.title)
+		await _tap(KEY_Y)
+		await _wait(0.5)
+		_check(_player.guns.showing(gun) > 0.0, "Y shows it off")
+		_check(view._arm.position.distance_to(rest) > 0.05, "and you see your hand do it")
+		await _wait(gun.trick_time)
+		_check(_player.guns.showing(gun) < 0.0 and view._arm.position.distance_to(rest) < 0.02, "until it is back in its place")
 
 
 func test_shots_go_where_the_crosshair_points() -> void:

@@ -6,6 +6,8 @@ extends RayGun
 
 ## As many bullets as this can leave at once.
 const CHAMBERS := 6
+const OPEN := preload("res://audio/revolver_open.wav")
+const SHUT := preload("res://audio/revolver_shut.wav")
 
 @export_range(0.05, 1.0, 0.01, "suffix:s") var charge_time := 0.2
 
@@ -25,10 +27,15 @@ func _init() -> void:
 	sound = preload("res://audio/revolver.wav")
 	volume_db = -4.0
 	loading_sounds = {
-		0.05: preload("res://audio/revolver_open.wav"), 0.18: preload("res://audio/revolver_cases.wav"),
-		0.51: preload("res://audio/revolver_in.wav"), 0.85: preload("res://audio/revolver_shut.wav"),
+		0.05: OPEN, 0.18: preload("res://audio/revolver_cases.wav"),
+		0.51: preload("res://audio/revolver_in.wav"), 0.85: SHUT,
 	}
 	heft = 0.6
+	trick_time = 2.4
+	trick_sounds = {
+		0.16: preload("res://audio/revolver_twirl.wav"), 0.9: OPEN,
+		1.08: preload("res://audio/revolver_run.wav"), 1.76: SHUT,
+	}
 	best_from = 4.0
 	best_to = 14.0
 	damage = 28.0

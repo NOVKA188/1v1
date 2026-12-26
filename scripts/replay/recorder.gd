@@ -102,8 +102,8 @@ func watch(who: Fighter) -> void:
 	who.load_changed.connect(func() -> void:
 		_note(What.LOAD, who, [who.guns.current, who.guns.loaded[who.guns.current], who.guns.is_loading]))
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _note(What.BURST, who, [number, at]))
-	who.wound_up.connect(func() -> void: _note(What.KNIFE, who, [who.guns.current, true]))
-	who.twirled.connect(func() -> void: _note(What.KNIFE, who, [who.guns.current, false]))
+	who.wound_up.connect(func() -> void: _note(What.GESTURE, who, [who.guns.current, true]))
+	who.twirled.connect(func() -> void: _note(What.GESTURE, who, [who.guns.current, false]))
 	who.was_hit.connect(func(hit: Hit) -> void:
 		_note(What.WOUND, who, [_role_of(hit.shooter), _cause(hit), hit.amount, hit.is_special, hit.from],
 				_until(hit.shooter, hit.clocks.x)))

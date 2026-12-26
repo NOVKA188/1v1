@@ -15,7 +15,7 @@ enum Say {
 	# A guest tells the host.
 	NAME, WISH,
 	# Every game tells about its own fighters.
-	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, KNIFE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN,
+	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, GESTURE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN,
 }
 
 const FROM_THE_HOST := {
@@ -60,7 +60,7 @@ const ABOUT_A_FIGHTER := {
 			TYPE_VECTOR2],
 	Say.PACK: [TYPE_INT, TYPE_INT],
 	# Blade, and whether they wind up for a heavy strike or only show it off.
-	Say.KNIFE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
+	Say.GESTURE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	# In which match, how many shots they fired and how many of them hit.
 	Say.ACCURACY: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT],
 	# A piece of what they have painted. More about it in PaintPost.
@@ -291,8 +291,8 @@ func _speak_for(who: Fighter) -> void:
 	who.load_changed.connect(func() -> void:
 		var guns := who.guns
 		_tell_all([Say.LOAD, who.seat, guns.current, guns.loaded[guns.current], guns.is_loading]))
-	who.wound_up.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, who.guns.current, true]))
-	who.twirled.connect(func() -> void: _tell_all([Say.KNIFE, who.seat, who.guns.current, false]))
+	who.wound_up.connect(func() -> void: _tell_all([Say.GESTURE, who.seat, who.guns.current, true]))
+	who.twirled.connect(func() -> void: _tell_all([Say.GESTURE, who.seat, who.guns.current, false]))
 	who.shot_burst.connect(func(number: int, at: Vector3) -> void: _tell_all([Say.BURST, who.seat, number, at]))
 	who.used.connect(func(use: AbilityUse) -> void:
 		if use.found:
@@ -567,8 +567,9 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			who.die_in(message[3] & 255, last)
 		Say.PACK when message[2] in range(_packs().size()):
 			_packs()[message[2]].go_away(from.link.ping * 0.5)
-		Say.KNIFE when _is_gun(message[2]) and Settings.guns[message[2]] is Blade:
-			who.show_knife(message[3], message[2])
+		# Only a blade can be wound up, but everything can be shown off.
+		Say.GESTURE when _is_gun(message[2]) and (Settings.guns[message[2]] is Blade or not message[3]):
+			who.show_gesture(message[3], message[2])
 		Say.ACCURACY when message[2] == _round:
 			_match.tally_of(who).shots = message[3]
 			_match.tally_of(who).hits = message[4]

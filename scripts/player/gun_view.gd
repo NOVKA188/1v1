@@ -49,7 +49,6 @@ var _is_cloaked := false
 @onready var _view: PlayerView = _camera.get_parent()
 @onready var _player: Fighter = _view.get_parent()
 @onready var _arm: MeshInstance3D = $Arm
-@onready var _arm_rest := _arm.transform
 @onready var _left_arm: MeshInstance3D = _arm.duplicate()
 
 
@@ -118,7 +117,7 @@ func _process(delta: float) -> void:
 	_model.step(delta)
 	_model.work(_player.guns, _player.gun())
 	_model.show_close_up(_zoom())
-	_arm.transform = _reach(_model.hand(), _model.elbow()) if _model.hand() else _arm_rest
+	_arm.transform = _reach(_model.fist(), _model.elbow())
 	_arm.set_instance_shader_parameter(&"close_up", _zoom())
 	_left_arm.visible = _model.help() > 0.01
 	if _left_arm.visible:

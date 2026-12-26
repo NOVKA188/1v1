@@ -405,6 +405,31 @@ func test_abilities_are_in_a_replay() -> void:
 
 
 ## A rocket of the first one that the second one sends back.
+func test_guns_are_shown_off_in_a_replay_too() -> void:
+	const RIFLE := 0
+	var recording := _made_up(8.0)
+	recording.note([120, What.GESTURE, 1, RIFLE, false])
+	recording.note([600, What.GESTURE, 1, 99, false])
+	recording.note([610, What.GESTURE, 1, RIFLE, true])
+	var screen: Variant = _show(recording, 0.0)
+	var friend: Friend = screen.actor(1)
+	var rifle: Gun = friend.arsenal[RIFLE]
+	var shows := [0]
+	friend.twirled.connect(func() -> void: shows[0] += 1)
+	friend.wound_up.connect(func() -> void: shows[0] += 100)
+	await _physics_ticks(180)
+	_check(shows[0] == 1 and friend.guns.showing(rifle) > 0.3, "you see it")
+	screen.jump_to(110.0)
+	_check(friend.guns.showing(rifle) < 0.0, "and no longer after a jump back")
+	await _physics_ticks(60)
+	_check(shows[0] == 2 and friend.guns.showing(rifle) > 0.3, "but once more when it comes again")
+	await _physics_ticks(roundi(rifle.trick_time * 120.0))
+	_check(friend.guns.showing(rifle) < 0.0, "until it is over")
+	await _physics_ticks(280)
+	_check(shows[0] == 2, "a weapon that does not exist does no harm, and nobody winds up with a gun")
+	screen.free()
+
+
 func test_shots_that_were_turned_around_fly_back_in_a_replay() -> void:
 	const ROCKET := 2
 	var recording := _made_up(3.0)

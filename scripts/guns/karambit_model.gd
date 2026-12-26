@@ -20,7 +20,7 @@ func _init() -> void:
 	tip = Vector3(-0.126, -0.242, 0.0)
 
 
-func _blade_at(pose: BladeMotion.Pose) -> Transform3D:
+func _blade_at(pose: HandPose) -> Transform3D:
 	var turned := Basis(Vector3.BACK, pose.spins[0] * TAU).scaled(Vector3.ONE * _size)
 	return Transform3D(turned, HELD.lerp(ON_A_FINGER, pose.slip) * _size)
 

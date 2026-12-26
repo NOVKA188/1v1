@@ -50,6 +50,9 @@ const OUT := preload("res://audio/load_out.wav")
 const IN := preload("res://audio/load_in.wav")
 const SNAP := preload("res://audio/load_snap.wav")
 const SHOT_IN := preload("res://audio/shot_in.wav")
+## And from when it is thrown around.
+const TUMBLE := preload("res://audio/tumble.wav")
+const CAUGHT := preload("res://audio/gun_catch.wav")
 
 var title := ""
 var role := ""
@@ -71,6 +74,11 @@ var loads_singly := false
 ## that share of the time has passed.
 var loading_sounds := {0.1: OUT, 0.57: IN, 0.92: SNAP}
 var resting_sounds := {}
+## Seconds it takes to show it off, and what you hear after so many of them.
+var trick_time := 1.6
+var trick_sounds := {}
+## Whether that has to wait until the gun can fire again.
+var trick_waits := true
 ## Metres between which this gun beats the others. The opponent chooses by it.
 var best_from := 0.0
 var best_to := 10.0

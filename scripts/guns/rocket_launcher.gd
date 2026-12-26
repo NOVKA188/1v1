@@ -12,6 +12,8 @@ func _init() -> void:
 	sound = preload("res://audio/rocket.wav")
 	volume_db = -6.0
 	heft = 0.9
+	trick_time = 2.1
+	trick_sounds = {0.4: OUT, 0.68: TUMBLE, 1.27: SHOT_IN, 1.56: SNAP}
 	best_from = 4.0
 	best_to = 14.0
 	damage = 75.0

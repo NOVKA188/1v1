@@ -11,6 +11,8 @@ func _init() -> void:
 	sound = preload("res://audio/desert_eagle.wav")
 	volume_db = -5.0
 	heft = 1.0
+	trick_time = 2.1
+	trick_sounds = {0.36: OUT, 0.59: SNAP, 1.0: TUMBLE, 1.54: CAUGHT}
 	best_from = 6.0
 	best_to = 22.0
 	damage = 55.0

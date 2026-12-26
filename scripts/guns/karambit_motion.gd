@@ -67,7 +67,7 @@ const TWIRL_CUTS := Vector2(0.14, 1.12)
 
 
 func _init() -> void:
-	_points = [Pose.of(SHOWN)]
+	_points = [HandPose.with_blade(SHOWN)]
 
 
 func draw() -> void:

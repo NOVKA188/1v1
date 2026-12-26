@@ -957,6 +957,75 @@ def revolver_shut():
     ), 1.8)
 
 
+# Showing off a gun. Each of these takes as long as what the hands do with it.
+
+
+def gun_catch():
+    """A hand closes around the grip again."""
+    return mix(
+        crack(0.06, 300, 1900, 0.012),
+        tone(0.1, 190, 110, 0.02) * envelope(0.1, 0.001, 0.025) * 0.9,
+        later(0.012, crack(0.04, 1500, 5500, 0.006) * 0.5),
+    )
+
+
+def swing(seconds, *pitches):
+    """One end of something passes you."""
+    return whoosh(seconds, *pitches, width=0.55) * np.sin(np.pi * times(seconds) / seconds) ** 2
+
+
+def rail_turn():
+    """A long, heavy gun goes all the way around, and its light hums with it."""
+    seconds = 0.58
+    arc = np.sin(np.pi * times(seconds) / seconds)
+    return mix(
+        swing(0.36, 200, 760, 300),
+        later(0.2, swing(0.38, 240, 1050, 360) * 1.2),
+        tone(seconds, 330, 250, 0.2) * arc ** 2 * 0.22,
+    )
+
+
+def tumble():
+    """Something small turns over in the air."""
+    return mix(swing(0.3, 700, 2100, 900) * 0.8, later(0.25, swing(0.3, 800, 2500, 1000)))
+
+
+def ball_run():
+    """The ball of plasma runs around the barrel four times, to the muzzle and back."""
+    t = times(1.5) / 1.5
+    around = 8.0 * np.pi * (3.0 * t ** 2 - 2.0 * t ** 3)
+    turn = 2.0 * np.pi * np.cumsum(250.0 * 2.0 ** (0.9 * np.sin(np.pi * t))) / RATE
+    hum = np.sin(turn) + 0.45 * np.sin(2.0 * turn) + 0.25 * np.sin(3.01 * turn)
+    near = 0.55 + 0.45 * np.cos(around)
+    return (hum * 0.3 + whoosh(1.5, 900, 2600, 900) * 0.7) * near * np.sqrt(np.sin(np.pi * t))
+
+
+def runs_out(seconds, clicks, click):
+    """Something round gets a push and runs until it stops by itself."""
+    moments = 1.0 - np.sqrt(1.0 - np.arange(1, clicks + 1) / clicks)
+    return mix(*[later(seconds * at, click * (1.0 - 0.6 * at)) for at in moments])
+
+
+def drum_run():
+    """Three times around, with four chambers."""
+    return runs_out(1.25, 12, mix(crack(0.04, 800, 4200, 0.007), tone(0.06, 420, 290, 0.012) * envelope(0.06, 0.001, 0.014) * 0.7))
+
+
+def revolver_run():
+    """Four times around, with six."""
+    return runs_out(0.7, 24, mix(crack(0.02, 2200, 8000, 0.003), ring(0.06, 2900.0, 0.012) * 0.5))
+
+
+def revolver_twirl():
+    """Twice around the finger."""
+    return mix(
+        swing(0.32, 800, 2700, 1000),
+        later(0.28, swing(0.34, 850, 3000, 1000)),
+        *[later(at, crack(0.02, 2000, 7000, 0.003) * 0.3) for at in [0.05, 0.19, 0.34, 0.48]],
+        later(0.62, gun_catch() * 0.6),
+    )
+
+
 # The abilities.
 
 
@@ -1179,5 +1248,6 @@ if __name__ == "__main__":
         grapple, grapple_off, shockwave, blink, rewind, wall_up, wall_down, wall_breaks,
         swap_throw, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
         rail_on, rail_loop, water_loop, eaten,
+        gun_catch, rail_turn, tumble, ball_run, drum_run, revolver_run, revolver_twirl,
     ]):
         save_changed(make, seed)

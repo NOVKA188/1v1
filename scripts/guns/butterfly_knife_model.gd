@@ -39,12 +39,12 @@ func step(delta: float) -> void:
 	_loose.transform = Transform3D(_turned(now.spins[1]), PIN)
 
 
-func _blade_at(pose: BladeMotion.Pose) -> Transform3D:
+func _blade_at(pose: HandPose) -> Transform3D:
 	return Transform3D(Basis(), -HELD.lerp(SLIPPED, pose.slip)).scaled(Vector3.ONE * _size)
 
 
 ## The blade, seen from the handle that is held.
-static func _steel_at(pose: BladeMotion.Pose) -> Transform3D:
+static func _steel_at(pose: HandPose) -> Transform3D:
 	var turned := _turned(pose.spins[0])
 	return Transform3D(turned, turned * PIN - PIN)
 
@@ -54,5 +54,5 @@ static func _turned(spins: float) -> Basis:
 	return Basis(Vector3.BACK, minf(spins, 0.0) * TAU)
 
 
-func _tip_at(pose: BladeMotion.Pose) -> Vector3:
+func _tip_at(pose: HandPose) -> Vector3:
 	return _hand_at(pose) * _blade_at(pose) * _steel_at(pose) * tip

@@ -34,6 +34,7 @@ const CHAPTERS := {
 		["{gun_1}, {gun_2}, {gun_3}", "Take out one of your three guns. You choose them on the page Guns, and your blade too"],
 		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],
 		["{all knife}", "Your blade: {fire} slashes or stabs, {zoom} strikes hard. The same key again shows it off. A hard strike in the back always kills"],
+		["{all inspect}", "Show off what you have in your hand. Every gun has a trick of its own. A shot or anything else you do ends it at once"],
 		["Empty gun", "It loads by itself, but only in your hand. Taking out another one is quicker"],
 		["Desert Eagle", "One shot to the head has enough for three of them, and two to the body kill. It only shoots straight while you zoom in, and throws your aim up, so wait for it or pull it back down"],
 		["Revolver", "Hold {fire}, and one bullet after the other gets ready. Let go, and all of them leave at once. The more there are, the further they spread and the harder they throw you back"],

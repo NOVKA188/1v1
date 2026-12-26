@@ -97,16 +97,26 @@ func _run(handler: GunHandler, state: GunState, trigger: GunCommand, seconds: fl
 		handler.step(state, trigger, TICK)
 
 
+func _showings() -> Array[Showing]:
+	var showings: Array[Showing] = []
+	for gun in _guns:
+		if not gun is Blade:
+			showings.append(Showing.new(gun, stage))
+	return showings
+
+
 ## Hands that hold a few guns, without anybody around them.
 class Hands:
 	var state := GunState.new()
 	var trigger := GunCommand.new()
 	var clicks := 0
+	var tricks := 0
 	var _handler: GunHandler
 
 	func _init(guns: Array) -> void:
 		_handler = GunHandler.new(Array(guns, TYPE_OBJECT, &"Resource", Gun))
 		_handler.clicked.connect(func() -> void: clicks += 1)
+		_handler.twirled.connect(func() -> void: tricks += 1)
 		_handler.refill(state)
 
 	func wait(seconds: float) -> void:
@@ -123,7 +133,64 @@ class Hands:
 		wait(0.0)
 		trigger.reload = false
 
+	func show_off() -> void:
+		trigger.show_off = true
+		wait(0.0)
+		trigger.show_off = false
+
 	func take_out(which: int) -> void:
 		trigger.choose = which
 		wait(0.0)
 		trigger.choose = -1
+
+
+## A gun's model together with the hands that work the gun.
+class Showing:
+	var gun: Gun
+	var model: GunModel
+	var hands: Hands
+	var _rest := {}
+
+	func _init(which: Gun, stage: Node) -> void:
+		gun = which
+		hands = Hands.new([which])
+		model = which.model.instantiate()
+		stage.add_child(model)
+		for part: Node3D in model.find_children("*", "Node3D"):
+			_rest[part] = [part.transform, part.is_visible_in_tree()]
+
+	func fire() -> void:
+		hands.pull(0.0)
+
+	func empty() -> void:
+		hands.state.loaded[0] = 0 if not gun.loads_singly else gun.shots - 1
+		hands.state.fire_wait[0] = 0.0
+
+	func look() -> void:
+		model.step(TICK)
+		model.work(hands.state, gun)
+
+	func settle() -> void:
+		for i in 240:
+			look()
+
+	func tipped() -> float:
+		return model.get_node("Held").basis.get_rotation_quaternion().get_angle()
+
+	## Parts that you see somewhere else than the scene has them.
+	func moved() -> PackedStringArray:
+		var names := PackedStringArray()
+		for part: Node3D in _rest:
+			# What turns from chamber to chamber looks the same after every one of them.
+			var now := part.transform
+			var chambers: int = {"Drum": 4, "Cylinder": Revolver.CHAMBERS}.get(String(part.name), 0)
+			if chambers:
+				var turn := TAU / chambers
+				now.basis = Basis(Vector3.BACK, roundf(now.basis.get_euler().z / turn) * -turn) * now.basis
+			var rest: Transform3D = _rest[part][0]
+			var away := now.origin.distance_to(rest.origin) \
+					+ now.basis.x.distance_to(rest.basis.x) + now.basis.z.distance_to(rest.basis.z)
+			var is_seen := part.is_visible_in_tree()
+			if is_seen != _rest[part][1] or is_seen and away > 0.002:
+				names.append(part.name)
+		return names

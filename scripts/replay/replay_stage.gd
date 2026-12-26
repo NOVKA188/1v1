@@ -14,7 +14,7 @@ signal left
 const What := Recording.What
 ## What somebody does happens on their own time, see _late. What is done to them happens on
 ## that of whoever you watch.
-const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.KNIFE, What.ABILITY, What.ABILITY_OVER, What.TURN]
+const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.GESTURE, What.ABILITY, What.ABILITY_OVER, What.TURN]
 ## Ticks per second in which being late may change without anybody noticing.
 const CATCH_UP := 12.0
 ## Nothing takes longer to load or to come back, in ticks.
@@ -323,8 +323,8 @@ func _show(event: Array) -> void:
 			who.show_loading(event[3], event[4], event[5])
 		What.BURST:
 			who.show_burst(event[3], event[4])
-		What.KNIFE:
-			who.show_knife(event[4], event[3])
+		What.GESTURE when _is_gun(event[3]):
+			who.show_gesture(event[4], event[3])
 		What.ABILITY when _is_ability(event[3]):
 			who.show_ability(event[3], event[4], event[5])
 		What.ABILITY_OVER:

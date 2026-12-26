@@ -38,6 +38,7 @@ var _handling := {}
 var _powers := {}
 var _rested := 1.0
 var _loading := -1.0
+var _showing := -1.0
 var _charged := 0
 
 @onready var _fighter: Fighter = get_parent()
@@ -53,7 +54,7 @@ func _ready() -> void:
 	_fighter.fired.connect(_on_fired)
 	_fighter.swapped.connect(_on_swapped)
 	_fighter.wound_up.connect(_on_wound_up)
-	_fighter.twirled.connect(func() -> void: _play_new($Twirl, _fighter.gun().trick_sound))
+	_fighter.twirled.connect(_on_twirled)
 	_fighter.died.connect(_on_died)
 	_fighter.used.connect(_on_used)
 	_fighter.stopped_using.connect(_on_stopped_using)
@@ -184,6 +185,12 @@ func _on_wound_up() -> void:
 		_play_new($Twirl, ready_sound)
 
 
+## Guns only click and clatter now and then. See Gun.trick_sounds.
+func _on_twirled() -> void:
+	if _fighter.gun() is Blade:
+		_play_new($Twirl, _fighter.gun().trick_sound)
+
+
 func _on_fired(gun: Gun) -> void:
 	$Twirl.stop()
 	$DrawBlade.stop()
@@ -215,18 +222,25 @@ func _on_swapped(gun: Gun) -> void:
 		_play($Swap)
 
 
-## Loading and what a gun does between two shots, each sound in its moment.
+## Loading, showing off, and what a gun does between two shots, each sound in its moment.
 func _listen_to_gun() -> void:
 	var gun := _fighter.gun()
 	var rested := 1.0 - _fighter.guns.cooldown(gun)
 	var loading := _fighter.guns.loading(gun)
+	var showing := _fighter.guns.showing(gun)
 	if not _fighter.down:
 		_play_passed(gun.resting_sounds, _rested, rested)
 		_play_passed(gun.loading_sounds, _loading, loading)
+		_play_passed(gun.trick_sounds, _showing, showing)
 		if gun is Revolver and _fighter.guns.charged > _charged:
 			_count_bullets(gun, _fighter.guns.charged)
+	# It is over, or something else came first.
+	if showing < 0.0 and _showing >= 0.0:
+		for stream: AudioStream in gun.trick_sounds.values():
+			_hands(stream).stop()
 	_rested = rested
 	_loading = loading
+	_showing = showing
 	_charged = _fighter.guns.charged
 
 

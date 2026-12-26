@@ -17,7 +17,7 @@ enum What {
 	# Number of the shot that went off, and where.
 	BURST,
 	# Which blade, and whether they wind up for a heavy strike or only spin it for show.
-	KNIFE,
+	GESTURE,
 	# Who did it, with what (see Hit.cause), damage, whether it was a special hit, and from
 	# where. The first one is who was hit.
 	WOUND,
@@ -45,7 +45,7 @@ const FORMS := {
 	What.SHOT: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_FLOAT, TYPE_INT],
 	What.LOAD: [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	What.BURST: [TYPE_INT, TYPE_VECTOR3],
-	What.KNIFE: [TYPE_INT, TYPE_BOOL],
+	What.GESTURE: [TYPE_INT, TYPE_BOOL],
 	What.WOUND: [TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_VECTOR3],
 	What.DEATH: [TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT, TYPE_INT],
 	What.PACK: [TYPE_INT],

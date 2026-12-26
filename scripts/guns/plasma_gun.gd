@@ -12,6 +12,8 @@ func _init() -> void:
 	sound = preload("res://audio/plasma.wav")
 	volume_db = -12.0
 	heft = 0.2
+	trick_time = 2.4
+	trick_sounds = {0.4: preload("res://audio/ball_run.wav"), 1.8: SHOT_IN}
 	best_from = 4.0
 	best_to = 15.0
 	damage = 14.0

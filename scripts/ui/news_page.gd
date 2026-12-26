@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.18.0": [
+		["Show off your gun", "Press {inspect}, and what you hold does a trick. Every gun has its own, and others see and hear it"],
+		["Rail gun", "It turns all the way around, by 360 degrees. You can do that right after a shot, while its light comes back"],
+		["All the others", "The revolver twirls around your finger, the Desert Eagle flips through the air, and a rocket jumps out and falls back in. Try the rest"],
+		["Blades", "They are shown off with {inspect} too, or with {all knife} once more, as before"],
+		["Nothing to lose", "A shot, a reload or aiming ends a trick at once"],
+	],
 	"0.17.0": [
 		["Graphics", "A new page with three qualities. Low is made for a weak PC: no shadows, no smooth edges and fewer pixels. Medium stays sharp and leaves out what costs the most"],
 		["One by one", "Render size, shadows, smooth edges and soft shade can also be set by themselves"],

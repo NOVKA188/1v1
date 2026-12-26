@@ -30,7 +30,7 @@ var burst := 1
 ## Whether the last strike with a blade was a heavy one, and the time until it lands.
 var is_heavy := false
 var strike_wait := 0.0
-## Time left on showing off with it, and whether it was asked for while the blade was busy.
+## Time left on showing off what is in hand, and whether that was asked for while it was busy.
 var twirl_left := 0.0
 var wants_twirl := false
 
@@ -51,6 +51,11 @@ func filled(gun: Gun) -> float:
 	if not is_loading:
 		return float(loaded[current]) / gun.shots
 	return (loaded[current] + loading(gun)) / gun.shots if gun.loads_singly else loading(gun)
+
+
+## For how many seconds the gun in hand has been shown off. -1 while nobody does.
+func showing(gun: Gun) -> float:
+	return gun.trick_time - twirl_left if twirl_left > 0.0 else -1.0
 
 
 ## Leaves the gun in hand as it is.

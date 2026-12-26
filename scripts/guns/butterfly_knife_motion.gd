@@ -219,7 +219,7 @@ const THEIR_STRIKE := [
 
 func _init() -> void:
 	combo_time = 0.6
-	_points = [Pose.of(SHOWN)]
+	_points = [HandPose.with_blade(SHOWN)]
 
 
 func draw() -> void:

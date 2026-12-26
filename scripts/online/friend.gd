@@ -41,6 +41,7 @@ func _physics_process(delta: float) -> void:
 func _wait_on(delta: float) -> void:
 	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - delta, 0.0)
 	guns.load_left = maxf(guns.load_left - delta, 0.0)
+	guns.twirl_left = maxf(guns.twirl_left - delta, 0.0)
 	for use in uses.running:
 		use.seconds += delta
 
@@ -84,6 +85,7 @@ func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: b
 		bullets: int) -> void:
 	_hold(which)
 	guns.stop_loading()
+	guns.stop_showing_off()
 	guns.fire_wait[which] = 1.0 / arsenal[which].fire_rate
 	guns.is_heavy = is_heavy
 	guns.burst = clampi(bullets, 1, Revolver.CHAMBERS)
@@ -97,6 +99,7 @@ func show_loading(which: int, loaded: int, goes_on: bool) -> void:
 	_hold(which)
 	guns.loaded[which] = loaded
 	guns.is_loading = goes_on
+	guns.stop_showing_off()
 	guns.load_left = arsenal[which].reload_time
 	load_changed.emit()
 
@@ -137,12 +140,14 @@ func show_end_of_ability(number: int, at: Vector3, landed: bool) -> void:
 		stop_using(use, at, landed)
 
 
-func show_knife(is_wind_up: bool, which := guns.current) -> void:
+## They wind up with a blade, or show off whatever they hold.
+func show_gesture(is_wind_up: bool, which := guns.current) -> void:
 	_hold(which)
-	if is_wind_up:
-		wound_up.emit()
-	else:
+	if not is_wind_up:
+		guns.twirl_left = gun().trick_time
 		twirled.emit()
+	elif gun() is Blade:
+		wound_up.emit()
 
 
 func show_move(event: PlayerMover.Event, amount: float) -> void:
@@ -212,6 +217,8 @@ func _follow(now: Snapshot) -> void:
 	_hold(now.gun)
 	# Their shot is heard of before the last pictures of it getting ready.
 	guns.charged = now.charged if gun() is Revolver and guns.fire_wait[guns.current] <= 0.0 else 0
+	if guns.charged > 0 or (zoomed > 0.0 and not gun() is Blade):
+		guns.stop_showing_off()
 
 
 func _hold(which: int) -> void:
@@ -219,4 +226,5 @@ func _hold(which: int) -> void:
 		guns.last = guns.current
 		guns.current = which
 		guns.stop_loading()
+		guns.stop_showing_off()
 		swapped.emit(gun())

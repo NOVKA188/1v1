@@ -594,9 +594,9 @@ func test_blades_move_the_same_in_both_games() -> void:
 		seen.clear()
 		_look.gun = which
 		await _wait(0.2)
-		_link.tell([_say.KNIFE, _there, which, false])
+		_link.tell([_say.GESTURE, _there, which, false])
 		_link.tell([_say.SHOT, _there, which, 1, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])
-		_link.tell([_say.KNIFE, _there, which, true])
+		_link.tell([_say.GESTURE, _there, which, true])
 		_link.tell([_say.SHOT, _there, which, 2, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0, 1])
 		await _wait(0.1)
 		_check(friend.gun() == blade, "they hold their %s" % blade.title)
@@ -610,12 +610,50 @@ func test_blades_move_the_same_in_both_games() -> void:
 		await _wait(1.0)
 		await _press("zoom", 0.05)
 		await _wait(0.5)
-		_check(_told(_say.KNIFE) == [[_say.KNIFE, _here, which, false], [_say.KNIFE, _here, which, true]],
+		_check(_told(_say.GESTURE) == [[_say.GESTURE, _here, which, false], [_say.GESTURE, _here, which, true]],
 				"they get to know that you show it off and that you wind up")
 		var strikes := _told(_say.SHOT)
 		_check(strikes.size() == 2 and not strikes[0][6] and strikes[1][6], "and which strike is the heavy one")
 		await _wait(1.0)
 	_player.carried[-1] = blade_before
+	await _part()
+
+
+func test_both_see_how_a_gun_is_shown_off() -> void:
+	await _meet()
+	_stand(Vector3(0, 0, 8))
+	await _put(Vector3.ZERO)
+	var friend: Friend = _game.rival()
+	var seen: Array[String] = []
+	friend.wound_up.connect(func() -> void: seen.append("wind up"))
+	friend.twirled.connect(func() -> void: seen.append("show off"))
+	for which: int in [RIFLE, RAIL]:
+		var gun: Gun = _settings.guns[which]
+		seen.clear()
+		_look.gun = which
+		_look.zoomed = 0.0
+		await _wait(0.2)
+		_link.tell([_say.GESTURE, _there, which, false])
+		await _wait(0.3)
+		_check(seen == ["show off"] and friend.guns.showing(gun) > 0.1, "you see them show off their %s" % gun.title)
+		_link.tell([_say.GESTURE, _there, which, true])
+		await _wait(0.1)
+		_check(seen == ["show off"], "nobody winds up with a gun")
+		_look.zoomed = 1.0
+		await _wait(0.2)
+		_check(friend.guns.showing(gun) < 0.0, "it is over when they aim")
+		_look.zoomed = 0.0
+		await _wait(0.2)
+		_link.tell([_say.GESTURE, _there, which, false])
+		await _wait(gun.trick_time + 0.2)
+		_check(seen.size() == 2 and friend.guns.showing(gun) < 0.0, "or when it is done")
+
+		_heard.clear()
+		_player.guns.current = which
+		await _press("inspect", 0.05)
+		await _wait(0.3)
+		_check(_told(_say.GESTURE) == [[_say.GESTURE, _here, which, false]], "and they get to know that you show off yours")
+		await _wait(gun.trick_time)
 	await _part()
 
 

@@ -43,6 +43,21 @@ const SEAT := Vector3(0.0, 0.0, 0.0432)
 ## The left hand holds the ring from below, or it would hide it from you.
 const BELOW := Vector3(-0.02, -0.06, 0.02)
 
+## Twice around the finger. Then the cylinder swings out, runs, and is flicked shut.
+const TRICK := [
+	[0.0, Vector3.ZERO, Vector3.ZERO, 0.0, 0.0],
+	[0.2, Vector3(-0.14, 0.12, -0.14), Vector3(4.0, 74.0, 0.0), 0.05, 0.0],
+	[0.5, Vector3(-0.15, 0.13, -0.14), Vector3(4.0, 80.0, 0.0), -1.0, 0.0],
+	[0.8, Vector3(-0.14, 0.13, -0.12), Vector3(6.0, 72.0, -4.0), -1.97, 0.0],
+	[0.98, Vector3(-0.13, 0.12, -0.06), Vector3(26.0, 48.0, -14.0), -2.0, 0.0],
+	[1.7, Vector3(-0.12, 0.13, -0.06), Vector3(30.0, 44.0, -20.0), -2.0, 0.0],
+	[1.84, Vector3(-0.13, 0.11, -0.06), Vector3(24.0, 34.0, 22.0), -2.0, 0.0],
+	[2.0, Vector3(-0.12, 0.11, -0.06), Vector3(20.0, 34.0, -6.0), -2.0, 0.0],
+	[2.4, Vector3.ZERO, Vector3.ZERO, -2.0, 0.0],
+]
+const RUNS := Vector2(1.08, 1.78)
+const TIMES_AROUND := 4.0
+
 var _charged := 0
 var _turns := 0
 var _angle := 0.0
@@ -66,6 +81,12 @@ var _glow_size := 1.0
 @onready var _lights: Array[Node] = _cylinder.find_children("Light*")
 @onready var _vents: Array[Node] = _held.find_children("Vent*")
 @onready var _glow: Node3D = $Held/Glow
+
+
+func _ready() -> void:
+	super()
+	_pivot = _trigger.position
+	_trick.assign(TRICK.map(HandPose.with_gun))
 
 
 func show_close_up(zoom: float) -> void:
@@ -126,8 +147,13 @@ func _pull_back(rested: float) -> void:
 func _tremble() -> void:
 	_full = lerpf(_full, 1.0 if _charged == CHAMBERS else 0.0, 1.0 - exp(-8.0 * _delta))
 	var now := _time * TREMBLE_PACE
-	_held.position = Vector3(sin(now), sin(now * 1.31 + 1.0), 0.0) * TREMBLE * _full
+	_held.position += Vector3(sin(now), sin(now * 1.31 + 1.0), 0.0) * TREMBLE * _full
 	_held.rotate_object_local(Vector3.RIGHT, sin(now * 0.83 + 2.0) * TREMBLE_TURN * _full)
+
+
+func _perform(now: float, share: float) -> void:
+	_crane.rotation.z = maxf(_crane.rotation.z, OPEN * _between(0.96, 1.08, 1.76, 1.84, now) * share)
+	_cylinder.rotation.z = _angle + TAU * wrapf(TIMES_AROUND * _run_out(RUNS, now), -0.5, 0.5) * share
 
 
 # --- Loading --------------------------------------------------------------

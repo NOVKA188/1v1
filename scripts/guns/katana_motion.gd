@@ -209,7 +209,7 @@ var _in_at := INF
 
 func _init() -> void:
 	combo_time = 1.3
-	_points = [Pose.of(SHOWN)]
+	_points = [HandPose.with_blade(SHOWN)]
 
 
 func draw() -> void:

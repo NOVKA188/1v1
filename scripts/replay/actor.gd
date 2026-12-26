@@ -28,6 +28,7 @@ func follow(now: Snapshot, delta: float) -> void:
 func jump_to(now: Snapshot) -> void:
 	life = -1
 	guns.stop_loading()
+	guns.stop_showing_off()
 	_powers.forget_all()
 	follow(now, 0.0)
 	if now and now.down:

@@ -4,9 +4,10 @@ extends Node3D
 ## points along -z.
 
 ## Where your own hand holds a gun, seen from your eyes, and where the elbow is when the hand
-## moves around, seen from there.
+## moves around, seen from there. That is also where your own fist is on it.
 const IN_YOUR_HAND := Vector3(0.27, -0.265, -0.7)
 const ELBOW := Vector3(0.16, -0.42, 0.62)
+const FIST := Vector3(0.0, -0.055, 0.03)
 
 ## Off for the gun in the hands of your own shadow.
 var can_flash := true
@@ -82,6 +83,11 @@ func mirror() -> Plane:
 ## Where the hand is, seen from where the model was put.
 func hand() -> Vector3:
 	return Vector3.ZERO
+
+
+## The same for your own fist, which you see the end of.
+func fist() -> Vector3:
+	return FIST
 
 
 func elbow() -> Vector3:

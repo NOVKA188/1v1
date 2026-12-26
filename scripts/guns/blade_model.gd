@@ -33,7 +33,7 @@ var _closer := Vector3.ZERO
 
 
 ## Where the blade is, seen from the hand.
-@abstract func _blade_at(pose: BladeMotion.Pose) -> Transform3D
+@abstract func _blade_at(pose: HandPose) -> Transform3D
 
 
 func _ready() -> void:
@@ -62,6 +62,10 @@ func mirror() -> Plane:
 
 
 func hand() -> Vector3:
+	return _hand.position
+
+
+func fist() -> Vector3:
 	return _hand.position
 
 
@@ -98,7 +102,7 @@ func step(delta: float) -> void:
 	_draw_trail()
 
 
-func _hand_at(pose: BladeMotion.Pose) -> Transform3D:
+func _hand_at(pose: HandPose) -> Transform3D:
 	return Transform3D(Basis(pose.turn), pose.place + _closer)
 
 
@@ -149,5 +153,5 @@ func _arc(along: PackedFloat64Array) -> PackedVector3Array:
 	return points
 
 
-func _tip_at(pose: BladeMotion.Pose) -> Vector3:
+func _tip_at(pose: HandPose) -> Vector3:
 	return _hand_at(pose) * _blade_at(pose) * tip

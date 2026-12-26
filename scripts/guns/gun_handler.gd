@@ -18,7 +18,7 @@ signal clicked
 signal load_changed
 ## A heavy strike has begun and lands in a moment.
 signal wound_up
-## A blade is shown off.
+## A gun or a blade is shown off.
 signal twirled
 
 const SWAP_TIME := 0.22
@@ -44,12 +44,12 @@ func refill(s: GunState) -> void:
 
 
 func step(s: GunState, cmd: GunCommand, dt: float) -> void:
+	s.twirl_left = maxf(s.twirl_left - dt, 0.0)
 	dt *= cmd.haste
 	for i in guns.size():
 		s.fire_wait[i] = maxf(s.fire_wait[i] - dt, 0.0)
 		s.loaded[i] = mini(s.loaded[i], guns[i].shots)
 	s.raise_left = maxf(s.raise_left - dt, 0.0)
-	s.twirl_left = maxf(s.twirl_left - dt, 0.0)
 
 	if cmd.choose >= 0 and cmd.choose < guns.size() and cmd.choose != s.current:
 		s.last = s.current
@@ -70,6 +70,12 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 	s.was_pulled = cmd.fire
 
 
+func _show_off(s: GunState) -> void:
+	s.wants_twirl = false
+	s.twirl_left = guns[s.current].trick_time
+	twirled.emit()
+
+
 # --- Guns -----------------------------------------------------------------
 
 
@@ -80,20 +86,25 @@ func _handle_gun(s: GunState, gun: Gun, cmd: GunCommand, is_ready: bool, dt: flo
 			clicked.emit()
 		_load(s, gun, dt)
 		return
+	if cmd.second:
+		s.stop_showing_off()
+	elif cmd.show_off and s.twirl_left == 0.0:
+		s.wants_twirl = true
 	if cmd.reload and s.loaded[s.current] < gun.shots:
 		s.wants_load = true
 	var revolver := gun as Revolver
 	if revolver and cmd.fire and not s.was_pulled:
 		# A click between two shots is over before the gun is ready.
 		s.wants_fire = true
-	if not is_ready:
-		return
-	if s.wants_load or s.loaded[s.current] == 0:
-		_start_loading(s, gun)
-	elif revolver:
-		_charge(s, revolver, cmd, dt)
-	elif cmd.fire or s.wants_fire:
-		_pull_trigger(s, gun, cmd.is_free)
+	if is_ready:
+		if s.wants_load or s.loaded[s.current] == 0:
+			_start_loading(s, gun)
+		elif revolver:
+			_charge(s, revolver, cmd, dt)
+		elif cmd.fire or s.wants_fire:
+			_pull_trigger(s, gun, cmd.is_free)
+	if s.wants_twirl and s.raise_left <= 0.0 and (is_ready or not gun.trick_waits):
+		_show_off(s)
 
 
 ## The first bullet is ready as soon as the trigger is pulled.
@@ -108,6 +119,8 @@ func _charge(s: GunState, revolver: Revolver, cmd: GunCommand, dt: float) -> voi
 			s.charged += 1
 			s.charge_left += revolver.charge_time
 	s.wants_fire = false
+	if s.charged > 0:
+		s.stop_showing_off()
 	if s.charged > 0 and not cmd.fire:
 		_pull_trigger(s, revolver, cmd.is_free, mini(s.charged, most))
 
@@ -125,6 +138,7 @@ func _pull_trigger(s: GunState, gun: Gun, is_free: bool, bullets := 1) -> void:
 
 func _start_loading(s: GunState, gun: Gun) -> void:
 	s.stop_loading()
+	s.stop_showing_off()
 	s.is_loading = true
 	s.load_left = gun.reload_time
 	if not gun.loads_singly:
@@ -167,9 +181,7 @@ func _handle_blade(s: GunState, blade: Blade, cmd: GunCommand, is_ready: bool, d
 	elif is_ready and cmd.second:
 		_wind_up(s, blade)
 	elif is_ready and s.wants_twirl:
-		s.wants_twirl = false
-		s.twirl_left = blade.trick_time
-		twirled.emit()
+		_show_off(s)
 
 
 ## A heavy strike lands after a moment.

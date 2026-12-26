@@ -11,32 +11,12 @@ extends RefCounted
 ## gone around by then, and last how far the handle has slipped out of the fist for that,
 ## from 0 to 1.
 
-## Where the hand is and how it is turned, and where that leaves the blade.
-class Pose:
-	var time := 0.0
-	var place := Vector3.ZERO
-	var turn := Quaternion.IDENTITY
-	var spins: PackedFloat64Array = []
-	var slip := 0.0
-
-	static func of(point: Array) -> Pose:
-		var pose := Pose.new()
-		pose.time = point[0]
-		pose.place = point[1]
-		var down := -(point[2] as Vector3).normalized()
-		var side := -(point[3] as Vector3).slide(down).normalized()
-		pose.turn = Basis(side, down, side.cross(down)).get_rotation_quaternion()
-		pose.spins = point.slice(4, -1)
-		pose.slip = point[-1]
-		return pose
-
-
 ## Your own hands may move differently, because you look along them.
 var is_own := false
 ## An attack this soon after another one comes from the other side.
 var combo_time := 0.9
 
-var _points: Array[Pose] = []
+var _points: Array[HandPose] = []
 var _time := 0.0
 ## When the blade cuts in this move. Most of them do not.
 var _cuts := Vector2.INF
@@ -79,27 +59,8 @@ func step(delta: float) -> void:
 
 
 ## Where hand and blade are now, or were that many seconds ago in the same move.
-func pose(ago := 0.0) -> Pose:
-	var time := maxf(_time - ago, 0.0)
-	var next := 1
-	while next < _points.size() and _points[next].time <= time:
-		next += 1
-	if next == _points.size():
-		return _points[-1]
-	var a := _points[next - 1]
-	var b := _points[next]
-	var before := _points[maxi(next - 2, 0)]
-	var after := _points[mini(next + 1, _points.size() - 1)]
-	var share := (time - a.time) / (b.time - a.time)
-	var times := [b.time - a.time, before.time - a.time, after.time - a.time]
-	var now := Pose.new()
-	now.place = a.place.cubic_interpolate_in_time(b.place, before.place, after.place, share, times[0], times[1], times[2])
-	now.turn = a.turn.spherical_cubic_interpolate_in_time(b.turn, before.turn, after.turn, share, times[0], times[1], times[2])
-	for i in a.spins.size():
-		now.spins.append(cubic_interpolate_in_time(a.spins[i], b.spins[i], before.spins[i], after.spins[i],
-				share, times[0], times[1], times[2]))
-	now.slip = lerpf(a.slip, b.slip, smoothstep(0.0, 1.0, share))
-	return now
+func pose(ago := 0.0) -> HandPose:
+	return HandPose.during(_points, maxf(_time - ago, 0.0))
 
 
 ## How long ago the blade was still cutting, and since when. Both are 0 if it is not.
@@ -120,7 +81,7 @@ func along_cut(ago: float) -> float:
 
 
 ## Where hand and blade are when that much of the cut is over.
-func in_cut(along: float) -> Pose:
+func in_cut(along: float) -> HandPose:
 	return pose(_time - lerpf(_cuts.x, _cuts.y, along))
 
 
@@ -134,10 +95,10 @@ func shine() -> float:
 
 ## Goes on from wherever the hand is now, and cuts between these two moments.
 func _start(move: Array, cuts := Vector2.INF, from_scratch := false) -> void:
-	var points: Array[Pose] = []
+	var points: Array[HandPose] = []
 	if not from_scratch:
 		var now := pose()
-		var here := Pose.new()
+		var here := HandPose.new()
 		here.place = now.place
 		here.turn = now.turn
 		# Never more than half a turn away from where everything is held.
@@ -146,7 +107,7 @@ func _start(move: Array, cuts := Vector2.INF, from_scratch := false) -> void:
 		here.slip = now.slip
 		points.append(here)
 	for point: Array in move:
-		points.append(Pose.of(point))
+		points.append(HandPose.with_blade(point))
 	_points = points
 	_time = 0.0
 	_cuts = cuts

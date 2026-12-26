@@ -11,6 +11,9 @@ func _init() -> void:
 	sound = preload("res://audio/rail.wav")
 	volume_db = -5.0
 	heft = 1.6
+	trick_time = 1.55
+	trick_sounds = {0.36: preload("res://audio/rail_turn.wav"), 0.93: CAUGHT}
+	trick_waits = false
 	has_scope = true
 	resting_sounds = {0.05: preload("res://audio/charge.wav")}
 	best_from = 18.0

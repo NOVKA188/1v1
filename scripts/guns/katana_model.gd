@@ -54,20 +54,20 @@ func spread_out() -> void:
 ## It points back and down, but never into the floor.
 func hang(hips: Transform3D, height: float) -> void:
 	var down := Vector3(-0.12, -minf(0.42, height * 0.4), 0.9)
-	var place := BladeMotion.Pose.of([0.0, AT_THE_HIP, down, Vector3.DOWN, 0.0])
+	var place := HandPose.with_blade([0.0, AT_THE_HIP, down, Vector3.DOWN, 0.0])
 	_sheath.visible = true
 	_sheath.transform = hips * Transform3D(Basis(place.turn), place.place).scaled_local(Vector3.ONE * size)
 
 
-func _blade_at(pose: BladeMotion.Pose) -> Transform3D:
+func _blade_at(pose: HandPose) -> Transform3D:
 	var turned := Basis(Vector3.BACK, pose.spins[0] * TAU).scaled(Vector3.ONE * _size)
 	return Transform3D(turned, turned * -HELD)
 
 
-func _sheath_at(pose: BladeMotion.Pose) -> Transform3D:
+func _sheath_at(pose: HandPose) -> Transform3D:
 	var places: Array[Transform3D] = []
 	for where: Array in [KatanaMotion.HANGS, KatanaMotion.HELD_UP]:
-		var with_sword := BladeMotion.Pose.of(where)
+		var with_sword := HandPose.with_blade(where)
 		places.append(_hand_at(with_sword) * _blade_at(with_sword))
 	return places[0].interpolate_with(places[1], pose.spins[1]).translated(AWAY * pose.slip)
 

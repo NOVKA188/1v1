@@ -47,7 +47,8 @@ another window. **Frame limit** on the same page changes that.
 | Left mouse | Fire, or slash or stab with your blade. Hold it to go on |
 | Right mouse | Hold to zoom in. With a blade: a heavy strike |
 | 1 to 3, mouse wheel | Take out one of your three guns |
-| 4 or F | Take out your blade. With it in hand, show it off |
+| 4 or F | Take out your blade. The same key again shows it off |
+| Y | Show off what you have in your hand. Every gun has a trick of its own |
 | Q | Back to what you had out last |
 | R | Reload the gun in your hand |
 | X or middle mouse, G | Use your first or your second [ability](#abilities) |
@@ -110,6 +111,11 @@ From behind, each takes twice as much. A heavy strike with the right mouse butto
 65, 90 or 50 health, but needs a moment to land, the longest one with the katana. In the
 back it always kills, however much health they have. With a blade in hand you are 15 %
 faster on your feet, and hops and slides take you to a higher speed.
+
+Press Y to **show off** whatever you hold. Every gun and every blade has a trick of its
+own: the rail gun turns all the way around, the revolver twirls around your finger, and
+the Desert Eagle flips through the air. Others see and hear it. A shot, a reload or
+aiming ends it at once.
 
 What is left of somebody shows what killed them. After a shotgun, only two legs still stand
 there, a plasma gun melts them to a puddle, and each bullet of a revolver knocks one part off.
@@ -442,7 +448,7 @@ openssl rsa -in admin.key -pubout
 | --- | --- |
 | `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so tests can repeat it exactly. |
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
-| `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, and how the guns look. |
+| `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, how the guns look, and what the hands do with them. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |

@@ -26,6 +26,7 @@ const HELP := {
 	next_gun = "Take out the next gun",
 	previous_gun = "Take out the one before",
 	last_gun = "Back to the gun you had out last",
+	inspect = "Show off what you have in your hand. Every gun has a trick of its own",
 	ability_1 = "Use your first ability, in a match with abilities",
 	ability_2 = "Use your second ability",
 	scores = "Hold it to see the kills, deaths, assists and accuracy of everybody",
@@ -64,6 +65,7 @@ const MOUSE_BUTTONS := {
 @export var next_gun: PackedStringArray = ["wheel down"]
 @export var previous_gun: PackedStringArray = ["wheel up"]
 @export var last_gun: PackedStringArray = ["Q"]
+@export var inspect: PackedStringArray = ["Y"]
 
 @export_group("Other")
 @export var ability_1: PackedStringArray = ["X", "middle mouse"]
