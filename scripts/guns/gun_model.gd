@@ -11,6 +11,9 @@ const FIST := Vector3(0.0, -0.055, 0.03)
 
 ## Off for the gun in the hands of your own shadow.
 var can_flash := true
+## So many pixels are added on each side in the small picture of the kill feed, if it would be
+## too thin there to tell what it is.
+var stouter := 0.0
 
 var _flash: MuzzleFlash
 ## What its parts are made of, while they look like something else.

@@ -42,7 +42,9 @@ func _ready() -> void:
 	var area := Vector2(box.size.x if is_blade else box.size.z, box.size.y)
 	area = area.max(Vector2(0.01, 0.01))
 	var pixels := minf(clampf(area.x * PER_METRE, SHORTEST, LONGEST) / area.x, TALLEST / area.y)
-	shown = (area * pixels * MARGIN).ceil()
+	light.grow = _model.stouter > 0.0
+	light.grow_amount = _model.stouter / pixels
+	shown = (area * pixels * MARGIN + Vector2.ONE * 2.0 * _model.stouter).ceil()
 	size = Vector2i(shown * FINE)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL

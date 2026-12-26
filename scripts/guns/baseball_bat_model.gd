@@ -14,6 +14,7 @@ func _init() -> void:
 	tip = Vector3(0.0, -0.74, 0.0)
 	trail = 0.2
 	trail_width = 0.32
+	stouter = 0.9
 
 
 func helping_hand() -> Vector3:
