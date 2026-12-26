@@ -116,6 +116,13 @@ func test_accuracy_is_how_many_shots_hit() -> void:
 	_check(yours.shots == 4, "a slash is no shot")
 	_beat(_player, _player, 5.0)
 	_check(yours.hits == 2, "hurting yourself is no hit")
+	var sent_back := Hit.new()
+	sent_back.shooter = _player
+	sent_back.gun = _settings.guns[2]
+	sent_back.is_special = true
+	sent_back.amount = 5.0
+	them.take(sent_back)
+	_check([yours.shots, yours.hits] == [4, 2], "nor is what they fired and you sent back")
 	_game.restart()
 	_check(_game.tally_of(_player).accuracy() == "-", "a new match starts over")
 	_settings.rules.health = 100.0

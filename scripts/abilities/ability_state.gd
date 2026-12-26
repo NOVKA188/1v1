@@ -12,8 +12,7 @@ var notes: Array[Dictionary] = []
 var running: Array[AbilityUse] = []
 ## Time left on a press that came a little too early, for each key.
 var wanted: Array[float] = [0.0, 0.0]
-## Shots of others that they have turned around so far, and how often they have used any
-## ability.
+## Shots that they have turned around so far, and how often they have used any ability.
 var turned := 0
 var count := 0
 

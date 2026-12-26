@@ -34,6 +34,7 @@ const CHAPTERS := {
 		["{gun_1}, {gun_2}, {gun_3}", "Take out one of your three guns. You choose them on the page Guns, and your melee weapon too"],
 		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],
 		["{all knife}", "Your melee weapon: {fire} strikes, {zoom} strikes hard. The same key again shows it off. A hard strike in the back always kills"],
+		["Baseball bat", "Swing just before a rocket, a grenade or a bolt of plasma gets to you, and it flies where you look and is yours. After a hard swing it is much faster and stronger. They can bat it back, too"],
 		["{all inspect}", "Show off what you have in your hand. Every gun has a trick of its own. A shot or anything else you do ends it at once"],
 		["Empty gun", "It loads by itself, but only in your hand. Taking out another one is quicker"],
 		["Desert Eagle", "One shot to the head has enough for three of them, and two to the body kill. It only shoots straight while you zoom in, and throws your aim up, so wait for it or pull it back down"],

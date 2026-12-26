@@ -36,6 +36,7 @@ func refill(s: GunState) -> void:
 	s.fire_wait.clear()
 	s.raise_left = 0.0
 	s.strike_wait = 0.0
+	s.swing_left = 0.0
 	s.stop_showing_off()
 	s.stop_loading()
 	for gun in guns:
@@ -45,6 +46,7 @@ func refill(s: GunState) -> void:
 
 func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 	s.twirl_left = maxf(s.twirl_left - dt, 0.0)
+	s.swing_left = maxf(s.swing_left - dt, 0.0)
 	dt *= cmd.haste
 	for i in guns.size():
 		s.fire_wait[i] = maxf(s.fire_wait[i] - dt, 0.0)
@@ -56,6 +58,7 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 		s.current = cmd.choose
 		s.raise_left = SWAP_TIME
 		s.strike_wait = 0.0
+		s.swing_left = 0.0
 		s.stop_showing_off()
 		s.stop_loading()
 		swapped.emit(guns[s.current])
@@ -160,7 +163,9 @@ func _load(s: GunState, gun: Gun, dt: float) -> void:
 
 
 func _fire(s: GunState) -> void:
+	var bat := guns[s.current] as BaseballBat
 	s.fired += 1
+	s.swing_left = bat.swing_time if bat else 0.0
 	s.stop_showing_off()
 	fired.emit(guns[s.current], s.fired)
 

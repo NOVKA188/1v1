@@ -30,6 +30,8 @@ var burst := 1
 ## Whether the last strike with a blade was a heavy one, and the time until it lands.
 var is_heavy := false
 var strike_wait := 0.0
+## Time left in which a bat still meets shots that come by.
+var swing_left := 0.0
 ## Time left on showing off what is in hand, and whether that was asked for while it was busy.
 var twirl_left := 0.0
 var wants_twirl := false

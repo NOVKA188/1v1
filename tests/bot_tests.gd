@@ -617,7 +617,7 @@ func test_a_better_one_misses_fewer_chances() -> void:
 
 func test_it_blinks_out_of_the_way_of_rockets() -> void:
 	var hurt: Array[float] = [0.0, 0.0]
-	for round in 6:
+	for round in 12:
 		var blinks := round % 2
 		seed(8 + round / 2)
 		await _meet(20.0, Level.EXTRA_HARD, 3)
@@ -701,6 +701,36 @@ func test_it_sends_rockets_back_to_you() -> void:
 	await _under_fire(6.0)
 	var own := hits.filter(func(hit: Hit) -> bool: return hit.gun is RocketLauncher and hit.shooter == _bot)
 	_check(own.size() > 0, "%d of your rockets came back" % own.size())
+
+
+func test_a_good_one_bats_rockets_back_to_you() -> void:
+	for bats: float in [0.0, 1.0]:
+		seed(2)
+		await _meet(36.0, Level.EXTRA_HARD, 3)
+		_bot._runner.ideas = 1
+		_bot.skill.dashes = 0.0
+		_bot.skill.bats_back = bats
+		_bot.carry([RAIL, BAT])
+		var hits := _hits_on(_target)
+		await _under_fire(15.0)
+		var back := hits.filter(func(hit: Hit) -> bool: return hit.is_sent_back() and hit.shooter == _bot).size()
+		_check(back > 2 if bats else back == 0, "bats back %.0f of them: %d rockets hit you" % [bats, back])
+
+
+func test_it_only_takes_out_its_bat_if_there_is_time() -> void:
+	for case: Array in [[36.0, true], [9.0, false]]:
+		seed(3)
+		await _meet(case[0], Level.EXTRA_HARD, 3)
+		_bot.skill.dashes = 0.0
+		_bot.skill.bats_back = 1.0
+		_bot.skill.shoots = false
+		_bot.skill.runs_light = false
+		_bot.carry([RAIL, BAT])
+		_look_at_each_other()
+		var taken: Array[Gun] = []
+		_bot.swapped.connect(func(gun: Gun) -> void: taken.append(gun))
+		await _under_fire(3.0)
+		_check((_guns[BAT] in taken) == case[1], "rockets from %.0f m away: it took out %d weapons" % [case[0], taken.size()])
 
 
 func test_it_throws_you_off_an_edge() -> void:

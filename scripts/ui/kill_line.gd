@@ -50,7 +50,9 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 	if hit.is_unscoped:
 		row.add_child(_drawn(SCOPE, _draw_no_scope))
 		row.add_child(_name("No scope", GOLD))
-	if hit.is_special:
+	if hit.is_sent_back():
+		row.add_child(_drawn(MARK, _draw_sent_back))
+	elif hit.is_special:
 		row.add_child(_drawn(MARK, _draw_mark.bind(hit.gun is Blade)))
 	if hit.place == DeadlyPlace.Kind.VOID:
 		row.add_child(_drawn(PLACE, _draw_fall))
@@ -99,6 +101,16 @@ static func _draw_mark(on: Control, from_behind: bool) -> void:
 	on.draw_circle(Vector2(13.0, 7.0), 6.0, FAINT if from_behind else GOLD, true, -1.0, true)
 	if from_behind:
 		on.draw_colored_polygon([Vector2(-3.0, 13.5), Vector2(12.0, 18.5), Vector2(-3.0, 21.5), Vector2(0.5, 17.8)], GOLD)
+
+
+## An arrow that came from them, turned around and goes back.
+static func _draw_sent_back(on: Control) -> void:
+	var line := PackedVector2Array([Vector2(21.0, 19.5)])
+	for i in 13:
+		line.append(Vector2(8.5, 13.0) + Vector2.from_angle(PI * 0.5 + PI * i / 12.0) * 6.5)
+	line.append(Vector2(14.0, 6.5))
+	on.draw_polyline(line, GOLD, 3.4, true)
+	on.draw_colored_polygon(PackedVector2Array([Vector2(13.5, 0.0), Vector2(22.5, 6.5), Vector2(13.5, 13.0)]), GOLD)
 
 
 ## Somebody falls head first, with arms and legs in the air.

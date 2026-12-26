@@ -213,8 +213,8 @@ func test_a_wall_stops_the_shockwave() -> void:
 func test_the_shockwave_turns_shots_around() -> void:
 	await _duel(30.0, SHOCKWAVE)
 	var turned: Array[int] = []
-	_shooter.shot_turned.connect(func(_from: Fighter, number: int, new_number: int, _where: Vector3, _velocity: Vector3) -> void:
-		turned.append_array([number, new_number]))
+	_shooter.shot_turned.connect(func(shot: Projectile, new_number: int, _where: Vector3, _velocity: Vector3) -> void:
+		turned.append_array([shot.number, new_number]))
 	_target.look_at_point(_shooter.middle())
 	_guns[ROCKETS].shoot(_target, _target.eyes(), (_shooter.middle() - _target.eyes()).normalized(), 7)
 	await _wait(0.52)

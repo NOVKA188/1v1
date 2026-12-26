@@ -116,8 +116,8 @@ func watch(who: Fighter) -> void:
 			_note(What.ABILITY, who, [use.number, use.from, use.to]))
 	who.stopped_using.connect(func(use: AbilityUse) -> void:
 		_note(What.ABILITY_OVER, who, [use.number, use.at, use.landed]))
-	who.shot_turned.connect(func(from: Fighter, number: int, new_number: int, at: Vector3, velocity: Vector3) -> void:
-		_note(What.TURN, who, [_role_of(from), number, new_number, at, velocity]))
+	who.shot_turned.connect(func(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3) -> void:
+		_note(What.TURN, who, [_role_of(shot.shooter), shot.number, new_number, at, velocity]))
 
 
 func forget(who: Fighter) -> void:

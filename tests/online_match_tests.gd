@@ -790,6 +790,84 @@ func test_a_shot_that_is_turned_around_changes_sides_in_both_games() -> void:
 	await _part_without_abilities()
 
 
+## Their game shows you a moment late, so your shot is there before you could know.
+func test_your_shot_waits_a_moment_if_a_friend_may_bat_it_back() -> void:
+	await _meet()
+	await _wait(1.2)
+	var took: Array[float] = []
+	for case: Array in [[RIFLE, false], [BAT, false], [BAT, true]]:
+		_look.gun = case[0]
+		_look.yaw = PI
+		_stand(Vector3(0, 0, 8))
+		await _put(Vector3.ZERO)
+		_heard.clear()
+		var friend: Friend = _game.rival()
+		var aim: Vector3 = (friend.middle() - _player.eyes()).normalized()
+		_settings.guns[ROCKET].shoot(_player, _player.eyes(), aim, 60)
+		var shot: Projectile = Nearby.all(Projectile.GROUP, _player)[0]
+		var seconds := 0.0
+		while is_instance_valid(shot) and shot.is_flying():
+			await tree.physics_frame
+		if case[1]:
+			_link.tell([_say.SHOT, _there, BAT, 9, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0, 1])
+			_link.tell([_say.TURN, _there, _here, 60, -1, Vector3(0, 1.6, 0), Vector3.BACK * 72.0])
+		while _told(_say.HIT).is_empty() and seconds < 0.3:
+			await tree.physics_frame
+			seconds += TICK
+		took.append(seconds)
+		if case[1]:
+			_check(_told(_say.HIT).is_empty(), "it does not hit them any more")
+			_check(is_instance_valid(shot) and shot.shooter == friend, "but flies back and is theirs")
+			_link.tell([_say.BURST, _there, -1, Vector3(0, 1.6, 20)])
+	_check(took[0] < 0.05, "without a bat it goes off at once (%.3f s)" % took[0])
+	_near(took[1] - took[0], _game.rival().ping + 0.05, 0.03, "s more with a bat")
+	await _part()
+
+
+func test_you_bat_the_shots_of_a_friend_back() -> void:
+	_settings.loadout.blade = "Baseball bat"
+	await _meet()
+	for heavy: bool in [false, true]:
+		_stand(Vector3(0, 0, 8))
+		await _put(Vector3.ZERO)
+		_player.guns.current = BAT
+		await _wait(0.3)
+		_heard.clear()
+		var delay: float = _settings.guns[BAT].heavy_delay if heavy else 0.0
+		Input.action_press("zoom" if heavy else "fire")
+		await _wait(delay)
+		_link.tell([_say.SHOT, _there, ROCKET, 5, Vector3(0, 1.6, 1.0), Vector3.BACK, false, 0.0, 1])
+		await _wait(0.3)
+		Input.action_release("zoom" if heavy else "fire")
+		var turns := _told(_say.TURN)
+		_check(turns.size() == 1 and turns[0].slice(1, 5) == [_here, _there, 5, turns[0][4]] and turns[0][4] < 0, "%s: they hear that it is yours now" % heavy)
+		await _wait(0.2)
+		var hits := _told(_say.HIT)
+		var rocket: RocketLauncher = _settings.guns[ROCKET]
+		_check(hits.size() == 1 and hits[0].slice(1, 3) == [_here, _there] and hits[0][4] == ROCKET and hits[0][6], "and that it hit them")
+		_near(hits[0][5] if hits else 0.0, rocket.damage * (_settings.guns[BAT].home_run if heavy else 1.0), 0.1, "health")
+	_settings.reset(_settings.loadout)
+	await _part()
+
+
+func test_you_see_and_hear_a_friend_bat_a_shot_back() -> void:
+	await _meet()
+	_stand(Vector3(0, 0, 8))
+	await _put(Vector3.ZERO)
+	for which: int in [RIFLE, BAT]:
+		_look.gun = which
+		await _wait(0.1)
+		var before: Array[Node] = _game.find_children("*", "AudioStreamPlayer3D", true, false)
+		_settings.guns[ROCKET].shoot(_player, _player.eyes(), Vector3.UP, 70 + which)
+		if which == BAT:
+			_link.tell([_say.SHOT, _there, BAT, 9, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])
+		_link.tell([_say.TURN, _there, _here, 70 + which, -1 - which, Vector3(0, 1.6, 0), Vector3.UP * 53.0])
+		await _wait(0.1)
+		var clangs := _sounds_in(_game, "bat_shot.wav", before)
+		_check(clangs == int(which == BAT), "%s in their hands: %d clangs" % [_settings.guns[which].title, clangs])
+	await _part()
+
+
 func test_two_games_trade_places() -> void:
 	await _meet_with(SWAP)
 	var mine: Vector3 = _player.position

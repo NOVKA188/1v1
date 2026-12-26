@@ -5,6 +5,8 @@ extends "res://tests/picture_check.gd"
 ## The camera and what it looks at, seen from where they stood.
 const FROM := Vector3(1.8, 1.6, 4.8)
 const TO := Vector3(0.0, 0.6, 0.0)
+## A bat sends them out of the picture. The camera goes along if they are further away than this.
+const STAYS := 2.0
 ## Seconds after the hit, and how much of them can still be seen then: at least so many
 ## pixels, when nothing else is drawn. Somebody alive takes up about 1500.
 const MOMENTS: Dictionary[float, int] = {0.03: 700, 0.3: 250}
@@ -27,6 +29,9 @@ func _look_at(which: int, seconds: float) -> void:
 	var body: Node3D = await _case._finish(which)
 	await create_timer(seconds).timeout
 	paused = true
+	var now: Vector3 = body.pieces[0].global_position
+	if now.distance_to(middle) > STAYS:
+		_camera.look_at_from_position(now + FROM, now + TO)
 	_pictures.append(await _picture())
 	_show_only(body)
 	var with := await _picture()

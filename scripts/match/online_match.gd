@@ -146,6 +146,7 @@ func _physics_process(_delta: float) -> void:
 		_tell_paint()
 	if _ticks % PINGS_EVERY == 0:
 		_tell_pings()
+		_measure_ways()
 	_send()
 
 
@@ -299,8 +300,8 @@ func _speak_for(who: Fighter) -> void:
 			_tell_all([Say.ABILITY, who.seat, use.number, use.from, use.to]))
 	who.stopped_using.connect(func(use: AbilityUse) -> void:
 		_tell_all([Say.ABILITY_OVER, who.seat, use.number, use.at, use.landed]))
-	who.shot_turned.connect(func(from: Fighter, number: int, new_number: int, at: Vector3, velocity: Vector3) -> void:
-		_tell_all([Say.TURN, who.seat, from.seat, number, new_number, at, velocity]))
+	who.shot_turned.connect(func(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3) -> void:
+		_tell_all([Say.TURN, who.seat, shot.shooter.seat, shot.number, new_number, at, velocity]))
 	who.died.connect(func(hit: Hit) -> void:
 		var clocks := hit.clocks if hit.clocks else _clocks(hit.shooter, who)
 		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _cause(hit), hit.push, hit.from,
@@ -343,6 +344,17 @@ func _tell_pings() -> void:
 		for seat in Seat.MOST:
 			pings.append(_ping(_contacts[seat]) if _contacts.has(seat) else -1)
 		_tell_all([Say.PINGS, pings])
+
+
+## How long it takes to hear back from each friend. Between two guests, everything goes by way
+## of the host.
+func _measure_ways() -> void:
+	for who in _match.everybody():
+		var friend := who as Friend
+		var contact: Contact = _contacts.get(who.seat if Online.is_host else Seat.FIRST)
+		if friend and contact:
+			var from_there := _pings[who.seat] if who.seat < _pings.size() else 0
+			friend.ping = contact.link.ping + maxi(from_there, 0) / 1000.0
 
 
 ## Those that this game decides about: your player, and the computer's if you host.

@@ -7,11 +7,18 @@ extends Fighter
 ## A shot from here hit them. Their game has to take it from their health.
 signal struck(hit: Hit)
 
+## Word from them can be this much later than the ping says, because it waits for the next
+## tick here and there. And nobody waits longer than that for it. Both in seconds.
+const LATE := 0.05
+const PATIENCE := 0.3
+
 ## The name they chose. It can be empty.
 var title := ""
 ## Otherwise it is one of the computer's.
 var is_person := true
 var playback := Playback.new()
+## Seconds to their game and back.
+var ping := 0.0
 ## They are not ready to play, or not here yet.
 var is_away := true
 
@@ -47,6 +54,7 @@ func _wait_on(delta: float) -> void:
 	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - sooner, 0.0)
 	guns.load_left = maxf(guns.load_left - sooner, 0.0)
 	guns.twirl_left = maxf(guns.twirl_left - delta, 0.0)
+	guns.swing_left = maxf(guns.swing_left - delta, 0.0)
 
 
 func _decide(_delta: float) -> void:
@@ -55,6 +63,11 @@ func _decide(_delta: float) -> void:
 
 func decides_hits() -> bool:
 	return false
+
+
+## Without a bat, there is nothing to wait for.
+func takes_to_answer() -> float:
+	return minf(ping + LATE, PATIENCE) if gun() is BaseballBat else 0.0
 
 
 func start_over(_held := 0.0) -> void:
@@ -91,6 +104,7 @@ func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: b
 	guns.stop_showing_off()
 	guns.fire_wait[which] = 1.0 / arsenal[which].fire_rate
 	guns.is_heavy = is_heavy
+	guns.swing_left = arsenal[which].swing_time + LATE if arsenal[which] is BaseballBat else 0.0
 	guns.burst = clampi(bullets, 1, Revolver.CHAMBERS)
 	zoomed = how_close
 	shot_left.emit(number, from, way)
@@ -230,4 +244,5 @@ func _hold(which: int) -> void:
 		guns.current = which
 		guns.stop_loading()
 		guns.stop_showing_off()
+		guns.swing_left = 0.0
 		swapped.emit(gun())

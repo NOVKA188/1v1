@@ -58,7 +58,7 @@ func start(who: Fighter, use: AbilityUse) -> void:
 	var way := (use.to - use.from).normalized()
 	for shot: Projectile in Nearby.all(Projectile.GROUP, who):
 		if shot.shooter != who and shot.global_position.distance_to(who.middle()) < reach:
-			who.turn_shot(shot, way * shot.gun.flight_speed)
+			who.turn_shot(shot, shot.global_position, way * shot.gun.flight_speed)
 	if not Trace.is_clear(who, use.from, use.from + way * CLOSE):
 		# Whoever is falling already wants to go up all the same.
 		who.shove(-way * own_push + Vector3.UP * maxf(-who.state.velocity.y, 0.0) * maxf(-way.y, 0.0))

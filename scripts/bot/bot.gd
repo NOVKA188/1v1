@@ -93,6 +93,9 @@ const QUIET := 0.7
 const ENOUGH := 0.7
 ## In a fight it takes out another gun, unless this one is ready in so many seconds.
 const NEARLY_LOADED := 0.5
+## Its bat stays in its hands for this many seconds more after a shot, for the next one or
+## for the same one again.
+const RALLY := 0.8
 ## Loading makes a noise that carries this far. A good one then comes this close.
 const LOADING_HEARD := 14.0
 const PUNISHING := 4.0
@@ -163,6 +166,10 @@ var _blade_left := 0.0
 var _behind_for := 0.0
 ## It got you with its blade and wants to show off with it.
 var _is_proud := false
+## The shot that it thought of batting back last, and whether it will.
+var _ball: Projectile
+var _bats_ball := false
+var _rally_left := 0.0
 
 var _dash_wait := 0.0
 var _wits: Wits
@@ -601,7 +608,7 @@ func _best_dash() -> Vector3:
 ## Away from one of their shots, if there is still time.
 func _way_out_of_a_blast() -> Vector3:
 	var shot := _shot_to_fear()
-	return _way_from(shot) if shot else Vector3.ZERO
+	return _way_from(shot) if shot and not _will_bat(shot) else Vector3.ZERO
 
 
 ## One of theirs that it has noticed, and that will go off next to it.
@@ -693,7 +700,8 @@ func _tell_wits() -> void:
 	_wits.their_look = _their_look()
 	_wits.goal = _runner.goal
 	_wits.hides = _would_rather_hide()
-	_wits.danger = _shot_to_fear()
+	var shot := _shot_to_fear()
+	_wits.danger = shot if not _will_bat(shot) else null
 	_wits.is_in_line = _is_in_line()
 	_wits.is_lost = (not state.on_ground() and state.velocity.y < -LOST
 			and _runner.floor_under(position) == Vector3.INF)
@@ -815,6 +823,11 @@ func _shoot(delta: float) -> void:
 		_firing = not _firing
 		_burst_left = (skill.burst if _firing else skill.rest) * randf_range(0.6, 1.4)
 	_blade_left -= delta
+	_rally_left -= delta
+	var shot := _shot_to_fear()
+	if _will_bat(shot):
+		_bat_back(shot)
+		return
 	if _blade_pays_off():
 		_is_proud = false
 		if gun() is Blade:
@@ -826,7 +839,8 @@ func _shoot(delta: float) -> void:
 	if _fills_up():
 		return
 	if gun() is Blade:
-		_put_blade_away()
+		if _rally_left <= 0.0:
+			_put_blade_away()
 		return
 	if _runs_light():
 		_trigger.choose = carried[-1]
@@ -999,6 +1013,34 @@ func _blade_pays_off() -> bool:
 ## Over an edge behind you, a bat is worth more than any shot.
 func _bats_you_off(blade: Blade) -> bool:
 	return blade is BaseballBat and _sees and _runner.falls_off(_known, position, BATTED)
+
+
+## It makes up its mind once about every shot, as soon as it notices it.
+func _will_bat(shot: Projectile) -> bool:
+	if shot == null:
+		return false
+	if not is_same(shot, _ball):
+		_ball = shot
+		_bats_ball = (arsenal[carried[-1]] is BaseballBat and randf() < skill.bats_back
+				and (gun() is BaseballBat or _until_in_reach(shot) > GunHandler.SWAP_TIME))
+	return _bats_ball
+
+
+## Its swing meets whatever comes for a moment, so it begins a little early.
+func _bat_back(shot: Projectile) -> void:
+	var bat := gun() as BaseballBat
+	_rally_left = RALLY
+	if bat:
+		_trigger.fire = _until_in_reach(shot) < bat.swing_time * 0.5
+	else:
+		_trigger.choose = carried[-1]
+
+
+## Seconds until its bat can meet that shot.
+func _until_in_reach(shot: Projectile) -> float:
+	var bat: BaseballBat = arsenal[carried[-1]]
+	var closing := (shot.velocity - state.velocity).length()
+	return (eyes().distance_to(shot.global_position) - bat.reach) / maxf(closing, 0.01)
 
 
 func _is_behind_them() -> bool:

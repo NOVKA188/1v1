@@ -1272,6 +1272,17 @@ def bat_home_run():
     ), 2.4)
 
 
+def bat_shot():
+    """A rocket is hard and hollow as well, so the two of them clang. And off it goes."""
+    return pressed(mix(
+        crack(0.05, 1300, 9000, 0.007) * 1.0,
+        punch(0.22, 270, 85, 0.045) * 0.8,
+        ping(0.8, 1318.5, 0.15) * 0.6,
+        ping(0.45, 3136.0, 0.07) * 0.4,
+        later(0.025, whoosh(0.42, 1300, 3400, 800, width=0.7) * envelope(0.42, 0.03, 0.1) * 0.8),
+    ), 2.2)
+
+
 def bat_bonk():
     """Only a wall."""
     return pressed(mix(
@@ -1351,5 +1362,6 @@ if __name__ == "__main__":
         rail_on, rail_loop, water_loop, eaten,
         gun_catch, rail_turn, tumble, ball_run, drum_run, revolver_run, revolver_twirl,
         bat_draw, bat_swing, bat_heavy, bat_hit, bat_home_run, bat_bonk, bat_show, far_away, far_star,
+        bat_shot,
     ]):
         save_changed(make, seed)

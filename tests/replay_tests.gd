@@ -469,6 +469,22 @@ func test_shots_that_were_turned_around_fly_back_in_a_replay() -> void:
 	screen.free()
 
 
+func test_a_replay_has_the_clang_of_a_bat() -> void:
+	const ROCKET := 2
+	const BAT := 11
+	for swings: bool in [false, true]:
+		var recording := _made_up(3.0, BAT)
+		recording.note([60, What.SHOT, 0, ROCKET, 3, Vector3(0, 9, 0), Vector3.RIGHT, false, 0.0, 1])
+		if swings:
+			recording.note([75, What.SHOT, 1, BAT, 1, Vector3(6, 9, 0), Vector3.LEFT, true, 0.0, 1])
+		recording.note([80, What.TURN, 1, 0, 3, -1, Vector3(6, 9, 0), Vector3.LEFT * 72.0])
+		var screen: Variant = _show(recording, 50.0)
+		await _physics_ticks(40)
+		var clangs := _sounds_in(screen, "bat_shot.wav")
+		_check(clangs == int(swings), "with a swing: %s, clangs: %d" % [swings, clangs])
+		screen.free()
+
+
 func test_only_the_last_ones_are_kept() -> void:
 	_use_folder()
 	var recording := _made_up(1.0)
@@ -699,23 +715,25 @@ func _actor(screen: Variant, who: Fighter) -> Fighter:
 	return screen.actor(_role(screen.recording, who))
 
 
-## The first one stands still, and the second one runs past at ten metres per second.
-func _made_up(seconds: float) -> Recording:
+## The first one stands still, and the second one runs past at ten metres per second and
+## holds this weapon.
+func _made_up(seconds: float, held := 0) -> Recording:
 	var recording := Recording.new()
 	recording.cast(0, "One", true)
 	recording.cast(1, "Two", false)
 	recording.add_picture(0, _picture(Vector3.ZERO))
-	recording.add_picture(1, _picture(Vector3.ZERO))
+	recording.add_picture(1, _picture(Vector3.ZERO, 1, held))
 	while recording.length < seconds * Recording.SECOND:
 		recording.length += Recording.EVERY
 		recording.add_picture(0, _picture(Vector3.ZERO))
-		recording.add_picture(1, _picture(Vector3.RIGHT * recording.length / Recording.SECOND * 10.0))
+		recording.add_picture(1, _picture(Vector3.RIGHT * recording.length / Recording.SECOND * 10.0, 1, held))
 	return recording
 
 
-func _picture(at: Vector3, life := 1) -> Snapshot:
+func _picture(at: Vector3, life := 1, held := 0) -> Snapshot:
 	var picture := Snapshot.new()
 	picture.position = at
+	picture.gun = held
 	picture.life = life
 	picture.health = 100.0
 	picture.mode = MoveState.Mode.GROUND

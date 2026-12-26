@@ -38,9 +38,9 @@ signal used(use: AbilityUse)
 signal stopped_using(use: AbilityUse)
 ## One of their abilities can be used again.
 signal ready_again(number: int)
-## They turned a shot of somebody else around, which is theirs from now on: whose it was,
-## its old and its new number, where that was and how it flies on.
-signal shot_turned(from: Fighter, number: int, new_number: int, at: Vector3, velocity: Vector3)
+## They turn a shot around, which is theirs from now on: its new number, where it starts
+## again and how fast. Right now it is still where it was, and has its old number.
+signal shot_turned(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3)
 ## Their figure or their weapons have other colours now.
 signal repainted
 
@@ -205,6 +205,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_trigger.is_free = fires_for_free()
 	_handler.step(guns, _trigger, delta)
+	if guns.swing_left > 0.0:
+		(gun() as BaseballBat).send_back(self, _trigger.aim)
 
 
 func appear_at(spot: Node3D) -> void:
@@ -295,6 +297,12 @@ func _all_guns() -> Array[int]:
 ## game over there does.
 func decides_hits() -> bool:
 	return true
+
+
+## Seconds until this game hears of it if they sent a shot back. Only somebody on another PC
+## has to be waited for.
+func takes_to_answer() -> float:
+	return 0.0
 
 
 ## Takes the damage and the push of a hit.
@@ -468,15 +476,17 @@ func go_back_to(then: MoveState) -> void:
 	position = state.position
 
 
-## Sends a shot of somebody else another way. From now on it is theirs.
-func turn_shot(shot: Projectile, velocity: Vector3) -> void:
+## Sends a shot another way from there on, and makes it hit so many times as hard. From now
+## on it is theirs.
+func turn_shot(shot: Projectile, at: Vector3, velocity: Vector3, force := 1.0) -> void:
 	uses.turned += 1
 	# Their own shots count up from 1.
-	_turn(shot, -uses.turned, shot.global_position, velocity)
+	_turn(shot, -uses.turned, at, velocity)
+	shot.force = force
 
 
 func _turn(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3) -> void:
-	shot_turned.emit(shot.shooter, shot.number, new_number, at, velocity)
+	shot_turned.emit(shot, new_number, at, velocity)
 	shot.turn(self, new_number, at, velocity)
 
 

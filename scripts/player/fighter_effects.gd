@@ -9,6 +9,7 @@ const SHOTGUN_HIT := preload("res://audio/shotgun_hit.wav")
 const BAT_HIT := preload("res://audio/bat_hit.wav")
 const HOME_RUN := preload("res://audio/bat_home_run.wav")
 const BONK := preload("res://audio/bat_bonk.wav")
+const BAT_SHOT := preload("res://audio/bat_shot.wav")
 ## How wide the line of a shot is, and how long it can be seen.
 const THIN := 0.018
 const THIN_SECONDS := 0.08
@@ -43,6 +44,11 @@ const FIRST_SPARKS := 18
 const RAIL_SPARK_SPEED := 7.0
 const SPARK_COLOR := Color("ff9a3d")
 
+## A bolt that meets a bat shows and sounds like this share of a rocket. Shots that are twice
+## as fast as new ones also sound this much higher.
+const SMALL_SHOT := 0.45
+const FAST_PITCH := 1.3
+
 ## The hardest landings send a ring this far over the floor, in metres.
 const DUST := 2.6
 ## A friend's landing is heard of while they still show up to this high above the floor.
@@ -71,6 +77,7 @@ func _ready() -> void:
 	_fighter.died.connect(_on_died)
 	_fighter.happened.connect(_on_happened)
 	_fighter.was_hit.connect(_on_was_hit)
+	_fighter.shot_turned.connect(_on_shot_turned)
 	_fighter.spawned.connect(func() -> void: _lines_left = 0.0)
 	_fighter.passed_gate.connect(func(_turn: float) -> void: _trail_from = _fighter.position)
 
@@ -285,3 +292,26 @@ func _on_bat(bat: BaseballBat, where: Trace) -> void:
 		Effects.chips(_fighter, at, where.normal, color.lightened(0.25), 7)
 		Effects.mark(_fighter, at, where.normal, color.darkened(0.45), 2.2)
 		Effects.sound(_fighter, at, BONK, -10.0)
+
+
+## A shot meets the bat: a flash, a ring across its new way, and sparks that fly ahead of it.
+## An ability that turns shots around shows that in its own way.
+func _on_shot_turned(shot: Projectile, _new_number: int, _at: Vector3, velocity: Vector3) -> void:
+	if _fighter.guns.swing_left <= 0.0:
+		return
+	var bat: BaseballBat = _fighter.gun()
+	var eyes := _fighter.eyes()
+	# What a friend sends back has flown on here before anybody could know.
+	var at := eyes + (shot.global_position - eyes).limit_length(bat.reach)
+	var way := velocity.normalized()
+	var is_big := shot.gun.blast_radius > 2.0
+	var strength := (1.0 if _fighter.guns.is_heavy else 0.6) * (1.0 if is_big else SMALL_SHOT)
+	Effects.ball(_fighter, at, Color.WHITE, 0.08, 0.5 * strength, 1.0, 0.1)
+	Effects.ring(_fighter, at, way, bat.color.lerp(Color.WHITE, 0.5), 1.0 * strength, 0.22)
+	Effects.sparks(_fighter, at, way, shot.gun.color, ceili(26 * strength), 20.0, 32.0, 0.3)
+	if is_big:
+		Effects.glow(_fighter, at, shot.gun.color.lerp(Color.WHITE, 0.4), 3.0 * strength, 7.0, 0.16)
+	var pitch := lerpf(1.0, FAST_PITCH, clampf(velocity.length() / shot.gun.flight_speed - 1.0, 0.0, 1.0))
+	Effects.sound(_fighter, at, BAT_SHOT, -4.0 if is_big else -11.0, pitch)
+	if _fighter.guns.is_heavy:
+		Effects.sound(_fighter, at, HOME_RUN, -7.0 if is_big else -13.0)

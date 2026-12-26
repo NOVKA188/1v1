@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.20.0": [
+		["Bat rockets back", "Swing your baseball bat just before a rocket, a grenade or a bolt of plasma gets to you. It flies where you look, and now it is yours"],
+		["Two swings", "{fire} is quick and safe. A hard one with {zoom} takes a moment longer, but makes the shot 1.5 times as fast and as strong. A rocket then kills whoever it meets"],
+		["Back and forth", "Whoever fired it can bat it back at you, faster every time. The good computers do that too, if they carry a bat"],
+		["Your own ones", "Throw a grenade ahead of you, run after it and bat it on"],
+		["Kill feed", "A bent golden arrow means that a shot was sent back. The Shockwave gets one, too"],
+	],
 	"0.19.0": [
 		["Baseball bat", "A new melee weapon on the page Guns. It hardly hurts, but whoever it hits flies away"],
 		["Two swings", "{fire} throws them about 8 m, and {zoom} winds up and throws them about 24 m. Come running, and they fly even further"],

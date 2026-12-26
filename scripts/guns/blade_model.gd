@@ -8,6 +8,8 @@ extends GunModel
 const PARTS := 28
 const OUTSIDE := -0.2
 const INSIDE := 0.8
+## Seconds for which it stands still once it has met a shot, so that you can feel it.
+const HANGS := 0.05
 
 ## The figure has bigger fists than your own, and may need a bigger blade. Your own hand is
 ## that much closer to you.
@@ -24,6 +26,7 @@ var _motion: BladeMotion
 var _is_own := false
 var _size := 1.0
 var _closer := Vector3.ZERO
+var _hangs_for := 0.0
 
 @onready var _hand: Node3D = $Hand
 @onready var _blade: Node3D = $Hand/Blade
@@ -53,6 +56,9 @@ func belong_to(fighter: Fighter) -> void:
 			_motion.strike()
 		else:
 			_motion.attack())
+	fighter.shot_turned.connect(func(_shot: Projectile, _new_number: int, _at: Vector3, _velocity: Vector3) -> void:
+		if fighter.guns.swing_left > 0.0:
+			_hangs_for = HANGS)
 
 
 ## Right through the flat of the blade.
@@ -93,7 +99,8 @@ func show_close_up(zoom: float) -> void:
 
 
 func step(delta: float) -> void:
-	_motion.step(delta)
+	_motion.step(maxf(delta - _hangs_for, 0.0))
+	_hangs_for = maxf(_hangs_for - delta, 0.0)
 	var now := _motion.pose()
 	_hand.transform = _hand_at(now)
 	_blade.transform = _blade_at(now)

@@ -19,20 +19,40 @@ const OFF_WALL := 0.08
 ## It flies from the eyes, so it goes where you aim, but it is drawn coming out of
 ## the barrel. After this many seconds the two have met.
 const JOIN_TIME := 0.15
+## One that was sent back this many times as fast as a new one leaves a line behind it, in the
+## colour of whoever did that. A new piece of it comes every so many ticks.
+const FAST := 1.3
+const LINE_TICKS := 3
+const LINE := 0.09
+const LINE_SECONDS := 0.22
+## Somebody with a bat may have sent it back if it came this close to them, in metres. What
+## is seen of them here is a little old.
+const NEAR_A_BAT := 4.5
 
 var gun: Launcher
 var shooter: Fighter
 var velocity: Vector3
 ## Which of the shooter's shots this is.
 var number := 0
+## How many times as hard it hits as when it was fired.
+var force := 1.0
+## Somebody has sent it another way.
+var is_turned := false
 
+## Seconds since it was fired or sent another way.
 var _age := 0.0
 var _look: Node3D
 var _from_barrel := Vector3.ZERO
-## Whose it was before somebody turned it around, which of theirs, and when that happened.
+var _leaves_line := false
+var _line_from := Vector3.ZERO
+var _line_wait := 0
+## Whose it was before somebody turned it around, and which of theirs.
 var _first_shooter: Fighter
 var _first_number := 0
-var _turned_at := 0.0
+## It is where it goes off, but another game has to say so first.
+var _has_arrived := false
+var _wait_left := 0.0
+var _struck: Fighter
 
 
 func _init(fired_from: Launcher, fired_by: Fighter, start_velocity: Vector3, shot_number := 0) -> void:
@@ -57,6 +77,9 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_age += delta
+	if _has_arrived:
+		_wait(delta)
+		return
 	if _age > LONGEST_FLIGHT or (gun.fuse > 0.0 and _age > gun.fuse):
 		_arrive(global_position)
 		return
@@ -71,6 +94,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_arrive(found.point + found.normal * OFF_WALL)
 	_draw()
+	if _leaves_line:
+		_leave_line()
 
 
 func _bounce(found: Trace) -> void:
@@ -82,14 +107,14 @@ func _bounce(found: Trace) -> void:
 		velocity = Vector3.ZERO
 
 
-## Seconds since it was fired.
-func age() -> float:
+## Seconds it has been on this way, for somebody who has to notice it first.
+func on_its_way_for() -> float:
 	return _age
 
 
-## Seconds it has been on this way, for somebody who has to notice it first.
-func on_its_way_for() -> float:
-	return _age - _turned_at
+## Not any more once it is where it goes off.
+func is_flying() -> bool:
+	return not _has_arrived
 
 
 ## Seconds until it is closest to somebody who is there and moves like this, or goes off by
@@ -109,15 +134,22 @@ func gap_to(at: Vector3, moving: Vector3, time: float) -> float:
 	return gap
 
 
-## Somebody sent it another way. From now on it is their shot, and has a new number.
+## Somebody sent it another way. From now on it is their shot, has a new number, and all the
+## time that a new one has. It starts from there, but nobody sees it jump.
 func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> void:
 	_first_shooter = shooter
 	_first_number = number
-	_turned_at = _age
 	shooter = by
 	number = new_number
 	velocity = new_velocity
-	place(at, at)
+	force = 1.0
+	is_turned = true
+	_age = 0.0
+	_has_arrived = false
+	_leaves_line = velocity.length() > gun.flight_speed * FAST
+	_line_from = _look.global_position
+	_line_wait = LINE_TICKS
+	place(at, _look.global_position)
 
 
 ## Whether this is that shot of theirs, or was before somebody else turned it around.
@@ -126,20 +158,44 @@ func is_from(who: Fighter, which: int) -> bool:
 
 
 ## The game of whoever fired it says when it goes off. Everywhere else it waits for
-## that, which is a moment at most.
+## that, which is a moment at most. And even that game waits if a friend may have sent it
+## back: they saw it come before anybody here can hear what they did.
 func _arrive(at: Vector3, struck: Fighter = null) -> void:
+	_has_arrived = true
+	_struck = struck
+	_wait_left = _time_to_hear(at) if shooter.decides_hits() else LONGEST_FLIGHT - _age
+	global_position = at
+	velocity = Vector3.ZERO
+	_wait(0.0)
+
+
+func _wait(delta: float) -> void:
+	_wait_left -= delta
+	if _wait_left > 0.0:
+		return
 	if shooter.decides_hits():
-		go_off(at, struck)
-	elif _age > LONGEST_FLIGHT:
-		queue_free()
+		go_off(global_position, _struck if is_instance_valid(_struck) else null)
 	else:
-		global_position = at
-		velocity = Vector3.ZERO
+		queue_free()
+
+
+## Until word would be here from everybody whose bat it came close to.
+func _time_to_hear(at: Vector3) -> float:
+	var longest := 0.0
+	for fighter: Fighter in Nearby.all(Fighter.GROUP, self):
+		var seconds := fighter.takes_to_answer()
+		if fighter == shooter or fighter.down or seconds <= longest:
+			continue
+		var eyes := fighter.eyes()
+		var came_by := Geometry3D.get_closest_point_to_segment(eyes, at, at - velocity * minf(seconds, _age))
+		if came_by.distance_to(eyes) < NEAR_A_BAT:
+			longest = seconds
+	return longest
 
 
 func go_off(at: Vector3, struck: Fighter = null) -> void:
 	shooter.shot_burst.emit(number, at)
-	gun.burst(at, shooter, struck)
+	gun.burst(at, shooter, struck, self)
 	RaisedWall.take_blast(self, at, gun)
 	var big := gun.blast_radius > 2.0
 	Effects.blast(self, at, gun.blast_radius, gun.color)
@@ -153,6 +209,15 @@ func _draw() -> void:
 	if velocity.length() > REST_SPEED:
 		var side := Vector3.UP if absf(velocity.normalized().y) < 0.99 else Vector3.RIGHT
 		_look.basis = Basis.looking_at(velocity, side)
+
+
+func _leave_line() -> void:
+	_line_wait -= 1
+	if _line_wait > 0:
+		return
+	_line_wait = LINE_TICKS
+	Effects.streak(self, _line_from, _look.global_position, shooter.color().lerp(Color.WHITE, 0.35), LINE, LINE_SECONDS)
+	_line_from = _look.global_position
 
 
 ## The smoke stays a moment longer than the shot.

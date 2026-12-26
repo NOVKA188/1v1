@@ -17,18 +17,21 @@ var shot_model: PackedScene
 
 
 func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
-	var side := aim.cross(Vector3.UP).normalized()
-	var way := _strayed(aim, number, SPREAD_STEPS, spread_at(shooter.zoomed))
-	if side != Vector3.ZERO:
-		way = way.rotated(side, deg_to_rad(lift))
+	var way := lifted(_strayed(aim, number, SPREAD_STEPS, spread_at(shooter.zoomed)))
 	var shot := Projectile.new(self, shooter, way * flight_speed, number)
 	shooter.get_parent().add_child(shot)
 	shot.place(eyes, shooter.muzzle())
 
 
+## The way it is thrown if you aim like this.
+func lifted(aim: Vector3) -> Vector3:
+	var side := aim.cross(Vector3.UP).normalized()
+	return aim if side == Vector3.ZERO else aim.rotated(side, deg_to_rad(lift))
+
+
 ## Goes off at a point: hurts and throws everybody near it who is not behind a
 ## wall. Whoever was hit directly takes the full damage instead.
-func burst(at: Vector3, shooter: Fighter, struck: Fighter = null) -> void:
+func burst(at: Vector3, shooter: Fighter, struck: Fighter = null, shot: Projectile = null) -> void:
 	if not shooter.decides_hits():
 		return
 	for fighter: Fighter in Nearby.all(Fighter.GROUP, shooter):
@@ -42,7 +45,8 @@ func burst(at: Vector3, shooter: Fighter, struck: Fighter = null) -> void:
 		var hit := Hit.new()
 		hit.amount = damage if fighter == struck else blast_damage * share
 		if fighter != shooter:
-			hit.amount *= might(shooter)
+			hit.amount *= might(shooter) * (shot.force if shot else 1.0)
+			hit.is_special = shot != null and shot.is_turned
 		hit.push = (fighter.middle() - at).normalized() * blast_push * share
 		hit.shooter = shooter
 		hit.gun = self

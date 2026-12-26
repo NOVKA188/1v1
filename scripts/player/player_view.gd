@@ -95,6 +95,10 @@ const GUN_SHAKE := 0.28
 ## How many degrees a kill narrows the view, and how hard it shakes it.
 const KILL_SQUEEZE := 6.0
 const KILL_SHAKE := 0.3
+## A rocket that meets your bat. A bolt has this share of that, and so has a light swing.
+const BAT_SQUEEZE := 8.0
+const BAT_SHAKE := 0.6
+const LIGHTER := 0.5
 ## A hit that takes this much health shakes the view as hard as it gets.
 const WORST_HIT := 80.0
 ## Whoever a bat sends off feels it too, however little it hurts. That is the hardest
@@ -166,6 +170,7 @@ func _ready() -> void:
 	_player.used.connect(_on_used)
 	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
+	_player.shot_turned.connect(_on_shot_turned)
 	Settings.changed.connect(_on_settings_changed)
 	# In a replay it comes to somebody who has been there all along.
 	if _player.is_node_ready():
@@ -362,6 +367,14 @@ func _on_used(use: AbilityUse) -> void:
 func _on_killed(_target: Fighter, _hit: Hit) -> void:
 	_zoom_kick -= KILL_SQUEEZE
 	_knock(KILL_SHAKE)
+
+
+func _on_shot_turned(shot: Projectile, _new_number: int, _at: Vector3, _velocity: Vector3) -> void:
+	if _player.guns.swing_left <= 0.0:
+		return
+	var strength := (1.0 if _player.guns.is_heavy else LIGHTER) * (1.0 if shot.gun.blast_radius > 2.0 else LIGHTER)
+	_zoom_kick -= strength * BAT_SQUEEZE
+	_knock(strength * BAT_SHAKE)
 
 
 func _on_was_hit(hit: Hit) -> void:

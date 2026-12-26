@@ -20,6 +20,11 @@ func hold_fire(on := true) -> void:
 	_trigger.fire = on
 
 
+## The right mouse button, which strikes hard with a blade.
+func hold_second(on := true) -> void:
+	_trigger.second = on
+
+
 func take_out(which: int) -> void:
 	_trigger.choose = which
 

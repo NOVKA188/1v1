@@ -2,17 +2,26 @@ class_name BaseballBat
 extends Blade
 ## Not a blade at all, but it is held and swung like one. It takes little health and throws
 ## whoever it meets far away, over everything that is low. The faster you come, the further
-## they fly.
+## they fly. And it sends every shot back that takes its time to arrive.
 
 ## At least that much of the way they go up, or the floor would hold them.
 const RISE := 0.4
+## A light swing makes a shot this many times as fast. So the longer it goes back and forth,
+## the harder it gets to meet it.
+const LIVELIER := 1.1
+## But never faster than this, in m/s, or nobody could see it any more.
+const FASTEST := 100.0
+## Whatever has just left your own hands or your bat flies on for this many seconds.
+const JUST_LEFT := 0.3
 
 @export_range(0.0, 60.0, 0.5, "suffix:m/s") var heavy_push := 27.0
+@export_range(0.0, 1.0, 0.05, "suffix:s") var swing_time := 0.2
+@export_range(1.0, 3.0, 0.1, "suffix:×") var home_run := 1.5
 
 
 func _init() -> void:
 	title = "Baseball bat"
-	role = "Hardly hurts, but throws them far away. Best next to an edge."
+	role = "Hardly hurts, but throws them far away. Bats rockets back."
 	trick_time = 4.0
 	color = Color("2fe0a6")
 	leaves = BattedBody
@@ -44,3 +53,23 @@ func throw(shooter: Fighter, target: Fighter, aim: Vector3) -> Vector3:
 	var meeting := (shooter.state.velocity - target.state.velocity).dot(away)
 	return way * (heavy_push if shooter.guns.is_heavy else push) + away * maxf(meeting, 0.0) \
 			+ Vector3.UP * maxf(-target.state.velocity.y, 0.0)
+
+
+## For as long as somebody swings: every shot within reach flies to where they aim, and is
+## theirs from now on. It starts from their eyes like all of their own shots, so it cannot
+## come out behind a wall.
+func send_back(who: Fighter, aim: Vector3) -> void:
+	var is_heavy := who.guns.is_heavy
+	for shot: Projectile in Nearby.all(Projectile.GROUP, who):
+		if not _meets(who, shot, aim, heavy_width if is_heavy else width):
+			continue
+		var speed := maxf(shot.velocity.length(), shot.gun.flight_speed) * (home_run if is_heavy else LIVELIER)
+		who.turn_shot(shot, who.eyes(), shot.gun.lifted(aim) * minf(speed, FASTEST), home_run if is_heavy else 1.0)
+
+
+func _meets(who: Fighter, shot: Projectile, aim: Vector3, how_wide: float) -> bool:
+	if not shot.is_flying() or (shot.shooter == who and shot.on_its_way_for() < JUST_LEFT):
+		return false
+	var way := shot.global_position - who.eyes()
+	return (way.length() < reach and aim.angle_to(way) < deg_to_rad(how_wide)
+			and Trace.is_clear(who, who.eyes(), shot.global_position))

@@ -29,6 +29,8 @@ var abilities := 0.0
 ## comes from behind, and strikes hard when you will not get away in time.
 var knifes := 0.0
 var strikes_hard := false
+## How many shots it bats back out of those that leave it the time for that, from 0 to 1.
+var bats_back := 0.0
 ## Counts the seconds until a health pack is back, to be there on time.
 var keeps_time := false
 ## Loads its guns whenever nobody is around, hides while it does, and comes for you while
@@ -64,12 +66,12 @@ static func of(level: MatchRules.Opponent) -> BotSkill:
 			return _make({
 				reaction = 0.28, shake = 2.4, turning = 420.0, foresight = 0.8, slack = 0.7,
 				burst = 1.4, rest = 0.4, restless = 1.4, ideas = 5, dashes = 0.35,
-				abilities = 0.7, knifes = 0.5, strikes_hard = true, fills_up = true})
+				abilities = 0.7, knifes = 0.5, strikes_hard = true, bats_back = 0.4, fills_up = true})
 	return _make({
 		reaction = 0.17, shake = 1.1, turning = 720.0, foresight = 1.0, slack = 0.45,
 		burst = 3.0, rest = 0.1, restless = 0.9, ideas = 12, looks_away = true, dashes = 0.9,
-		abilities = 0.95, knifes = 0.8, strikes_hard = true, keeps_time = true, fills_up = true, runs_light = true,
-		aims_high = true})
+		abilities = 0.95, knifes = 0.8, strikes_hard = true, bats_back = 0.75, keeps_time = true, fills_up = true,
+		runs_light = true, aims_high = true})
 
 
 static func _make(values: Dictionary) -> BotSkill:

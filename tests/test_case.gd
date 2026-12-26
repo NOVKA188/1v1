@@ -103,6 +103,13 @@ func _wait(seconds: float) -> void:
 	await _physics_ticks(ceili(seconds * Engine.physics_ticks_per_second))
 
 
+## How many times this sound has begun somewhere in there, except for those that already
+## played before.
+func _sounds_in(place: Node, file: String, before: Array[Node] = []) -> int:
+	return place.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(sound: AudioStreamPlayer3D) -> bool:
+			return sound.stream and sound.stream.resource_path.get_file() == file and not sound in before).size()
+
+
 func _random_commands(seconds: float, seed_value: int) -> Array[MoveCommand]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value

@@ -106,12 +106,21 @@ the same page:
 | Karambit | A bit of everything. A slash takes 30 health. It reaches 2.4 m, and slashes 2.5 times a second |
 | Katana | Keeping them at a distance. A cut takes 45 health and reaches 2.9 m, but there are only 1.3 of them in a second. Whoever it kills falls apart in two halves |
 | Butterfly knife | Right in their face. A hit only takes 25 health and reaches 2 m, but there are 3 of them in a second: two cuts and a stab |
-| Baseball bat | Getting rid of them. A swing only takes 10 health, but throws them about 8 m away. A heavy strike takes 20 and throws them about 24 m, over everything that is low. The faster you come, the further they fly. Next to lava or the void, that is all it takes. Whoever it kills ends as a star in the sky |
+| Baseball bat | Getting rid of them. A swing only takes 10 health, but throws them about 8 m away. A heavy strike takes 20 and throws them about 24 m, over everything that is low. The faster you come, the further they fly. Next to lava or the void, that is all it takes. Whoever it kills ends as a star in the sky. It also bats shots back |
 
 From behind, each takes twice as much. A heavy strike with the right mouse button takes
 65, 90, 50 or 20 health, but needs a moment to land, the longest one with the bat. In the
 back it always kills, however much health they have. With a melee weapon in hand you are
 15 % faster on your feet, and hops and slides take you to a higher speed.
+
+**Batting shots back:** swing the baseball bat just before a rocket, a grenade or a bolt
+of plasma gets to you. It flies where you look, as if you had fired it yourself. A swing
+catches everything that comes within 2.7 m in front of you in the next 0.2 s. A light one
+sends a shot back a little faster than it came. A heavy one makes it 1.5 times as fast and
+as strong, which is enough for a rocket to kill whoever it meets, but you have to begin
+0.4 s earlier. Whoever has a bat too can send it back to you, and each time it gets
+faster, up to 100 m/s. It works with your own grenades as well. In the kill feed, a bent
+golden arrow stands for a shot that was sent back.
 
 Press Y to **show off** whatever you hold. Every gun and every melee weapon has a trick of
 its own: the rail gun turns all the way around, the revolver twirls around your finger, and
@@ -191,8 +200,9 @@ the one before it about two times out of three. All of them play by your rules. 
 with the same moves, only know what they can see or hear, and need a moment to react. They
 have trained to stay fast without going straight on for long, so lead your shots and watch
 for the next turn. The easy one takes it slower. They take three other guns in each life.
-The better ones dash out of the way of your rockets, come from behind with their melee
-weapon, and use a baseball bat if there is an edge behind you. They load their guns while
+The better ones dash out of the way of your rockets and come from behind with their melee
+weapon. With a baseball bat they send your rockets back if they see them coming early
+enough, and throw you off if there is an edge behind you. They load their guns while
 nobody is around, and come for you while you do. With abilities they take two others in
 each life, too, and the better ones see more chances to use them.
 
@@ -202,7 +212,7 @@ one it is a free for all: everybody against everybody, each in a colour of their
 Hold Tab for the board. **K** counts the times your hit killed somebody, **D** how often
 you died, and **A** the times something else killed somebody you had hurt in that life.
 **Accuracy** is how many of your shots hit, which also stands under the score: a shotgun's
-pellets are one shot, and melee weapons do not count.
+pellets are one shot. Melee weapons and shots that you sent back do not count.
 The score at the top counts your kills. In a duel, blowing yourself up gives the other
 one the point as well, and in a free for all nobody gets one for it. After the last
 kill, the board stays until the next match starts.
