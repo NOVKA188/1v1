@@ -587,6 +587,27 @@ func test_the_quality_you_choose_is_what_the_graphics_card_gets() -> void:
 	_check(row._buttons[GameOptions.Quality.HIGH].button_pressed, "and the button shows it")
 
 
+## Also if something else changes the value: Undo, another page, or the mode that brings its map.
+func test_only_the_chosen_one_of_a_few_choices_is_lit() -> void:
+	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false).filter(
+			func(row: Variant) -> bool: return not row._choices.is_empty())
+	_check(rows.size() >= 4, "%d rows have a few choices" % rows.size())
+	for row: Variant in rows:
+		var numbers: Array = _settings.choice_numbers(row._property)
+		var before: Variant = row._target.get(row._name)
+		for i in numbers.size():
+			_settings.change(row._target, row._name, numbers[i])
+			var lit := range(numbers.size()).filter(func(k: int) -> bool: return row._choices[k].button_pressed)
+			_check(lit == [i], "%s: %s is lit, and nothing else (%s)" % [row._name, row._choices[i].text, lit])
+		_settings.change(row._target, row._name, before)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.ABILITIES)
+	for row: Variant in rows:
+		_check(row._choices.filter(func(button: Button) -> bool: return button.button_pressed).size() == 1,
+				"%s, after the mode has changed" % row._name)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+
+
 func test_the_match_gets_more_pictures_than_the_menu() -> void:
 	_settings.change(_settings.options, &"frame_limit", 200.0)
 	_check(Engine.max_fps == 200, "as many as you want")

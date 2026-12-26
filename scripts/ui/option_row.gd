@@ -188,7 +188,10 @@ func _show_value() -> void:
 		for place in _keys.size():
 			_keys[place].show_key(value[place] if place < value.size() else "")
 	elif _choices:
-		_choices[Settings.choice_numbers(_property).find(value)].set_pressed_no_signal(true)
+		# Without its signal, a button does not switch the others of its group off.
+		var chosen := Settings.choice_numbers(_property).find(value)
+		for place in _choices.size():
+			_choices[place].set_pressed_no_signal(place == chosen)
 	elif _switch:
 		_switch.set_pressed_no_signal(value)
 		_value.text = written(_property, value)
