@@ -83,6 +83,7 @@ func _meet(as_host := true, rules := {}, away := false) -> void:
 	_wire = _net.pc("203.0.113.2")
 	_wire.open(true)
 	_link = Link.new(_wire, HERE, 7)
+	_link.clock = _net.now
 	_link.heard.connect(func(message: Array) -> void: _heard.append(message))
 	_link.seen.connect(func(bundle: PackedByteArray) -> void:
 		_check(bundle.size() == Snapshot.SIZE + 1 and bundle[0] == _here, "a picture of nobody but you")
@@ -107,6 +108,9 @@ func _meet(as_host := true, rules := {}, away := false) -> void:
 	_here = 0 if as_host else 1
 	_there = 1 - _here
 	_online._on_met(THERE, 7, 1234)
+	# Tests run faster than a real clock, and a ping measured with one would be far too short.
+	for link: Link in _online.links.values():
+		link.clock = _net.now
 	if not as_host:
 		_link.tell([_say.RULES, rules])
 		_link.tell([_say.SEAT, _here, 0])
@@ -793,34 +797,40 @@ func test_a_shot_that_is_turned_around_changes_sides_in_both_games() -> void:
 ## Their game shows you a moment late, so your shot is there before you could know.
 func test_your_shot_waits_a_moment_if_a_friend_may_bat_it_back() -> void:
 	await _meet()
-	await _wait(1.2)
-	var took: Array[float] = []
-	for case: Array in [[RIFLE, false], [BAT, false], [BAT, true]]:
-		_look.gun = case[0]
-		_look.yaw = PI
-		_stand(Vector3(0, 0, 8))
-		await _put(Vector3.ZERO)
-		_heard.clear()
-		var friend: Friend = _game.rival()
-		var aim: Vector3 = (friend.middle() - _player.eyes()).normalized()
-		_settings.guns[ROCKET].shoot(_player, _player.eyes(), aim, 60)
-		var shot: Projectile = Nearby.all(Projectile.GROUP, _player)[0]
-		var seconds := 0.0
-		while is_instance_valid(shot) and shot.is_flying():
-			await tree.physics_frame
-		if case[1]:
-			_link.tell([_say.SHOT, _there, BAT, 9, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0, 1])
-			_link.tell([_say.TURN, _there, _here, 60, -1, Vector3(0, 1.6, 0), Vector3.BACK * 72.0])
-		while _told(_say.HIT).is_empty() and seconds < 0.3:
-			await tree.physics_frame
-			seconds += TICK
-		took.append(seconds)
-		if case[1]:
-			_check(_told(_say.HIT).is_empty(), "it does not hit them any more")
-			_check(is_instance_valid(shot) and shot.shooter == friend, "but flies back and is theirs")
-			_link.tell([_say.BURST, _there, -1, Vector3(0, 1.6, 20)])
-	_check(took[0] < 0.05, "without a bat it goes off at once (%.3f s)" % took[0])
-	_near(took[1] - took[0], _game.rival().ping + 0.05, 0.03, "s more with a bat")
+	for way: float in [0.02, 0.06, 0.12]:
+		_net.delay = way
+		await _wait(1.5)
+		var took: Array[float] = []
+		for case: Array in [[RIFLE, false], [BAT, false], [BAT, true]]:
+			_look.gun = case[0]
+			_look.yaw = PI
+			_stand(Vector3(0, 0, 8))
+			await _put(Vector3.ZERO)
+			await _wait(way)
+			_heard.clear()
+			var friend: Friend = _game.rival()
+			var aim: Vector3 = (friend.middle() - _player.eyes()).normalized()
+			_settings.guns[ROCKET].shoot(_player, _player.eyes(), aim, 60)
+			var shot: Projectile = Nearby.all(Projectile.GROUP, _player)[0]
+			while is_instance_valid(shot) and shot.is_flying():
+				await tree.physics_frame
+			if case[1]:
+				# In their game it gets there that much later, and they only bat it then.
+				await _wait(way)
+				_link.tell([_say.SHOT, _there, BAT, 9, Vector3(0, 1.6, 0), Vector3.BACK, true, 0.0, 1])
+				_link.tell([_say.TURN, _there, _here, 60, -1, Vector3(0, 1.6, 0), Vector3.BACK * 72.0])
+			var seconds := 0.0
+			while _told(_say.HIT).is_empty() and seconds < way + 0.4:
+				await tree.physics_frame
+				seconds += TICK
+			took.append(seconds - way)
+			if case[1]:
+				_check(_told(_say.HIT).is_empty(), "%.2f s there: it does not hit them any more" % way)
+				_check(is_instance_valid(shot) and shot.shooter == friend, "%.2f s there: but flies back and is theirs" % way)
+				_link.tell([_say.BURST, _there, -1, Vector3(0, 1.6, 20)])
+		_check(took[0] < 0.05, "without a bat it goes off at once (%.3f s)" % took[0])
+		_near(took[1] - took[0], _game.rival().ping + 0.05, 0.03, "s more with a bat")
+		_between(_game.rival().ping, way * 2.0, way * 2.0 + 0.05, "s there and back")
 	await _part()
 
 

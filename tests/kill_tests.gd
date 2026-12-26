@@ -92,6 +92,15 @@ func test_the_feed_tells_of_a_kill_without_the_scope() -> void:
 		_check(_marks_in(feed.lines[-1]) == (2 if special else 1), "with a crossed out scope, and a head if it hit that too")
 
 
+func test_the_feed_shows_that_a_shot_was_sent_back() -> void:
+	await _play()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	for sent_back: bool in [false, true]:
+		_game.rival().die(_hit(_player, ROCKETS, sent_back))
+		await _wait(0.1)
+		_check(_pictures_in(feed.lines[-1]) == 1 and _marks_in(feed.lines[-1]) == int(sent_back), "sent back %s: an arrow next to the rocket launcher only then" % sent_back)
+
+
 func test_lines_come_and_go() -> void:
 	await _play()
 	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
