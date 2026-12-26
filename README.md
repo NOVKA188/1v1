@@ -129,7 +129,20 @@ only do a quarter of the damage to you, but throw you just as far.
 Set **Mode** on the Match page to **Abilities** for another kind of match. Everybody then
 has one gun, the first one they chose, their blade, and two of these eight abilities. Press
 Esc and open the Abilities page to choose yours. With friends, new ones come with your next
-life.
+life. The computer plays along: it picks two abilities for every life, and the harder it is,
+the more often it uses them.
+
+With three guns, each is there for something else. With a single one, some would nearly always
+lose. So in this mode alone, those fire and load faster and take more health from others, and
+the revolver is a little slower. The rest is as always.
+
+| Gun | Fires and loads | Hits |
+| --- | --- | --- |
+| Rifle | 1.3 times as fast | 1.2 times as hard |
+| Rocket launcher | 1.5 times as fast | 1.5 times as hard |
+| Grenade launcher | 1.6 times as fast | 1.7 times as hard |
+| Plasma gun | 1.4 times as fast | 1.4 times as hard |
+| Revolver | 0.85 times as fast | as always |
 
 | Ability | What it does | Ready again after |
 | --- | --- | --- |

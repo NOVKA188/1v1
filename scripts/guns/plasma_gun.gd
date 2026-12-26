@@ -21,6 +21,8 @@ func _init() -> void:
 	zoom = 1.4
 	shots = 40
 	reload_time = 2.4
+	pace_alone = 1.4
+	might_alone = 1.4
 	spread = 0.6
 	flight_speed = 50.0
 	blast_damage = 6.0

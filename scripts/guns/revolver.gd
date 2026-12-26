@@ -44,6 +44,7 @@ func _init() -> void:
 	zoom = 1.6
 	shots = 6
 	reload_time = 2.6
+	pace_alone = 0.85
 	spread = 6.0
 	zoom_spread = 0.35
 	recoil = 2.0

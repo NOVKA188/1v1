@@ -4,6 +4,12 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.18.1": [
+		["Even guns for abilities", "There you have a single gun, and some of them nearly always lost. Now the rifle, the plasma gun and both launchers fire faster and hit harder there, and the revolver is a little slower"],
+		["Three guns", "In a match without abilities, all guns are as they were. The cards on the page Guns show the numbers for the mode you play"],
+		["The computer", "It uses abilities too. Choose Abilities under Mode on the page Match, and it picks two for every life. The harder it is, the more often it uses them"],
+		["Fixed", "The page Match could light up two modes or two maps at once"],
+	],
 	"0.18.0": [
 		["Show off your gun", "Press {inspect}, and what you hold does a trick. Every gun has its own, and others see and hear it"],
 		["Rail gun", "It turns all the way around, by 360 degrees. You can do that right after a shot, while its light comes back"],
