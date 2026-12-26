@@ -39,11 +39,14 @@ func _physics_process(delta: float) -> void:
 
 ## Their game knows better, but until the next news this is how it goes on.
 func _wait_on(delta: float) -> void:
-	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - delta, 0.0)
-	guns.load_left = maxf(guns.load_left - delta, 0.0)
-	guns.twirl_left = maxf(guns.twirl_left - delta, 0.0)
+	var sooner := delta * pace()
 	for use in uses.running:
 		use.seconds += delta
+		if use.ability is Overdrive:
+			sooner *= use.ability.hands
+	guns.fire_wait[guns.current] = maxf(guns.fire_wait[guns.current] - sooner, 0.0)
+	guns.load_left = maxf(guns.load_left - sooner, 0.0)
+	guns.twirl_left = maxf(guns.twirl_left - delta, 0.0)
 
 
 func _decide(_delta: float) -> void:

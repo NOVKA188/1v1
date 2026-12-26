@@ -404,7 +404,6 @@ func test_abilities_are_in_a_replay() -> void:
 	screen.free()
 
 
-## A rocket of the first one that the second one sends back.
 func test_guns_are_shown_off_in_a_replay_too() -> void:
 	const RIFLE := 0
 	var recording := _made_up(8.0)
@@ -430,6 +429,28 @@ func test_guns_are_shown_off_in_a_replay_too() -> void:
 	screen.free()
 
 
+## In a match with abilities, a gun may load faster than elsewhere.
+func test_a_gun_loads_as_fast_as_in_the_match() -> void:
+	const RIFLE := 0
+	var recording := _made_up(4.0)
+	recording.note([120, What.LOAD, 1, RIFLE, 0, true])
+	var screen: Variant = _show(recording, 0.0)
+	var friend: Friend = screen.actor(1)
+	var rifle: Gun = friend.arsenal[RIFLE]
+	rifle.pace_alone = 2.0
+	for mode: MatchRules.Mode in [MatchRules.Mode.GUNS, MatchRules.Mode.ABILITIES]:
+		var share := (1.0 if mode == MatchRules.Mode.GUNS else 2.0) * 0.5 / rifle.reload_time
+		screen.rules.mode = mode
+		screen.jump_to(115.0)
+		await _physics_ticks(65)
+		_near(friend.guns.loading(rifle), share, 0.02, "of it are done after half a second")
+		screen.jump_to(180.0)
+		_near(friend.guns.loading(rifle), share, 0.02, "also if you look at the middle of it")
+	_settings.reset(rifle)
+	screen.free()
+
+
+## A rocket of the first one that the second one sends back.
 func test_shots_that_were_turned_around_fly_back_in_a_replay() -> void:
 	const ROCKET := 2
 	var recording := _made_up(3.0)

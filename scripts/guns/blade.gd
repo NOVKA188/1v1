@@ -30,7 +30,8 @@ var trick_sound: AudioStream
 
 ## It holds no shots, so these say nothing about it.
 func _validate_property(property: Dictionary) -> void:
-	if property.name in [&"zoom", &"shots", &"reload_time", &"spread", &"zoom_spread", &"recoil", &"kickback"]:
+	if property.name in [&"zoom", &"shots", &"reload_time", &"spread", &"zoom_spread", &"recoil", &"kickback",
+			&"pace_alone", &"might_alone"]:
 		property.usage = PROPERTY_USAGE_NONE
 
 

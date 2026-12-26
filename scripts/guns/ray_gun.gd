@@ -22,7 +22,7 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 		if found.target == null or not shooter.decides_hits():
 			continue
 		var hit: Hit = hits.get_or_add(found.target, Hit.new())
-		hit.amount += damage_at(found.distance) * (head_bonus if found.head else 1.0)
+		hit.amount += damage_at(found.distance) * (head_bonus if found.head else 1.0) * might(shooter)
 		hit.push += way * push
 		hit.is_special = hit.is_special or (found.head and head_bonus > 1.0)
 		hit.is_unscoped = has_scope and shooter.zoomed < SCOPED

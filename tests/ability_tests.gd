@@ -534,3 +534,46 @@ func test_overdrive_makes_feet_and_hands_faster() -> void:
 	_check(_stopped.size() == 1, "over")
 	await _wait(2.0)
 	_near(_shooter.state.flat_speed(), 9.0, 0.1, "m/s again")
+
+
+# --- Your only gun --------------------------------------------------------
+
+
+## The rifle and the rocket launcher stand for all guns here.
+func test_a_gun_can_be_better_where_it_is_your_only_one() -> void:
+	await _duel(6.0, OVERDRIVE)
+	var rifle := _guns[RIFLE]
+	var rockets: Launcher = _guns[ROCKETS]
+	for gun: Gun in [rifle, rockets]:
+		gun.pace_alone = 1.5
+		gun.might_alone = 1.2
+	for mode: MatchRules.Mode in [MatchRules.Mode.GUNS, MatchRules.Mode.ABILITIES]:
+		var is_alone := mode == MatchRules.Mode.ABILITIES
+		var might := 1.2 if is_alone else 1.0
+		_shooter.rules.mode = mode
+		_target.health = 1000.0
+		_shooter.look_at_point(_at(-20, 1.6))
+		var before := _shooter.guns.fired
+		_shooter.hold_fire()
+		await _wait(1.0)
+		_shooter.hold_fire(false)
+		_near(_shooter.guns.fired - before, rifle.fire_rate * (1.5 if is_alone else 1.0), 1.0, "shots of the rifle in a second")
+
+		_near(_shoot(RIFLE, _target.middle()).amount, rifle.damage * might, 0.01, "health for one of them")
+		rockets.burst(_target.middle(), _shooter, _target)
+		_near(_hits[-1].amount, rockets.damage * might, 0.01, "for a rocket")
+		_shooter.health = 100.0
+		rockets.burst(_shooter.middle(), _shooter)
+		_near(_own_hits[-1].amount, rockets.blast_damage * _shooter.rules.self_damage / 100.0, 1.0, "and as much as ever for your own")
+	for gun: Gun in [rifle, rockets]:
+		gun.pace_alone = gun.get_script().new().pace_alone
+		gun.might_alone = gun.get_script().new().might_alone
+
+
+func test_the_desert_eagle_hits_as_hard_as_ever() -> void:
+	_check(_guns[EAGLE].might_alone == 1.0, "two shots to the body, and one to the head has enough for three")
+
+
+func test_no_blade_is_better_there() -> void:
+	for which in BLADES:
+		_check(_guns[which].pace_alone == 1.0 and _guns[which].might_alone == 1.0, "the %s is as it was" % _guns[which].title)

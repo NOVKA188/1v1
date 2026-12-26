@@ -35,4 +35,4 @@ func _show_hint() -> void:
 	if Online.is_playing():
 		_about.text += " In this match, they come with your next life."
 	if Settings.rules.mode == MatchRules.Mode.ABILITIES:
-		_about.text += Settings.keys.fill_in(" In a match with abilities you only have the gun on {gun_1} and your blade.")
+		_about.text += Settings.keys.fill_in(" In a match with abilities you only have the gun on {gun_1} and your blade. The weaker guns hit harder there.")

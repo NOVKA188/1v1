@@ -743,6 +743,20 @@ func test_the_cards_explain_a_thing_only_when_you_ask_for_more() -> void:
 	await _tap(KEY_ESCAPE)
 
 
+func test_a_card_has_the_numbers_of_the_mode_you_play() -> void:
+	var card: Node = _game.get_node("Menu").find_children("*", "GunCard", true, false).filter(
+			func(each: Node) -> bool: return each.gun.title == "Rifle")[0]
+	_settings.change_all(card.gun, {pace_alone = 2.0, might_alone = 1.5})
+	_check(card._numbers.text.replace("\u2060", "") == "9 damage, 13.5 to the head, 10/s, 30 shots, 2.2 s to load",
+			"with three guns (%s)" % card._numbers.text)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.ABILITIES)
+	_check(card._numbers.text.replace("\u2060", "") == "13.5 damage, 20.25 to the head, 20/s, 30 shots, 1.1 s to load",
+			"with a single one (%s)" % card._numbers.text)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_settings.reset(card.gun)
+	await _wait(0.1)
+
+
 func test_all_guns_and_blades_fit_onto_one_screen() -> void:
 	var window := tree.root.size
 	tree.root.size = Vector2i(1600, 900)

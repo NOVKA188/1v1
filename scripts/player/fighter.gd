@@ -247,6 +247,17 @@ func gun() -> Gun:
 	return arsenal[guns.current]
 
 
+## A match with abilities leaves everybody a single gun. The weaker ones are faster and
+## hit harder there, to make up for the others that are missing.
+func has_one_gun() -> bool:
+	return rules.mode == MatchRules.Mode.ABILITIES
+
+
+## How many times as fast as usual they work the weapon in hand.
+func pace() -> float:
+	return gun().pace_alone if has_one_gun() else 1.0
+
+
 ## Takes these along. Nobody goes without a blade, so the first there is comes on top if
 ## there is none among them. Whatever takes the place of the gun in hand is in hand then.
 func carry(which: Array[int]) -> void:

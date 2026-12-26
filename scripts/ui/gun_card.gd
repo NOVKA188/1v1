@@ -85,7 +85,10 @@ func _sum_up() -> String:
 				Words.number(blade.reach), blade.heavy_damage, Words.number(blade.heavy_delay)])
 	var many: int = gun.pellets if gun is RayGun else 1
 	var head: float = gun.head_bonus if gun is RayGun else 1.0
+	var is_alone := Settings.rules.mode == MatchRules.Mode.ABILITIES
+	var pace := gun.pace_alone if is_alone else 1.0
+	var damage := gun.damage * (gun.might_alone if is_alone else 1.0)
 	# The sign after the stroke keeps a line from breaking there.
-	return "%s%d damage%s, %s/\u2060s, %d shots, %s s to load%s" % [
-			"%d × " % many if many > 1 else "", gun.damage, ", %s to the head" % Words.number(gun.damage * head) if head > 1.0 else "",
-			Words.number(gun.fire_rate), gun.shots, Words.number(gun.reload_time), " each" if gun.loads_singly else ""]
+	return "%s%s damage%s, %s/\u2060s, %d shots, %s s to load%s" % [
+			"%d × " % many if many > 1 else "", Words.number(damage), ", %s to the head" % Words.number(damage * head) if head > 1.0 else "",
+			Words.number(gun.fire_rate * pace), gun.shots, Words.number(gun.reload_time / pace), " each" if gun.loads_singly else ""]

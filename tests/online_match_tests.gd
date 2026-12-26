@@ -736,6 +736,33 @@ func test_you_see_the_abilities_of_a_friend() -> void:
 	await _part_without_abilities()
 
 
+## A gun can be better where it is somebody's only one.
+func test_you_see_the_pace_and_feel_the_might_of_a_friends_only_gun() -> void:
+	var rifle: Rifle = _settings.guns[RIFLE]
+	rifle.pace_alone = 1.5
+	rifle.might_alone = 2.0
+	await _meet_with(OVERDRIVE)
+	var friend: Friend = _game.rival()
+	_look.gun = RIFLE
+	await _wait(0.1)
+	_link.tell([_say.LOAD, _there, RIFLE, 0, true])
+	await _wait(0.6)
+	_near(friend.guns.loading(rifle) * rifle.reload_time, 0.6 * 1.5, 0.15, "s of it are done")
+	_link.tell([_say.LOAD, _there, RIFLE, 0, false])
+	_link.tell([_say.ABILITY, _there, OVERDRIVE, Vector3.ZERO, Vector3.ZERO])
+	_link.tell([_say.LOAD, _there, RIFLE, 0, true])
+	await _wait(0.6)
+	var hands: float = _settings.abilities[OVERDRIVE].hands
+	_near(friend.guns.loading(rifle) * rifle.reload_time, 0.6 * 1.5 * hands, 0.15, "s in overdrive")
+
+	rifle.shoot(_player, _player.eyes(), (friend.middle() - _player.eyes()).normalized(), 0)
+	await _wait(0.1)
+	var told := _told(_say.HIT)
+	_check(told.size() == 1 and rifle.damage * 2.0 in told[0], "and they lose twice as much (%s)" % [told])
+	_settings.reset(rifle)
+	await _part_without_abilities()
+
+
 func test_a_shot_that_is_turned_around_changes_sides_in_both_games() -> void:
 	await _meet_with(SHOCKWAVE)
 	_link.tell([_say.SHOT, _there, ROCKET, 5, Vector3(0, 1.6, 0), Vector3.BACK, false, 0.0, 1])

@@ -375,7 +375,7 @@ func _go_on_with(event: Array) -> void:
 	match event[1]:
 		What.LOAD when event[3] == who.guns.current:
 			who.show_loading(event[3], event[4], event[5])
-			who.guns.load_left = maxf(who.guns.load_left - _seconds_since(event), 0.0)
+			who.guns.load_left = maxf(who.guns.load_left - _seconds_since(event) * who.pace(), 0.0)
 		What.ABILITY when _is_ability(event[3]):
 			who.keep_using(event[3], event[4], event[5], _seconds_since(event))
 		What.ABILITY_OVER:

@@ -41,6 +41,8 @@ func burst(at: Vector3, shooter: Fighter, struck: Fighter = null) -> void:
 			continue
 		var hit := Hit.new()
 		hit.amount = damage if fighter == struck else blast_damage * share
+		if fighter != shooter:
+			hit.amount *= might(shooter)
 		hit.push = (fighter.middle() - at).normalized() * blast_push * share
 		hit.shooter = shooter
 		hit.gun = self

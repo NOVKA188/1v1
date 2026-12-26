@@ -20,6 +20,8 @@ const HELP := {
 	recoil = "How far a shot throws your aim up. It comes back by itself",
 	push = "How hard a hit pushes whoever it hits",
 	kickback = "How hard a shot pushes you back while you are in the air",
+	pace_alone = "In a match with abilities, this is your only gun. There it fires and loads this many times as fast",
+	might_alone = "And there, each of its hits takes this many times as much health from others",
 	pellets = "Pellets in one shot. Each does this damage",
 	heavy_damage = "Health a heavy strike takes. Hold {zoom} for one. From behind it always kills",
 	heavy_delay = "It lands this long after you press the button",
@@ -92,10 +94,17 @@ var best_to := 10.0
 @export_range(0.0, 1.0, 0.05) var zoom_spread := 0.25
 @export_range(0.0, 20.0, 0.5, "suffix:°") var recoil := 0.0
 @export_range(0.0, 20.0, 0.5, "suffix:m/s") var kickback := 0.0
+@export_range(0.5, 3.0, 0.05, "suffix:×") var pace_alone := 1.0
+@export_range(0.5, 3.0, 0.05, "suffix:×") var might_alone := 1.0
 
 
 ## Fires one shot from where the shooter's eyes are. The number counts their shots.
 @abstract func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void
+
+
+## How many times as much as usual it hurts others in this match.
+func might(shooter: Fighter) -> float:
+	return might_alone if shooter.has_one_gun() else 1.0
 
 
 ## How far shots stray for somebody who has zoomed in that far, from 0 to 1. A revolver

@@ -43,7 +43,8 @@ const CHAPTERS := {
 		["Red screen", "You have less than 20 health left. The redder it is, the closer you are to death"],
 	],
 	"Abilities": [
-		["Match, Mode", "With abilities you have one gun, your blade and two abilities. None of them kills anybody by itself. You choose them on the page Abilities"],
+		["Match, Mode", "With abilities you have one gun, your blade and two abilities. You choose those on the page Abilities, and none of them kills anybody by itself"],
+		["One gun", "The weaker ones are faster and hit harder there. Their numbers are on the page Guns, behind More"],
 		["{all ability_1}, {all ability_2}", "Use the first one, use the second one. The signs next to your shots show when they are ready again"],
 		["Grapple", "Hold the key, and a line pulls you where you look. Let go to fly on. Near the top of a wall it throws you over the edge"],
 		["Shockwave", "Throws everybody near you away and sends their shots back where you look. Aim at the floor to throw yourself up"],

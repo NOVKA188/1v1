@@ -508,18 +508,21 @@ does, starts it, runs all tests, compares painted pictures, looks at the dead bo
 abilities and the maps, and lets two games play each other, with abilities and without, and
 then five.
 
-After changing a gun, let the computer fight itself to see how strong it is now:
+After changing a gun, let the computer fight itself to see how strong it is now, also as
+somebody's only gun in a match with abilities:
 
 ```
 godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10
+godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10 abilities
 ```
 
 Every gun meets every other one for 10 minutes, with nothing else to use. Then both
 sides carry three guns and a blade, and the last column shows how much a gun helps
 whoever has it against somebody who does not. All maps get the same share of that. The lines
-below the table tell what a blade is worth, and how the three do against each other. It
-takes more than an hour. Computers aim and move in other ways than people, so take it as
-a hint.
+below the table tell what a blade is worth, and how the three do against each other. With
+abilities, there is only the first part, and `pace_alone` and `might_alone` of a gun are
+there to even it out. Each takes more than an hour. Computers aim and move in other ways
+than people, so take it as a hint.
 
 After changing how players move, let the opponent train again:
 

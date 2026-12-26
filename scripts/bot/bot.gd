@@ -373,7 +373,7 @@ func _is_told() -> bool:
 func _on_shot_heard(which: Gun, rival: Rival) -> void:
 	_hear(rival, BLADE_HEARING if which is Blade else GUN_HEARING)
 	if which is RailGun and rival.who == _enemy:
-		_rail_ready = _now + 1.0 / which.fire_rate
+		_rail_ready = _now + 1.0 / (which.fire_rate * rival.who.pace())
 
 
 ## Anybody can see and hear that. Only a good one makes use of it.
@@ -787,7 +787,7 @@ func _aim_point() -> Vector3:
 ## At the middle of the body, or at the head if one hit there is enough.
 func _aim_height() -> float:
 	var ray := gun() as RayGun
-	if skill.aims_high and ray and ray.damage * ray.head_bonus >= rules.health:
+	if skill.aims_high and ray and ray.damage * ray.might(self) * ray.head_bonus >= rules.health:
 		return EYES_LOW if _known_low else EYES
 	return LOW_CHEST if _known_low else CHEST
 
@@ -853,7 +853,7 @@ func _shoot(delta: float) -> void:
 func _bullets_for(distance: float) -> int:
 	var revolver: Revolver = gun()
 	var most := mini(guns.loaded[guns.current], Revolver.CHAMBERS)
-	var enough := mini(ceili(rules.health / revolver.damage_at(distance)) + 1, most)
+	var enough := mini(ceili(rules.health / (revolver.damage_at(distance) * revolver.might(self))) + 1, most)
 	while enough > 1 and tan(deg_to_rad(revolver.spread_at(zoomed, enough))) * distance > AROUND_YOU:
 		enough -= 1
 	return enough
