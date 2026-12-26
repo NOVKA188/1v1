@@ -1,0 +1,84 @@
+# 1v1
+
+A fast first-person shooter for two to five players, for Windows, made with Godot 4.8.
+The [README](README.md) tells how it plays, how the code is laid out, and how to test,
+build and change it. Read "How the code is laid out" and "Test and build" before the first
+change. Here is only what it does not say.
+
+## Set up
+
+```
+tools/set_up.sh          # Godot, the export templates and what draws without a graphics card
+tools/test.sh            # all tests, about 2 minutes on 4 cores
+tools/test.sh gun_tests  # one file
+```
+
+## Publish
+
+- Players load the game from the **default branch**, `claude/hopeful-bohr-omj205`:
+  `Update.bat` takes `raw/HEAD/release/1v1-update.zip`. A version on any other branch
+  reaches nobody.
+- Each version needs a higher `config/version` in `project.godot` and its own entry on top
+  of `NEWS` in `scripts/ui/news_page.gd`. The game shows it once after the update. Without
+  one, most tests fail.
+- First commit the sources. Then run `release/build.sh`, try the game, and commit
+  `release/1v1-update.zip` and `release/Version.txt` as "Publish version X".
+  `1v1-windows.zip` only changes along with Godot.
+- The push starts the workflow "New version". It tries the game on a real Windows for 10 to
+  15 minutes. Look at how it ends, because nothing else here runs on Windows with
+  Direct3D 12.
+
+## What holds for everything new
+
+- Movement comes first. Plain jumps and gravity are as they should be.
+- Plain colours, no textures. The figure is as plain as the one on a restroom door.
+- The screen stays calm: no names of moves, thin little circles, and explanations only
+  behind a "More" button.
+- Everybody carries a melee weapon and three guns, or one gun and two abilities. Each new
+  weapon needs a trick of its own (`inspect`, Y), a dead body of its own (`scripts/bodies`),
+  a picture in the kill feed, and motions that show whether it is loading or only getting
+  ready again. The computer has to know how to use it, and the README, "How to play" and the
+  news have to tell about it.
+- These stay in every mode: the Desert Eagle takes 55 health with a shot to the body, and
+  one to the head has enough for three people. A hard strike in the back always kills. Shots
+  while sliding use up nothing. Every gun strays less when zoomed in.
+- Maps are built the way people build them for one against one: ways in circles, no dead
+  ends, both sides equal. Those for a free for all have a theme and something to ride,
+  fall into or go through.
+- It has to run on a weak graphics card, so effects stay cheap. What Low, Medium and High
+  mean is in `scripts/settings/game_options.gd`.
+- `admin.key` opens the console on the owner's PC. It never goes into the repository, a
+  log or a test. Only its public half is in `scripts/settings/admin.gd`.
+
+## Code
+
+- Tests first, with names that are sentences. A new file goes into `SUITES` in
+  `tests/run_tests.gd`.
+- Typed GDScript, tabs, small functions, no dead code. Comments (`##`) say why, in plain
+  words. "Cannot infer the type" is an error, so write the type.
+- `.uid` and `.import` files belong into git. After adding a class, a shader or a sound, run
+  `godot --headless --import` twice. The second time it must not find anything wrong.
+- Guns, maps, modes, opponents and abilities are saved and sent as numbers. Add new ones at
+  the end and never change the order. The same goes for `Say` in `online_match.gd`.
+- Tests and other scripts started with `-s` are compiled before the autoloads `Settings` and
+  `Online` exist. So whatever they name as a type must not use those: movement, fighters,
+  guns, abilities, bodies, effects and the computer are handed their numbers instead, and
+  `settings.gd` itself must not name `Online`. For the rest there is `load()` and `Variant`,
+  after `await process_frame`.
+- Online, the game of whoever fired decides what a shot hits, and the game of whoever is hit
+  takes the health. After changing what they tell each other, let real games play
+  (`tests/real_games.gd`).
+
+## See it
+
+There are pictures without a graphics card, too. Godot takes seconds for each one, so look
+at a few, small ones:
+
+```
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
+xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver vulkan \
+	--audio-driver Dummy --resolution 1280x720 -s tests/dead_pictures.gd -- dead.jpg
+```
+
+`tests/map_pictures.gd` and `tests/ability_pictures.gd` show how to open a map and place
+the camera.

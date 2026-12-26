@@ -485,11 +485,12 @@ openssl rsa -in admin.key -pubout
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |
 | `release` | What players load: the whole game, the small part that changes with each version, and the update file that gets it. |
-| `tools` | Makes the sounds, the shapes of the melee weapons and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
+| `tools` | Sets up a new PC, runs all tests at once, makes the sounds, the shapes of the melee weapons and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
 
 ## Test and build
 
 `godot` stands for the Godot 4.8 program. Building needs its export templates.
+`tools/set_up.sh` gets both onto a Linux PC that has neither.
 
 ```
 godot --headless --fixed-fps 120 -s tests/run_tests.gd
@@ -497,6 +498,7 @@ release/build.sh
 ```
 
 Add `-- slide` to the first line to run only the tests with "slide" in their name.
+`tools/test.sh` runs all of them at once, one file on each core, which is quicker.
 
 The second line builds the game into `build` and packs what players load into `release`.
 To publish a new version, raise `config/version` in `project.godot` first and write its
