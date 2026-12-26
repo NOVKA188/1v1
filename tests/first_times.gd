@@ -23,8 +23,7 @@ func _initialize() -> void:
 	_settings = root.get_node("Settings")
 	_settings.path = "user://first_times.cfg"
 	# A small window is drawn quickly, even without a graphics card.
-	_settings.options.fullscreen = false
-	_settings.changed.emit()
+	_settings.change(_settings.options, &"fullscreen", false)
 	root.size = SIZE
 	# With a dummy there is no killcam.
 	_settings.rules.opponent = MatchRules.Opponent.EASY

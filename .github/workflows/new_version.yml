@@ -57,7 +57,7 @@ jobs:
   tests:
     name: Run the tests
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     env:
       GODOT: ${{ github.workspace }}/../Godot_v4.8-stable_win64_console.exe
     steps:
@@ -70,9 +70,25 @@ jobs:
           & $env:GODOT --headless --import
 
       - name: Run all tests
-        run: "& $env:GODOT --headless --fixed-fps 120 -s tests/run_tests.gd"
+        shell: bash
+        run: tools/test.sh
 
-      # Each of these is worth knowing, also when one before it has failed.
+  # Each of these is worth knowing, also when one before it has failed.
+  pictures:
+    name: Look at pictures
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      GODOT: ${{ github.workspace }}/../Godot_v4.8-stable_win64_console.exe
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get Godot
+        run: |
+          curl.exe -sSL --fail -o ../godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip
+          tar -xf ../godot.zip -C ..
+          & $env:GODOT --headless --import
+
       # Most people draw with this driver.
       - name: Paint with Direct3D 12
         if: ${{ !cancelled() }}

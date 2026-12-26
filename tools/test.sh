@@ -21,9 +21,9 @@ fi
 said=$(mktemp -d)
 trap 'rm -r "$said"' EXIT
 
-# Each gets a folder of its own for what the game saves.
+# Each gets a folder of its own for what the game saves. Windows has another name for that.
 run() {
-	XDG_DATA_HOME=$said/$1 timeout 900 "$godot" --headless --fixed-fps 120 -s tests/run_tests.gd -- "$1" \
+	XDG_DATA_HOME=$said/$1 APPDATA=$said/$1 timeout 900 "$godot" --headless --fixed-fps 120 -s tests/run_tests.gd -- "$1" \
 		> "$said/$1.txt" 2>&1 || touch "$said/failed"
 }
 
