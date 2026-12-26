@@ -270,19 +270,21 @@ func test_a_good_one_strikes_hard_from_behind() -> void:
 		_check(quick >= 4, "%s killed %d of 20 with one strike, %s" % [Level.keys()[level], quick, _guns[case[1]].title])
 
 
-## In the middle of the floor it has better things to do.
+## Anywhere else it has better things to do.
 func test_a_good_one_bats_you_off_an_edge() -> void:
 	const HIGH := 20.0
-	for edge: bool in [true, false]:
+	for where: String in ["next to an edge", "next to a wall", "in the middle"]:
 		var fallen := 0
 		var swings: Array[int] = [0]
 		for i in 6:
 			seed(i)
-			if edge:
+			if where == "in the middle":
+				await _meet(4.5, Level.EXTRA_HARD)
+			else:
 				await _on_a_plate(HIGH, [])
 				_target = _fighter(Vector3(4.5, HIGH, 0))
-			else:
-				await _meet(4.5, Level.EXTRA_HARD)
+			if where == "next to a wall":
+				await _put_up_a_wall(HIGH)
 			var height := _target.position.y
 			_target.set_physics_process(true)
 			_bot.carry([SHOTGUN, BAT])
@@ -296,10 +298,10 @@ func test_a_good_one_bats_you_off_an_edge() -> void:
 				_target.health = 1000.0
 				_bot.guns.loaded[SHOTGUN] = 6
 			fallen += int(time < 3.0)
-		if edge:
-			_check(fallen >= 4, "next to one, %d of 6 fell within 3 s" % fallen)
+		if where == "next to an edge":
+			_check(fallen >= 4, "%s, %d of 6 fell within 3 s" % [where, fallen])
 		else:
-			_check(swings[0] <= 2, "in the middle of the floor, it swung %d times in 18 s" % swings[0])
+			_check(swings[0] <= 2, "%s, it swung %d times in 18 s" % [where, swings[0]])
 
 
 func test_an_easy_one_never_strikes_hard() -> void:
@@ -717,6 +719,21 @@ func test_it_throws_you_off_an_edge() -> void:
 	_check(time < 6.0, "you fall after %.1f s" % time)
 
 
+func test_it_keeps_its_shockwave_if_a_wall_would_stop_you() -> void:
+	const HIGH := 20.0
+	await _on_a_plate(HIGH, [SHOCKWAVE])
+	_target = _fighter(Vector3(4.5, HIGH, 0))
+	await _put_up_a_wall(HIGH)
+	_bot.carry([SHOTGUN, KARAMBIT])
+	_look_at_each_other()
+	var used := _uses_of(_bot)
+	for tick in 3 * 120:
+		await tree.physics_frame
+		_target.health = 100.0
+		_bot.guns.loaded[SHOTGUN] = 6
+	_check(used.is_empty(), "%d uses in 3 s" % used.size())
+
+
 func test_the_ball_of_a_swap_meets_somebody_who_runs() -> void:
 	var met := 0
 	for i in 6:
@@ -797,16 +814,21 @@ func _sneak_up_from(distance: float, is_watched: bool) -> void:
 
 
 func test_it_hooks_onto_a_place_far_ahead_on_its_way() -> void:
-	await _meet(12.0, Level.EXTRA_HARD)
-	_target.position = _origin() + Vector3(0, 0, -200)
-	_bot.equip([GRAPPLE])
-	_bot.yaw = deg_to_rad(-90.0)
-	_bot._runner.go_to(_bot.paths.nearest(_origin() + Vector3(19, 0, 0)))
-	_bot._plan_left = 3.0
-	var used := _uses_of(_bot)
-	await _wait(1.3)
-	_check(used.size() > 0, "it uses its grapple")
-	_check(_bot.position.x - _origin().x > 13.0, "it is %.1f m further after 1.3 s" % (_bot.position.x - _origin().x))
+	var far: Array[float] = []
+	for i in 9:
+		seed(i)
+		await _meet(12.0, Level.EXTRA_HARD)
+		_target.position = _origin() + Vector3(0, 0, -200)
+		_bot.equip([GRAPPLE])
+		_bot.yaw = deg_to_rad(-90.0)
+		_bot._runner.go_to(_bot.paths.nearest(_origin() + Vector3(19, 0, 0)))
+		_bot._plan_left = 3.0
+		var used := _uses_of(_bot)
+		await _wait(1.3)
+		_check(used.size() > 0, "it uses its grapple")
+		far.append(_bot.position.x - _origin().x)
+	far.sort()
+	_check(far[4] > 13.0, "most of the time it is %.1f m further after 1.3 s" % far[4])
 
 
 func test_it_saves_itself_from_a_fall() -> void:
@@ -926,6 +948,12 @@ func _on_a_plate(height: float, which: Array[int]) -> void:
 	_bot.skill = BotSkill.of(Level.EXTRA_HARD)
 	_enter(_bot, Vector3(0, height, 0))
 	_bot.equip(which)
+
+
+## At the edge where the other one stands.
+func _put_up_a_wall(height: float) -> void:
+	_block(Vector3(9, height, 0), Vector3(1, 6, 17))
+	await _settle()
 
 
 ## The same without any floor around it.

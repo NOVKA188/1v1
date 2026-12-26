@@ -9,6 +9,9 @@ const CHANGED := "changed"
 const RESET := "reset"
 const SET := "set"
 const TURN := "turn"
+## So many are listed by name if the words fit more than one: the same number of all melee
+## weapons.
+const LISTED := 4
 ## Other words for the same thing.
 const ALSO := {
 	"rail": ["sniper"],
@@ -241,7 +244,7 @@ func _nothing_fits(words: PackedStringArray) -> void:
 
 ## There is more than one for these words.
 func _which() -> String:
-	if found.size() <= 3:
+	if found.size() <= LISTED:
 		return "Which one? %s" % ", ".join(found.map(func(entry: Entry) -> String: return entry.title))
 	# A word that some of them have, but not all.
 	for entry in found:

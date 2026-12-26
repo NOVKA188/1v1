@@ -165,9 +165,8 @@ func _wave(wave: Shockwave) -> Vector3:
 	var far := _far(them)
 	if not sees or far > wave.reach * 0.85:
 		return Vector3.ZERO
-	var there := them + ((them - _bot.position) * FLAT).normalized() * THROWN
 	var is_too_close := _bot.gun().best_from > far or hides or enemy.gun() is Blade
-	return way if is_too_close or _runner.floor_under(there) == Vector3.INF else Vector3.ZERO
+	return way if is_too_close or _runner.falls_off(them, _bot.position, THROWN) else Vector3.ZERO
 
 
 ## Between them, while it loads or hides from somebody who looks its way.

@@ -998,8 +998,7 @@ func _blade_pays_off() -> bool:
 
 ## Over an edge behind you, a bat is worth more than any shot.
 func _bats_you_off(blade: Blade) -> bool:
-	var there := _known + ((_known - position) * FLAT).normalized() * BATTED
-	return blade is BaseballBat and _sees and _runner.floor_under(there) == Vector3.INF
+	return blade is BaseballBat and _sees and _runner.falls_off(_known, position, BATTED)
 
 
 func _is_behind_them() -> bool:

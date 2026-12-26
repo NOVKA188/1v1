@@ -610,6 +610,17 @@ func floor_under(at: Vector3, from_above := PlayerMover.LIP_HEIGHT) -> Vector3:
 	return hit.position
 
 
+## Whether somebody who is thrown that far away from a place comes down on nothing but death.
+## A wall behind them stops them.
+func falls_off(them: Vector3, away_from: Vector3, metres: float) -> bool:
+	var way := them - away_from
+	way.y = 0.0
+	var there := them + way.normalized() * metres
+	_ray.from = them + Vector3.UP
+	_ray.to = there + Vector3.UP
+	return _space.intersect_ray(_ray).is_empty() and floor_under(there) == Vector3.INF
+
+
 func _is_dead() -> bool:
 	return _deadly.any(func(place: DeadlyPlace) -> bool: return place.holds(_state.position))
 
