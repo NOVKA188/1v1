@@ -3,7 +3,7 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	mode = "Three guns and a blade, or one gun, a blade and two abilities, for the computer too. You choose yours on their own pages",
+	mode = "Three guns and a melee weapon, or one gun, a melee weapon and two abilities, for the computer too. You choose yours on their own pages",
 	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",

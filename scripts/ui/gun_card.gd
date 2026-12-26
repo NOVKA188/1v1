@@ -78,6 +78,11 @@ func _put_at(place: int) -> void:
 
 
 func _sum_up() -> String:
+	var bat := gun as BaseballBat
+	if bat:
+		return Settings.keys.fill_in("%d damage, throws at %s m/s, %s/\u2060s, reaches %s m. Heavy with {zoom}: %d and %s m/s" % [
+				bat.damage, Words.number(bat.push), Words.number(bat.fire_rate), Words.number(bat.reach), bat.heavy_damage,
+				Words.number(bat.heavy_push)])
 	var blade := gun as Blade
 	if blade:
 		return Settings.keys.fill_in("%d damage, %s from behind, %s/\u2060s, reaches %s m. Heavy with {zoom}: %d after %s s" % [

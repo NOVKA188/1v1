@@ -97,6 +97,9 @@ const KILL_SQUEEZE := 6.0
 const KILL_SHAKE := 0.3
 ## A hit that takes this much health shakes the view as hard as it gets.
 const WORST_HIT := 80.0
+## Whoever a bat sends off feels it too, however little it hurts. That is the hardest
+## throw, in m/s.
+const WORST_THROW := 45.0
 
 ## How quickly the picture comes closer when you zoom in.
 const ZOOM_PACE := 30.0
@@ -362,7 +365,10 @@ func _on_killed(_target: Fighter, _hit: Hit) -> void:
 
 
 func _on_was_hit(hit: Hit) -> void:
-	_hit(clampf(hit.amount / WORST_HIT, 0.0, 1.0))
+	var strength := hit.amount / WORST_HIT
+	if hit.gun is BaseballBat:
+		strength = maxf(strength, hit.push.length() / WORST_THROW)
+	_hit(clampf(strength, 0.0, 1.0))
 
 
 ## How hard you are turning, in m/s². Positive is to the left.

@@ -30,19 +30,21 @@ func test_all_of_it_stays_on_the_floor_and_is_soon_gone() -> void:
 	for which in _guns.size():
 		var body := await _kill(which)
 		var lowest := INF
-		for i in 8:
+		for i in 7:
 			await _wait(0.2)
 			for piece in body.pieces:
 				lowest = minf(lowest, piece.global_position.y)
 				_check(piece.collision_layer == 0, "in nobody's way")
 		_check(lowest > -0.05, "%s: never below the floor (%.2f)" % [_guns[which].title, lowest])
-		await _wait(Fighter.RESPAWN_TIME - 1.6 + DeadBody.SHRINK + 0.1)
+		await _wait(Fighter.RESPAWN_TIME - 1.4 + DeadBody.SHRINK + 0.1)
 		_check(_bodies().is_empty() and _things("Remains").is_empty(), "nothing is left when they are back")
 
 
 func test_nothing_flashes_in_your_own_face() -> void:
 	for own: bool in [false, true]:
-		for which: int in [RIFLE, SHOTGUN, EAGLE, KARAMBIT, BUTTERFLY, REVOLVER]:
+		for which: int in [RIFLE, SHOTGUN, EAGLE, KARAMBIT, BUTTERFLY, REVOLVER, BAT]:
+			for body in _bodies():
+				body.free()
 			await _face_off(CLOSE)
 			_target.get_node("Effects").own = own
 			var flashes := [0]
@@ -235,7 +237,7 @@ func test_a_stab_in_the_back_leaves_the_head_on() -> void:
 				"%s" % _guns[which].title)
 
 
-# --- Blades ---------------------------------------------------------------
+# --- Melee weapons --------------------------------------------------------
 
 
 func test_a_karambit_leaves_slices() -> void:
@@ -260,7 +262,45 @@ func test_a_butterfly_knife_leaves_a_body_that_tips_over() -> void:
 	_check(_width(body) < 1.9, "in one piece")
 
 
+func test_a_bat_leaves_a_star_in_the_sky() -> void:
+	var body := await _kill(BAT)
+	_check(body.pieces.size() == 1, "in one piece")
+	var before := _middle(body)
+	await _wait(BattedBody.FLIES * 0.5)
+	var way := _middle(body) - before
+	_check(way.x > 15.0 and way.y > 6.0, "up and away (%s)" % way)
+	_check(_stars() == 0, "no star yet")
+	await _wait(BattedBody.FLIES * 0.5 + 0.1)
+	_check(_stars() == 1 and body.pieces.is_empty(), "nothing but a star is left")
+	await _wait(Effects.STAR_SECONDS)
+	_check(_stars() == 0, "and soon that is gone, too")
+
+
+func test_nobody_flies_through_a_wall_or_a_roof() -> void:
+	for case: Array in [["a wall", Vector3(12, 0, 0), Vector3(1, 12, 40)], ["a roof", Vector3(0, 6, 0), Vector3(80, 1, 40)]]:
+		await _face_off(CLOSE)
+		_block(case[1], case[2])
+		await _settle()
+		var body := await _finish(BAT)
+		var before := _middle(body)
+		await _wait(0.5)
+		if case[0] == "a wall":
+			var way := _middle(body) - before
+			_check(body.pieces.size() == 1 and way.y > way.x * 0.9, "steeply over %s (%s)" % [case[0], way])
+		else:
+			_check(body.pieces.size() > 1, "they go limp under %s" % case[0])
+			_check(body.pieces.all(func(piece: Remains) -> bool: return piece.global_position.y < 6.0), "and stay there")
+			await _wait(1.0)
+			_check(_stars() == 0, "without a star")
+
+
 # --- Helpers --------------------------------------------------------------
+
+
+func _stars() -> int:
+	return _things("MeshInstance3D").filter(func(thing: MeshInstance3D) -> bool:
+		var look := thing.material_override as ShaderMaterial
+		return look and look.shader == Effects.STAR_SHAPE).size()
 
 
 ## The target takes a last hit from that. One tick later it has come apart.

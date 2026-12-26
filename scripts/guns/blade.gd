@@ -16,7 +16,7 @@ const DEADLY := 10000.0
 @export_range(0.1, 3.0, 0.05, "suffix:s") var heavy_pause := 0.9
 @export_range(1.0, 5.0, 0.1, "suffix:×") var behind_bonus := 2.0
 @export_range(0.5, 8.0, 0.1, "suffix:m") var reach := 2.4
-@export_range(0.0, 20.0, 0.5, "suffix:m/s") var push := 2.0
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var push := 2.0
 
 ## It meets whoever is within this many degrees of where you aim.
 var width := 50.0

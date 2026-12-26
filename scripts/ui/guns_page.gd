@@ -31,8 +31,8 @@ func _ready() -> void:
 
 
 func _show_hint() -> void:
-	_about.text = "You carry three guns and one blade. The buttons put a gun on that key."
+	_about.text = "You carry three guns and one melee weapon. The buttons put a gun on that key."
 	if Online.is_playing():
 		_about.text += " In this match, they come with your next life."
 	if Settings.rules.mode == MatchRules.Mode.ABILITIES:
-		_about.text += Settings.keys.fill_in(" In a match with abilities you only have the gun on {gun_1} and your blade. The weaker guns hit harder there.")
+		_about.text += Settings.keys.fill_in(" In a match with abilities you only have the gun on {gun_1} and your melee weapon. The weaker guns hit harder there.")

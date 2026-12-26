@@ -14,6 +14,7 @@ const EAGLE := 6
 const KARAMBIT := 7
 const KATANA := 8
 const BUTTERFLY := 9
+const BAT := 11
 const REVOLVER := 10
 enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE }
 
@@ -589,7 +590,7 @@ func test_blades_move_the_same_in_both_games() -> void:
 	friend.wound_up.connect(func() -> void: seen.append("wind up"))
 	friend.twirled.connect(func() -> void: seen.append("show off"))
 	friend.fired.connect(func(_gun: Gun) -> void: seen.append("strike" if friend.guns.is_heavy else "attack"))
-	for which: int in [KARAMBIT, KATANA, BUTTERFLY]:
+	for which: int in [KARAMBIT, KATANA, BUTTERFLY, BAT]:
 		var blade: Blade = _settings.guns[which]
 		seen.clear()
 		_look.gun = which

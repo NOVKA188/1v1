@@ -62,6 +62,8 @@ const STAY_OUT := 1.5
 const PAST_YOU := 1.2
 ## Slower than this, you will still be there when a heavy strike lands.
 const SLOW := 4.0
+## A swing of a bat throws you at least this far.
+const BATTED := 7.0
 
 ## While its gun is not ready, a good one looks where it runs. This many seconds before
 ## the next shot it looks back at you.
@@ -986,12 +988,18 @@ func _blade_pays_off() -> bool:
 	if _is_sneaking() and skill.strikes_hard and far < SNEAKING and _their_look().dot(_known - position) > 0.0:
 		return true
 	var beyond := far - blade.reach
-	if beyond < CREEP and (_blade_left > 0.0 or (skill.strikes_hard and _behind_for > NOT_TURNING)):
+	if beyond < CREEP and (_blade_left > 0.0 or (skill.strikes_hard and (_behind_for > NOT_TURNING or _bats_you_off(blade)))):
 		return true
 	var loaded := _carried_guns().filter(_is_loaded)
 	if loaded.is_empty():
 		return beyond < LAST_RESORT
 	return _likes_blade and beyond < NEXT_TO_YOU and not _has_one_for(loaded, far)
+
+
+## Over an edge behind you, a bat is worth more than any shot.
+func _bats_you_off(blade: Blade) -> bool:
+	var there := _known + ((_known - position) * FLAT).normalized() * BATTED
+	return blade is BaseballBat and _sees and _runner.floor_under(there) == Vector3.INF
 
 
 func _is_behind_them() -> bool:

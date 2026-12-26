@@ -7,7 +7,7 @@ extends Resource
 
 const HELP := {
 	run_speed = "Top speed on foot, with no tricks",
-	blade_speed = "With a blade in hand you run this many times as fast. Hops and slides add speed up to a higher limit, too",
+	blade_speed = "With a melee weapon in hand you run this many times as fast. Hops and slides add speed up to a higher limit, too",
 	ground_accel = "How quickly you reach top speed",
 	ground_friction = "How quickly you stop when you let go",
 	overspeed_friction = "How fast extra speed bleeds off while running",

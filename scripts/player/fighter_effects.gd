@@ -6,6 +6,9 @@ const CUT := preload("res://audio/cut.wav")
 const SCRAPE := preload("res://audio/scrape.wav")
 const RAIL_HIT := preload("res://audio/rail_hit.wav")
 const SHOTGUN_HIT := preload("res://audio/shotgun_hit.wav")
+const BAT_HIT := preload("res://audio/bat_hit.wav")
+const HOME_RUN := preload("res://audio/bat_home_run.wav")
+const BONK := preload("res://audio/bat_bonk.wav")
 ## How wide the line of a shot is, and how long it can be seen.
 const THIN := 0.018
 const THIN_SECONDS := 0.08
@@ -25,9 +28,11 @@ const TRAIL_TICKS := 5
 const DROP_TRAILS := [Vector3(0.36, 1.2, 0), Vector3(-0.36, 1.2, 0), Vector3(0, 1.2, 0.36), Vector3(0, 1.2, -0.36)]
 const DROP_TICKS := 2
 const TRAIL_SECONDS := 0.35
-## Seconds after the start of a dash in which they may still be on the way.
+## Seconds after the start of a dash in which they may still be on the way, and after they
+## met a bat.
 const DASHING := 0.3
-## Slower than this, in m/s, the dash is over.
+const FLYING := 0.7
+## Slower than this, in m/s, nobody leaves any lines.
 const DASH_SPEED := 18.0
 
 ## Feet on a rail throw a few sparks every so many ticks, this fast. Whoever gets onto one
@@ -50,7 +55,7 @@ const FLOOR_REACH := 6.0
 ## have landed.
 var _pellets: Array[Trace] = []
 
-var _dash_left := 0.0
+var _lines_left := 0.0
 var _trail_from := Vector3.ZERO
 var _ticks := 0
 var _trails := TRAILS
@@ -65,7 +70,8 @@ func _ready() -> void:
 	_fighter.fired.connect(_on_fired)
 	_fighter.died.connect(_on_died)
 	_fighter.happened.connect(_on_happened)
-	_fighter.spawned.connect(func() -> void: _dash_left = 0.0)
+	_fighter.was_hit.connect(_on_was_hit)
+	_fighter.spawned.connect(func() -> void: _lines_left = 0.0)
 	_fighter.passed_gate.connect(func(_turn: float) -> void: _trail_from = _fighter.position)
 
 
@@ -75,9 +81,9 @@ func _physics_process(delta: float) -> void:
 	_ticks += 1
 	if _fighter.state.mode == MoveState.Mode.RAIL and _ticks % RAIL_TICKS == 0 and not _fighter.down:
 		_throw_sparks(RAIL_SPARKS)
-	if _dash_left <= 0.0:
+	if _lines_left <= 0.0:
 		return
-	_dash_left -= delta
+	_lines_left -= delta
 	if _ticks % _trail_ticks:
 		return
 	var at := _fighter.position
@@ -91,17 +97,26 @@ func _physics_process(delta: float) -> void:
 func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 	match event:
 		PlayerMover.Event.DASH, PlayerMover.Event.DIVE, PlayerMover.Event.LAUNCH:
-			var goes_down := event == PlayerMover.Event.DIVE
-			_trails = DROP_TRAILS if goes_down else TRAILS
-			_trail_ticks = DROP_TICKS if goes_down else TRAIL_TICKS
-			_dash_left = DASHING
-			_trail_from = _fighter.position
-			_ticks = 0
+			_leave_lines(DASHING, event == PlayerMover.Event.DIVE)
 		PlayerMover.Event.LAND:
 			if amount >= Fighter.HEAVY_LANDING:
 				_raise_dust(amount)
 		PlayerMover.Event.RAIL:
 			_throw_sparks(FIRST_SPARKS)
+
+
+## Whoever is batted away leaves the same lines behind as with a dash.
+func _on_was_hit(hit: Hit) -> void:
+	if hit.gun is BaseballBat:
+		_leave_lines(FLYING, false)
+
+
+func _leave_lines(seconds: float, goes_down: bool) -> void:
+	_trails = DROP_TRAILS if goes_down else TRAILS
+	_trail_ticks = DROP_TICKS if goes_down else TRAIL_TICKS
+	_lines_left = seconds
+	_trail_from = _fighter.position
+	_ticks = 0
 
 
 func _throw_sparks(count: int) -> void:
@@ -144,6 +159,9 @@ func _on_died(hit: Hit) -> void:
 
 
 func _on_shot_landed(gun: Gun, where: Trace) -> void:
+	if gun is BaseballBat:
+		_on_bat(gun, where)
+		return
 	if gun is Blade:
 		_on_cut(where)
 		return
@@ -248,3 +266,22 @@ func _on_cut(where: Trace) -> void:
 		Effects.chips(_fighter, where.point, where.normal, color.lightened(0.25), 4)
 		Effects.scratch(_fighter, where.point, where.normal, color.darkened(0.45))
 		Effects.sound(_fighter, where.point, SCRAPE, -13.0)
+
+
+## A bat leaves a dent in a wall. With somebody else, sparks and bits fly along with them.
+func _on_bat(bat: BaseballBat, where: Trace) -> void:
+	var at := where.point
+	if where.target:
+		var strength := 1.0 if _fighter.guns.is_heavy else 0.45
+		var way := bat.throw(_fighter, where.target, _fighter.look()).normalized()
+		Effects.ball(_fighter, at, Color.WHITE, 0.1, 0.2 + 0.25 * strength, 1.0, 0.08)
+		Effects.ring(_fighter, at, way, bat.color.lerp(Color.WHITE, 0.5), 1.7 * strength, 0.3)
+		Effects.sparks(_fighter, at, way, bat.color, ceili(24 * strength), 18.0, 40.0, 0.35)
+		Effects.chips(_fighter, at, way, where.target.color(), ceili(12 * strength), 9.0, 1.6)
+		Effects.sound(_fighter, at, HOME_RUN if _fighter.guns.is_heavy else BAT_HIT, -5.0)
+	elif where.normal != Vector3.ZERO:
+		var color := _color_at(where)
+		Effects.ring(_fighter, at + where.normal * 0.04, where.normal, color.lightened(0.4), 0.5, 0.16)
+		Effects.chips(_fighter, at, where.normal, color.lightened(0.25), 7)
+		Effects.mark(_fighter, at, where.normal, color.darkened(0.45), 2.2)
+		Effects.sound(_fighter, at, BONK, -10.0)

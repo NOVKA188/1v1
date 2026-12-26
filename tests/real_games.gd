@@ -22,7 +22,7 @@ const GUNS := [
 	["Rail gun", "Rocket launcher", "Rifle"],
 	["Plasma gun", "Grenade launcher", "Desert Eagle"],
 ]
-const BLADES := ["Katana", "Butterfly knife", "Karambit"]
+const BLADES := ["Baseball bat", "Katana", "Butterfly knife", "Karambit"]
 const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
 ## Each goes through all of these, and starts with another pair. This many seconds later
 ## comes the next, with a new life.

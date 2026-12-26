@@ -25,6 +25,7 @@ const HELP := {
 	pellets = "Pellets in one shot. Each does this damage",
 	heavy_damage = "Health a heavy strike takes. Hold {zoom} for one. From behind it always kills",
 	heavy_delay = "It lands this long after you press the button",
+	heavy_push = "How hard a heavy strike throws whoever it hits",
 	heavy_pause = "Then you can strike again this long after you pressed it",
 	behind_bonus = "From behind, a slash does this many times as much",
 	reach = "How far it reaches from your eyes",

@@ -201,16 +201,16 @@ func _show(guns: Array, kills: Array, deaths: Array[Death] = []) -> void:
 			fewest = minf(fewest, in_a_set.x + in_a_set.y)
 		print(line)
 	if deaths:
-		print("\nIn a set: both carry three guns and a blade, and only one of them has this gun.")
+		print("\nIn a set: both carry three guns and a melee weapon, and only one of them has this gun.")
 	print("\nChance alone moves the last numbers by up to %.0f, and a single pair by more." % (98.0 / sqrt(maxf(fewest, 1.0))))
 
 
 func _show_blades(blades: Array, duels: Array[Vector2i], deaths: Array[Death], armed: Vector2i) -> void:
 	var cuts := deaths.filter(func(death: Death) -> bool: return death.gun is Blade).size()
-	print("Blades made %s percent of the %d kills with sets. With one you get %s percent" % [
+	print("Melee weapons made %s percent of the %d kills with sets. With one you get %s percent" % [
 			_percent(Vector2i(cuts, deaths.size() - cuts)), deaths.size(), _percent(armed)])
 	print("of the kills against somebody who has none (%d kills)." % (armed.x + armed.y))
-	print("With the same guns, but another blade than the other side:")
+	print("With the same guns, but another melee weapon than the other side:")
 	for i in blades.size():
 		print("  %-16s %s percent of %d kills" % [blades[i].title, _percent(duels[i]), duels[i].x + duels[i].y])
 

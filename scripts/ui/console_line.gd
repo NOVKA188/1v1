@@ -15,6 +15,7 @@ const ALSO := {
 	"karambit": ["melee"],
 	"katana": ["melee", "sword"],
 	"butterfly": ["melee", "balisong"],
+	"baseball": ["melee"],
 	"zoom": ["scope"],
 	"health": ["hp"],
 	"shots": ["ammo"],

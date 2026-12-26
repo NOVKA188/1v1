@@ -238,6 +238,7 @@ func test_with_nothing_loaded_it_slashes_whoever_is_close() -> void:
 	for level in PLAYING:
 		seed(level)
 		await _meet(3.0, level, 3)
+		_bot.carry(_bot.carried.slice(0, -1) + ([KARAMBIT] as Array[int]))
 		_look_at_each_other()
 		var hits := _hits_on(_target)
 		var time := 0.0
@@ -250,7 +251,7 @@ func test_with_nothing_loaded_it_slashes_whoever_is_close() -> void:
 
 
 func test_a_good_one_strikes_hard_from_behind() -> void:
-	for case: Array in [[Level.HARD, KARAMBIT], [Level.EXTRA_HARD, KARAMBIT], [Level.EXTRA_HARD, KATANA], [Level.EXTRA_HARD, BUTTERFLY]]:
+	for case: Array in [[Level.HARD, KARAMBIT], [Level.EXTRA_HARD, KARAMBIT], [Level.EXTRA_HARD, KATANA], [Level.EXTRA_HARD, BUTTERFLY], [Level.EXTRA_HARD, BAT]]:
 		var level: Level = case[0]
 		var quick := 0
 		for i in 20:
@@ -267,6 +268,38 @@ func test_a_good_one_strikes_hard_from_behind() -> void:
 			if hits and hits[0].gun is Blade and hits[0].is_special and _target.down:
 				quick += 1
 		_check(quick >= 4, "%s killed %d of 20 with one strike, %s" % [Level.keys()[level], quick, _guns[case[1]].title])
+
+
+## In the middle of the floor it has better things to do.
+func test_a_good_one_bats_you_off_an_edge() -> void:
+	const HIGH := 20.0
+	for edge: bool in [true, false]:
+		var fallen := 0
+		var swings: Array[int] = [0]
+		for i in 6:
+			seed(i)
+			if edge:
+				await _on_a_plate(HIGH, [])
+				_target = _fighter(Vector3(4.5, HIGH, 0))
+			else:
+				await _meet(4.5, Level.EXTRA_HARD)
+			var height := _target.position.y
+			_target.set_physics_process(true)
+			_bot.carry([SHOTGUN, BAT])
+			_look_at_each_other()
+			_bot.fired.connect(func(gun: Gun) -> void: swings[0] += int(gun is Blade))
+			var time := 0.0
+			while _target.position.y > height - 2.0 and time < 3.0:
+				await tree.physics_frame
+				time += TICK
+				_target.look_at_point(_bot.middle())
+				_target.health = 1000.0
+				_bot.guns.loaded[SHOTGUN] = 6
+			fallen += int(time < 3.0)
+		if edge:
+			_check(fallen >= 4, "next to one, %d of 6 fell within 3 s" % fallen)
+		else:
+			_check(swings[0] <= 2, "in the middle of the floor, it swung %d times in 18 s" % swings[0])
 
 
 func test_an_easy_one_never_strikes_hard() -> void:

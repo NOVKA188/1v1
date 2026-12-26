@@ -1,7 +1,7 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eight
-guns, three blades, eight abilities and six maps. Play a duel with guns or with
+guns, four melee weapons, eight abilities and six maps. Play a duel with guns or with
 abilities, or a free for all, with up to four others: friends online, the computer, or
 both. Draw on your figure and your weapons for them to see, and watch your matches again
 afterwards.
@@ -44,10 +44,10 @@ another window. **Frame limit** on the same page changes that.
 | Ctrl or C | Slide. Twice in the air: dash straight down |
 | Shift or mouse 4 | Dash where your keys for running point |
 | E or mouse 5 | Hold to grab a wall |
-| Left mouse | Fire, or slash or stab with your blade. Hold it to go on |
-| Right mouse | Hold to zoom in. With a blade: a heavy strike |
+| Left mouse | Fire, or strike with your melee weapon. Hold it to go on |
+| Right mouse | Hold to zoom in. With a melee weapon: a heavy strike |
 | 1 to 3, mouse wheel | Take out one of your three guns |
-| 4 or F | Take out your blade. The same key again shows it off |
+| 4 or F | Take out your melee weapon. The same key again shows it off |
 | Y | Show off what you have in your hand. Every gun has a trick of its own |
 | Q | Back to what you had out last |
 | R | Reload the gun in your hand |
@@ -98,22 +98,23 @@ up.
 | Desert Eagle | One shot to the head has enough for three of them, and two to the body kill. Zoom in for that, because from the hip it strays. Each shot throws your aim far up |
 | Revolver | Your choice. A click is one exact bullet. Hold the button, and up to six get ready, one after the other. Let go, and all of them leave at once |
 
-You always have a **blade** with you as well, and it never runs out. Choose yours on the
-same page:
+You always have a **melee weapon** with you as well, and it never runs out. Choose yours on
+the same page:
 
-| Blade | Good at |
+| Melee weapon | Good at |
 | --- | --- |
 | Karambit | A bit of everything. A slash takes 30 health. It reaches 2.4 m, and slashes 2.5 times a second |
 | Katana | Keeping them at a distance. A cut takes 45 health and reaches 2.9 m, but there are only 1.3 of them in a second. Whoever it kills falls apart in two halves |
 | Butterfly knife | Right in their face. A hit only takes 25 health and reaches 2 m, but there are 3 of them in a second: two cuts and a stab |
+| Baseball bat | Getting rid of them. A swing only takes 10 health, but throws them about 8 m away. A heavy strike takes 20 and throws them about 24 m, over everything that is low. The faster you come, the further they fly. Next to lava or the void, that is all it takes. Whoever it kills ends as a star in the sky |
 
 From behind, each takes twice as much. A heavy strike with the right mouse button takes
-65, 90 or 50 health, but needs a moment to land, the longest one with the katana. In the
-back it always kills, however much health they have. With a blade in hand you are 15 %
-faster on your feet, and hops and slides take you to a higher speed.
+65, 90, 50 or 20 health, but needs a moment to land, the longest one with the bat. In the
+back it always kills, however much health they have. With a melee weapon in hand you are
+15 % faster on your feet, and hops and slides take you to a higher speed.
 
-Press Y to **show off** whatever you hold. Every gun and every blade has a trick of its
-own: the rail gun turns all the way around, the revolver twirls around your finger, and
+Press Y to **show off** whatever you hold. Every gun and every melee weapon has a trick of
+its own: the rail gun turns all the way around, the revolver twirls around your finger, and
 the Desert Eagle flips through the air. Others see and hear it. A shot, a reload or
 aiming ends it at once.
 
@@ -127,7 +128,7 @@ only do a quarter of the damage to you, but throw you just as far.
 ## Abilities
 
 Set **Mode** on the Match page to **Abilities** for another kind of match. Everybody then
-has one gun, the first one they chose, their blade, and two of these eight abilities. Press
+has one gun, the first one they chose, their melee weapon, and two of these eight abilities. Press
 Esc and open the Abilities page to choose yours. With friends, new ones come with your next
 life. The computer plays along: it picks two abilities for every life, and the harder it is,
 the more often it uses them.
@@ -190,7 +191,7 @@ the one before it about two times out of three. All of them play by your rules. 
 know what they can see or hear, and need a moment to react. They have trained to stay
 fast without going straight on for long, so lead your shots and watch for the next turn.
 The easy one takes it slower. They take three other guns in each life. The better ones
-dash out of the way of your rockets and come from behind with their blade. They load
+dash out of the way of your rockets and come from behind with their melee weapon. They load
 their guns while nobody is around, and come for you while you do. With abilities they take
 two others in each life, too, and the better ones see more chances to use them.
 
@@ -200,7 +201,7 @@ one it is a free for all: everybody against everybody, each in a colour of their
 Hold Tab for the board. **K** counts the times your hit killed somebody, **D** how often
 you died, and **A** the times something else killed somebody you had hurt in that life.
 **Accuracy** is how many of your shots hit, which also stands under the score: a shotgun's
-pellets are one shot, and blades do not count.
+pellets are one shot, and melee weapons do not count.
 The score at the top counts your kills. In a duel, blowing yourself up gives the other
 one the point as well, and in a free for all nobody gets one for it. After the last
 kill, the board stays until the next match starts.
@@ -473,7 +474,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/settings`, `scripts/ui` | The saved settings, the speed display, the menu and the admin's console. |
 | `tests` | Automatic tests. |
 | `release` | What players load: the whole game, the small part that changes with each version, and the update file that gets it. |
-| `tools` | Makes the sounds, the shapes of the blades and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
+| `tools` | Makes the sounds, the shapes of the melee weapons and the licence file, compares the guns, trains the opponent, and finds its ways through a map. |
 
 ## Test and build
 
@@ -530,9 +531,9 @@ godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10 abilities
 ```
 
 Every gun meets every other one for 10 minutes, with nothing else to use. Then both
-sides carry three guns and a blade, and the last column shows how much a gun helps
+sides carry three guns and a melee weapon, and the last column shows how much a gun helps
 whoever has it against somebody who does not. All maps get the same share of that. The lines
-below the table tell what a blade is worth, and how the three do against each other. With
+below the table tell what a melee weapon is worth, and how the four do against each other. With
 abilities, there is only the first part, and `pace_alone` and `might_alone` of a gun are
 there to even it out. Each takes more than an hour. Computers aim and move in other ways
 than people, so take it as a hint.
