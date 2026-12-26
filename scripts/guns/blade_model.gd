@@ -88,6 +88,12 @@ func flash(_gun: Gun, _bullets := 1) -> void:
 	pass
 
 
+## The trail of a strike stays in the air until somebody moves it on.
+func show_use(_gun: Gun, _seconds: float) -> void:
+	_motion.strike()
+	step(trail * 0.5)
+
+
 func show_close_up(zoom: float) -> void:
 	super(zoom)
 	if not _is_own:

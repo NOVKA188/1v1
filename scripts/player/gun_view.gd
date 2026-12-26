@@ -145,8 +145,7 @@ func _take_out(gun: Gun) -> void:
 
 
 func _show_cloaked() -> void:
-	for part: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
-		part.transparency = 1.0 - CLOAKED if _is_cloaked else 0.0
+	GunModel.fade(self, CLOAKED if _is_cloaked else 1.0)
 
 
 func _on_fired(gun: Gun) -> void:

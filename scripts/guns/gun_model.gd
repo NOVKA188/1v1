@@ -114,6 +114,13 @@ func flash(gun: Gun, bullets := 1) -> void:
 		_flash.burst(gun, 1.0, bullets)
 
 
+## Everything at once that it only shows while somebody uses it, for so many seconds.
+func show_use(gun: Gun, seconds: float) -> void:
+	for part: Node3D in find_children("*", "Node3D"):
+		part.show()
+	_flash.burst(gun, seconds / MuzzleFlash.SECONDS)
+
+
 ## Where shots come out.
 func muzzle() -> Vector3:
 	return _muzzle.global_position
@@ -140,3 +147,9 @@ func turn_into(material: Material) -> void:
 			if part not in _own:
 				_own[part] = part.material_override
 			part.material_override = material if material else _own[part]
+
+
+## So much is left to see of everything in there, from 0 to 1.
+static func fade(there: Node3D, left: float) -> void:
+	for part: GeometryInstance3D in there.find_children("*", "GeometryInstance3D", true, false):
+		part.transparency = 1.0 - left

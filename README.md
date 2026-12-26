@@ -584,11 +584,20 @@ godot -s tests/ability_pictures.gd -- abilities.jpg
 godot -s tests/map_pictures.gd -- maps.jpg
 ```
 
+The picture stops for a moment whenever the graphics card has to draw something for the first
+time. So each match shows it everything before the fight, in a small picture that nobody sees:
+`Effects.warm_up` what stands in the world, and `FirstLook` what is on the screen. This lets
+everything happen once in real matches, and tells what was still new to the card:
+
+```
+godot --fixed-fps 20 -s tests/first_times.gd -- first.jpg
+```
+
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
 does, starts it, runs all tests, compares painted pictures, looks at the dead bodies, the
-abilities and the maps, and lets real games play each other: two in every mode, and five in a
-free for all.
+abilities, the maps and everything that happens for the first time, and lets real games play
+each other: two in every mode, and five in a free for all.
 
 After changing a gun, let the computer fight itself to see how strong it is now, also as
 somebody's only gun in a match with abilities:

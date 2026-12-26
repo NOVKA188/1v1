@@ -4,6 +4,10 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.22.2": [
+		["Smooth from the start", "The first hit of a match, the first strike with a blade and the red edge around the screen could stop the picture for a moment, most of all on a slower PC. Now all of that is ready before the fight begins"],
+		["After a change, too", "The same goes for another quality on the page Graphics, in the middle of a match"],
+	],
 	"0.22.1": [
 		["No more circles", "A medium opponent could run around you for half a minute without a single shot, too fast for its own aim. Now it slows down until it hits"],
 		["What goes up", "Whatever a rocket or a grenade throws high up comes back down as fast as everything else. It used to sink, as if in water"],

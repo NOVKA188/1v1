@@ -587,6 +587,31 @@ func test_the_quality_you_choose_is_what_the_graphics_card_gets() -> void:
 	_check(row._buttons[GameOptions.Quality.HIGH].button_pressed, "and the button shows it")
 
 
+## With other edges it has to learn anew how to draw everything. Most people change them while
+## the menu stops the match.
+func test_the_graphics_card_gets_to_see_every_weapon_again_after_other_edges() -> void:
+	var shown := func() -> Array:
+		return _game.get_children().filter(func(one: Node) -> bool: return one is GunModel)
+	await _wait(Effects.WARM_UP)
+	await _tap(KEY_ESCAPE)
+	_settings.change(_settings.options, &"field_of_view", 80.0)
+	await _wait(0.1)
+	_check(shown.call().is_empty(), "not after any other change")
+	_settings.change(_settings.options, &"smooth_edges", GameOptions.Smoothing.OFF)
+	await _wait(0.1)
+	var models: Array = shown.call()
+	for gun: Gun in _player.arsenal:
+		var those := models.filter(func(model: GunModel) -> bool: return model.scene_file_path == gun.model.resource_path)
+		_check(those.size() == 3, "%s: in use, cloaked, and cloaked in your own hands" % gun.title)
+	var sees_as_far := tree.root.get_camera_3d().far
+	_check(models.all(func(model: GunModel) -> bool: return model.global_position.y < -sees_as_far), "too far below the map to be seen")
+	await _wait(Effects.WARM_UP)
+	_check(shown.call().is_empty(), "and only for a moment")
+	await _tap(KEY_ESCAPE)
+	_settings.reset(_settings.options)
+	await _wait(0.1 + Effects.WARM_UP)
+
+
 ## Also if something else changes the value: Undo, another page, or the mode that brings its map.
 func test_only_the_chosen_one_of_a_few_choices_is_lit() -> void:
 	var rows := _game.get_node("Menu").find_children("*", "OptionRow", true, false).filter(

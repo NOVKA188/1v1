@@ -23,6 +23,7 @@ func _open_view(degrees: float) -> void:
 	print("Drawn with ", RenderingServer.get_current_rendering_driver_name(), " on ", RenderingServer.get_video_adapter_name())
 	_view.size = SIZE
 	_view.world_3d = root.world_3d
+	_view.msaa_3d = root.msaa_3d
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_view.add_child(_camera)
 	_camera.fov = degrees
@@ -73,7 +74,8 @@ func _check_nothing_was_new(title: String) -> void:
 
 
 func _made_so_far() -> int:
-	return (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE)
+	return (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS)
+			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE)
 			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW))
 
 

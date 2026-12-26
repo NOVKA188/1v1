@@ -47,6 +47,10 @@ tools/test.sh gun_tests  # one file
   fall into or go through.
 - It has to run on a weak graphics card, so effects stay cheap. What Low, Medium and High
   mean is in `scripts/settings/game_options.gd`.
+- Whatever is drawn in a way of its own (a shader, a transparent shape, another kind of
+  drawing on the screen) has to be shown before the fight, in `Effects.warm_up` or
+  `FirstLook`. Otherwise the picture stops for a moment the first time.
+  `tests/first_times.gd` lets everything happen once. Add what is new there, too.
 - `admin.key` opens the console on the owner's PC. It never goes into the repository, a
   log or a test. Only its public half is in `scripts/settings/admin.gd`.
 

@@ -56,6 +56,8 @@ var _map := MatchRules.Map.FIGURE_EIGHT
 var _mode := MatchRules.Mode.GUNS
 var _paths: ArenaPaths
 var _bot_kind := MatchRules.Opponent.NONE
+## The graphics card knows how to draw everything with these. With others it starts anew.
+var _edges := GameOptions.Smoothing.FULL
 
 @onready var _player: Player = $Player
 
@@ -89,6 +91,7 @@ func _ready() -> void:
 
 ## The first picture after loading comes so late that nothing short would be seen in it.
 func _warm_up() -> void:
+	_edges = Settings.options.smooth_edges
 	for i in 3:
 		await get_tree().process_frame
 	Effects.warm_up(_player)
@@ -335,6 +338,8 @@ func _on_settings_changed() -> void:
 		if is_new_map or is_new_mode or (are_new and online == null):
 			restart()
 	_use_health_packs()
+	if Settings.options.smooth_edges != _edges:
+		_warm_up()
 	scored.emit()
 
 

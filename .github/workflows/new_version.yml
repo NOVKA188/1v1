@@ -57,7 +57,7 @@ jobs:
   tests:
     name: Run the tests
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       GODOT: ${{ github.workspace }}/../Godot_v4.8-stable_win64_console.exe
     steps:
@@ -101,6 +101,14 @@ jobs:
           & $env:GODOT --rendering-driver d3d12 --audio-driver Dummy -s tests/map_pictures.gd -- maps.jpg
           $failed = $LASTEXITCODE
           [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/maps.jpg"), "InsertLineBreaks")
+          exit $failed
+
+      - name: Look for anything that stops the picture the first time
+        if: ${{ !cancelled() }}
+        run: |
+          & $env:GODOT --rendering-driver d3d12 --audio-driver Dummy --fixed-fps 20 -s tests/first_times.gd -- first.jpg
+          $failed = $LASTEXITCODE
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/first.jpg"), "InsertLineBreaks")
           exit $failed
 
   # These take a minute each and use little of the machine, so they run side by side.

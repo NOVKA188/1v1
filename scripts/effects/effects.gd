@@ -22,6 +22,10 @@ const STAR_SECONDS := 0.7
 ## Seconds for which the graphics card gets to see everything before a fight. It has to be
 ## several pictures even on a slow computer, where a picture counts for up to 0.13 seconds.
 const WARM_UP := 0.4
+## That happens so many metres below the map, where nobody can see it, in a picture of so many
+## pixels.
+const BELOW := 500.0
+const SMALL := Vector2i(64, 64)
 
 static var _chip_mesh: BoxMesh
 static var _round_mesh: SphereMesh
@@ -38,11 +42,12 @@ static var _plain: StandardMaterial3D
 static var _fading: StandardMaterial3D
 
 
-## Shows everything once under the floor in front of somebody. Otherwise the game would stop
-## for a moment when it needs something for the first time, in the middle of a fight. It has
-## to be where the camera looks, because the graphics card leaves out all the rest.
+## Shows everything once in a small picture that nobody sees. Otherwise the game would stop
+## for a moment when it needs something for the first time, in the middle of a fight. The
+## graphics card only learns what is in a picture, and somebody who plays may look anywhere.
 static func warm_up(near: Fighter) -> void:
-	var at := near.eyes() + Vector3(0.0, -10.0, -30.0).rotated(Vector3.UP, near.yaw)
+	var at := Vector3.DOWN * BELOW
+	_open_small_view(near, at)
 	streak(near, at, at + Vector3.FORWARD, Color.WHITE, 0.02, WARM_UP)
 	beam(near, at, at + Vector3.FORWARD, Color.WHITE)
 	burn(near, at, Vector3.UP, Color.WHITE, Color.WHITE, 1.0)
@@ -53,28 +58,59 @@ static func warm_up(near: Fighter) -> void:
 	splash(near, at, Color.WHITE)
 	star(near, at, Color.WHITE)
 	Shark.jump(near, at)
+	var corners := PackedVector3Array([Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT])
+	_show_for_a_moment(near, MeltedBody.pour(corners, 0.0, 0.0, Color.WHITE), at)
 	var glass := ShaderMaterial.new()
 	glass.shader = PlayerBody.GLASS
 	var thread := ShaderMaterial.new()
 	thread.shader = GrappleLine.SHADER
 	for sample: Array in [
 		[CapsuleMesh.new(), DeadBody.new_skin()], [CapsuleMesh.new(), glass],
-		[BoxMesh.new(), thread], [SphereMesh.new(), thread],
+		[CapsuleMesh.new(), PlayerBody.SEEN_THROUGH], [BoxMesh.new(), thread], [SphereMesh.new(), thread],
 	]:
 		var look := MeshInstance3D.new()
 		look.mesh = sample[0]
 		look.material_override = sample[1]
 		_show_for_a_moment(near, look, at)
-	var model: GunModel = near.gun().model.instantiate()
-	model.turn_into(glass)
-	_show_for_a_moment(near, model, at)
-	var corners := PackedVector3Array([Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT])
-	_show_for_a_moment(near, MeltedBody.pour(corners, 0.0, 0.0, Color.WHITE), at)
+	for gun in near.arsenal:
+		_show_gun(near, gun, at, glass)
+
+
+## In use, in the hands of somebody cloaked, and in your own while you are.
+static func _show_gun(near: Node, gun: Gun, at: Vector3, glass: ShaderMaterial) -> void:
+	var models: Array[GunModel] = []
+	for i in 3:
+		models.append(gun.model.instantiate())
+		_show_for_a_moment(near, models[i], at)
+	models[0].show_use(gun, WARM_UP)
+	models[1].turn_into(glass)
+	GunModel.fade(models[2], 0.5)
+	if gun is Launcher:
+		_show_for_a_moment(near, gun.shot_model.instantiate(), at)
+
+
+## The graphics card has to draw it like the big one, or it would learn something else.
+static func _open_small_view(near: Fighter, at: Vector3) -> void:
+	var view := SubViewport.new()
+	view.size = SMALL
+	view.msaa_3d = near.get_viewport().msaa_3d
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var camera := Camera3D.new()
+	camera.position = at + Vector3.BACK * 8.0
+	view.add_child(camera)
+	view.add_child(FirstLook.new())
+	near.get_parent().add_child(view)
+	_take_away_soon(view)
 
 
 static func _show_for_a_moment(near: Node, what: Node3D, at: Vector3) -> void:
 	_put(near, what, at)
-	what.create_tween().tween_callback(what.queue_free).set_delay(WARM_UP)
+	_take_away_soon(what)
+
+
+## Also while the menu stops the match, because it costs something for as long as it is there.
+static func _take_away_soon(what: Node) -> void:
+	what.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_callback(what.queue_free).set_delay(WARM_UP)
 
 
 ## A straight line that thins out and is gone.
