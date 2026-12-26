@@ -162,7 +162,7 @@ func _on_fired(gun: Gun) -> void:
 
 
 func _on_died(hit: Hit) -> void:
-	DeadBody.leave(_body, hit, own)
+	_fighter.dead_body = DeadBody.leave(_body, hit, own)
 
 
 func _on_shot_landed(gun: Gun, where: Trace) -> void:

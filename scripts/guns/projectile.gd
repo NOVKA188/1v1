@@ -88,9 +88,6 @@ func _put(at: Vector3, seen_at: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(shooter):
-		queue_free()
-		return
 	_age += delta
 	_join_left -= delta
 	if _has_arrived:
@@ -182,6 +179,14 @@ func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> v
 	_line_from = _look.global_position
 	_line_wait = LINE_TICKS
 	place(at, _look.global_position)
+
+
+## Whoever fired it leaves the match. From this moment on it stays where it is, and nobody can
+## bat it any more.
+func lose_shooter() -> void:
+	remove_from_group(GROUP)
+	set_physics_process(false)
+	queue_free()
 
 
 ## Whether this is that shot of theirs, or was before somebody else turned it around.

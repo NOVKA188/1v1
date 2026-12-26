@@ -8,6 +8,8 @@ const What := Recording.What
 const LOOK := Player.LOOK
 ## It goes on for this many seconds after the kill, so that you see what is left of you.
 const AFTERWARDS := 1.2
+## If there is something better to see, it asks again after so many seconds.
+const LOOKS_AGAIN := 0.1
 ## Nobody would understand anything shorter.
 const SHORTEST := 1.8
 const FINAL := 4.0
@@ -22,6 +24,8 @@ var stage := ReplayStage.new()
 
 var _recording: Recording
 var _is_final := false
+## Whoever got you.
+var _killer: Fighter
 ## Seconds until it starts. Below zero it does not.
 var _wait := -1.0
 var _end := 0.0
@@ -34,7 +38,7 @@ func _ready() -> void:
 	add_child(stage)
 	_screen.visible = false
 	_screen.draw.connect(_draw_frame)
-	player.died.connect(func(_hit: Hit) -> void: _get_ready(false))
+	player.died.connect(_on_died)
 	player.spawned.connect(stop)
 	game.ended.connect(func(_winner: Fighter) -> void: _get_ready(true))
 	stage.left.connect(_clean_up)
@@ -81,6 +85,11 @@ func _prepare() -> void:
 		stage.bring_arena(Settings.rules.map)
 
 
+func _on_died(hit: Hit) -> void:
+	_killer = hit.shooter
+	_get_ready(false)
+
+
 func _get_ready(is_final: bool) -> void:
 	stop()
 	if Settings.options.killcam and game.recorder.is_running():
@@ -90,7 +99,11 @@ func _get_ready(is_final: bool) -> void:
 
 
 ## Shows as much of what led to the kill as there is time for. It ends when you are back.
+## As long as they make fun of you, you see that instead.
 func _start() -> void:
+	if not _is_final and is_instance_valid(_killer) and _killer.is_gloating():
+		_wait = LOOKS_AGAIN
+		return
 	var kill := _recording.last_before(INF, func(event: Array) -> bool:
 		return event[1] == What.DEATH and (_is_final or event[2] == _recording.own))
 	if kill.is_empty() or not Recording.is_kill(kill) or ReplayStage.shown:

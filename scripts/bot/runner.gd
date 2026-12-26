@@ -29,7 +29,7 @@ const TRAIL_LENGTH := 18
 const ARRIVED := 1.0
 ## Seconds without getting closer until it goes the safe way, and for how long.
 const PATIENCE := 3.0
-const CAUTIOUS := 2.0
+const CAUTIOUS := 4.0
 ## Degrees to either side in which it still sees them.
 const VIEW := 50.0
 ## Metres it drops at most, and how bad it is to have nothing below.
@@ -137,6 +137,15 @@ static func running() -> Taste:
 	taste.slides = 0.76
 	taste.kicks = 0.63
 	taste.darts = 0.14
+	return taste
+
+
+## When nobody shoots at it, only getting there counts.
+static func hurrying() -> Taste:
+	var taste := running()
+	taste.speed = 0.0
+	taste.end_speed = 0.0
+	taste.dodge = 0.0
 	return taste
 
 
@@ -836,7 +845,7 @@ func _press(trick: Trick, pilot: Pilot, time: float, s: MoveState, facing: float
 		cmd.move = keys_for(cmd.wish(), facing)
 		cmd.yaw = facing
 		return
-	cmd.move = trick.keys if time < trick.until else trick.keys_after
+	cmd.move = trick.keys if time < trick.until - dt * 0.5 else trick.keys_after
 	if trick.bearing < INF:
 		cmd.move = _keys_at(angle_difference(facing, _turned(trick.bearing, trick, s)))
 	cmd.jump_pressed = (trick.kick_turn >= 0.0 or trick.climbs) and _can_kick(s)
@@ -915,7 +924,7 @@ func _drive(trick: Trick, pilot: Pilot, time: float, s: MoveState, from_look: fl
 
 	var speed := s.flat_speed()
 	var heading := atan2(-s.velocity.x, -s.velocity.z) if speed > 0.5 else from_look
-	var turn := trick.turn if time < trick.until else trick.turn_after
+	var turn := trick.turn if time < trick.until - dt * 0.5 else trick.turn_after
 	var wanted := heading
 	cmd.move = Vector2(0.0, 1.0)
 	if trick.kick_turn >= 0.0 and _can_kick(s):

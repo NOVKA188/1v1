@@ -91,6 +91,8 @@ func _piece_of(group: Array[StringName], lines: Dictionary[StringName, PackedVec
 		piece.add_solid(part.mesh.radius, line[0].distance_to(line[1]) + part.mesh.radius * 2.0,
 				Transform3D(part.global_basis.orthonormalized(), (line[0] + line[1]) * 0.5 - at))
 	piece.reset_physics_interpolation()
+	if &"Trunk" in group:
+		_biggest = piece
 	return piece
 
 

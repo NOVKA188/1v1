@@ -68,7 +68,7 @@ const CHAPTERS := {
 	"The match": [
 		["First to {goal}", "One point for every kill. With only two of you, also when they blow themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of everybody"],
-		["When they get you", "After a moment you see through their eyes how they did it. {jump} brings you back early"],
+		["When they get you", "After a moment you see through their eyes how they did it, unless they come over to make fun of you. {jump} brings you back early"],
 		["Top right", "Who killed whom, and with what. A gold head, a blade in the back or a crossed out scope tells how"],
 		["Keeping quiet", "{hiding}"],
 		["Void, lava and sharks", "Nobody survives them. Whoever hit you in the {push} seconds before gets the kill"],

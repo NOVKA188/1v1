@@ -123,6 +123,8 @@ var held_left := 0.0
 ## Seconds until the next spawn, and since the end of the last life.
 var down_left := 0.0
 var down_time := 0.0
+## What is left of them then.
+var dead_body: DeadBody
 ## How far the feet have run, counted in steps.
 var steps := 0.0
 
@@ -166,6 +168,7 @@ func _ready() -> void:
 	_powers.ready_again.connect(ready_again.emit)
 	# Nothing of theirs stays behind when they leave the match.
 	tree_exiting.connect(_powers.forget_all)
+	tree_exiting.connect(_take_shots_along)
 	if carried.is_empty():
 		carry(_all_guns())
 	_paint()
@@ -420,6 +423,11 @@ func wish() -> Vector3:
 	return _command.wish()
 
 
+## They make fun of whoever they have killed, who should not miss that.
+func is_gloating() -> bool:
+	return false
+
+
 ## Something throws them, as a blast does.
 func shove(push: Vector3) -> void:
 	_mover.shove(state, push)
@@ -485,6 +493,12 @@ func turn_shot(shot: Projectile, at: Vector3, velocity: Vector3, force := 1.0) -
 	shot.force = force
 
 
+func _take_shots_along() -> void:
+	for shot: Projectile in Nearby.all(Projectile.GROUP, self):
+		if shot.shooter == self:
+			shot.lose_shooter()
+
+
 func _turn(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3) -> void:
 	shot_turned.emit(shot, new_number, at, velocity)
 	shot.turn(self, new_number, at, velocity)
@@ -520,6 +534,11 @@ func show_through_walls(shape: Color) -> void:
 
 func middle() -> Vector3:
 	return state.position + Vector3.UP * _height() * 0.5
+
+
+## Where to find them while they are down. A body often flies on for a while.
+func lies_at() -> Vector3:
+	return dead_body.place() if is_instance_valid(dead_body) else middle()
 
 
 ## The line down the middle of the body. All of it within PlayerMover.RADIUS of

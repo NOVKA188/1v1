@@ -10,10 +10,13 @@ extends Node3D
 
 const SKIN := preload("res://scripts/bodies/dead_skin.gdshader")
 const OUTLINE := preload("res://scripts/bodies/dead_outline.gdshader")
-## Seconds until nothing is left, and how long it takes to shrink away before that. If they
-## are back sooner, it is gone sooner.
-const SECONDS := 2.4
+## It lies there until they are back, and then shrinks away in so many seconds. If they leave,
+## it is gone at once, and if they do neither, after this long.
+const LONGEST := 16.0
 const SHRINK := 0.4
+## By now everything has come down. What still rolls about slows down, at this rate a second.
+const SETTLES := 1.6
+const SLOWS := 4.0
 ## A head that was hit goes up and away on its own, this fast in m/s.
 const HEAD_SPEED := 6.0
 const HEAD_RISE := 7.0
@@ -50,11 +53,20 @@ var skin: ShaderMaterial
 var looks: Dictionary[StringName, MeshInstance3D] = {}
 var pieces: Array[Remains] = []
 
+## The piece to look at if somebody wants to find them.
+var _biggest: Remains
 
-static func leave(body: PlayerBody, last: Hit, own: bool) -> void:
+
+static func leave(body: PlayerBody, last: Hit, own: bool) -> DeadBody:
 	var dead: DeadBody = last.leaves().new()
 	dead._remember(body, last, own)
 	dead._fall()
+	return dead
+
+
+## Where most of it is.
+func place() -> Vector3:
+	return _biggest.global_position if is_instance_valid(_biggest) else middle
 
 
 ## What becomes of them.
@@ -80,7 +92,9 @@ func _remember(body: PlayerBody, last: Hit, own: bool) -> void:
 	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D"):
 		looks[part.name] = _copy(part)
 	fighter.spawned.connect(_vanish)
-	_after(SECONDS - SHRINK, _vanish)
+	fighter.tree_exiting.connect(queue_free)
+	_after(SETTLES, _come_to_rest)
+	_after(LONGEST - SHRINK, _vanish)
 
 
 func _make_skin(from: ShaderMaterial) -> void:
@@ -178,6 +192,8 @@ func _gather(titles: Array) -> Remains:
 		look.reparent(piece.looks)
 		piece.add_solid(look.mesh.radius, look.mesh.height, look.transform.orthonormalized())
 	piece.reset_physics_interpolation()
+	if &"Trunk" in titles:
+		_biggest = piece
 	return piece
 
 
@@ -218,6 +234,7 @@ func _stand() -> Remains:
 	piece.lock_rotation = true
 	piece.linear_velocity = velocity * 0.6
 	piece.reset_physics_interpolation()
+	_biggest = piece
 	return piece
 
 
@@ -284,6 +301,12 @@ static func _over(way: Vector3) -> Vector3:
 
 static func any_way() -> Vector3:
 	return Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1))
+
+
+func _come_to_rest() -> void:
+	for piece in pieces:
+		piece.linear_damp = maxf(piece.linear_damp, SLOWS)
+		piece.angular_damp = maxf(piece.angular_damp, SLOWS)
 
 
 func _vanish() -> void:

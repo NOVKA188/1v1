@@ -55,7 +55,7 @@ func test_it_hits_whoever_comes_too_close() -> void:
 	_target.rules.health = 1000.0
 	_target.health = 1000.0
 	for i in 500:
-		_stand(_target, _bot.position + _bot.look() * Vector3(1, 0, 1) * 1.8)
+		_go_along_in_front()
 		await _physics_ticks(1)
 		if _hits:
 			break
@@ -71,24 +71,29 @@ func test_it_keeps_its_bat_for_the_rocket() -> void:
 	_bot.fired.connect(func(_gun: Gun) -> void: swings.append(rocket.global_position.distance_to(_bot.eyes())))
 	while is_instance_valid(rocket) and rocket.target == _bot and not rocket.has_struck:
 		if _bot._batter.is_busy():
-			_stand(_target, _bot.position + _bot.look() * Vector3(1, 0, 1) * 1.8)
+			_go_along_in_front()
 		await _physics_ticks(1)
-	_check(swings.size() == 1 and swings[0] < 6.0, "though you stand next to it: %s" % [swings])
+	_check(not swings.is_empty() and swings.max() < 6.0, "though you stand next to it: %s" % [swings])
 
 
+## Somebody else sends every second one. A bat only turns them by so much.
 func test_it_sends_it_to_whoever_it_fights() -> void:
 	seed(3)
-	var right := 0
-	var met := 0
+	var before := 0.0
+	var after := 0.0
+	var straight := 0
 	for i in TRIES:
 		await _meet(Level.EXTRA_HARD)
 		var others: Array[Fighter] = [_target, _fighter(Vector3(FAR * 0.8, 0, FAR * 0.7))]
 		await _wait(0.3)
 		var rocket := _send(25.0, others[i % 2])
-		if await _is_met(rocket):
-			met += 1
-			right += int(rocket.target == _bot._enemy)
-	_check(met > TRIES * 0.6 and right >= met * 0.7, "%d of %d rockets" % [right, met])
+		if await _is_met(rocket) and not _bot._batter._aside:
+			var them := _bot._enemy.middle() - _bot.eyes()
+			before += rad_to_deg(them.angle_to(rocket.global_position - _bot.eyes()))
+			after += rad_to_deg(them.angle_to(rocket.velocity))
+			straight += 1
+	_check(after < before * 0.75, "%d of them came from %.0f degrees beside them, and left %.0f degrees beside them on average"
+			% [straight, before / maxi(straight, 1), after / maxi(straight, 1)])
 
 
 func test_two_of_them_play_with_each_other() -> void:
@@ -101,19 +106,26 @@ func test_two_of_them_play_with_each_other() -> void:
 	_enter(other, Vector3(FAR, 0, 0))
 	other.rules.mode = MatchRules.Mode.DODGEBALL
 	other.carry([BAT])
+	var silo := _spawn(Vector3(FAR * 0.5, 1.0, 0.0))
+	silo.add_to_group(Dodgeball.PLACES)
 	var game := Dodgeball.new()
 	game.launcher = _guns[ROCKETS]
 	stage.add_child(game)
 	game.begin(true, true)
-	var most := 0
-	var speed := 0.0
+	var hits := [0]
+	var rocket: DodgeRocket = null
+	var fastest := 0.0
 	for tick in 30 * 120:
 		await _physics_ticks(1)
-		if is_instance_valid(game.rocket) and game.rocket.velocity.length() > speed:
-			most += 1
-			speed = game.rocket.velocity.length()
+		if not is_instance_valid(game.rocket):
+			continue
+		if game.rocket != rocket:
+			rocket = game.rocket
+			rocket.sent_on.connect(func() -> void: hits[0] += 1)
+		fastest = maxf(fastest, rocket.velocity.length())
 	game.free()
-	_check(most > 3, "in half a minute a rocket got faster %d times, up to %.0f m/s" % [most, speed])
+	silo.free()
+	_check(hits[0] > 5, "in half a minute they hit it %d times, up to %.0f m/s" % [hits[0], fastest])
 
 
 # --- Helpers --------------------------------------------------------------
@@ -164,6 +176,12 @@ func _is_met(rocket: DodgeRocket) -> bool:
 	var is_met := not rocket.has_struck
 	rocket.queue_free()
 	return is_met
+
+
+## Whoever you fight runs along with it, right in front of its bat.
+func _go_along_in_front() -> void:
+	_stand(_target, _bot.position + _bot.look() * Vector3(1, 0, 1) * 1.8)
+	_target.state.velocity = _bot.state.velocity
 
 
 func _stand(who: Fighter, at: Vector3) -> void:

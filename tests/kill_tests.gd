@@ -211,6 +211,55 @@ func test_the_view_kicks_only_as_much_as_you_like() -> void:
 	_check(moved[1] > 1.0, "degrees with it: %.2f" % moved[1])
 
 
+func test_your_view_goes_along_with_what_is_left_of_you() -> void:
+	await _play()
+	_settings.change(_settings.options, &"killcam", false)
+	var view: Node3D = _player.get_node("View")
+	var camera: Camera3D = view.get_node("Camera")
+	for which: int in [RIFLE, SHOTGUN, ROCKETS, RAIL, PLASMA, KATANA, REVOLVER]:
+		var title := _guns[which].title
+		_player.state.position = Vector3(0, 4, 0)
+		_player.position = _player.state.position
+		_player.state.velocity = Vector3(10, 2, 0)
+		_player.state.mode = MoveState.Mode.AIR
+		await _wait(0.05)
+		_player.die(_hit(_game.rival(), which))
+		var fastest := 0.0
+		var from := view.global_position
+		for i in 360:
+			await tree.physics_frame
+			fastest = maxf(fastest, view.global_position.distance_to(from))
+			from = view.global_position
+		_check(fastest < 0.3, "%s: it never jumps (%.2f m)" % [title, fastest])
+		var lies: Vector3 = _player.lies_at()
+		var metres := camera.global_position.distance_to(lies)
+		_between(metres, 0.5, 3.5, "%s: this close to it" % title)
+		# With a wall right behind it, there is no room to step back.
+		_check(metres < 1.2 or camera.is_position_in_frustum(lies), "%s: it is in your view" % title)
+		_check(Trace.is_clear(_player, camera.global_position, from), "%s: with no wall between" % title)
+		_player.appear_at(_player.spawn)
+		_near(camera.global_position.distance_to(_player.eyes()), 0.0, 0.05, "metres from your eyes as soon as you are back")
+	_settings.change(_settings.options, &"killcam", true)
+
+
+func test_your_view_does_not_follow_you_into_lava() -> void:
+	await _play()
+	_settings.change(_settings.options, &"killcam", false)
+	var lava := DeadlyPlace.new()
+	lava.kind = DeadlyPlace.Kind.LAVA
+	lava.size = Vector3(200, 20, 200)
+	_player.get_parent().add_child(lava)
+	lava.global_position = _player.position + Vector3.DOWN * 0.1
+	var hit := _hit(_game.rival(), RIFLE)
+	hit.place = DeadlyPlace.Kind.LAVA
+	_player.die(hit)
+	await _wait(2.0)
+	var camera: Camera3D = _player.get_node("View/Camera")
+	_check(camera.global_position.y > lava.global_position.y + 0.3, "it stays %.1f m above" % (camera.global_position.y - lava.global_position.y))
+	lava.queue_free()
+	_settings.change(_settings.options, &"killcam", true)
+
+
 # --- Helpers ------------------------------------------------------------------
 
 

@@ -10,11 +10,14 @@ const SINKING := 1.5
 const STUCK := 0.12
 ## The same for the shark, once its mouth is shut.
 const DRAGGED := 5.5
+## By then nobody can see it any more.
+const GONE_AFTER := 2.0
 
 
 func _fall() -> void:
 	var whole := _gather(looks.keys())
 	whole.collision_mask = 0
+	_after(GONE_AFTER, _vanish)
 	if hit.place == DeadlyPlace.Kind.VOID:
 		whole.fly(velocity, any_way() * TUMBLE)
 		Effects.swallow(self, feet, DeadlyPlace.CLOUD)
@@ -29,3 +32,8 @@ func _fall() -> void:
 	else:
 		whole.fly(slowed + Vector3.DOWN * SINKING)
 		Effects.splash(self, feet, DeadlyPlace.LAVA_LIGHT)
+
+
+## There is nothing to come to rest on.
+func _come_to_rest() -> void:
+	pass

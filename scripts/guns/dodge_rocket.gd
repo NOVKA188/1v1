@@ -105,7 +105,7 @@ func _model() -> PackedScene:
 func _physics_process(delta: float) -> void:
 	_go_on(delta)
 	_roar.pitch_scale = lerpf(PITCH.x, PITCH.y, how_fast())
-	if _age < 0.0:
+	if _age < 0.0 or not is_instance_valid(target):
 		return
 	_join_left -= delta
 	_draw()
@@ -145,6 +145,11 @@ func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> v
 	sent_on.emit()
 
 
+## It goes on without them, and nobody else is to thank for what it does.
+func lose_shooter() -> void:
+	shooter = target
+
+
 ## Its place on the way that everybody sees, which is a little beside its own at first.
 func seen_at() -> Vector3:
 	return _look.global_position
@@ -170,10 +175,17 @@ func follow(now: Course, late := 0.0) -> void:
 	is_turned = now.by != now.after
 	_age = now.age
 	_waits = false
+	look_around()
 	var tick := 1.0 / Engine.physics_ticks_per_second
 	for i in roundi(late / tick):
 		_go_on(tick)
 	_put(global_position, was_seen_at)
+
+
+## Looks for a way from exactly where it is now. Whoever tells others about it does so at the
+## same moment as they do. Otherwise it would take another way around a corner there.
+func look_around() -> void:
+	_search_left = 0.0
 
 
 ## It is over, whether it got somebody or not.
@@ -300,7 +312,7 @@ func _strike() -> void:
 	has_struck = true
 	var hit := Hit.new()
 	hit.amount = Blade.DEADLY
-	hit.shooter = shooter if is_instance_valid(shooter) else target
+	hit.shooter = shooter
 	hit.gun = gun
 	hit.is_special = is_turned
 	hit.push = velocity.normalized() * gun.blast_push

@@ -15,6 +15,8 @@ const BRAKING := 0.9
 ## Metres in front of the feet where it looks for a drop, and for a wall.
 const DROP_AHEAD := 0.35
 const WALL_AHEAD := 1.05
+## On foot, somebody slower than this is held up by what is right in front of them.
+const HELD_UP := 1.0
 ## Corners are cut as long as the spots in between are this close to the way.
 const CUT := 0.45
 const FARTHEST_CUT := 12
@@ -169,6 +171,8 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	if way == Way.WALK:
 		heading = _paths.spots[_route[ahead]] - s.position
 		cmd.jump = may_hop and heading.length() > HOP_ROOM and s.flat_speed() > 7.0
+		# Nothing stands in the way itself. So it is somewhere beside it and has to get up there.
+		cmd.jump_pressed = s.on_ground() and s.flat_speed() < HELD_UP and _meets_wall(s, _flat(heading).normalized())
 
 
 ## Its number. Only while there is one.
@@ -225,14 +229,10 @@ func steer(s: MoveState, cmd: MoveCommand, goal: Vector3, way: Way) -> void:
 	to.y = 0.0
 	var far := to.length()
 	var dir := to / far if far > 0.01 else Vector3.ZERO
+	_let_go_of_keys(cmd)
 	if dir != Vector3.ZERO:
 		cmd.yaw = atan2(-dir.x, -dir.z)
 	cmd.move = Vector2(0.0, 1.0)
-	cmd.jump = false
-	cmd.jump_pressed = false
-	cmd.slide = false
-	cmd.slide_pressed = false
-	cmd.latch = false
 
 	if s.on_ground():
 		var right := dir.cross(Vector3.UP)
@@ -347,6 +347,8 @@ func _let_go_of_keys(cmd: MoveCommand) -> void:
 	cmd.slide = false
 	cmd.slide_pressed = false
 	cmd.latch = false
+	cmd.dash_pressed = false
+	cmd.dive_pressed = false
 
 
 func _press_slide(cmd: MoveCommand) -> void:
@@ -372,11 +374,13 @@ func has_room(s: MoveState, way: Vector3, metres: float) -> bool:
 	return _has_floor(chest, end, PlayerMover.CHEST_HEIGHT + deepest)
 
 
-## Whether a blink that way meets no wall, and leaves it over a floor.
+## Whether a blink that way meets no wall, and leaves it over a floor. Its speed goes on that
+## way, and if it rises it takes longer to come down.
 func has_room_to_blink(s: MoveState, way: Vector3, metres: float) -> bool:
 	var chest := s.position + Vector3.UP * PlayerMover.CHEST_HEIGHT
 	var end := chest + way * metres
-	var later := end + Vector3(s.velocity.x, 0.0, s.velocity.z) * GOES_ON
+	var seconds := GOES_ON + maxf(s.velocity.y, 0.0) * 2.0 / _usual.gravity
+	var later := end + way * maxf(s.flat_speed(), _usual.run_speed) * seconds
 	var deepest := PlayerMover.CHEST_HEIGHT + DEEPEST_AIR_DASH
 	return (not _blocked(chest, end + way * PlayerMover.RADIUS) and _blocked(end, end + Vector3.DOWN * deepest)
 			and (_blocked(end, later) or _has_floor(end, later, deepest)))
@@ -384,7 +388,7 @@ func has_room_to_blink(s: MoveState, way: Vector3, metres: float) -> bool:
 
 ## Whether it can walk straight from one place to another nearby.
 func is_open(from: Vector3, to: Vector3) -> bool:
-	for height: float in [0.5, PlayerMover.CHEST_HEIGHT]:
+	for height: float in [0.5, PlayerMover.CHEST_HEIGHT, PlayerMover.STAND_HEIGHT - 0.1]:
 		if _blocked(from + Vector3.UP * height, to + Vector3.UP * height):
 			return false
 	return _has_floor(from + Vector3.UP * 0.5, to + Vector3.UP * 0.5, 1.0)
@@ -411,9 +415,14 @@ func way_to_save(s: MoveState, gravity: float) -> Vector3:
 
 ## At the edge of a drop, or in front of something to jump onto.
 func _has_to_jump(s: MoveState, dir: Vector3) -> bool:
+	var ahead := s.position + Vector3.UP * 0.5 + dir * DROP_AHEAD
+	return _meets_wall(s, dir) or not _blocked(ahead, ahead + Vector3.DOWN)
+
+
+## Something too high for a step.
+func _meets_wall(s: MoveState, dir: Vector3) -> bool:
 	var knee := s.position + Vector3.UP * 0.5
-	var ahead := knee + dir * DROP_AHEAD
-	return _blocked(knee, knee + dir * WALL_AHEAD) or not _blocked(ahead, ahead + Vector3.DOWN)
+	return _blocked(knee, knee + dir * WALL_AHEAD)
 
 
 ## Whether there is one everywhere below a line, at most so deep.

@@ -207,8 +207,6 @@ var _blade: Array[int] = []
 var _likes_blade := false
 var _blade_left := 0.0
 var _behind_for := 0.0
-## It got you with its blade and wants to show off with it.
-var _is_proud := false
 ## The shot that it thought of batting back last, and whether it will.
 var _ball: Projectile
 var _bats_ball := false
@@ -217,6 +215,7 @@ var _rally_left := 0.0
 var _dash_wait := 0.0
 var _batter: Batter
 var _wits: Wits
+var _gloater: Gloater
 var _idea_wait := 0.0
 ## Seconds until it looks for a chance to use each of its abilities again.
 var _missed_left: Array[float] = [0.0, 0.0]
@@ -238,16 +237,19 @@ func _ready() -> void:
 	_runner.mouse = skill.turning
 	_batter = Batter.new(self, skill)
 	_wits = Wits.new(self, paths, _pilot, _runner)
+	_gloater = Gloater.new(self, paths, _pilot, _runner)
 	spawned.connect(_on_spawned)
 	was_hit.connect(_on_was_hit)
 	landed_hit.connect(_on_landed_hit)
-	killed.connect(func(_target: Fighter, _hit: Hit) -> void: _is_proud = gun() is Blade)
+	killed.connect(func(who: Fighter, _hit: Hit) -> void: _gloater.has_killed(who))
+	died.connect(func(_hit: Hit) -> void: _gloater.stop())
 	fired.connect(func(_which: Gun) -> void: _fired_at = _now)
 
 
-## With another blade in every match, perhaps.
+## With another blade and another temper in every match, perhaps.
 func start_over(held := 0.0) -> void:
 	_pick_blade()
+	_gloater.start_over()
 	super(held)
 
 
@@ -281,6 +283,7 @@ func _decide(delta: float) -> void:
 	_look_out_for_shots()
 	if _plays_dodgeball():
 		_batter.look_out(delta)
+	_gloater.look_out(_known_down, _has_time_for_fun())
 	_go(delta)
 	_aim(delta)
 	_dash(delta)
@@ -501,6 +504,9 @@ func _go(delta: float) -> void:
 	_runner.look = yaw
 	_runner.aims_in = _aims_in()
 	_runner.is_off_balance = _is_off_balance()
+	if _gloater.is_busy():
+		_gloater.go(state, _command, delta)
+		return
 	if _goes_for_them():
 		return
 	_plan_left -= delta
@@ -531,6 +537,8 @@ func _tell_runner() -> void:
 func _aims_in() -> float:
 	if _batter.is_busy():
 		return 0.0
+	if _gloater.is_busy():
+		return _gloater.aims_in()
 	if not skill.shoots or (_unseen_for > AIMS_ON and not (_is_told and gun() is GrenadeLauncher)):
 		return INF
 	if not skill.looks_away or gun() is Blade:
@@ -578,7 +586,6 @@ func _goes_for_them() -> bool:
 	elif not _pilot.is_open(position, goal):
 		return false
 	_pilot.steer(state, _command, goal, ArenaPaths.Way.WALK)
-	_command.dash_pressed = false
 	_command.move = Runner.keys_for(_command.wish(), yaw)
 	return true
 
@@ -849,6 +856,7 @@ func _tell_wits() -> void:
 	_wits.danger = _feared if not _will_bat(_feared) else null
 	_wits.is_in_line = _is_in_line()
 	_wits.is_lost = _is_lost()
+	_wits.wants_to_be_seen = _gloater.wants_to_be_seen()
 
 
 ## It falls, no floor will catch it, and that is not news to it.
@@ -895,6 +903,8 @@ func _aim(delta: float) -> void:
 	var way := _aim_point() - _eyes_in_mind()
 	if _batter.is_busy():
 		way = _batter.way(_where_they_are() + Vector3.UP * CHEST)
+	elif _gloater.is_busy():
+		way = _gloater.way()
 	if way.length() < 0.1:
 		return
 	way = way.normalized()
@@ -983,8 +993,10 @@ func _shoot(delta: float) -> void:
 	if _will_bat(_feared):
 		_bat_back(_feared)
 		return
+	if _gloater.needs_hands():
+		_gloater.show(_trigger)
+		return
 	if _blade_pays_off():
-		_is_proud = false
 		if gun() is Blade:
 			_swing()
 		else:
@@ -999,7 +1011,7 @@ func _shoot(delta: float) -> void:
 		return
 	if _runs_light():
 		_trigger.choose = carried[-1]
-	if not skill.shoots or (_unseen_for > 1.5 and not _is_told):
+	if not skill.shoots or _gloater.is_busy() or (_unseen_for > 1.5 and not _is_told):
 		return
 
 	if guns.loaded[guns.current] == 0 and not _has_another():
@@ -1227,13 +1239,8 @@ func _way_within(seconds: float) -> Vector3:
 	return state.velocity * (dashing + (seconds - dashing) * after)
 
 
-## Takes out a gun again, after some showing off if there is time.
 func _put_blade_away() -> void:
-	if _is_proud and not _sees:
-		_trigger.show_off = guns.twirl_left <= 0.0
-		_is_proud = guns.twirl_left <= 0.0
-	elif not _runs_light() and (guns.twirl_left <= 0.0 or _sees):
-		_is_proud = false
+	if not _runs_light():
 		_trigger.choose = _best_gun()
 
 
@@ -1257,7 +1264,7 @@ func _on_spawned() -> void:
 	_unseen_for = INF
 	_runner.start_over(yaw)
 	_plan_left = 0.0
-	_is_proud = false
+	_gloater.stop()
 	_missed_left.fill(0.0)
 
 
@@ -1295,6 +1302,15 @@ func _on_was_hit(hit: Hit) -> void:
 		_look_for_them_again(CONFUSED)
 	else:
 		_let_it_sink_in(_get_angry.bind(rival, hit.shooter.position))
+
+
+func is_gloating() -> bool:
+	return _gloater.is_busy()
+
+
+## Nobody else is around, and you would see it.
+func _has_time_for_fun() -> bool:
+	return _rivals.size() == 1 and not is_hidden()
 
 
 func _get_angry(rival: Rival, about: Vector3) -> void:

@@ -26,6 +26,8 @@ func _fall() -> void:
 	whole.linear_damp = 2.5
 	whole.linear_velocity = velocity * 0.5 + aim * 1.5
 	_in_time().tween_method(func(burnt: float) -> void: _tell(&"burnt", burnt), HOLE, _reach(at) + ROUGH, BURNS)
+	# Nothing of it can be seen by then, but the place where they lie is on the floor.
+	_after(BURNS, whole.fall)
 
 	var places := _all_over(at)
 	var batch := ceili(float(places.size()) / BATCHES)

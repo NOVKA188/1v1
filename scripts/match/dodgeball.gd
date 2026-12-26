@@ -76,6 +76,7 @@ func _physics_process(delta: float) -> void:
 			went_on.emit(true)
 		elif _silence >= EVERY:
 			_silence = 0
+			rocket.look_around()
 			went_on.emit(true)
 
 
@@ -130,7 +131,7 @@ func _wait_for_everybody(delta: float) -> void:
 		return
 	_wait -= delta
 	if _wait <= 0.0:
-		_serve(_next if _next in ready else ready.pick_random())
+		_serve(_next if is_instance_valid(_next) and _next in ready else ready.pick_random())
 
 
 ## Straight up at first, and then after them.

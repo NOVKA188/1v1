@@ -33,6 +33,7 @@ func _fall() -> void:
 		var leg := _knock_off([thigh, LEGS[thigh]])
 		leg.lock_rotation = true
 		leg.linear_velocity = velocity * 0.6 + aim * 1.2
+		_biggest = leg
 		_after(wait, func() -> void:
 			leg.lock_rotation = false
 			leg.angular_velocity = _over(aim.rotated(Vector3.UP, randf_range(-1.4, 1.4))) * TOPPLES)

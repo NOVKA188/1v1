@@ -8,7 +8,7 @@ extends Node3D
 ## heavy guns knock it aside, and only for a moment.
 ##
 ## In third person the camera hangs behind the right shoulder instead. It also
-## goes there while you are down.
+## goes there while you are down, and then the view goes along with what is left of you.
 
 const Event := PlayerMover.Event
 
@@ -118,6 +118,11 @@ const LEAN_BEHIND := 0.4
 const TOO_CLOSE := 0.9
 const CAMERA_SIZE := 0.1
 
+## While you are down, the eyes are this far above what is left of you, and this is how
+## quickly they follow it. With a wall right behind it the camera is closer, and they are lower.
+const ABOVE_YOU := 0.9
+const GOES_ALONG := 8.0
+
 ## How many times closer things look because you zoom in.
 var closer := 1.0
 
@@ -140,6 +145,11 @@ var _noise := FastNoiseLite.new()
 
 ## How far the view is knocked away from where you aim, up and to the left.
 var _off := Vector2.ZERO
+
+## Nobody moves who is down.
+var _still := MoveState.new()
+## The place that the eyes want to get to while you are down.
+var _rest := Vector3.ZERO
 
 ## 0 is in the head, 1 is behind the shoulder.
 var _behind := 0.0
@@ -170,6 +180,7 @@ func _ready() -> void:
 	_player.used.connect(_on_used)
 	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
+	_player.died.connect(func(_hit: Hit) -> void: _rest = global_position)
 	_player.shot_turned.connect(_on_shot_turned)
 	Settings.changed.connect(_on_settings_changed)
 	# In a replay it comes to somebody who has been there all along.
@@ -219,6 +230,9 @@ func sight() -> Transform3D:
 
 ## Heights change on physics ticks, so they are smoothed along with the body.
 func _physics_process(delta: float) -> void:
+	if _player.down:
+		_go_along(delta)
+		return
 	var s := _player.state
 
 	_eye = lerpf(_eye, EYE_LOW if s.low else EYE_STANDING, _ease(14.0, delta))
@@ -241,8 +255,18 @@ func _physics_process(delta: float) -> void:
 	position.y = minf(maxf(height, LOWEST_EYE), _room_above(s))
 
 
+## Nobody wants to look at lava from below, so the eyes stay outside of any deadly place. They
+## lag behind a little, but only as far as no wall gets between.
+func _go_along(delta: float) -> void:
+	var lies := _player.lies_at()
+	if DeadlyPlace.kind_at(lies, _player) == DeadlyPlace.Kind.NONE:
+		_rest = _reach(lies, Vector3.UP * ABOVE_YOU * minf(_distance / SHOULDER.z, 1.0))
+	var here := global_position.lerp(_rest, _ease(GOES_ALONG, delta))
+	global_position = _reach(_rest, here - _rest)
+
+
 func _process(delta: float) -> void:
-	var s := _player.state
+	var s := _still if _player.down else _player.state
 	var speed := s.flat_speed()
 
 	_bank = lerpf(_bank, clampf(_turning * BANK, -BANK_LIMIT, BANK_LIMIT), _ease(7.0, delta))
@@ -289,7 +313,8 @@ func _process(delta: float) -> void:
 func _step_back(head: Vector3, delta: float) -> Vector3:
 	var goal := 1.0 if _player.is_seen_from_behind() or _player.down else 0.0
 	_behind = move_toward(lerpf(_behind, goal, _ease(9.0, delta)), goal, delta * 0.2)
-	_trail = _trail.lerp(-_player.state.velocity * TRAIL * _motion(), _ease(7.0, delta))
+	var speed := Vector3.ZERO if _player.down else _player.state.velocity
+	_trail = _trail.lerp(-speed * TRAIL * _motion(), _ease(7.0, delta))
 	if is_scoped():
 		_behind = 0.0
 	_body.shadow_only = true
@@ -407,6 +432,10 @@ func _knock(strength: float) -> void:
 
 
 func _on_spawned() -> void:
+	position = Vector3.UP * EYE_STANDING
+	reset_physics_interpolation()
+	_rest = global_position
+	_turning = 0.0
 	_behind = 1.0 if _player.is_seen_from_behind() else 0.0
 	_last_height = _player.state.position.y
 	_last_velocity = Vector3.ZERO

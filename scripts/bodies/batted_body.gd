@@ -38,6 +38,7 @@ func _fall() -> void:
 	_whole.linear_velocity = way * SPEED
 	_whole.angular_velocity = _over(aim) * SPINS
 	_last = _whole.global_position
+	_drop_a_ghost()
 	_in_time().tween_property(_whole.looks, "scale", Vector3.ONE * SMALL, FLIES)
 	_after(FLIES, _become_a_star.bind(way))
 	Effects.sound(self, middle, AWAY, -6.0)
@@ -59,6 +60,16 @@ func _way_out() -> Vector3:
 		if Trace.is_clear(self, middle, middle + way * SPEED * FLIES):
 			return way
 	return Vector3.ZERO
+
+
+## Nothing of them ever comes down. So something that nobody sees marks the place where they
+## would lie.
+func _drop_a_ghost() -> void:
+	_biggest = Remains.new()
+	add_child(_biggest)
+	_biggest.global_position = middle
+	_biggest.add_solid(PlayerMover.RADIUS, 0.0)
+	_biggest.linear_velocity = velocity * 0.6
 
 
 ## There they only bump into it and come down again.

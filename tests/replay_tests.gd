@@ -254,6 +254,25 @@ func test_the_killcam_can_be_turned_off() -> void:
 	_settings.change(_settings.options, &"killcam", true)
 
 
+func test_you_watch_them_instead_while_they_make_fun_of_you() -> void:
+	for points: int in [20, 1]:
+		_fight(Level.HARD, points)
+		var rival: Fighter = _game.rival()
+		rival.skill.shoots = false
+		await _wait(4.0)
+		rival.appear_at(_player.spawn)
+		rival._gloater.temper = 1.0
+		_beat(_player, rival)
+		await _wait(_player.LOOK + 0.1)
+		_check(rival.is_gloating(), "it makes fun of you")
+		if points > 1:
+			_check(not _killcam.is_on(), "and you see that instead of the killcam")
+		else:
+			_check(_killcam.is_on(), "but the last kill of a match is shown all the same")
+			await _wait(_killcam.FINAL + 0.5)
+			_check(not _killcam.is_on() and rival.is_gloating(), "and after that you see the rest of the fun")
+
+
 func test_the_last_kill_of_a_match_is_shown_to_everybody() -> void:
 	_fight(Level.TARGET, 1)
 	await _wait(4.0)
@@ -351,8 +370,10 @@ func test_a_replay_shows_the_same_body_as_the_match() -> void:
 		if gun is Revolver:
 			_check(bodies[0].looks.size() == 3, "that was hit by four bullets")
 		screen.hold(true)
-		await _wait(DeadBody.SECONDS)
-		_check(is_instance_valid(bodies[0]), "it stays while time stands still")
+		await _wait(0.1)
+		var place: Vector3 = bodies[0].place()
+		await _wait(0.5)
+		_check(bodies[0].place() == place, "nothing falls while time stands still")
 		screen.hold(false)
 		screen.jump_to(40.0)
 		_check(screen.find_children("*", "DeadBody", true, false).is_empty(), "and is not there before it happens")
@@ -500,12 +521,11 @@ func test_the_rocket_of_a_dodgeball_match_flies_in_the_replay() -> void:
 	_check(places.size() > 500, "a rocket was there for %d ticks" % places.size())
 
 	var screen: Variant = _show(recording, 60.0)
-	for share: float in [0.0, 0.4, 0.8]:
-		var from: int = places.keys()[int(places.size() * share)]
-		screen.jump_to(from)
-		var off: Array[float] = []
-		var right := 0
-		var wanted := 0
+	var off: Array[float] = []
+	var right := 0
+	var wanted := 0
+	for share: float in [0.0, 0.3, 0.6, 0.8]:
+		screen.jump_to(places.keys()[int(places.size() * share)])
 		for i in 300:
 			await tree.physics_frame
 			var place: Variant = places.get(roundi(screen.at))
@@ -514,10 +534,11 @@ func test_the_rocket_of_a_dodgeball_match_flies_in_the_replay() -> void:
 			if place and is_instance_valid(rocket):
 				off.append(rocket.global_position.distance_to(place[0]))
 				right += int(rocket.target.role == place[1])
-		off.sort()
-		_check(off.size() > wanted * 0.95, "from %d on it is there for %d of %d ticks" % [from, off.size(), wanted])
-		_check(off and off[int(off.size() * 0.95)] < 1.0, "%.2f m away from where it was" % (off[int(off.size() * 0.95)] if off else INF))
-		_check(right > off.size() * 0.97, "and after the same one in %d of them" % right)
+	off.sort()
+	_check(off.size() > wanted * 0.95 and wanted > 300, "it is there for %d of %d ticks" % [off.size(), wanted])
+	# Around a corner it can be off until there is news again.
+	_check(off[int(off.size() * 0.9)] < 0.5, "%.2f m away from where it was" % off[int(off.size() * 0.9)])
+	_check(right > off.size() * 0.97, "and after the same one in %d of them" % right)
 	screen.free()
 	var file := Recording.from_data(recording.to_data())
 	_check(file != null and file.events.size() == recording.events.size(), "and it fits into a file")
@@ -714,6 +735,8 @@ func _fight(level: Level, points := 20) -> void:
 	_settings.rules.kills_to_win = points
 	_settings.change(_settings.rules, &"opponent", level)
 	_game.restart()
+	# Whoever makes fun of you would keep the killcam waiting.
+	_game.rival()._gloater.temper = 0.0
 
 
 func _beat(who: Fighter, by: Fighter) -> void:

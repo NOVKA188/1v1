@@ -291,8 +291,8 @@ func test_a_katana_cuts_whoever_it_kills_in_two() -> void:
 		var apart := pieces[0].position.distance_to(pieces[1].position)
 		_check(apart > 0.5, "then the two biggest are %.1f m apart" % apart)
 		_check(not pieces[0].position.is_equal_approx(places[0]), "and tumble")
-		await _wait(DeadBody.SECONDS)
-		_check(_pieces().is_empty(), "soon nothing is left")
+		await _wait(Fighter.RESPAWN_TIME + DeadBody.SHRINK)
+		_check(_pieces().is_empty(), "nothing is left when they are back")
 
 
 func test_nothing_gets_lost_when_somebody_is_cut_in_two() -> void:

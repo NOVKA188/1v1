@@ -40,6 +40,28 @@ func test_all_of_it_stays_on_the_floor_and_is_soon_gone() -> void:
 		_check(_bodies().is_empty() and _things("Remains").is_empty(), "nothing is left when they are back")
 
 
+## Some come to make fun of them, and their own view goes along with it.
+func test_it_is_easy_to_find_as_long_as_they_are_down() -> void:
+	for which in _guns.size():
+		await _face_off(CLOSE if which in BLADES else FAR)
+		for fighter: Fighter in [_shooter, _target]:
+			fighter.state.position.y += 3.0
+			fighter.position = fighter.state.position
+		_target.state.velocity = Vector3(0, 2, 9)
+		var body := await _finish(which)
+		_target.stay_down(6.0)
+		var title := _guns[which].title
+		await _wait(4.0)
+		_check(is_instance_valid(body) and _target.lies_at() == body.place(), "%s: it is still there" % title)
+		_between(_target.lies_at().y, 0.0, 1.2, "%s: on the floor, at this height" % title)
+		_check(body.pieces.all(func(piece: Remains) -> bool: return piece.freeze or piece.linear_velocity.length() < 0.2), "at rest")
+		var parts := body.pieces.map(func(piece: Remains) -> float: return piece.global_position.distance_to(body.place()))
+		_check(parts.is_empty() or parts.min() < 0.7, "%s: some of it is right there: %s" % [title, parts])
+		_target.appear_at(_target.spawn)
+		await _wait(DeadBody.SHRINK + 0.1)
+		_check(_bodies().is_empty() and _things("Remains").is_empty(), "but not when they are back")
+
+
 func test_nothing_flashes_in_your_own_face() -> void:
 	for own: bool in [false, true]:
 		for which: int in [RIFLE, SHOTGUN, EAGLE, KARAMBIT, BUTTERFLY, REVOLVER, BAT]:
@@ -67,12 +89,13 @@ func test_it_flies_the_same_way_in_every_game() -> void:
 			await _wait(0.1)
 			_target.state.velocity = Vector3(0, 0, 6)
 			var hit := _hit(which)
+			hit.amount = 1000.0
 			hit.push = Vector3(5, 1, 0)
 			if script == Dummy:
 				_target.take(hit)
 			else:
 				_target.die(hit)
-			speeds.append(_bodies()[0].velocity)
+			speeds.append(_target.dead_body.velocity)
 		_check(speeds[0].is_equal_approx(speeds[1]), "%s: %s and %s" % [_guns[which].title, speeds[0], speeds[1]])
 
 

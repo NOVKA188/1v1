@@ -107,15 +107,7 @@ func test_no_wall_is_high_or_wide_enough() -> void:
 ## Behind a wall with a roof, it takes the way somebody would walk.
 func test_it_knows_the_way_that_somebody_would_walk() -> void:
 	await _court(FAR)
-	_block(Vector3(FAR * 0.5, 0, -3), Vector3(1, 12, 34))
-	_block(Vector3(FAR, 5, 0), Vector3(20, 1, 60))
-	await _settle()
-	var paths := ArenaPaths.new()
-	for spot: Vector3 in [Vector3.ZERO, Vector3(5, 0, 18), Vector3(15, 0, 18), Vector3(FAR, 0, 0)]:
-		paths.spots.append(_origin() + spot)
-	paths.prepare()
-	for i in 3:
-		paths.add_link(i, i + 1, ArenaPaths.Way.WALK)
+	var paths := await _behind_a_wall_with_a_roof()
 	var rocket := _send(_shooter, _target)
 	rocket.paths = paths
 	await _wait(DodgeRocket.LOST - 0.2)
@@ -124,10 +116,7 @@ func test_it_knows_the_way_that_somebody_would_walk() -> void:
 
 func test_no_box_is_safe_for_long() -> void:
 	await _court(FAR)
-	for side: Array in [[Vector3(-3, 0, 0), Vector3(1, 4, 7)], [Vector3(3, 0, 0), Vector3(1, 4, 7)], [Vector3(0, 0, -3), Vector3(5, 4, 1)],
-			[Vector3(0, 0, 3), Vector3(5, 4, 1)], [Vector3(0, 4, 0), Vector3(7, 1, 7)]]:
-		_block(Vector3(FAR, 0, 0) + side[0], side[1])
-	await _settle()
+	await _put_into_a_box()
 	_send(_shooter, _target)
 	await _wait(DodgeRocket.LOST - 0.1)
 	_check(_ends.is_empty(), "for a while no way leads in")
@@ -283,7 +272,7 @@ func test_alone_you_play_against_yourself() -> void:
 	_target.free()
 	await _settle()
 	_play()
-	await _wait(Dodgeball.BREAK + DodgeRocket.RISES_FOR + 0.2)
+	await _wait(Dodgeball.BREAK + DodgeRocket.RISES_FOR + 0.37)
 	_check(_rocket() != null and _rocket().target == _shooter, "a rocket comes for you")
 	await _swing_in_time(_shooter, _rocket())
 	_check(_rocket().target == _shooter and _rocket().shooter == _shooter, "and after a hit it comes back to you")
@@ -369,6 +358,27 @@ func test_with_more_of_you_it_goes_on_until_it_gets_somebody() -> void:
 	_check(_rocket() != null, "somebody else falls into a pit")
 
 
+## As friends do in the middle of an online match.
+func test_it_goes_on_without_whoever_has_left() -> void:
+	await _court(FAR)
+	var third := _fighter(Vector3(0, 0, 14.0))
+	await _wait(0.1)
+	_play()
+	await _until(func() -> bool: return _rocket() != null)
+	var rocket := _rocket()
+	_shooter.turn_shot(rocket, _shooter.eyes(), _shooter.eyes().direction_to(_target.middle()) * 40.0)
+	_shooter.free()
+	_check(rocket.shooter == _target, "it is nobody else's rocket any more")
+	await _wait(0.3)
+	_check(_rocket() == rocket and rocket.target == _target, "and it is still after them")
+	_target.turn_shot(rocket, _target.eyes(), _target.eyes().direction_to(third.middle()) * 60.0)
+	await _until(func() -> bool: return _rocket() == null)
+	_check(_ends.is_empty() and third.down, "until it gets somebody else")
+	_target.free()
+	await _next_rocket()
+	_check(_rocket().target == third, "the next one does not wait for whoever sent that one")
+
+
 func test_no_rocket_comes_after_the_last_kill_or_in_another_match() -> void:
 	await _court(FAR)
 	_play()
@@ -427,6 +437,27 @@ func test_another_game_can_tell_where_it_is() -> void:
 	_check(_rocket() == null, "which older news do not undo")
 
 
+func test_another_game_shows_the_same_way_around_a_corner() -> void:
+	await _court(FAR)
+	var paths := await _behind_a_wall_with_a_roof()
+	_play()
+	_game.paths = paths
+	_game._serve(_target)
+	# Somebody comes in while it already looks for a way.
+	await _wait(DodgeRocket.RISES_FOR + 0.37)
+	var there := _send(_target, _target)
+	there.paths = paths
+	there.follow(_game.course())
+	_game.went_on.connect(func(_is_ours: bool) -> void: there.follow(_game.course()))
+	var worst := 0.0
+	var ticks := 0
+	while _rocket() and is_instance_valid(there):
+		worst = maxf(worst, there.global_position.distance_to(_rocket().global_position))
+		ticks += 1
+		await tree.physics_frame
+	_check(ticks > 120 and worst < 0.3, "never more than %.2f m beside it in %d ticks" % [worst, ticks])
+
+
 # --- Helpers --------------------------------------------------------------
 
 
@@ -450,6 +481,28 @@ func _court(distance: float) -> void:
 	await _wait(GunHandler.SWAP_TIME + 0.05)
 	_shooter.look_at_point(_target.eyes())
 	_target.look_at_point(_shooter.eyes())
+
+
+## The target, so that only one way leads there, on foot.
+func _behind_a_wall_with_a_roof() -> ArenaPaths:
+	_block(Vector3(FAR * 0.5, 0, -3), Vector3(1, 12, 34))
+	_block(Vector3(FAR, 5, 0), Vector3(20, 1, 60))
+	await _settle()
+	var paths := ArenaPaths.new()
+	for spot: Vector3 in [Vector3.ZERO, Vector3(5, 0, 18), Vector3(15, 0, 18), Vector3(FAR, 0, 0)]:
+		paths.spots.append(_origin() + spot)
+	paths.prepare()
+	for i in 3:
+		paths.add_link(i, i + 1, ArenaPaths.Way.WALK)
+	return paths
+
+
+## The target, so that no way leads to it.
+func _put_into_a_box() -> void:
+	for side: Array in [[Vector3(-3, 0, 0), Vector3(1, 4, 7)], [Vector3(3, 0, 0), Vector3(1, 4, 7)], [Vector3(0, 0, -3), Vector3(5, 4, 1)],
+			[Vector3(0, 0, 3), Vector3(5, 4, 1)], [Vector3(0, 4, 0), Vector3(7, 1, 7)]]:
+		_block(Vector3(FAR, 0, 0) + side[0], side[1])
+	await _settle()
 
 
 func _place() -> Vector3:

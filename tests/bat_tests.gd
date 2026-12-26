@@ -233,6 +233,18 @@ func test_you_can_bat_your_own_grenade() -> void:
 # --- What others make of it -----------------------------------------------
 
 
+## Then nobody can bat them any more, not even at the same moment.
+func test_whoever_leaves_takes_their_shots_along() -> void:
+	for which in FLYING:
+		await _at_bat(20.0)
+		var shot := _fire_at_you(which, 0.5)
+		_check(shot in tree.get_nodes_in_group(Projectile.GROUP), "%s: it is on its way" % _guns[which].title)
+		_target.free()
+		_check(not shot in tree.get_nodes_in_group(Projectile.GROUP), "now it is gone")
+		await _physics_ticks(2)
+		_check(not is_instance_valid(shot), "for good")
+
+
 func test_a_hit_with_a_shot_that_was_sent_back_is_special() -> void:
 	await _at_bat(12.0)
 	_guns[ROCKETS].shoot(_shooter, _shooter.eyes(), Vector3.RIGHT, 1)

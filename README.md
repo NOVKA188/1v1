@@ -254,6 +254,14 @@ early, but not before 1.6 seconds are over. If it was your own fault, that is al
 After the last kill of a match, everybody sees that one. The Settings page can turn the
 killcam off.
 
+Your body stays where it falls until you are back, and your view goes along with it.
+
+Some opponents have no manners. When they have got you in a duel, they may run over to your
+body and crouch up and down on you. One in five shows off its weapon instead. You see that
+from there, and no killcam. Every match brings another one: some never do it, some now and
+then, and some after more than half of their kills. They leave it if they could not be there
+in time. So hurry back, because now you know where they are.
+
 Every death also shows at the top right for five seconds: who did it, a picture of the
 gun, and who died. A gold head means a hit on the head, a blade in the back a stab from
 behind, and a crossed out scope a shot of the rail gun without looking through it. Your
@@ -521,7 +529,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, how the guns look, and what the hands do with them. |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
-| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. |
+| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, and what two games tell each other during a match. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |

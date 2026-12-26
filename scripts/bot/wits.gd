@@ -34,9 +34,11 @@ var them := Vector3.ZERO
 var their_velocity := Vector3.ZERO
 var their_look := Vector3.FORWARD
 var their_gun: Gun
-## Where it wants to go, as the number of a spot, and whether it would rather not be seen.
+## Where it wants to go, as the number of a spot, and whether it would rather not be seen, or
+## rather would be.
 var goal := -1
 var hides := false
+var wants_to_be_seen := false
 ## As healthy as this it feels.
 var health := 0.0
 ## It falls, and no floor will catch it.
@@ -196,6 +198,8 @@ func _ball(swap: Swap) -> Vector3:
 
 ## To come closer or to get away. Whoever is about to shoot would be seen at once.
 func _should_vanish() -> bool:
+	if wants_to_be_seen:
+		return false
 	if hides:
 		return unseen_for < HUNTING.y
 	if sees:

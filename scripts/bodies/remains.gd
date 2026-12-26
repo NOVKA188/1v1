@@ -39,6 +39,12 @@ func fly(speed: Vector3, spin := Vector3.ZERO, around := global_position) -> voi
 	angular_velocity = spin
 
 
+## It drops, no matter what held it until now.
+func fall() -> void:
+	gravity_scale = WEIGHT
+	linear_damp = 0.0
+
+
 ## Stays where it is for so many seconds, and flies off after that.
 func fly_off(speed: Vector3, spin: Vector3, wait: float) -> void:
 	freeze = true
