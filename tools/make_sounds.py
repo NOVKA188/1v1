@@ -1218,6 +1218,107 @@ def rail_loop():
     return scrape + band_noise(seconds, 250, 700) * 0.6 + hum * flutter(seconds, 7.0, 0.5) * 0.16
 
 
+# --- The baseball bat -----------------------------------------------------
+
+
+def ping(seconds, pitch, decay):
+    """A hollow bat rings at almost one pitch, and a bit at another one above it."""
+    return mix(
+        tone(seconds, pitch, pitch) * envelope(seconds, 0.0006, decay),
+        tone(seconds, pitch * 1.27, pitch * 1.27) * envelope(seconds, 0.0006, decay * 0.55) * 0.35,
+    )
+
+
+def pat(loud):
+    """Its handle lands in the hand."""
+    return mix(
+        tone(0.12, 260, 130, 0.02) * envelope(0.12, 0.001, 0.028),
+        band_noise(0.08, 400, 2600) * envelope(0.08, 0.001, 0.013) * 1.4,
+    ) * loud
+
+
+def bat_swing():
+    """It is thick, so it pushes more air than a blade, and nothing sings."""
+    return mix(
+        whoosh(0.34, 260, 1700, 430, width=0.9) * envelope(0.34, 0.05, 0.07) * 1.3,
+        tone(0.22, 170, 70, 0.05) * envelope(0.22, 0.02, 0.05) * 0.4,
+    )
+
+
+def bat_heavy():
+    """The whole body turns with it."""
+    return pressed(mix(
+        whoosh(0.6, 170, 1500, 2300, 300, width=1.0) * envelope(0.6, 0.06, 0.13) * 1.4,
+        tone(0.45, 130, 42, 0.06) * envelope(0.45, 0.03, 0.1) * 0.8,
+    ), 1.5)
+
+
+def bat_hit():
+    """Somebody is in the way."""
+    return pressed(mix(
+        crack(0.06, 900, 6500, 0.008) * 0.9,
+        punch(0.24, 230, 70, 0.045) * 0.8,
+        ping(0.5, 2200.0, 0.1) * 0.5,
+    ), 2.0)
+
+
+def bat_home_run():
+    """Right on the sweet spot. It rings for long, and something flies away."""
+    return pressed(mix(
+        crack(0.09, 700, 8000, 0.012) * 1.1,
+        punch(0.45, 210, 44, 0.1) * 1.0,
+        ping(1.4, 2093.0, 0.3) * 0.75,
+        later(0.05, whoosh(0.7, 2600, 1100, 400, width=0.7) * envelope(0.7, 0.04, 0.16) * 0.7),
+    ), 2.4)
+
+
+def bat_bonk():
+    """Only a wall."""
+    return pressed(mix(
+        crack(0.05, 500, 3500, 0.008) * 0.8,
+        punch(0.16, 170, 62, 0.032) * 0.6,
+        ping(0.35, 1980.0, 0.06) * 0.45,
+    ), 1.6)
+
+
+def bat_draw():
+    """Up from below and into the hand."""
+    return mix(
+        whoosh(0.26, 300, 1500, 500, width=0.8) * envelope(0.26, 0.07, 0.06),
+        later(0.22, pat(0.8)),
+    )
+
+
+def bat_show():
+    """Twice around the hand, up in the air, caught again, and pointed far away."""
+    return mix(
+        later(0.34, swing(0.32, 330, 1500, 420)),
+        later(0.66, swing(0.32, 350, 1600, 420)),
+        later(1.3, whoosh(0.22, 400, 1400, 700, width=0.8) * envelope(0.22, 0.06, 0.05) * 0.7),
+        later(1.48, swing(0.5, 500, 1100, 500) * 0.45),
+        later(1.99, pat(1.0)),
+        later(3.12, whoosh(0.24, 500, 1900, 800, width=0.7) * envelope(0.24, 0.08, 0.05) * 0.7),
+    )
+
+
+def far_away():
+    """Somebody flies off, further and further."""
+    seconds = 1.5
+    t = times(seconds)
+    fading = np.minimum(t / 0.05, 1.0) * np.exp(-t / 0.5)
+    whistle = np.sin(2.0 * np.pi * np.cumsum(500.0 + 1500.0 * np.exp(-t / 0.8) + 18.0 * np.sin(2.0 * np.pi * 9.0 * t)) / RATE)
+    return mix(whistle * fading * 0.5, whoosh(seconds, 1900, 1100, 500, width=0.8) * fading * 1.1)
+
+
+def far_star():
+    """And then there is only a star."""
+    return mix(
+        chime(2637.0, 0.16) * 0.8,
+        later(0.05, chime(3951.0, 0.22)),
+        later(0.12, chime(5274.0, 0.12) * 0.4),
+    )
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1249,5 +1350,6 @@ if __name__ == "__main__":
         swap_throw, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
         rail_on, rail_loop, water_loop, eaten,
         gun_catch, rail_turn, tumble, ball_run, drum_run, revolver_run, revolver_twirl,
+        bat_draw, bat_swing, bat_heavy, bat_hit, bat_home_run, bat_bonk, bat_show, far_away, far_star,
     ]):
         save_changed(make, seed)

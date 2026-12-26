@@ -5,8 +5,8 @@ const Dummy := preload("res://tests/dummy.gd")
 const FIGHTER := preload("res://scenes/fighter.tscn")
 const TICK := 1.0 / 120.0
 
-enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY, REVOLVER }
-const BLADES: Array[int] = [KARAMBIT, KATANA, BUTTERFLY]
+enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY, REVOLVER, BAT }
+const BLADES: Array[int] = [KARAMBIT, KATANA, BUTTERFLY, BAT]
 const SHOOTERS: Array[int] = [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, REVOLVER]
 enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE }
 
@@ -14,7 +14,7 @@ var _guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
-	Revolver.new(),
+	Revolver.new(), BaseballBat.new(),
 ]
 var _abilities: Array[Ability] = [
 	Grapple.new(), Shockwave.new(), Blink.new(), Rewind.new(),

@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/guns/baseball_bat_model.gd" id="model"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+[ext_resource type="Shader" path="res://scripts/guns/cut.gdshader" id="cut"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/bat_knob.res" id="knob"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/bat_tape.res" id="tape"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/bat_barrel.res" id="barrel"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/bat_rings.res" id="rings"]
+[ext_resource type="ArrayMesh" path="res://scenes/guns/bat_cap.res" id="cap"]
+
+[sub_resource type="ShaderMaterial" id="dark"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.17, 0.18, 0.24, 1)
+
+[sub_resource type="ShaderMaterial" id="color"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.18, 0.88, 0.65, 1)
+
+[sub_resource type="ShaderMaterial" id="light"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.93, 1, 0.97, 1)
+
+[sub_resource type="ShaderMaterial" id="trail"]
+shader = ExtResource("cut")
+shader_parameter/color = Color(0.18, 0.95, 0.7, 1)
+
+[sub_resource type="ImmediateMesh" id="trail_mesh"]
+resource_local_to_scene = true
+
+[node name="BaseballBat" type="Node3D"]
+script = ExtResource("model")
+
+[node name="Hand" type="Node3D" parent="."]
+
+[node name="Blade" type="Node3D" parent="Hand"]
+
+[node name="Barrel" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("color")
+mesh = ExtResource("barrel")
+
+[node name="Tape" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("dark")
+mesh = ExtResource("tape")
+
+[node name="Knob" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("color")
+mesh = ExtResource("knob")
+
+[node name="Rings" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("light")
+mesh = ExtResource("rings")
+
+[node name="Cap" type="MeshInstance3D" parent="Hand/Blade"]
+material_override = SubResource("light")
+mesh = ExtResource("cap")
+
+[node name="Trail" type="MeshInstance3D" parent="."]
+material_override = SubResource("trail")
+custom_aabb = AABB(-2.5, -2.5, -2.5, 5, 5, 5)
+mesh = SubResource("trail_mesh")
+
+[node name="Muzzle" type="Marker3D" parent="Hand/Blade"]

@@ -34,7 +34,7 @@ var guns: Array[Gun] = [
 	Rifle.new(), Shotgun.new(), RocketLauncher.new(),
 	RailGun.new(), GrenadeLauncher.new(), PlasmaGun.new(),
 	DesertEagle.new(), Karambit.new(), Katana.new(), ButterflyKnife.new(),
-	Revolver.new(),
+	Revolver.new(), BaseballBat.new(),
 ]
 ## The same goes for these.
 var abilities: Array[Ability] = [

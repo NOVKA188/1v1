@@ -1,9 +1,11 @@
 extends "res://tests/fight_case.gd"
-## What the karambit, the katana and the butterfly knife do, and what is left of whoever
-## they get.
+## What the karambit, the katana, the butterfly knife and the baseball bat do, and what is
+## left of whoever they get.
 
 ## Longer than any move of any blade, apart from showing it off.
 const LONGEST_MOVE := 2.0
+## Until everybody who was thrown has come to rest again.
+const LONGEST_FLIGHT := 3.0
 
 
 # --- How they hit ---------------------------------------------------------
@@ -151,6 +153,54 @@ func test_showing_off_waits_for_the_blade_and_stops_for_a_fight() -> void:
 		_check(shows[0] == 3, "and the key for loading does nothing with a blade")
 
 
+# --- How they throw -------------------------------------------------------
+
+
+func test_a_bat_takes_little_health_and_throws_them_far() -> void:
+	var bat: BaseballBat = _guns[BAT]
+	for heavy: bool in [false, true]:
+		for which in BLADES:
+			await _face_off(1.6)
+			var from := _target.position
+			var hit := _cut(which, _target.middle(), heavy)
+			await _wait(LONGEST_FLIGHT)
+			var far := _target.position.distance_to(from)
+			if which == BAT:
+				_check(hit.amount <= (25.0 if heavy else 12.0), "it takes %.0f, heavy: %s" % [hit.amount, heavy])
+				_between(far, 14.0 if heavy else 5.0, 32.0 if heavy else 12.0, "m that they land away, heavy: %s" % heavy)
+				_check(absf(_target.position.z - from.z) < 0.3, "straight away from whoever holds it")
+			else:
+				_check(hit.amount > (bat.heavy_damage if heavy else bat.damage), "%s takes more" % _guns[which].title)
+				_check(far < 2.0, "and throws them only %.1f m, heavy: %s" % [far, heavy])
+
+
+## Somebody who comes at you quickly would only be stopped by an ordinary push.
+func test_a_bat_throws_them_away_however_you_meet() -> void:
+	var bat: BaseballBat = _guns[BAT]
+	for case: Array in [[0.0, 0.0], [0.0, -18.0], [12.0, 0.0], [12.0, -18.0], [12.0, 12.0]]:
+		await _face_off(1.6)
+		_shooter.state.velocity = Vector3.RIGHT * case[0]
+		_target.state.velocity = Vector3.RIGHT * case[1]
+		_cut(BAT, _target.middle(), true)
+		var apart: float = _target.state.velocity.x - _shooter.state.velocity.x
+		_check(apart > bat.heavy_push * 0.8, "you at %.0f m/s, they at %.0f: they leave you at %.1f" % [case[0], case[1], apart])
+		_check(_target.state.velocity.y > 3.0, "and upwards")
+
+
+func test_a_bat_throws_up_whoever_is_falling() -> void:
+	for case: Array in [[0.0, 0.0], [-15.0, 0.0], [0.0, 1.0]]:
+		await _face_off(1.6)
+		_target.state.position.y += 1.0
+		_target.state.velocity = Vector3.UP * case[0]
+		_target.state.mode = MoveState.Mode.AIR
+		_shooter.pitch = case[1]
+		_cut(BAT, _shooter.eyes() + Vector3.RIGHT.rotated(Vector3.BACK, case[1]), false)
+		var speed := _target.state.velocity
+		_check(speed.y > 4.0, "falling at %.0f m/s, they go up at %.1f" % [-case[0], speed.y])
+		if case[1] > 0.0:
+			_check(speed.y > absf(speed.x), "and steeply if you look up (%s)" % speed)
+
+
 # --- How they move --------------------------------------------------------
 
 
@@ -291,7 +341,7 @@ func _pieces() -> Array[Remains]:
 func _motions() -> Array[BladeMotion]:
 	var motions: Array[BladeMotion] = []
 	for is_own: bool in [true, false]:
-		for motion: BladeMotion in [KarambitMotion.new(), KatanaMotion.new(), ButterflyKnifeMotion.new()]:
+		for motion: BladeMotion in [KarambitMotion.new(), KatanaMotion.new(), ButterflyKnifeMotion.new(), BaseballBatMotion.new()]:
 			motion.is_own = is_own
 			motions.append(motion)
 	return motions
@@ -302,7 +352,13 @@ func _moves(motion: BladeMotion) -> Array:
 
 
 func _blade_of(motion: BladeMotion) -> Blade:
-	return _guns[KATANA if motion is KatanaMotion else KARAMBIT if motion is KarambitMotion else BUTTERFLY]
+	for which in BLADES:
+		var model: BladeModel = _guns[which].model.instantiate()
+		var is_its: bool = model._motion.get_script() == motion.get_script()
+		model.free()
+		if is_its:
+			return _guns[which]
+	return null
 
 
 func _name_of(motion: BladeMotion) -> String:

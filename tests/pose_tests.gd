@@ -155,7 +155,7 @@ func test_loading_keeps_the_arms_right_too() -> void:
 
 ## Every way of moving three times, each time after another one.
 func _go_through_everything() -> void:
-	if _worst.has("neck moved") and _fighter_shown.guns.current == BUTTERFLY:
+	if _worst.has("neck moved") and _fighter_shown.guns.current == BAT:
 		return
 	await _empty_floor()
 	_worst.clear()
@@ -166,7 +166,7 @@ func _go_through_everything() -> void:
 		part.set_physics_process(false)
 	var ways := _ways_to_move()
 	var visit := 0
-	for which: int in [RIFLE, KARAMBIT, KATANA, BUTTERFLY]:
+	for which: int in [RIFLE, KARAMBIT, KATANA, BUTTERFLY, BAT]:
 		_take_out(which)
 		for stride: int in [1, 7, 31]:
 			for i in ways.size():
@@ -285,7 +285,9 @@ func _measure() -> void:
 		_note(name + " arm in the trunk", inside)
 		_note(name + " arm in the head", in_head)
 		_note(name + " elbow inwards", ((shoulder + hand) * 0.5 - elbow).x * out)
-		_note(name + (" hand behind the back" if hand.z > -0.05 else " hand over the middle"), -hand.x * out)
+		# A hand that helps is not free.
+		if side == 1 or _body._help == 0.0:
+			_note(name + (" hand behind the back" if hand.z > -0.05 else " hand over the middle"), -hand.x * out)
 		_note(name + " hand behind", hand.z)
 		_note(name + " arm stretched", maxf(elbow.distance_to(from_chest * _start(_body._forearms[side], BONE)), shoulder.distance_to(hand) - BONE * 1.995))
 		_note(name + " leg stretched", _end(_body._thighs[side], LEG).distance_to(_start(_body._shins[side], LEG)))

@@ -78,6 +78,9 @@ const FURTHEST_ACROSS := -0.12
 const NEAR_THE_MIDDLE := -0.08
 const LOW_BEHIND := -0.28
 const FURTHEST_BACK := 0.32
+## Where it does cross the middle, it stays in front of the chest, this many metres for each
+## one beyond the middle. Otherwise the arm would go through there.
+const AHEAD_BEYOND := 0.7
 const HIGHEST := 0.42
 ## How far from its shoulder the hand holds on to the line of a grapple, and how much of
 ## the way there the neck goes along.
@@ -175,7 +178,8 @@ var _bends: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.
 var _gun: GunModel
 ## How far the gun still is from where it belongs, after another one was put away.
 var _late := Vector3.ZERO
-## Where the free hand helps at the gun, seen from it, and how far it has got there.
+## Where the free hand helps at the gun, seen from the figure, and how far it has got there.
+## With another gun in the hand it leaves from there.
 var _helps_at := Vector3.ZERO
 var _help := 0.0
 ## The middle of the line between the shoulders, turned with them, and how far that is.
@@ -299,8 +303,6 @@ func _physics_process(delta: float) -> void:
 	_gun.step(delta)
 	_gun.work(_fighter.guns, _fighter.gun())
 	_late = _late.lerp(Vector3.ZERO, _ease(TAKE_OUT, delta))
-	if _gun.helping_hand() < Vector3.INF:
-		_helps_at = _gun.helping_hand()
 	_help = move_toward(_help, _gun.help(), delta / HELP_TIME)
 	_place_parts(delta)
 
@@ -515,7 +517,10 @@ func _place_parts(delta := 0.0) -> void:
 		# The gun goes along with the hand.
 		_gun.position += _bend_arm(1, _clear(hand), delta) - wanted
 		_gun.hang(_gun.transform.affine_inverse() * Transform3D(Basis(Vector3.UP, _twist), hips), hips.y)
-		var helping := _seen_from_chest(_gun.transform * _helps_at - neck)
+		if _gun.helping_hand() < Vector3.INF:
+			_helps_at = _gun.transform * _gun.helping_hand()
+		var helping := _seen_from_chest(_helps_at - neck)
+		helping.z = minf(helping.z, -maxf(helping.x, 0.0) * AHEAD_BEYOND)
 		free = Pose.swing(free, helping, _help)
 	_bend_arm(0, _clear(free), delta)
 

@@ -48,11 +48,16 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, _number: int) -> void:
 	if _is_behind(shooter, found.target):
 		hit.amount = DEADLY if is_heavy else damage * behind_bonus
 		hit.is_special = hit.amount > damage
-	hit.push = aim * push
+	hit.push = throw(shooter, found.target, aim)
 	hit.shooter = shooter
 	hit.gun = self
 	hit.from = eyes
 	found.target.take(hit)
+
+
+## Which way it pushes somebody, and how hard.
+func throw(_shooter: Fighter, _target: Fighter, aim: Vector3) -> Vector3:
+	return aim * push
 
 
 ## Whoever is nearest and close enough, not too far aside and not behind a wall.

@@ -29,7 +29,7 @@ var _closer := Vector3.ZERO
 @onready var _blade: Node3D = $Hand/Blade
 @onready var _trail: ImmediateMesh = $Trail.mesh
 ## What light can run along.
-@onready var _steel := find_children("Back") + find_children("Side") + find_children("Edge")
+@onready var _steel := find_children("Back") + find_children("Side") + find_children("Edge") + find_children("Barrel")
 
 
 ## Where the blade is, seen from the hand.

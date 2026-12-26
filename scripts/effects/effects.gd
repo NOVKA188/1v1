@@ -15,6 +15,9 @@ const BEAM := preload("res://scripts/effects/rail_beam.gdshader")
 const BEAM_SECONDS := 0.75
 const SLIT := preload("res://scripts/effects/slit.gdshader")
 const SMOKE := Color("2b2d36")
+## How big a star is, however far away it is: metres for each metre from the camera.
+const STAR := 0.11
+const STAR_SECONDS := 0.55
 ## Seconds for which the graphics card gets to see everything before a fight. It has to be
 ## several pictures even on a slow computer, where a picture counts for up to 0.13 seconds.
 const WARM_UP := 0.4
@@ -100,6 +103,19 @@ static func slit(near: Node, middle: Vector3, way: Vector3, color: Color, width:
 	var strip := _strip(near, SLIT, middle, way, color)
 	strip.material_override.set_shader_parameter(&"width", width)
 	_age(strip, 1.0, seconds)
+
+
+## Something lights up far away in the sky, with four long points and four short ones.
+static func star(near: Node, at: Vector3, color: Color) -> void:
+	var camera := near.get_viewport().get_camera_3d()
+	var size := maxf(at.distance_to(camera.global_position), 1.0) * STAR if camera else 1.0
+	var up := camera.global_basis.y if camera else Vector3.UP
+	var side := camera.global_basis.x if camera else Vector3.RIGHT
+	for turn in 8:
+		var long := turn % 2 == 0
+		var way := (up * cos(turn * PI / 4.0) + side * sin(turn * PI / 4.0)) * size * (0.5 if long else 0.2)
+		slit(near, at + way * 0.5, way, color, size * 0.035, STAR_SECONDS if long else STAR_SECONDS * 0.7)
+	ball(near, at, Color.WHITE, size * 0.03, size * 0.09, 1.0, STAR_SECONDS * 0.6)
 
 
 ## A flat strip that always turns towards the camera. The shader paints everything on it.
