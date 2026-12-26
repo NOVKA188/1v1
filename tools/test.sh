@@ -9,6 +9,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+if [ ! -d .godot ]; then
+	echo "Godot has not looked at the project yet. Run tools/set_up.sh first."
+	exit 1
+fi
 godot=${GODOT:-godot}
 suites=("$@")
 if [ $# = 0 ]; then
