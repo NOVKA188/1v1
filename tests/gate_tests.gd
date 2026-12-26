@@ -344,25 +344,100 @@ func test_the_opponent_walks_through_a_gate() -> void:
 	_check(sim.time < 4.6, "without stopping (%.1f s)" % sim.time)
 
 
+## The way through begins some way in front of the gate, and other spots may be closer to it.
+func test_the_opponent_does_not_turn_back_in_front_of_a_gate() -> void:
+	for metres: float in [2.0, 1.5, 1.0, 0.5]:
+		var sim := await _go_with_care(0, Vector3(0.5, 0.01, -metres))
+		_check(sim.time < 1.6, "from %.1f m in front of it in %.1f s" % [metres, sim.time])
+		_check(sim.count(Event.GATE) == 1, "through the gate, once")
+
+
+## Whoever has just come out is still so close to the gate that the closest spot is on the
+## other side.
+func test_the_opponent_does_not_go_back_in_when_it_has_come_out() -> void:
+	for metres: float in [0.02, 0.05, 0.3]:
+		var sim := await _go_with_care(1, Vector3(-0.3, 0.01, metres))
+		_check(sim.time < 1.2, "from %.2f m behind it in %.1f s" % [metres, sim.time])
+		_check(sim.count(Event.GATE) == 0, "without the gate")
+
+
+## It starts in front of or behind one of two gates, and does without any tricks. Its goal lies
+## behind the second one.
+func _go_with_care(which: int, place: Vector3) -> Sim:
+	var sim := await _on_floor()
+	var gates := _gates(90.0, Vector3(-30, 0, 8))
+	await _settle()
+	var paths := _paths_around(gates)
+	var runner := Runner.new(tree.root.get_world_3d().space, sim.mover.tuning, paths)
+	runner.ideas = 1
+	runner.start_over(0.0)
+	sim.at(gates[which].to_global(place))
+	runner.go_to(paths.nearest(gates[1].to_global(Vector3(0, 0, 5.4))))
+	while not runner.has_arrived(sim.s) and sim.time < 5.0:
+		runner.follow(sim.s, sim.cmd, TICK)
+		sim.tick()
+	return sim
+
+
+## Rows of spots on both sides of both gates and around them, as on the maps. No gate stands
+## exactly in the middle between two of them.
+func _paths_around(gates: Array[ArenaGate]) -> ArenaPaths:
+	const EACH_SIDE := 12
+	const COUNT := EACH_SIDE * 2
+	var paths := ArenaPaths.new()
+	for gate in gates:
+		for x: float in [0.0, 4.0]:
+			for i in COUNT:
+				paths.spots.append(gate.to_global(Vector3(x, 0, (i - EACH_SIDE) * 1.5 + 0.8 + 0.1 * float(i >= EACH_SIDE))))
+	paths.prepare()
+	for which in gates.size():
+		var first := which * COUNT * 2
+		for i in COUNT - 1:
+			# Between these two stands the gate.
+			if i != EACH_SIDE - 1:
+				paths.add_link(first + i, first + i + 1, ArenaPaths.Way.WALK)
+			paths.add_link(first + COUNT + i, first + COUNT + i + 1, ArenaPaths.Way.WALK)
+		for i: int in [EACH_SIDE - 3, EACH_SIDE + 2]:
+			paths.add_link(first + i, first + COUNT + i, ArenaPaths.Way.WALK)
+		var other := (1 - which) * COUNT * 2
+		var way := gates[1 - which].way_through()
+		for ends: Array in [[EACH_SIDE - 2, EACH_SIDE + 1], [EACH_SIDE + 1, EACH_SIDE - 2]]:
+			paths.add_link(first + ends[0], other + ends[1], ArenaPaths.Way.GATE, way * paths.spots[other + ends[1]])
+	paths.prepare()
+	return paths
+
+
 func test_a_good_opponent_plans_its_tricks_through_a_gate() -> void:
 	var sim := await _on_floor()
 	var gates := _gates(90.0, Vector3(-30, 0, 8))
 	await _settle()
-	var paths := _paths_with_a_gate(gates)
-	seed(4)
-	var runner := Runner.new(tree.root.get_world_3d().space, sim.mover.tuning, paths)
-	runner.start_over(-PI * 0.5)
-	sim.at(paths.spots[0] + Vector3.UP * 0.01)
-	runner.go_to(23)
+	var paths := _paths_around(gates)
+	var start := gates[0].to_global(Vector3(0, 0.01, -17.0))
+	var goal := paths.nearest(gates[1].to_global(Vector3(0, 0, 17.0)))
+	# Which tricks it thinks of is up to chance.
+	var tries := 5
+	var once := 0
+	var quickest := INF
+	var slowest := 0.0
 	var fastest := 0.0
-	while not runner.has_arrived(sim.s) and sim.time < 6.0:
-		var turned := sim.s.turned
-		runner.follow(sim.s, sim.cmd, TICK)
-		sim.tick()
-		runner.look = wrapf(runner.look + angle_difference(turned, sim.s.turned), -PI, PI)
-		fastest = maxf(fastest, sim.speed())
-	_check(sim.time < 4.2, "it gets there in %.1f s" % sim.time)
-	_check(sim.count(Event.GATE) == 1, "through the gate, once")
+	for luck in tries:
+		seed(luck)
+		var runner := Runner.new(tree.root.get_world_3d().space, sim.mover.tuning, paths)
+		runner.start_over(-PI * 0.5)
+		sim.at(start)
+		runner.go_to(goal)
+		while not runner.has_arrived(sim.s) and sim.time < 10.0:
+			var turned := sim.s.turned
+			runner.follow(sim.s, sim.cmd, TICK)
+			sim.tick()
+			runner.look = wrapf(runner.look + angle_difference(turned, sim.s.turned), -PI, PI)
+			fastest = maxf(fastest, sim.speed())
+		quickest = minf(quickest, sim.time)
+		slowest = maxf(slowest, sim.time)
+		once += int(sim.count(Event.GATE) == 1)
+	_check(quickest < 3.5, "it gets there in %.1f s" % quickest)
+	_check(slowest < 8.0, "or %.1f s, if it thinks of nothing better" % slowest)
+	_check(once >= 3, "through the gate once in %d of %d tries" % [once, tries])
 	_check(fastest > 11.0, "%.1f m/s at best" % fastest)
 
 

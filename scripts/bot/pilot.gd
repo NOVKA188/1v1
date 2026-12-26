@@ -17,6 +17,12 @@ const DROP_AHEAD := 0.35
 const WALL_AHEAD := 1.05
 ## On foot, somebody slower than this is held up by what is right in front of them.
 const HELD_UP := 1.0
+## Metres above the floor: whatever reaches up to the knee is too high for a step, and at the
+## shin any rim is in the way.
+const KNEE := 0.5
+const SHIN := 0.2
+## So many metres from a gate, the closest spot is on the same side.
+const OFF_GATE := 1.0
 ## Corners are cut as long as the spots in between are this close to the way.
 const CUT := 0.45
 const FARTHEST_CUT := 12
@@ -59,10 +65,13 @@ static var _usual := MoveTuning.new()
 var may_hop := true
 ## How far it can go straight on, on foot. Zero while there is a jump ahead.
 var heading := Vector3.ZERO
+## It has got nowhere for a while.
+var is_impatient := false
 
 var _paths: ArenaPaths
 var _space: PhysicsDirectSpaceState3D
 var _rails: Array[ArenaRail]
+var _gates: Array[ArenaGate]
 var _deadly: Array[DeadlyPlace]
 ## The spots still ahead. The first one is where the current link started.
 var _route: Array[int] = []
@@ -74,6 +83,7 @@ var _has_ridden := false
 func _init(space: RID, paths: ArenaPaths = null) -> void:
 	_space = PhysicsServer3D.space_get_direct_state(space)
 	_rails = ArenaRail.in_space(space)
+	_gates = ArenaGate.in_space(space)
 	_deadly = DeadlyPlace.in_space(space)
 	_paths = paths
 
@@ -83,8 +93,37 @@ func _init(space: RID, paths: ArenaPaths = null) -> void:
 
 ## Returns false if there is no way.
 func go_to(at: Vector3, spot: int) -> bool:
-	take(_paths.find(_paths.nearest(at), spot))
+	take(_paths.find(_closest_spot(at), spot))
+	if _route.size() == 1:
+		# No spot is closer than the goal itself, but that may still be some steps away.
+		_route.append(spot)
+	elif _is_almost_through(at):
+		_route.remove_at(0)
 	return not _route.is_empty()
+
+
+## Whoever has just come out of a gate may be closer to a spot on its other side, but that one
+## is far away.
+func _closest_spot(at: Vector3) -> int:
+	var spot := _paths.nearest(at)
+	var gate := _gate_between(at, _paths.spots[spot])
+	if gate:
+		spot = _paths.nearest(at + gate.global_basis.z * signf(gate.to_local(at).z) * OFF_GATE)
+	return spot
+
+
+## The way through a gate begins a little in front of it. Nobody turns back for that who only
+## has to go straight on.
+func _is_almost_through(at: Vector3) -> bool:
+	return (_route.size() > 2 and _paths.way(_route[1], _route[2]) == Way.GATE
+			and _gate_between(at, _paths.aim(_route[1], _route[2])) != null)
+
+
+func _gate_between(from: Vector3, to: Vector3) -> ArenaGate:
+	for gate in _gates:
+		if gate.is_crossed(from, to):
+			return gate
+	return null
 
 
 ## Follows these spots, one after the other.
@@ -172,7 +211,7 @@ func follow(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 		heading = _paths.spots[_route[ahead]] - s.position
 		cmd.jump = may_hop and heading.length() > HOP_ROOM and s.flat_speed() > 7.0
 		# Nothing stands in the way itself. So it is somewhere beside it and has to get up there.
-		cmd.jump_pressed = s.on_ground() and s.flat_speed() < HELD_UP and _meets_wall(s, _flat(heading).normalized())
+		cmd.jump_pressed = s.on_ground() and _is_held_up(s, _flat(heading).normalized())
 
 
 ## Its number. Only while there is one.
@@ -416,13 +455,17 @@ func way_to_save(s: MoveState, gravity: float) -> Vector3:
 ## At the edge of a drop, or in front of something to jump onto.
 func _has_to_jump(s: MoveState, dir: Vector3) -> bool:
 	var ahead := s.position + Vector3.UP * 0.5 + dir * DROP_AHEAD
-	return _meets_wall(s, dir) or not _blocked(ahead, ahead + Vector3.DOWN)
+	return _meets_wall(s, dir, KNEE) or not _blocked(ahead, ahead + Vector3.DOWN)
 
 
-## Something too high for a step.
-func _meets_wall(s: MoveState, dir: Vector3) -> bool:
-	var knee := s.position + Vector3.UP * 0.5
-	return _blocked(knee, knee + dir * WALL_AHEAD)
+## A steep rim may also send it along to the side.
+func _is_held_up(s: MoveState, dir: Vector3) -> bool:
+	return s.flat_speed() < HELD_UP and _meets_wall(s, dir, KNEE) or is_impatient and _meets_wall(s, dir, SHIN)
+
+
+func _meets_wall(s: MoveState, dir: Vector3, height: float) -> bool:
+	var from := s.position + Vector3.UP * height
+	return _blocked(from, from + dir * WALL_AHEAD)
 
 
 ## Whether there is one everywhere below a line, at most so deep.

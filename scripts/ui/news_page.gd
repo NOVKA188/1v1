@@ -6,10 +6,11 @@ extends ChapterPage
 const NEWS := {
 	"0.22.0": [
 		["No manners", "Some opponents make fun of you once they have got you in a duel. They run over to your body and crouch up and down on you. A few show off their weapon instead"],
-		["Each is different", "Every match brings another one: some never do it, some now and then, and some after more than half of their kills"],
+		["Each is different", "Every match brings another one: some never do it, some now and then, and some after about half of their kills"],
 		["Get them for it", "You watch that instead of the killcam. {jump} brings you back early, and then you know where they are"],
 		["Where you fall", "Your body stays there until you are back, and your view goes along with it"],
-		["Fixed", "The computer no longer flies off an edge after a blink. In dodgeball, replays and your friends see more exactly how the rocket gets around a corner"],
+		["Knows its way", "Easy and medium opponents used to hesitate in front of a jump over lava or the void, and to run back and forth at the gates of Temple Town. Now they just go. And nobody flies off an edge after a blink any more"],
+		["Fixed", "The game could crash when somebody left a dodgeball match right after a hard swing. Replays and your friends now see more exactly how the rocket gets around a corner"],
 	],
 	"0.21.1": [
 		["The computer needs a moment", "Drop in right in front of an opponent, and it no longer pulls its knife at once. Whatever it sees, hears or feels, it notices a moment later: never sooner than 0.1 seconds, and the easy one takes 0.45"],

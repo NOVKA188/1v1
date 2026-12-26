@@ -259,8 +259,8 @@ Your body stays where it falls until you are back, and your view goes along with
 Some opponents have no manners. When they have got you in a duel, they may run over to your
 body and crouch up and down on you. One in five shows off its weapon instead. You see that
 from there, and no killcam. Every match brings another one: some never do it, some now and
-then, and some after more than half of their kills. They leave it if they could not be there
-in time. So hurry back, because now you know where they are.
+then, and some after about half of their kills. They leave it if they could not be there in
+time. So hurry back, because now you know where they are.
 
 Every death also shows at the top right for five seconds: who did it, a picture of the
 gun, and who died. A gold head means a hit on the head, a blade in the back a stab from

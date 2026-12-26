@@ -45,6 +45,8 @@ const LOST := 10.0
 const WAYS_BACK := 4
 ## Once there was nothing below, it thinks this many seconds further, to see where it lands.
 const LEAP_ON := 0.7
+## Up to so many times the speed of running, the safe way can be trusted.
+const ON_FOOT := 1.2
 ## Seconds it takes to stop.
 const STOPPING := 0.15
 ## So many times it looks for the floor while it goes straight on, but only this close to a
@@ -509,7 +511,7 @@ func _judge() -> void:
 	score -= taste.thrift * maxf(_start.stamina - _state.stamina, 0.0)
 	if end == Vector3.INF:
 		score -= ABYSS + LOST * _state.position.distance_to(_paths.spots[_paths.nearest(_state.position)])
-	elif _is_too_fast:
+	elif _is_too_fast and not _is_on_its_way():
 		score -= ABYSS * 0.5
 	elif _dares:
 		score -= ABYSS * 0.25
@@ -526,6 +528,13 @@ func _judge() -> void:
 		_best_hung = _hung
 		_best = _idea
 	_idea = null
+
+
+## On foot it does not go straight on over an edge, but jumps there or turns, and a leap ends
+## where it should.
+func _is_on_its_way() -> bool:
+	return _idea.is_safe and (_ghost.has_leap_ahead()
+			or _state.on_ground() and _state.flat_speed() < _tuning.run_speed * ON_FOOT)
 
 
 ## Seconds until it passes its goal, if it does.
@@ -881,6 +890,7 @@ func _go_safely(pilot: Pilot, s: MoveState, cmd: MoveCommand, dt: float) -> void
 	cmd.jump = false
 	cmd.jump_pressed = false
 	cmd.slide = false
+	pilot.is_impatient = _careful > 0.0
 	pilot.follow(s, cmd, dt)
 	if pilot.has_arrived() and s.flat_speed() > STRAFING:
 		# It does not know yet what comes next, so it slows down.

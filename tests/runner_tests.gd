@@ -175,6 +175,48 @@ func test_it_stays_off_high_edges() -> void:
 		_check(lowest > HIGH - 0.5, "%s: %.1f m high" % [Level.find_key(level), lowest])
 
 
+## The easy one always goes the safe way, and that leads over the edge.
+func test_it_does_not_shy_away_from_a_jump() -> void:
+	const HIGH := 20.0
+	for lower: float in [0.0, 2.0]:
+		_next_plot += 1
+		_block(Vector3(-10, HIGH - 1.0, 0), Vector3(20, 1, 4))
+		_block(Vector3(9, HIGH - 1.0 - lower, 0), Vector3(10, 1, 4))
+		await _settle()
+		var paths := ArenaPaths.new()
+		for x: float in [-15.0, -12.0, -9.0, -6.0, -3.0, -0.5, 5.0, 6.5, 8.0, 9.5]:
+			paths.spots.append(_origin() + Vector3(x, HIGH - (lower if x > 0.0 else 0.0), 0))
+			var last := paths.spots.size() - 1
+			if last > 0:
+				paths.links.append_array([last - 1, last, ArenaPaths.Way.JUMP if x == 5.0 else ArenaPaths.Way.WALK])
+		paths.prepare()
+		var space := tree.root.get_world_3d().space
+		var turned_back := 0
+		var arrived := 0
+		# It decides every 0.2 s. So the edge is a little closer each time.
+		var tries := 12
+		for i in tries:
+			var mover := PlayerMover.new(space, MoveTuning.new())
+			var runner := Runner.new(space, MoveTuning.new(), paths)
+			runner.ideas = 1
+			var state := MoveState.new()
+			var command := MoveCommand.new()
+			mover.place(state, paths.spots[0] + Vector3(i * 0.2, 0.01, 0))
+			runner.start_over(-PI * 0.5)
+			runner.go_to(9)
+			var seconds := 0.0
+			var backwards := false
+			while not runner.has_arrived(state) and seconds < 6.0:
+				runner.follow(state, command, TICK)
+				mover.step(state, command, TICK)
+				backwards = backwards or (state.velocity.x < -1.0 and state.position.x < _origin().x)
+				seconds += TICK
+			turned_back += int(backwards)
+			arrived += int(runner.has_arrived(state))
+		_check(arrived == tries, "%d of %d get over there, %.0f m further down" % [arrived, tries, lower])
+		_check(turned_back == 0, "%d of them turn back first" % turned_back)
+
+
 ## A jump may end somewhere that no way leads through, such as on the top of a wall.
 func test_it_climbs_back_onto_its_way() -> void:
 	const EDGE := 0.7
@@ -205,6 +247,60 @@ func test_it_climbs_back_onto_its_way() -> void:
 			mover.step(state, command, TICK)
 			seconds += TICK
 		_check(seconds < 4.0, "%s: at %v after %.1f s" % [Level.find_key(level), state.position - _origin(), seconds])
+
+
+## Its goal may be the closest spot and still some steps away.
+func test_it_goes_the_last_steps_to_its_goal() -> void:
+	_next_plot += 1
+	_block(Vector3(0, -1, 0), Vector3(30, 1, 30))
+	await _settle()
+	var paths := ArenaPaths.new()
+	for i in 5:
+		paths.spots.append(_origin() + Vector3(i * 1.5 - 6.0, 0, 0))
+		if i > 0:
+			paths.links.append_array([i - 1, i, ArenaPaths.Way.WALK])
+	paths.prepare()
+	for level in LEVELS:
+		for place: Vector3 in [Vector3(4.5, 0, 0), Vector3(0, 0, 1.3), Vector3(1.5, 0, -6.0)]:
+			seed(level)
+			var space := tree.root.get_world_3d().space
+			var mover := PlayerMover.new(space, MoveTuning.new())
+			var runner := Runner.new(space, MoveTuning.new(), paths)
+			runner.ideas = BotSkill.of(level).ideas
+			runner.mouse = BotSkill.of(level).turning
+			var state := MoveState.new()
+			var command := MoveCommand.new()
+			mover.place(state, _origin() + place)
+			runner.go_to(4)
+			var seconds := 0.0
+			while not runner.has_arrived(state) and seconds < 5.0:
+				runner.follow(state, command, TICK)
+				mover.step(state, command, TICK)
+				seconds += TICK
+			_check(seconds < 4.0, "%s: from %v in %.1f s" % [Level.find_key(level), place, seconds])
+
+
+## A rim that is too steep to walk up, but not high enough to count as a wall, only sends it
+## off to the side.
+func test_it_does_not_run_along_a_rim_forever() -> void:
+	await _open("coaster_park")
+	var space := tree.root.get_world_3d().space
+	var mover := PlayerMover.new(space, MoveTuning.new())
+	for look: float in [0.0, 90.0, 180.0]:
+		var runner := _runner(Level.EASY, MoveTuning.new())
+		var state := MoveState.new()
+		var command := MoveCommand.new()
+		# Beside one of the round platforms, on the way to its top.
+		mover.place(state, Vector3(-23.1, 0.01, -21.0))
+		runner.start_over(deg_to_rad(look))
+		runner.go_to(runner._paths.nearest(Vector3(-24.0, 0.45, -19.5)))
+		var seconds := 0.0
+		while not runner.has_arrived(state) and seconds < 12.0:
+			runner.follow(state, command, TICK)
+			mover.step(state, command, TICK)
+			seconds += TICK
+		_check(seconds < 10.0, "it is up there after %.1f s" % seconds)
+	_arena.free()
 
 
 # --- Helpers --------------------------------------------------------------
