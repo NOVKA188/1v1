@@ -14,9 +14,14 @@ const OUTLINE := preload("res://scripts/bodies/dead_outline.gdshader")
 ## it is gone at once, and if they do neither, after this long.
 const LONGEST := 16.0
 const SHRINK := 0.4
-## By now everything has come down. What still rolls about slows down, at this rate a second.
+## By now nearly everything has come down. What still rolls about slows down, at this rate a
+## second.
 const SETTLES := 1.6
 const SLOWS := 4.0
+## Whatever has no floor this close below is still up in the air, and is looked at again so many
+## seconds later.
+const CLOSE_BY := 1.0
+const LOOKS_AGAIN := 0.1
 ## A head that was hit goes up and away on its own, this fast in m/s.
 const HEAD_SPEED := 6.0
 const HEAD_RISE := 7.0
@@ -304,9 +309,17 @@ static func any_way() -> Vector3:
 
 
 func _come_to_rest() -> void:
+	var is_one_flying := false
 	for piece in pieces:
-		piece.linear_damp = maxf(piece.linear_damp, SLOWS)
-		piece.angular_damp = maxf(piece.angular_damp, SLOWS)
+		var at := piece.global_position
+		if Trace.is_clear(self, at, at + Vector3.DOWN * CLOSE_BY):
+			# Slowed down up there, it would sink as if in water.
+			is_one_flying = true
+		else:
+			piece.linear_damp = maxf(piece.linear_damp, SLOWS)
+			piece.angular_damp = maxf(piece.angular_damp, SLOWS)
+	if is_one_flying:
+		_after(LOOKS_AGAIN, _come_to_rest)
 
 
 func _vanish() -> void:

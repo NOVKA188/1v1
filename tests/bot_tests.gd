@@ -157,6 +157,22 @@ func test_everyone_can_beat_somebody_who_stands_still() -> void:
 		_check(time < 30.0, "%s mostly takes %.1f s" % [Level.find_key(level), time])
 
 
+func test_it_does_not_run_circles_around_somebody_without_firing() -> void:
+	# With these it used to do that for 7 s and more.
+	for roll: int in [1, 16, 19]:
+		seed(roll)
+		await _meet(12.0, Level.MEDIUM)
+		var quiet := [0.0]
+		_bot.fired.connect(func(_gun: Gun) -> void: quiet[0] = 0.0)
+		var longest := 0.0
+		for tick in 12 * 120:
+			await tree.physics_frame
+			_target.health = _target.rules.health
+			quiet[0] = 0.0 if _bot.guns.is_loading or not _bot._can_see(_target) else quiet[0] + TICK
+			longest = maxf(longest, quiet[0])
+		_check(longest < 4.5, "it has them in view for %.1f s without a shot" % longest)
+
+
 func test_a_target_runs_but_never_fires() -> void:
 	seed(3)
 	await _meet(12.0, Level.TARGET)

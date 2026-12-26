@@ -40,6 +40,17 @@ func test_all_of_it_stays_on_the_floor_and_is_soon_gone() -> void:
 		_check(_bodies().is_empty() and _things("Remains").is_empty(), "nothing is left when they are back")
 
 
+func test_what_a_blast_throws_high_up_does_not_sink_as_if_in_water() -> void:
+	var piece := (await _kill(ROCKETS)).pieces[0]
+	_target.stay_down(5.0)
+	piece.linear_velocity = Vector3.UP * 24.0
+	var fastest := 0.0
+	for tick in 4 * 120:
+		await tree.physics_frame
+		fastest = maxf(fastest, -piece.linear_velocity.y)
+	_check(fastest > 15.0, "it comes down about as fast as it went up (%.0f m/s)" % fastest)
+
+
 ## Some come to make fun of them, and their own view goes along with it.
 func test_it_is_easy_to_find_as_long_as_they_are_down() -> void:
 	for which in _guns.size():
@@ -54,7 +65,8 @@ func test_it_is_easy_to_find_as_long_as_they_are_down() -> void:
 		await _wait(4.0)
 		_check(is_instance_valid(body) and _target.lies_at() == body.place(), "%s: it is still there" % title)
 		_between(_target.lies_at().y, 0.0, 1.2, "%s: on the floor, at this height" % title)
-		_check(body.pieces.all(func(piece: Remains) -> bool: return piece.freeze or piece.linear_velocity.length() < 0.2), "at rest")
+		var speeds := body.pieces.map(func(piece: Remains) -> float: return 0.0 if piece.freeze else piece.linear_velocity.length())
+		_check(speeds.is_empty() or speeds.max() < 0.2, "%s: at rest: %s" % [title, speeds])
 		var parts := body.pieces.map(func(piece: Remains) -> float: return piece.global_position.distance_to(body.place()))
 		_check(parts.is_empty() or parts.min() < 0.7, "%s: some of it is right there: %s" % [title, parts])
 		_target.appear_at(_target.spawn)

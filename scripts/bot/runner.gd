@@ -299,6 +299,11 @@ func go_to(spot: int) -> void:
 	_decides_at = maxf(_decides_at, _time + taste.every * 0.5)
 
 
+## For so many seconds it does without any tricks.
+func go_easy(seconds: float) -> void:
+	_careful = maxf(_careful, seconds)
+
+
 ## Forgets everything, for a new life.
 func start_over(facing: float) -> void:
 	look = facing

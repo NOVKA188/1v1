@@ -4,6 +4,10 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.22.1": [
+		["No more circles", "A medium opponent could run around you for half a minute without a single shot, too fast for its own aim. Now it slows down until it hits"],
+		["What goes up", "Whatever a rocket or a grenade throws high up comes back down as fast as everything else. It used to sink, as if in water"],
+	],
 	"0.22.0": [
 		["No manners", "Some opponents make fun of you once they have got you in a duel. They run over to your body and crouch up and down on you. A few show off their weapon instead"],
 		["Each is different", "Every match brings another one: some never do it, some now and then, and some after about half of their kills"],

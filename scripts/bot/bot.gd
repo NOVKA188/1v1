@@ -82,6 +82,10 @@ const AIMS_ON := 1.2
 ## off by this much.
 const YOUR_REACTION := 0.2
 const NEAR_MISS := 0.5
+## With you in view for this many seconds and no shot, it runs too fast for its own hand. Then
+## it goes easy for a while.
+const TOO_LONG := 2.0
+const GOES_EASY := 1.5
 
 ## Seconds before a chance to dash comes up again that it did not take. The same goes for
 ## its abilities.
@@ -513,7 +517,15 @@ func _go(delta: float) -> void:
 	if _plan_left <= 0.0 or _runner.has_arrived(state):
 		_make_plan()
 	_tell_runner()
+	if _is_too_fast_to_aim():
+		_runner.go_easy(GOES_EASY)
 	_runner.follow(state, _command, delta)
+
+
+## In a circle around you its aim always stays the same bit behind, however long it runs.
+func _is_too_fast_to_aim() -> bool:
+	return (skill.shoots and _sees and _seen_for > TOO_LONG and _now - _fired_at > TOO_LONG
+			and not guns.is_loading and not is_hidden() and not gun() is Blade)
 
 
 ## What the legs have to know about the fight.
