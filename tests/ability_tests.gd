@@ -398,58 +398,112 @@ func test_you_can_run_along_a_raised_wall_and_nothing_holds_you_once_it_is_gone(
 # --- Swap -----------------------------------------------------------------
 
 
-func test_whoever_the_ball_meets_trades_places_with_you() -> void:
+func test_you_trade_places_with_whoever_is_closest_to_your_crosshair() -> void:
 	await _duel(15.0, SWAP)
-	_target.look_at_point(_at(15, 1.6, 20))
-	_target.walk(Vector2(0, 1))
-	await _wait(0.3)
-	var speed := _target.state.velocity
+	var other := _fighter(Vector3(10, 0, 3))
+	await _physics_ticks(2)
 	var here := _shooter.position
-	var flight := 15.0 / 45.0
-	await _use(_target.position + speed * flight + Vector3.UP * 1.3)
-	_check(_used.size() == 1 and _shooter.uses.running.size() == 1, "on its way")
-	await _wait(0.5)
-	_check(_stopped.size() == 1 and _stopped[0].landed, "it met them")
-	_near(_shooter.position.x, _at(15).x, 0.1, "is where they were")
-	_check(_target.position.distance_to(here) < 3.0, "they are where you were")
-	_near(_target.state.velocity.z, speed.z, 0.1, "m/s, as before")
+	var there := _target.position
+	await _use(_at(15, 1.0, 1.2))
+	_check(_used.size() == 1 and _used[0].found, "looking about their way is enough")
+	_check(_shooter.position.distance_to(there) < 0.1 and _target.position.distance_to(here) < 0.1, "you have traded places")
+	_check(other.position.distance_to(_at(10, 0, 3)) < 0.1, "somebody else was further away from it")
 	_near(_target.health, 100.0, 0.01, "health")
 
 
-func test_a_ball_that_meets_a_wall_or_nobody_does_nothing() -> void:
+func test_a_head_over_a_wall_or_a_shoulder_around_a_corner_is_enough_to_trade_places() -> void:
+	for wall: Array in [[Vector3(14, 0, 0), Vector3(1, 1.7, 4)], [Vector3(14, 0, -1.85), Vector3(1, 4, 4)]]:
+		await _duel(15.0, SWAP)
+		_block(wall[0], wall[1])
+		await _settle()
+		_check(not Trace.is_clear(_shooter, _shooter.eyes(), _target.middle()), "the middle is hidden")
+		await _use(_target.middle())
+		_check(_hits.size() == 1, "behind a wall of %v" % wall[1])
+
+
+func test_they_stay_where_they_were_in_your_sights_but_look_the_other_way() -> void:
+	for up: float in [0.0, 5.0]:
+		await _duel(15.0, SWAP)
+		if up:
+			_block(Vector3(15, 0, 0), Vector3(4, up, 4))
+			await _settle()
+			_target.put_at(_at(15, up))
+		_target.look_at_point(_shooter.eyes())
+		var beside := _target.middle() + Vector3(0, 0.3, 0.8)
+		_shooter.look_at_point(beside)
+		var before := _off_their_middle()
+		await _use(beside)
+		_check(_hits.size() == 1, "%.0f m further up" % up)
+		_check(_off_their_middle().distance_to(before) < deg_to_rad(0.5), "they are as far from your crosshair as before")
+		var angle := rad_to_deg(_target.look().angle_to(_shooter.eyes() - _target.eyes()))
+		_check(angle > 130.0, "they look away from you by %.0f degrees" % angle)
+
+
+## How far you look past them, to the left and up, in radians.
+func _off_their_middle() -> Vector2:
+	var way := (_target.middle() - _shooter.eyes()).normalized()
+	return Vector2(angle_difference(atan2(-way.x, -way.z), _shooter.yaw), _shooter.pitch - asin(way.y))
+
+
+func test_you_keep_your_speed_and_they_lose_theirs() -> void:
+	await _duel(20.0, SWAP)
+	_shooter.look_at_point(_target.middle())
+	_shooter.walk(Vector2(0, 1))
+	_target.look_at_point(_at(20, 1.6, 20))
+	_target.walk(Vector2(0, 1))
+	await _wait(0.5)
+	var yours := _shooter.state.velocity
+	var theirs := _target.state.velocity
+	_check(yours.x > 5.0 and theirs.z > 5.0, "both run")
+	await _use(_target.middle())
+	_near(_shooter.state.velocity.x, -yours.x, 0.5, "m/s, still at them")
+	_check(_target.state.velocity.length() < theirs.length() * 0.5, "they have to start again")
+	await _wait(0.2)
+	_near(_shooter.state.velocity.length(), yours.length(), 0.5, "m/s, and your keys mean the same")
+
+
+func test_what_was_about_to_hit_you_hits_them() -> void:
 	await _duel(15.0, SWAP)
-	_block(Vector3(10, 0, 0), Vector3(1, 4, 8))
-	await _settle()
+	_guns[ROCKETS].shoot(_target, _target.eyes(), (_shooter.middle() - _target.eyes()).normalized(), 1)
+	var rocket: Projectile = tree.get_first_node_in_group(Projectile.GROUP)
+	while rocket.global_position.distance_to(_shooter.middle()) > 4.0:
+		await tree.physics_frame
 	await _use(_target.middle())
-	await _wait(0.6)
-	_check(_stopped.size() == 1 and not _stopped[0].landed and _hits.is_empty(), "the wall is in the way")
-	_near(_stopped[0].at.x, _at(9.5).x, 0.1, "is where it ended")
-	await _duel(35.0, SWAP)
-	await _use(_target.middle())
-	await _wait(1.0)
-	_check(_stopped.size() == 1 and not _stopped[0].landed and _hits.is_empty(), "too far away")
+	await _wait(0.4)
+	_check(_own_hits.is_empty(), "nothing hit you")
+	_check(_hits.any(func(hit: Hit) -> bool: return hit.gun is RocketLauncher), "their own rocket got them")
+
+
+func test_nothing_happens_if_you_see_nobody_there_and_you_can_soon_try_again() -> void:
+	for why: String in ["too far away", "too far from your crosshair", "behind a wall", "cloaked", "on their way back in time"]:
+		await _duel(35.0 if why == "too far away" else 15.0, SWAP, REWIND if "time" in why else CLOAK)
+		var at := _target.middle()
+		match why:
+			"too far from your crosshair":
+				at = _at(15, 1.0, 10)
+			"behind a wall":
+				_block(Vector3(10, 0, 0), Vector3(1, 4, 8))
+				await _settle()
+			"cloaked", "on their way back in time":
+				await _wait(1.0)
+				_target.hold_ability(1)
+				await _physics_ticks(1)
+				_check(_target.is_hidden() or _target.is_safe(), why)
+		await _use(at)
+		_check(_used.size() == 1 and not _used[0].found and _shooter.position.distance_to(_at(0)) < 0.1, why)
+		_check(not _hits.any(func(hit: Hit) -> bool: return hit.ability is Swap), "they are where they were")
+		_between(_shooter.uses.wait[SWAP], 0.5, 1.0, "s until the next try")
 
 
 func test_whoever_falls_because_of_a_swap_was_killed_by_it() -> void:
 	await _duel(15.0, SWAP)
 	await _use(_target.middle())
-	await _wait(0.5)
 	_check(_hits.size() == 1, "swapped")
 	var deaths: Array[Hit] = []
 	_target.died.connect(deaths.append)
 	_target._perish(DeadlyPlace.Kind.VOID)
 	_check(deaths.size() == 1 and deaths[0].shooter == _shooter and deaths[0].ability == _abilities[SWAP] and deaths[0].gun == null,
 			"the void only did the rest")
-
-
-func test_whoever_leaves_takes_their_ball_along() -> void:
-	await _duel(25.0, SWAP)
-	await _use(_target.middle())
-	var balls := func() -> int: return stage.find_children("*", "SwapBall", true, false).size()
-	_check(balls.call() == 1, "it is on its way")
-	_shooter.free()
-	await _physics_ticks(2)
-	_check(balls.call() == 0, "now it is gone")
 
 
 # --- Cloak ----------------------------------------------------------------

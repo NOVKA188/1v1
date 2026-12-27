@@ -807,37 +807,80 @@ func test_it_keeps_its_shockwave_if_a_wall_would_stop_you() -> void:
 	_check(used.is_empty(), "%d uses in 3 s" % used.size())
 
 
-func test_the_ball_of_a_swap_meets_somebody_who_runs() -> void:
-	var met := 0
-	for i in 8:
-		seed(i)
-		await _face_with(OVERDRIVE, 14.0)
-		_target.yaw = PI * (i % 2)
-		_target.walk(Vector2.DOWN)
-		await _wait(0.4)
-		var balls: Array[AbilityUse] = []
-		_bot.stopped_using.connect(balls.append)
+func test_it_trades_places_with_somebody_who_looks_at_it() -> void:
+	for is_watched: bool in [true, false]:
+		seed(1)
+		await _meet(14.0, Level.EXTRA_HARD)
+		_bot.skill.abilities = 1.0
 		_bot.equip([SWAP])
+		_look_at_each_other()
+		if not is_watched:
+			_target.yaw += PI
+		var used := _uses_of(_bot)
 		await _wait(1.0)
-		met += balls.filter(func(use: AbilityUse) -> bool: return use.landed).size()
-	_check(met >= 4, "%d of 8 balls met them" % met)
+		_check(used.size() == int(is_watched), "used %d times, watched: %s" % [used.size(), is_watched])
 
 
-func test_after_a_swap_it_turns_around_to_you() -> void:
-	seed(1)
-	await _face_with(SWAP, 14.0)
-	var time := 0.0
-	while _bot.position.x < _target.position.x and time < 3.0:
-		await tree.physics_frame
-		time += TICK
-	_check(time < 3.0, "they trade places after %.2f s" % time)
-	await _wait(_bot.skill.reaction + 0.02)
-	_check(not _bot._sees, "so you are behind it")
-	time = 0.0
-	while not _bot._sees and time < 3.0:
-		await tree.physics_frame
-		time += TICK
-	_check(time < 2.0, "and it sees you again after %.2f s" % time)
+func test_after_a_swap_it_goes_on_shooting_at_your_back() -> void:
+	var off := 0.0
+	var hit_soon := 0
+	for i in 6:
+		seed(i)
+		await _meet(14.0, Level.EXTRA_HARD)
+		_bot.skill.abilities = 1.0
+		_bot.equip([SWAP])
+		_bot.uses.wait[SWAP] = 0.6
+		_look_at_each_other()
+		var used := _uses_of(_bot)
+		while used.is_empty():
+			await tree.physics_frame
+		_check(_bot.position.x > _target.position.x, "you have traded places")
+		var hits := _hits_on(_target)
+		for tick in 60:
+			await tree.physics_frame
+			off += _past_you() / 360.0
+		await _wait(1.5)
+		hit_soon += int(not hits.is_empty())
+	_check(off < 15.0, "it looks %.0f degrees past you on average" % off)
+	_check(hit_soon >= 5, "its next shots hit you %d times out of 6" % hit_soon)
+
+
+func test_whoever_trades_places_with_it_has_a_moment_before_it_turns_around() -> void:
+	for level: Level in [Level.EASY, Level.EXTRA_HARD]:
+		seed(1)
+		await _face_with(OVERDRIVE, 14.0, level)
+		_target.equip([SWAP])
+		_target.look_at_point(_bot.middle())
+		_target.hold_ability(0)
+		await _physics_ticks(2)
+		_check(_bot.position.x > _target.position.x, "you have traded places")
+		var time := 0.0
+		var lowest := 0.0
+		while _past_you() > 30.0 and time < 3.0:
+			await tree.physics_frame
+			time += TICK
+			lowest = minf(lowest, _bot.pitch)
+		_between(time, _bot.skill.reaction + 0.3, _bot.skill.reaction + 1.3, "s until it looks at you")
+		_check(lowest > deg_to_rad(-20.0), "it does not look for you at its own feet (%.0f degrees)" % rad_to_deg(lowest))
+
+
+## So many degrees.
+func _past_you() -> float:
+	return rad_to_deg(_bot.look().angle_to(_target.middle() - _bot.eyes()))
+
+
+func test_it_lets_you_have_your_own_rockets() -> void:
+	seed(2)
+	await _meet(20.0, Level.EXTRA_HARD, 3)
+	_bot._runner.ideas = 1
+	_bot.skill.dashes = 0.0
+	# From here it has no reason of its own to trade places.
+	_bot.carry([SHOTGUN, KARAMBIT])
+	_bot.equip([SWAP])
+	var hits := _hits_on(_target)
+	await _under_fire(6.0)
+	var own := hits.filter(func(hit: Hit) -> bool: return hit.gun is RocketLauncher and hit.shooter == _bot)
+	_check(own.size() > 0, "%d of your rockets got yourself" % own.size())
 
 
 func test_it_does_not_see_somebody_cloaked_unless_they_are_close() -> void:

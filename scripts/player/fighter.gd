@@ -536,12 +536,18 @@ func unhook() -> void:
 	_mover.unhook(state)
 
 
-## They are somewhere else from one moment to the next. Nobody sees them on the way.
-func put_at(place: Vector3) -> void:
-	_mover.put_at(state, place)
+## They are somewhere else from one moment to the next. Nobody sees them on the way. There
+## they look that much further to the left and up, in radians, and their speed turns with them.
+func put_at(place: Vector3, turn := 0.0, lift := 0.0) -> void:
+	_mover.put_at(state, place, turn)
 	position = state.position
-	reset_physics_interpolation()
-	passed_gate.emit(0.0)
+	_turn_with_gate(turn)
+	var before := pitch
+	pitch = clampf(pitch + lift, -MAX_PITCH, MAX_PITCH)
+	_looked.y += pitch - before
+	_trigger.aim = _trigger.aim.rotated(Vector3.RIGHT.rotated(Vector3.UP, yaw), pitch - before)
+	_command.yaw = yaw
+	_command.pitch = pitch
 
 
 ## Whether there is room for them at that place, at least if they crouch.

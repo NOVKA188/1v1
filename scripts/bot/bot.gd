@@ -198,6 +198,8 @@ var _knew := 0.0
 var _eyes_then := Vector3.ZERO
 var _moving_then := Vector3.ZERO
 var _flying_then := false
+## Somebody has traded places with it, and until then it does not know what to make of a noise.
+var _confused_until := -INF
 
 var _noise := FastNoiseLite.new()
 var _firing := false
@@ -494,7 +496,7 @@ func _are_they_loading() -> bool:
 
 ## A noise only gives a rough idea of where somebody is.
 func _hear(rival: Rival, range_of_sound: float) -> void:
-	if down or rival.who.position.distance_to(position) > range_of_sound:
+	if down or _now < _confused_until or rival.who.position.distance_to(position) > range_of_sound:
 		return
 	var about := rival.who.position + Vector3(randf_range(-2.0, 2.0), 0.0, randf_range(-2.0, 2.0))
 	_let_it_sink_in(_get_an_idea.bind(rival, about, 1.0))
@@ -1287,6 +1289,7 @@ func _on_spawned() -> void:
 	_healthy.start_over(health)
 	_falling.start_over(false)
 	_thrown_off = -INF
+	_confused_until = -INF
 	_sees = false
 	_seen_for = 0.0
 	_unseen_for = INF
@@ -1299,19 +1302,20 @@ func _on_spawned() -> void:
 ## It knows that they are where it was itself, if they have traded places.
 func _on_landed_hit(target: Fighter, hit: Hit) -> void:
 	if hit.ability is Swap and target == _enemy:
-		_look_for_them_again(0.0)
+		_lose_sight_of_them(hit.from)
 
 
-## They are somewhere else from one moment to the next. It notices so many seconds later
-## than usual.
-func _look_for_them_again(later: float) -> void:
+## They are somewhere else from one moment to the next, and it believes that they are there.
+func _lose_sight_of_them(there: Vector3) -> void:
 	var them := _rival(_enemy)
 	them.is_in_view = false
 	them.sight.start_over(null)
 	them.seen = null
 	_sees = false
-	_look_left = LOOK_TIME
-	_let_it_sink_in(_get_an_idea.bind(them, _enemy.position, 0.0), later)
+	_look_left = 0.0
+	# What it is about to notice comes from where they were before.
+	_unnoticed.clear()
+	_get_an_idea(them, there, 0.0)
 
 
 ## Being shot tells it where to look. If it was somebody else, it thinks about that as
@@ -1327,7 +1331,10 @@ func _on_was_hit(hit: Hit) -> void:
 	if rival == null:
 		return
 	if hit.ability is Swap and hit.shooter == _enemy:
-		_look_for_them_again(CONFUSED)
+		# At first it looks on for them, as if only everything around it had changed.
+		_lose_sight_of_them(position + _known - hit.shooter.position)
+		_confused_until = _now + CONFUSED
+		_let_it_sink_in(_get_an_idea.bind(rival, hit.shooter.position, 0.0), CONFUSED)
 	else:
 		_let_it_sink_in(_get_angry.bind(rival, hit.shooter.position))
 

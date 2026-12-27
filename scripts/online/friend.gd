@@ -23,6 +23,10 @@ var ping := 0.0
 var is_away := true
 
 var _is_beyond := false
+## They were put there, but the pictures from their game do not show that yet. Until then
+## they are seen standing there, for so many seconds at most. INF if the pictures are right.
+var _put_there := Vector3.INF
+var _put_left := 0.0
 
 
 func _ready() -> void:
@@ -55,6 +59,7 @@ func _wait_on(delta: float) -> void:
 	guns.load_left = maxf(guns.load_left - sooner, 0.0)
 	guns.twirl_left = maxf(guns.twirl_left - delta, 0.0)
 	guns.swing_left = maxf(guns.swing_left - delta, 0.0)
+	_put_left -= delta
 
 
 func _decide(_delta: float) -> void:
@@ -93,8 +98,20 @@ func take(hit: Hit) -> void:
 	if down or is_safe() or hit.shooter == self:
 		return
 	struck.emit(hit)
+	if hit.ability:
+		hit.ability.touch(self, hit)
 	was_hit.emit(hit)
 	hit.shooter.landed_hit.emit(self, hit)
+
+
+## Their game puts them there, too, but it takes a moment until that can be seen here.
+func put_at(place: Vector3, _turn := 0.0, _lift := 0.0) -> void:
+	_put_there = place
+	_put_left = ping + PATIENCE
+	state.position = place
+	position = place
+	reset_physics_interpolation()
+	passed_gate.emit(0.0)
 
 
 func show_shot(which: int, number: int, from: Vector3, way: Vector3, is_heavy: bool, how_close: float,
@@ -220,15 +237,19 @@ func _begin(which: int) -> void:
 func _go_on(now: Snapshot) -> void:
 	var looked := yaw
 	var was_beyond := _is_beyond
+	var was_put := _put_there != Vector3.INF
 	_follow(now)
-	if _is_beyond != was_beyond:
+	if _is_beyond != was_beyond or (was_put and _put_there == Vector3.INF):
 		reset_physics_interpolation()
 		passed_gate.emit(angle_difference(looked, yaw))
 
 
 func _follow(now: Snapshot) -> void:
-	state.position = now.position
-	state.velocity = now.velocity
+	if now.is_beyond != _is_beyond or _put_left <= 0.0 or _is_new(now.life):
+		_put_there = Vector3.INF
+	var is_put := _put_there != Vector3.INF
+	state.position = _put_there if is_put else now.position
+	state.velocity = Vector3.ZERO if is_put else now.velocity
 	state.mode = now.mode
 	state.low = now.low
 	state.ground_normal = now.normal if state.on_ground() else Vector3.UP

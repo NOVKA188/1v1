@@ -1118,16 +1118,6 @@ def wall_breaks():
     ), 2.0)
 
 
-def swap_throw():
-    """An arm that throws, and a ball that hums away."""
-    t = times(0.5)
-    hum = np.sin(2.0 * np.pi * np.cumsum(640.0 + 60.0 * np.sin(2.0 * np.pi * 19.0 * t) - 260.0 * t) / RATE)
-    return mix(
-        whoosh(0.24, 900, 3600, 1500, width=0.6) * envelope(0.24, 0.03, 0.05),
-        hum * envelope(0.5, 0.03, 0.12) * 0.3,
-    )
-
-
 def swap_done():
     """One tone goes up while the other one goes down, and they meet in a snap."""
     return mix(
@@ -1391,6 +1381,7 @@ if __name__ == "__main__":
         dive, slam,
     ]:
         save(make.__name__, make())
+    # None is the place of a sound that is gone, so those after it stay as they were, too.
     for seed, make in enumerate([
         shotgun, rail, desert_eagle, kill, kill_special, rail_hit,
         load_out, load_in, load_snap, pump, shot_in, charge, shotgun_hit, hit_hard,
@@ -1400,7 +1391,7 @@ if __name__ == "__main__":
         revolver, revolver_burst, revolver_charge, revolver_full,
         revolver_open, revolver_cases, revolver_in, revolver_shut,
         grapple, grapple_off, shockwave, blink, rewind, wall_up, wall_down, wall_breaks,
-        swap_throw, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
+        None, swap_done, cloak, cloak_off, overdrive, overdrive_off, ready,
         rail_on, rail_loop, water_loop, eaten,
         gun_catch, rail_turn, tumble, ball_run, drum_run, revolver_run, revolver_twirl,
         bat_draw, bat_swing, bat_heavy, bat_hit, bat_home_run, bat_bonk, bat_show, far_away, far_star,
@@ -1408,4 +1399,5 @@ if __name__ == "__main__":
         dodge_loop, dodge_serve, dodge_on_you,
         card,
     ]):
-        save_changed(make, seed)
+        if make:
+            save_changed(make, seed)

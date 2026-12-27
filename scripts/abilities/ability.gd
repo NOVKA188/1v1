@@ -95,6 +95,6 @@ func notes_of(who: Fighter) -> Dictionary:
 
 
 ## What a hit with it does to somebody, apart from the damage and the push. Their own game
-## asks.
+## asks, and so does the one that hit them, because it takes a moment to hear from there.
 func touch(_target: Fighter, _hit: Hit) -> void:
 	pass

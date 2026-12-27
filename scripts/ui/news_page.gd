@@ -4,6 +4,12 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.24.0": [
+		["A new Swap", "It no longer throws a ball. Press the key, and you trade places at once with whoever is closest to your crosshair, up to 30 m away"],
+		["Behind their back", "They are still in front of you, but whoever looked at you looks the other way now. You keep your speed, and they lose theirs"],
+		["Take that", "What was about to hit you hits them, even their own rocket"],
+		["The computer", "It uses the new Swap once you look at it. If you trade places with it, it needs a moment to find you"],
+	],
 	"0.23.1": [
 		["Featherweight", "The name of this card was cut off while you could pick it"],
 	],

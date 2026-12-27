@@ -162,7 +162,7 @@ the revolver is a little slower. The rest is as always.
 | Blink | Takes you 9 m ahead at once, where your keys for running point, also over gaps | 6 s |
 | Rewind | Takes you back along your own way to where you were 3 seconds ago, with up to 40 of the health you have lost since then. Nothing hits you on the way | 13 s |
 | Barrier | Raises a wall up to 12 m away, 5 m wide and 3 m high. It stands for 6 seconds unless 150 damage break it, and you can run, hang and jump on it | 11 s |
-| Swap | Throws a ball, and whoever it meets trades places with you. Both of you keep your speed, so try it while you fall | 9 s |
+| Swap | You trade places with whoever is closest to your crosshair, up to 30 m away, and still have them in front of you. You keep your speed and they lose theirs. Whoever looked at you has you behind them now, and what was about to hit you hits them, even their own rocket | 12 s |
 | Cloak | Leaves hardly anything of you to see for 4 seconds, or until you fire, strike or use your other ability. The faster and the closer you are, the more they see | 12 s |
 | Overdrive | For 4 seconds, you move a quarter faster, fire, load and change guns almost a third faster, and never get tired | 14 s |
 

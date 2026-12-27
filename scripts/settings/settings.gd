@@ -50,7 +50,7 @@ var cards: Array[Card] = [
 	LearnedAbility.new(2, abilities[2], "A jump ahead in no time"),
 	LearnedAbility.new(3, abilities[3], "Takes you back to where you just were"),
 	LearnedAbility.new(4, abilities[4], "A wall that stops their shots"),
-	LearnedAbility.new(5, abilities[5], "Whoever this ball hits trades places with you"),
+	LearnedAbility.new(5, abilities[5], "You trade places and end up behind them"),
 	LearnedAbility.new(6, abilities[6], "Hardly anybody can see you for a while"),
 	LearnedAbility.new(7, abilities[7], "Faster feet and hands for a while"),
 ]

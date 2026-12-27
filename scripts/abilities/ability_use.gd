@@ -11,6 +11,8 @@ var to := Vector3.ZERO
 ## Whether there was anything to use it on. Otherwise it is over at once, and ready again
 ## soon.
 var found := true
+## Whom it is for, if it is for anybody. Only the game of whoever uses it knows.
+var target: Fighter
 ## How long it has been going on.
 var seconds := 0.0
 ## Its key is still down. Only the game of whoever uses it knows.

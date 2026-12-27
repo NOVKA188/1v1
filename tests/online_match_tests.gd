@@ -1068,19 +1068,36 @@ func test_cards_mean_nothing_in_another_mode() -> void:
 
 
 func test_two_games_trade_places() -> void:
+	const FAR_SIDE := Vector3(3, 0, -4)
 	await _meet_with(SWAP)
+	var rival: Fighter = _game.rival()
 	var mine: Vector3 = _player.position
+	_look.velocity = Vector3.LEFT * 8.0
+	_moves = func() -> void: _look.position += _look.velocity * TICK
 	await _press("ability_1", 0.05)
-	await _wait(0.4)
-	var hits := _told(_say.HIT)
-	_check(hits.size() == 1 and hits[0].slice(1, 6) == [_here, _there, _look.life, _by(SWAP), 0.0], "the ball has met them")
-	_check(hits[0][9].distance_to(mine) < 0.1, "and their game knows where to put them")
-	_check(_player.position.distance_to(_look.position) < 0.3, "you are where they were")
-
-	_stand(Vector3(0, 0, 8))
-	_link.tell([_say.HIT, _there, _here, _player.life % 256, _by(SWAP), 0.0, false, false, Vector3.ZERO, Vector3(3, 0, -4), Vector2.ZERO])
+	_check(_player.position.distance_to(_look.position) < 1.0, "you are where they were")
+	_check(rival.position.distance_to(mine) < 0.05, "they stand where you were, before their game has said so")
 	await _wait(0.1)
-	_check(_player.position.distance_to(Vector3(3, 0, -4)) < 0.3 and _player.health == 100.0, "they trade with you the same way")
+	var hits := _told(_say.HIT)
+	_check(hits.size() == 1 and hits[0].slice(1, 6) == [_here, _there, _look.life, _by(SWAP), 0.0], "their game hears of it")
+	_check(hits[0][9].distance_to(mine) < 0.1, "and knows where to put them")
+	_look.position = mine + Vector3.RIGHT
+	_look.velocity = Vector3.ZERO
+	_look.is_beyond = true
+	await _wait(0.2)
+	_check(rival.position.distance_to(_look.position) < 0.1, "from then on they are where their game says")
+
+	for is_late: bool in [false, true]:
+		_stand(Vector3(0, 0, 8))
+		# If word of it gets lost at first, you see them there before you hear why.
+		_look.position = mine if is_late else FAR_SIDE
+		await _wait(0.2)
+		_link.tell([_say.HIT, _there, _here, _player.life % 256, _by(SWAP), 0.0, false, false, Vector3.ZERO, FAR_SIDE, Vector2.ZERO])
+		await _wait(0.05)
+		_check(_player.position.distance_to(FAR_SIDE) < 0.3 and _player.health == 100.0, "they trade with you the same way")
+		_check(rival.position.distance_to(mine) < 0.3, "and they are where you were")
+		await _wait(0.6)
+		_check(rival.position.distance_to(_look.position) < 0.1, "unless their game goes on saying something else")
 	await _part_without_abilities()
 
 

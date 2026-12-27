@@ -18,8 +18,10 @@ const WORTH_IT := 0.2
 ## It raises a wall this far ahead, against somebody who is further away than that.
 const SHIELD := 3.0
 const NOT_CLOSE := 7.0
-## A ball gets to somebody who is at least and at most this far away.
-const THROW := Vector2(4.0, 22.0)
+## Closer than this it does not trade places. Its blade would be in your back before you know.
+const TOO_CLOSE := 4.0
+## Whoever looks this close at it, in degrees, has their back to it after that.
+const FACING := 45.0
 ## How long after it lost somebody it still comes closer or gets away unseen.
 const HUNTING := Vector2(0.4, 4.0)
 const OUT_OF_RANGE := 5.0
@@ -73,7 +75,7 @@ func idea_for(ability: Ability) -> Vector3:
 	if ability is Barrier:
 		return _shield()
 	if ability is Swap:
-		return _ball(ability)
+		return _trade(ability)
 	if ability is Cloak:
 		return _bot.look() if _should_vanish() else Vector3.ZERO
 	if ability is Overdrive:
@@ -182,15 +184,15 @@ func _shield() -> Vector3:
 	return (_bot.position + ahead.normalized() * SHIELD - _bot.eyes()).normalized()
 
 
-## Whoever trades places knows that they have to turn around, and the other one does not. If
-## it falls, somebody else falls instead.
-func _ball(swap: Swap) -> Vector3:
-	var far := _far(them)
-	if not sees or far < THROW.x or far > minf(THROW.y, swap.reach) or (hides and not is_lost):
+## Somebody who looks at it has their back to it then, if there is something left to shoot at
+## that. And whatever is about to happen to it happens to them.
+func _trade(swap: Swap) -> Vector3:
+	var way := them + Vector3.UP - _bot.eyes()
+	if not sees or way.length() > swap.reach:
 		return Vector3.ZERO
-	var flight := far / swap.speed
-	var at := them + their_velocity * flight + Vector3.UP * (1.0 + 0.5 * Swap.DROP * flight * flight)
-	return (at - _bot.eyes()).normalized()
+	var is_faced := their_look.angle_to(-way * FLAT) < deg_to_rad(FACING)
+	var turns_the_tables := is_faced and way.length() > TOO_CLOSE and not hides and _has_a_shot()
+	return way.normalized() if turns_the_tables or is_lost or danger or is_in_line else Vector3.ZERO
 
 
 # --- Those that go on for a while -----------------------------------------
@@ -209,10 +211,13 @@ func _should_vanish() -> bool:
 
 ## In a fight at the distance that it wants, with something left to shoot, or to get away.
 func _should_speed_up() -> bool:
-	if hides:
-		return unseen_for < 0.5
+	return unseen_for < 0.5 if hides else sees and _has_a_shot()
+
+
+## They are close enough for what it has in hand, and that has something left.
+func _has_a_shot() -> bool:
 	var gun := _bot.gun()
-	return sees and _far(them) < gun.best_to + 1.0 and (gun is Blade or not _bot.guns.is_loading)
+	return _far(them) < gun.best_to + 1.0 and (gun is Blade or not _bot.guns.is_loading)
 
 
 func _far(place: Vector3) -> float:

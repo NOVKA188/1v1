@@ -54,7 +54,7 @@ const CHAPTERS := {
 		["Blink", "A jump ahead in no time, where your keys for running point, or else where you look"],
 		["Rewind", "Takes you back to where you were three seconds ago, with some of the health you had. Nothing hits you on the way"],
 		["Barrier", "Raises a wall where you look. It stops shots until it breaks, and you can run and hang on it"],
-		["Swap", "Throws a ball. Whoever it meets trades places with you"],
+		["Swap", "You trade places with whoever is closest to your crosshair. You come out behind them, and they lose their speed"],
 		["Cloak", "Hardly anybody sees you, as long as you are slow and far away. A shot or another ability gives you away"],
 		["Overdrive", "For a few seconds you run, shoot and load faster, and are not tired"],
 	],

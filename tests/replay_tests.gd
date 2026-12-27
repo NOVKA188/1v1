@@ -395,9 +395,13 @@ func test_shots_in_older_files_are_single_ones() -> void:
 ## middle of it.
 func test_abilities_are_in_a_replay() -> void:
 	const BARRIER := 4
+	const SWAP := 5
 	const CLOAK := 6
 	var recording := _made_up(8.0)
 	recording.note([60, What.ABILITY, 1, CLOAK, Vector3.ZERO, Vector3.ZERO])
+	# Up to version 0.23.1, a swap was a ball on its way for a while.
+	recording.note([70, What.ABILITY, 1, SWAP, Vector3.UP, Vector3(1, 1, 0)])
+	recording.note([110, What.ABILITY_OVER, 1, SWAP, Vector3(9, 1, 0), true])
 	recording.note([120, What.ABILITY, 1, BARRIER, Vector3(20, 0, 0), Vector3(21, 0, 0)])
 	recording.note([240, What.ABILITY_OVER, 1, CLOAK, Vector3.ZERO, false])
 	recording.note([480, What.ABILITY_OVER, 1, BARRIER, Vector3(20, 0, 0), true])

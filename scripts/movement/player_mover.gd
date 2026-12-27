@@ -259,11 +259,14 @@ func place(s: MoveState, position: Vector3) -> void:
 	s.become(fresh)
 
 
-## Puts a player somewhere else in the middle of a move. They keep the speed they have, but
-## where there is no room to stand, they crouch.
-func put_at(s: MoveState, position: Vector3) -> void:
+## Puts a player somewhere else in the middle of a move, turned to the left by that much, in
+## radians. They keep the speed they have, but where there is no room to stand, they crouch.
+func put_at(s: MoveState, position: Vector3, turn := 0.0) -> void:
 	s.position = position
 	s.low = s.low or _cast(position, Vector3.UP * (STAND_HEIGHT - LOW_HEIGHT), true)
+	s.velocity = s.velocity.rotated(Vector3.UP, turn)
+	s.dash_way = s.dash_way.rotated(Vector3.UP, turn)
+	s.turned = wrapf(s.turned + turn, -PI, PI)
 	_leave_place(s)
 
 
