@@ -24,7 +24,7 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 			found = Trace.off_wall(found, way * REACH, shooter)
 			_land(shooter, found, way, hits)
 
-	for target: Fighter in hits:
+	for target: Target in hits:
 		var hit: Hit = hits[target]
 		hit.shooter = shooter
 		hit.gun = self

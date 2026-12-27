@@ -32,32 +32,32 @@ func lifted(aim: Vector3) -> Vector3:
 
 ## Goes off at a point: hurts and throws everybody near it who is not behind a
 ## wall. Whoever was hit directly takes the full damage instead.
-func burst(at: Vector3, shooter: Fighter, struck: Fighter = null, shot: Projectile = null) -> void:
+func burst(at: Vector3, shooter: Fighter, struck: Target = null, shot: Projectile = null) -> void:
 	if not shooter.decides_hits():
 		return
-	for fighter: Fighter in Nearby.all(Fighter.GROUP, shooter):
-		if fighter.down:
+	for each: Target in Nearby.all(Target.TARGETS, shooter):
+		if each.down or each.is_friend_of(shooter):
 			continue
-		var share := 1.0 - fighter.distance_to(at) / maxf(blast_radius, 0.01)
-		if fighter == struck:
+		var share := 1.0 - each.distance_to(at) / maxf(blast_radius, 0.01)
+		if each == struck:
 			share = 1.0
-		elif share <= 0.0 or not _reaches(fighter, at):
+		elif share <= 0.0 or not _reaches(each, at):
 			continue
 		var hit := Hit.new()
-		hit.amount = damage if fighter == struck else blast_damage * share
-		if fighter != shooter:
+		hit.amount = damage if each == struck else blast_damage * share
+		if each != shooter:
 			hit.amount *= might(shooter) * (shot.force if shot else 1.0)
 			hit.is_special = shot != null and shot.is_turned
-		hit.push = (fighter.middle() - at).normalized() * blast_push * share
+		hit.push = (each.middle() - at).normalized() * blast_push * share
 		hit.shooter = shooter
 		hit.gun = self
 		hit.from = at
-		fighter.take(hit)
+		each.take(hit)
 
 
 ## Low cover shields your legs but not your head, so both count.
-func _reaches(fighter: Fighter, at: Vector3) -> bool:
-	for spot: Vector3 in [fighter.middle(), fighter.nearest_point(at), fighter.eyes()]:
-		if Trace.is_clear(fighter, at, spot):
+func _reaches(who: Target, at: Vector3) -> bool:
+	for spot: Vector3 in [who.middle(), who.nearest_point(at), who.eyes()]:
+		if Trace.is_clear(who, at, spot):
 			return true
 	return false

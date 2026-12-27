@@ -396,7 +396,7 @@ func _on_used(use: AbilityUse) -> void:
 		_knock(use.ability.heft)
 
 
-func _on_killed(_target: Fighter, _hit: Hit) -> void:
+func _on_killed(_target: Target, _hit: Hit) -> void:
 	_zoom_kick -= KILL_SQUEEZE
 	_knock(KILL_SHAKE)
 

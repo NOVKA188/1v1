@@ -111,7 +111,7 @@ func _glow_at_edges(color: Color) -> void:
 		draw_polygon([outer[i], outer[next], inner[next], inner[i]], [color, color, clear, clear])
 
 
-func _on_landed_hit(target: Fighter, hit: Hit) -> void:
+func _on_landed_hit(target: Target, hit: Hit) -> void:
 	# A stab in the back takes everything they have.
 	_damage += minf(hit.amount, target.most_health()) if hit.amount >= Blade.DEADLY else hit.amount
 	_mark(SPECIAL_COLOR if hit.is_special else Color.WHITE)
@@ -124,7 +124,7 @@ func _on_landed_hit(target: Fighter, hit: Hit) -> void:
 
 
 ## With a friend on another PC, it takes a moment until their game says so.
-func _on_killed(target: Fighter, hit: Hit) -> void:
+func _on_killed(target: Target, hit: Hit) -> void:
 	_mark(SPECIAL_COLOR if hit.is_special else KILL_COLOR)
 	_kill_left = KILL_SECONDS
 	_kill_is_special = hit.is_special

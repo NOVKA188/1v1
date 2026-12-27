@@ -1402,6 +1402,230 @@ def slip_back():
     ), 2.0)
 
 
+# --- The floors below ------------------------------------------------------
+
+
+def growl(seconds, pitches, rough, drive=2.5):
+    """A throat: a buzz whose pitch goes through these, that stutters so many times a second."""
+    t = times(seconds) / seconds
+    pitch = np.interp(t, np.linspace(0.0, 1.0, len(pitches)), pitches)
+    pitch = pitch * (1.0 + 0.05 * np.sin(2.0 * np.pi * 7.3 * times(seconds)) + band_noise(seconds, 3, 14) * 0.25)
+    turn = np.cumsum(pitch) / RATE
+    buzz = 2.0 * (turn % 1.0) - 1.0 + 0.6 * (2.0 * ((turn * 1.505) % 1.0) - 1.0)
+    return np.tanh(buzz * (0.55 + 0.45 * np.sin(2.0 * np.pi * rough * times(seconds))) * drive)
+
+
+def muffled(sound, high):
+    """Takes away what is above that frequency, as a wall does."""
+    spectrum = np.fft.rfft(sound)
+    pitches = np.fft.rfftfreq(len(sound), 1.0 / RATE)
+    return np.fft.irfft(spectrum / (1.0 + (pitches / high) ** 4), len(sound))
+
+
+def around(seconds, sound, at):
+    """Puts a sound into a loop, and what does not fit in before the end goes on at its start."""
+    out = np.zeros(int(seconds * RATE))
+    index = (np.arange(len(sound)) + int(at * RATE)) % len(out)
+    np.add.at(out, index, sound)
+    return out
+
+
+def elevator_loop():
+    """An old motor far above, and a cabin that rattles along its rails."""
+    seconds = 4.0
+    t = times(seconds)
+    motor = sum(np.sin(2.0 * np.pi * 50.0 * part * t + part) / part ** 0.8 for part in [1, 2, 3, 5, 7])
+    out = motor * 0.16 * flutter(seconds, 3.0, 0.25) + band_noise(seconds, 60, 420) * flutter(seconds, 2.0, 0.4) * 1.1
+    for number in range(10):
+        clack = ping(0.3, rng.uniform(300, 900), 0.03) * rng.uniform(0.06, 0.2)
+        out += around(seconds, clack, (number + 0.6 * rng.random()) * 0.4)
+    return out
+
+
+def elevator_gate():
+    """Two halves of bars that roll apart, or together, and lock."""
+    rattle = band_noise(0.75, 700, 5200) * flutter(0.75, 46.0, 0.95) * envelope(0.75, 0.06, 0.6) * 1.5
+    lock = mix(ring(0.5, 410.0, 0.09), punch(0.2, 170, 70, 0.04) * 0.8, crack(0.05, 900, 6000, 0.008))
+    return mix(rattle, band_noise(0.75, 120, 500) * envelope(0.75, 0.05, 0.5) * 1.2, later(0.68, lock * 1.1))
+
+
+def elevator_bell():
+    parts = [(1.0, 1.0), (2.76, 0.35), (5.4, 0.12)]
+    ding = sum(tone(2.2, 830.6 * ratio, 830.6 * ratio) * envelope(2.2, 0.002, 0.55 / ratio) * loud for ratio, loud in parts)
+    return mix(ding, later(0.32, ding * 0.6 * 1.0))
+
+
+def depths_loop():
+    """Deep below there is always something: a drone that beats against itself, air in the
+    pipes, and now and then a knock from far away."""
+    seconds = 16.0
+    t = times(seconds)
+    drone = sum(np.sin(2.0 * np.pi * pitch * t + pitch) * loud for pitch, loud in
+        [(41.0, 1.0), (43.5, 0.8), (61.5, 0.45), (82.25, 0.3), (123.0, 0.12)])
+    out = drone * 0.22 * flutter(seconds, 0.5, 0.5) + band_noise(seconds, 40, 160) * flutter(seconds, 0.6, 0.6) * 1.2
+    out += band_noise(seconds, 300, 540) * flutter(seconds, 0.7, 0.98) ** 2 * 0.28
+    for at, pitch, loud in [(2.3, 190.0, 0.5), (2.62, 170.0, 0.3), (9.1, 240.0, 0.4), (13.4, 150.0, 0.5)]:
+        knock = mix(ping(1.8, pitch, 0.16), band_noise(1.8, 90, 500) * envelope(1.8, 0.01, 0.5) * 0.9)
+        out += around(seconds, muffled(knock, 480.0) * loud, at)
+    return out
+
+
+def far_groan():
+    """The whole building gives a little."""
+    seconds = 3.4
+    t = times(seconds)
+    shape = np.sin(np.pi * np.minimum(t / seconds, 1.0)) ** 1.4
+    bend = np.interp(t / seconds, [0.0, 0.3, 0.6, 1.0], [118.0, 92.0, 104.0, 71.0]) * (1.0 + 0.02 * np.sin(2.0 * np.pi * 5.1 * t))
+    turn = np.cumsum(bend) / RATE
+    steel = sum(np.sin(2.0 * np.pi * turn * part) * loud for part, loud in [(1.0, 1.0), (2.41, 0.7), (3.93, 0.45), (5.17, 0.3)])
+    return muffled(steel * shape * (0.6 + 0.4 * flutter(seconds, 17.0, 0.8)), 700.0) + band_noise(seconds, 70, 300) * shape * 0.6
+
+
+def far_bang():
+    """Something falls over, some rooms away."""
+    return muffled(mix(punch(0.9, 140, 48, 0.12), ping(1.6, 210.0, 0.2) * 0.4, echoes(1.8, 0.5) * 0.7,
+        later(0.24, punch(0.5, 110, 45, 0.08) * 0.5)), 620.0)
+
+
+def lights_out():
+    """The power goes: a hum that sinks, and a switch that falls."""
+    t = times(1.3)
+    pitch = 100.0 * np.exp(-t / 0.5) + 18.0
+    turn = np.cumsum(pitch) / RATE
+    hum = np.tanh((np.sin(2.0 * np.pi * turn) + 0.6 * np.sin(4.0 * np.pi * turn) + 0.4 * np.sin(6.0 * np.pi * turn)) * 2.0)
+    return mix(hum * envelope(1.3, 0.004, 0.4) * 0.8, crack(0.06, 600, 5000, 0.009) * 1.2, punch(0.25, 180, 60, 0.05))
+
+
+def crawler_loop():
+    """Many hard fingertips on the floor."""
+    seconds = 0.9
+    out = np.zeros(int(seconds * RATE))
+    for number in range(13):
+        tick = mix(crack(0.03, rng.uniform(900, 1700), 5200, 0.0035), tone(0.04, 520, 240, 0.01) * envelope(0.04, 0.0006, 0.008) * 0.6)
+        out += around(seconds, tick * rng.uniform(0.35, 1.0), (number + 0.65 * rng.random()) * seconds / 13.0)
+    return out
+
+
+def crawler_screech():
+    """It has seen you, and in a moment it jumps."""
+    seconds = 0.55
+    t = times(seconds)
+    pitch = np.interp(t / seconds, [0.0, 0.18, 0.5, 1.0], [620.0, 1750.0, 1500.0, 700.0])
+    pitch = pitch * (1.0 + 0.16 * np.sin(2.0 * np.pi * 63.0 * t) + band_noise(seconds, 20, 90) * 0.3)
+    voice = np.tanh(np.sin(2.0 * np.pi * np.cumsum(pitch) / RATE) * 2.4)
+    return mix(voice * envelope(seconds, 0.03, 0.2) * 0.8, band_noise(seconds, 1800, 7000) * envelope(seconds, 0.03, 0.16) * 1.4)
+
+
+def monster_dies():
+    """What was one thing is a few now, and they rattle over the floor."""
+    pieces = []
+    for i in range(8):
+        pitch = rng.uniform(130, 360)
+        pieces.append(later(0.05 + 0.06 * i * rng.uniform(0.7, 1.4),
+            tone(0.16, pitch * 1.2, pitch, 0.012) * envelope(0.16, 0.0006, rng.uniform(0.02, 0.05)) * rng.uniform(0.3, 0.8)))
+    sigh = growl(0.5, [210, 130, 60], 31.0) * envelope(0.5, 0.01, 0.13) * 0.45
+    return mix(punch(0.3, 200, 52, 0.05), crack(0.14, 250, 3000, 0.03) * 0.9, sigh, *pieces)
+
+
+def statue_loop():
+    """Stone that is dragged over stone."""
+    seconds = 1.4
+    grain = band_noise(seconds, 170, 1500) * flutter(seconds, 60.0, 0.9) * flutter(seconds, 7.0, 0.5) * 1.6
+    return grain + band_noise(seconds, 45, 170) * flutter(seconds, 9.0, 0.5) * 1.5
+
+
+def statue_strike():
+    return pressed(mix(punch(0.4, 210, 50, 0.07) * 1.2, crack(0.2, 500, 5200, 0.022) * 1.1, crack(0.4, 150, 900, 0.08) * 0.8), 2.0)
+
+
+def thrower_loop():
+    """Its head hums to itself."""
+    seconds = 2.0
+    t = times(seconds)
+    wobble = 1.5 * np.sin(2.0 * np.pi * 3.0 * t) / 3.0
+    hum = np.sin(2.0 * np.pi * 220.0 * t + wobble) + 0.8 * np.sin(2.0 * np.pi * 233.0 * t - wobble) + 0.35 * np.sin(2.0 * np.pi * 331.5 * t)
+    return hum * (0.7 + 0.3 * np.sin(2.0 * np.pi * 6.5 * t)) * 0.4 + band_noise(seconds, 900, 2600) * flutter(seconds, 6.0, 0.8) * 0.15
+
+
+def thrower_rips():
+    """It takes its head off."""
+    return mix(
+        band_noise(0.3, 250, 2600) * envelope(0.3, 0.05, 0.07) * flutter(0.3, 70.0, 0.9) * 2.0,
+        later(0.12, tone(0.18, 150, 620, 0.05) * envelope(0.18, 0.002, 0.035) * 0.9),
+        growl(0.45, [150, 240, 120], 44.0) * envelope(0.45, 0.04, 0.13) * 0.4,
+    )
+
+
+def head_flies():
+    return whoosh(0.5, 500, 1500, 420, width=0.8) * envelope(0.5, 0.05, 0.16) * 1.6
+
+
+def head_bursts():
+    return mix(punch(0.35, 260, 60, 0.06), crack(0.25, 500, 6000, 0.035), whoosh(0.6, 2400, 700, 260) * envelope(0.6, 0.004, 0.14) * 1.2)
+
+
+def brute_roars():
+    """Out of its way."""
+    seconds = 1.1
+    shape = np.minimum(times(seconds) / 0.09, 1.0) * np.minimum((seconds - times(seconds)) / 0.3, 1.0)
+    return (growl(seconds, [62, 96, 88, 58], 27.0, 3.5) * 0.7 + band_noise(seconds, 180, 1500) * flutter(seconds, 40.0, 0.8) * 1.1) * shape
+
+
+def brute_step():
+    return mix(punch(0.3, 130, 42, 0.05), crack(0.1, 120, 900, 0.02) * 0.7)
+
+
+def brute_crash():
+    """Into a wall, with all of it."""
+    rubble = [later(0.1 + 0.07 * i * rng.uniform(0.6, 1.4), crack(0.08, rng.uniform(300, 900), 4200, 0.012) * rng.uniform(0.2, 0.6)) for i in range(9)]
+    return pressed(mix(punch(0.7, 170, 38, 0.13) * 1.4, crack(0.4, 140, 2400, 0.06) * 1.3, echoes(1.1, 0.26) * 0.5, *rubble), 2.2)
+
+
+def giant_stomp():
+    """The whole hall shakes."""
+    return pressed(mix(punch(1.4, 150, 27, 0.3) * 1.5, crack(0.5, 70, 900, 0.1) * 1.2, echoes(1.8, 0.5) * 0.7), 2.4)
+
+
+def giant_groan():
+    seconds = 2.6
+    t = times(seconds)
+    shape = np.minimum(t / 0.5, 1.0) * np.minimum((seconds - t) / 1.1, 1.0)
+    return (growl(seconds, [38, 57, 52, 33], 11.0, 3.0) * 0.6 + growl(seconds, [77, 115, 103, 66], 17.0) * 0.25
+        + band_noise(seconds, 60, 420) * flutter(seconds, 12.0, 0.6) * 1.1) * shape
+
+
+def giant_beam_loop():
+    """A lamp that is far too bright."""
+    seconds = 1.0
+    t = times(seconds)
+    buzz = sum(np.sin(2.0 * np.pi * 100.0 * part * t + part * part) / part ** 0.7 for part in [1, 2, 3, 4, 6, 8, 11, 15])
+    return buzz * 0.2 * (0.8 + 0.2 * np.sin(2.0 * np.pi * 25.0 * t)) + band_noise(seconds, 3000, 9000) * flutter(seconds, 50.0, 0.7) * 0.3
+
+
+def giant_dies():
+    """It comes down piece by piece, and its lamp goes last."""
+    falls = [later(at, giant_stomp() * loud) for at, loud in [(0.9, 0.6), (1.5, 0.8), (2.3, 1.0)]]
+    return mix(giant_groan() * 1.1, later(2.9, lights_out() * 0.7), *falls)
+
+
+def got_up():
+    """Somebody is back on their feet."""
+    return mix(chime(523.25, 0.2) * 0.8, later(0.08, chime(659.26, 0.2) * 0.8), later(0.16, chime(987.8, 0.3)),
+        punch(0.2, 160, 80, 0.04) * 0.4)
+
+
+def went_down():
+    """One of you lies on the floor."""
+    return mix(tone(1.1, 392.0, 370.0, 0.3) * envelope(1.1, 0.01, 0.3), later(0.18, tone(1.1, 277.2, 262.0, 0.3) * envelope(1.1, 0.01, 0.35)),
+        punch(0.4, 180, 50, 0.08) * 0.8)
+
+
+def ammo_box():
+    """A hand full of cartridges."""
+    grains = [later(0.028 * i * rng.uniform(0.6, 1.4), ping(0.12, rng.uniform(1900, 4200), 0.012) * rng.uniform(0.3, 1.0)) for i in range(9)]
+    return mix(*grains, later(0.2, clack(0.9)))
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1440,6 +1664,10 @@ if __name__ == "__main__":
         card,
         rim_breaks,
         slipstream, slip_back,
+        elevator_loop, elevator_gate, elevator_bell, depths_loop, far_groan, far_bang, lights_out,
+        crawler_loop, crawler_screech, monster_dies, statue_loop, statue_strike,
+        thrower_loop, thrower_rips, head_flies, head_bursts, brute_roars, brute_step, brute_crash,
+        giant_stomp, giant_groan, giant_beam_loop, giant_dies, got_up, went_down, ammo_box,
     ]):
         if make:
             save_changed(make, seed)

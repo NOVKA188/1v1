@@ -94,6 +94,7 @@ var _maps := {
 	MatchRules.Mode.DODGEBALL: MatchRules.Map.LAUNCH_SITE,
 	MatchRules.Mode.CARDS: MatchRules.Map.FIGURE_EIGHT,
 	MatchRules.Mode.SUMO: MatchRules.Map.SKY_PILLAR,
+	MatchRules.Mode.DESCENT: MatchRules.Map.FIGURE_EIGHT,
 }
 
 

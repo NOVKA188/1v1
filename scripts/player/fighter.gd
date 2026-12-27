@@ -1,6 +1,6 @@
 @abstract
 class_name Fighter
-extends Node3D
+extends Target
 ## Somebody in the arena: moves, carries guns and can be hurt.
 ##
 ## What they do is up to the scripts built on this one. Player reads the keys and
@@ -29,8 +29,8 @@ signal shot_landed(gun: Gun, where: Trace)
 signal shot_burst(number: int, at: Vector3)
 signal was_hit(hit: Hit)
 ## Somebody else took a hit from this fighter, and died of it.
-signal landed_hit(target: Fighter, hit: Hit)
-signal killed(target: Fighter, hit: Hit)
+signal landed_hit(target: Target, hit: Hit)
+signal killed(target: Target, hit: Hit)
 signal died(hit: Hit)
 signal healed(amount: float)
 ## They use an ability, which may go on for a while, until it is over or cut short.
@@ -120,13 +120,9 @@ var offer := PackedInt32Array()
 var state := MoveState.new()
 var guns := GunState.new()
 var uses := AbilityState.new()
-var yaw := 0.0
 var pitch := 0.0
 ## How far they have zoomed in, from 0 to 1. Shots stray less then.
 var zoomed := 0.0
-var health := 0.0
-## Dead, until the next spawn.
-var down := false
 ## Goes up each time they appear somewhere new.
 var life := 0
 ## Seconds since they last made a sound that others can hear.
@@ -172,6 +168,7 @@ var _looked := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(TARGETS)
 	_plain_tuning = tuning
 	_mover = PlayerMover.new(get_world_3d().space, tuning)
 	_mover.happened.connect(_on_happened)
@@ -296,7 +293,6 @@ func pace() -> float:
 	return (gun().pace_alone if has_one_gun() else 1.0) * perks.hands
 
 
-## The health that they start a life with.
 func most_health() -> float:
 	return rules.health * maxf(perks.health, LEAST_HEALTH)
 
@@ -373,7 +369,6 @@ func takes_to_answer() -> float:
 	return 0.0
 
 
-## Takes the damage and the push of a hit.
 func take(hit: Hit) -> void:
 	if down or is_safe():
 		return
@@ -426,7 +421,7 @@ func _mend(amount: float) -> void:
 
 
 ## Some of what they take from others is theirs.
-func _drink(_target: Fighter, hit: Hit) -> void:
+func _drink(_target: Target, hit: Hit) -> void:
 	if perks.thirst > 0.0 and decides_hits() and not down:
 		_mend(minf(hit.amount, rules.health) * perks.thirst)
 
@@ -497,7 +492,11 @@ func use_of(ability: Ability) -> AbilityUse:
 	return uses.use_of(abilities.find(ability))
 
 
-## Nothing can hit them right now.
+## In a match that all of them play together, nobody hurts anybody else.
+func is_friend_of(other: Target) -> bool:
+	return rules.is_together() and other is Fighter and other != self
+
+
 func is_safe() -> bool:
 	return uses.running.any(func(use: AbilityUse) -> bool: return use.ability.protects)
 
@@ -624,6 +623,10 @@ func color() -> Color:
 	return Seat.COLORS[seat]
 
 
+func moving() -> Vector3:
+	return state.velocity
+
+
 func _paint() -> void:
 	_body.paint(color())
 
@@ -651,23 +654,11 @@ func looks_on_from() -> Vector3:
 	return Vector3.INF
 
 
-## The line down the middle of the body. All of it within PlayerMover.RADIUS of
-## this line can be hit.
 func spine() -> Array[Vector3]:
 	return [
 		state.position + Vector3.UP * PlayerMover.RADIUS,
 		state.position + Vector3.UP * (_height() - PlayerMover.RADIUS),
 	]
-
-
-func nearest_point(to: Vector3) -> Vector3:
-	var line := spine()
-	var inside := Geometry3D.get_closest_point_to_segment(to, line[0], line[1])
-	return inside + (to - inside).limit_length(PlayerMover.RADIUS)
-
-
-func distance_to(point: Vector3) -> float:
-	return nearest_point(point).distance_to(point)
 
 
 ## Whether a shot uses up nothing right now, because they slide.
@@ -703,6 +694,11 @@ func field_of_view() -> float:
 ## Whoever looks through their eyes then sees them from behind instead.
 func is_seen_from_behind() -> bool:
 	return false
+
+
+## The one that shows what they see, but only if they are you.
+func own_camera() -> Camera3D:
+	return null
 
 
 ## You look out of their eyes right now, and their figure is out of sight.

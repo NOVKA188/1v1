@@ -115,6 +115,10 @@ func is_scoped() -> bool:
 	return _view.is_scoped()
 
 
+func own_camera() -> Camera3D:
+	return _view.camera()
+
+
 func is_seen_from_behind() -> bool:
 	return Settings.options.third_person
 

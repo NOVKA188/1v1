@@ -1,0 +1,19 @@
+class_name MonsterKind
+extends RefCounted
+## What all monsters of one kind have in common.
+
+## Games send each other these numbers, so a new one goes to the end.
+enum { CRAWLER, STATUE, THROWER, BRUTE, GIANT }
+
+const NAMES: Array[String] = ["Crawler", "Statue", "Thrower", "Brute", "Giant"]
+## Health that they start with, what one attack takes, and how fast they come, in m/s.
+const HEALTH: Array[float] = [40.0, 150.0, 70.0, 400.0, 2200.0]
+const DAMAGE: Array[float] = [14.0, 40.0, 22.0, 45.0, 30.0]
+const SPEED: Array[float] = [8.5, 12.0, 4.0, 5.0, 3.0]
+## How far the body reaches from its spine, in metres, and how big its head is.
+const THICKNESS: Array[float] = [0.42, 0.4, 0.4, 0.75, 1.1]
+const HEAD: Array[float] = [0.24, 0.22, 0.3, 0.32, 0.9]
+## How hard it is to push them around. A figure like yours has 1.
+const WEIGHT: Array[float] = [0.7, 3.0, 1.2, 4.0, 40.0]
+## Only these get up walls and onto whatever stands around.
+const CLIMBERS: Array[int] = [CRAWLER]

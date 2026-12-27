@@ -59,7 +59,7 @@ var _first_number := 0
 ## It is where it goes off, but another game has to say so first.
 var _has_arrived := false
 var _wait_left := 0.0
-var _struck: Fighter
+var _struck: Target
 
 
 func _init(fired_from: Launcher, fired_by: Fighter, start_velocity: Vector3, shot_number := 0) -> void:
@@ -211,7 +211,7 @@ func is_from(who: Fighter, which: int) -> bool:
 ## The game of whoever fired it says when it goes off. Everywhere else it waits for
 ## that, which is a moment at most. And even that game waits if a friend may have sent it
 ## back: they saw it come before anybody here can hear what they did.
-func _arrive(at: Vector3, struck: Fighter = null) -> void:
+func _arrive(at: Vector3, struck: Target = null) -> void:
 	_has_arrived = true
 	_struck = struck
 	_wait_left = _time_to_hear(at) if shooter.decides_hits() else LONGEST_FLIGHT - _age
@@ -244,7 +244,7 @@ func _time_to_hear(at: Vector3) -> float:
 	return longest
 
 
-func go_off(at: Vector3, struck: Fighter = null) -> void:
+func go_off(at: Vector3, struck: Target = null) -> void:
 	shooter.shot_burst.emit(number, at)
 	gun.burst(at, shooter, struck, self)
 	RaisedWall.take_blast(self, at, gun)

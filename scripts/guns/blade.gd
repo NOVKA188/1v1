@@ -56,7 +56,7 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, _number: int) -> void:
 
 
 ## Which way it pushes somebody, and how hard.
-func throw(_shooter: Fighter, _target: Fighter, aim: Vector3) -> Vector3:
+func throw(_shooter: Fighter, _target: Target, aim: Vector3) -> Vector3:
 	return aim * push
 
 
@@ -65,28 +65,30 @@ func throw(_shooter: Fighter, _target: Fighter, aim: Vector3) -> Vector3:
 func _meet(shooter: Fighter, eyes: Vector3, aim: Vector3, how_wide: float) -> Trace:
 	var found := Trace.line(shooter, eyes, eyes + aim * reach, shooter, 0.0, false)
 	var nearest := reach
-	for fighter: Fighter in Nearby.all(Fighter.GROUP, shooter):
-		var at := fighter.nearest_point(eyes)
-		var away := eyes.distance_to(at)
-		if fighter == shooter or fighter.down or away > nearest or not _is_ahead(fighter, eyes, aim, how_wide):
+	for each: Target in Nearby.all(Target.TARGETS, shooter):
+		if each == shooter or each.down or each.is_friend_of(shooter):
 			continue
-		if Trace.is_clear(shooter, eyes, at) or Trace.is_clear(shooter, eyes, fighter.middle()):
+		var at := each.nearest_point(eyes)
+		var away := eyes.distance_to(at)
+		if away > nearest or not _is_ahead(each, eyes, aim, how_wide):
+			continue
+		if Trace.is_clear(shooter, eyes, at) or Trace.is_clear(shooter, eyes, each.middle()):
 			nearest = away
 			found = Trace.new()
-			found.target = fighter
+			found.target = each
 			found.point = at
 			found.distance = away
 	return found
 
 
-func _is_ahead(fighter: Fighter, eyes: Vector3, aim: Vector3, how_wide: float) -> bool:
-	for spot: Vector3 in [fighter.nearest_point(eyes), fighter.middle(), fighter.eyes()]:
+func _is_ahead(who: Target, eyes: Vector3, aim: Vector3, how_wide: float) -> bool:
+	for spot: Vector3 in [who.nearest_point(eyes), who.middle(), who.eyes()]:
 		if aim.angle_to(spot - eyes) < deg_to_rad(how_wide):
 			return true
 	return false
 
 
-func _is_behind(shooter: Fighter, target: Fighter) -> bool:
+func _is_behind(shooter: Fighter, target: Target) -> bool:
 	var way := target.position - shooter.position
 	way.y = 0.0
 	return Vector3.FORWARD.rotated(Vector3.UP, target.yaw).angle_to(way) < deg_to_rad(BEHIND)

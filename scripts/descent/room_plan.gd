@@ -1,0 +1,216 @@
+class_name RoomPlan
+extends RefCounted
+## One room of a floor below: its doors, what stands in it, and its lamp. It is a square, and
+## what stands in it lies on whole metres, so whoever looks for a way can count them.
+
+const Pattern := ArenaBlock.Pattern
+
+enum Kind { EMPTY, DESKS, PILLARS, CHAMBERS, BLOCK, SHELVES, CONTAINERS, GALLERY, HOLE }
+enum Lamp { NONE, STEADY, FLICKERS }
+## The way to each neighbour, as steps from room to room: ahead, right, back, left.
+const SIDES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
+
+## Metres from wall to wall, and from the middle of one room to that of the next.
+const INSIDE := 13.0
+const PITCH := 14.0
+## How wide a door is, and how high. Two rooms can also be one hall.
+const DOOR := 3.0
+const DOOR_HEIGHT := 3.0
+## Nothing stands this close to a door.
+const LANE := 3.0
+## Whoever stands on a gallery is this high up.
+const DECK := 2.4
+## A hole goes down this far.
+const DEEP := 6.0
+## In rooms of these kinds there is no space for anything else.
+const FULL: Array[Kind] = [Kind.HOLE, Kind.CHAMBERS, Kind.SHELVES]
+
+var place := Vector2i.ZERO
+var middle := Vector3.ZERO
+var height := 5.0
+var kind := Kind.EMPTY
+var lamp := Lamp.NONE
+## Rooms to go through from the elevator, with this one.
+var depth := 0
+## By side: where along the wall the middle of the door is, and how wide it is.
+var doors: Dictionary[int, Vector2] = {}
+var pieces: Array[RoomPiece] = []
+## Where there is no floor, seen from above.
+var holes: Array[Rect2] = []
+
+
+## Puts things into the room, turned the way they fit best between the doors.
+func furnish(which: Kind, theme: DepthTheme, chance: RandomNumberGenerator) -> void:
+	kind = which
+	pieces.clear()
+	holes.clear()
+	_fill(theme, chance)
+	if kind not in FULL:
+		_add_crates(theme, chance)
+	_turn(_best_turn(chance.randi() % 4))
+	pieces = pieces.filter(_leaves_doors_free)
+	for piece in pieces:
+		piece.at += middle
+	for i in holes.size():
+		holes[i].position += Vector2(middle.x, middle.z)
+
+
+## Whether there is a wall that a deck fits along, without a door behind it or its ramp. Of
+## everything else a part may be missing.
+func has_space_for_gallery(theme: DepthTheme) -> bool:
+	var trial := RoomPlan.new()
+	trial.doors = doors
+	trial._add_gallery(theme)
+	trial._turn(trial._best_turn(0))
+	return trial.pieces.all(trial._leaves_doors_free)
+
+
+## The ground in front of a door, seen from the middle of the room.
+func lane(side: int) -> Rect2:
+	var half := INSIDE * 0.5
+	var along := doors[side].x
+	var wide := doors[side].y
+	match side:
+		0:
+			return Rect2(along - wide * 0.5, -half, wide, LANE)
+		1:
+			return Rect2(half - LANE, along - wide * 0.5, LANE, wide)
+		2:
+			return Rect2(along - wide * 0.5, half - LANE, wide, LANE)
+	return Rect2(-half, along - wide * 0.5, LANE, wide)
+
+
+func holds(at: Vector3) -> bool:
+	return absf(at.x - middle.x) < PITCH * 0.5 and absf(at.z - middle.z) < PITCH * 0.5
+
+
+# --- What stands in it, from its middle -----------------------------------
+
+
+func _fill(theme: DepthTheme, chance: RandomNumberGenerator) -> void:
+	match kind:
+		Kind.DESKS:
+			_add_desks(theme, chance)
+		Kind.PILLARS:
+			_add_pillars(theme)
+		Kind.CHAMBERS:
+			_add_chambers(theme)
+		Kind.BLOCK:
+			_add(Vector3.ZERO, Vector3(5.0, height, 5.0), theme.wall)
+		Kind.SHELVES:
+			_add_shelves(theme, chance)
+		Kind.CONTAINERS:
+			_add_containers(theme, chance)
+		Kind.GALLERY:
+			_add_gallery(theme)
+		Kind.HOLE:
+			_dig(theme)
+
+
+func _add(at: Vector3, size: Vector3, color: Color) -> RoomPiece:
+	var piece := RoomPiece.new(at, size, color)
+	pieces.append(piece)
+	return piece
+
+
+## Two rows of them with a screen on each, to hop over or to hide behind.
+func _add_desks(theme: DepthTheme, chance: RandomNumberGenerator) -> void:
+	for x: float in [-2.0, 2.0]:
+		for z: float in [-3.0, 0.0, 3.0]:
+			if chance.randf() < 0.85:
+				_add(Vector3(x, 0.0, z), Vector3(3.0, 0.9, 1.0), theme.things[0]).with_trim()
+				_add(Vector3(x, 0.9, z + 0.4), Vector3(3.0, 0.7, 0.2), theme.things[1])
+
+
+func _add_pillars(theme: DepthTheme) -> void:
+	for x: float in [-2.8, 2.8]:
+		for z: float in [-2.8, 2.8]:
+			_add(Vector3(x, 0.0, z), Vector3(1.4, height, 1.4), theme.wall).shape = RoomPiece.Shape.PILLAR
+
+
+## Four small rooms in one, with two ways out of each.
+func _add_chambers(theme: DepthTheme) -> void:
+	_add(Vector3.ZERO, Vector3(4.0, height, 0.6), theme.wall)
+	_add(Vector3.ZERO, Vector3(0.6, height, 4.0), theme.wall)
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 5.75, 0.0, 0.0), Vector3(1.5, height, 0.6), theme.wall)
+		_add(Vector3(0.0, 0.0, side * 5.75), Vector3(0.6, height, 1.5), theme.wall)
+
+
+## High ones, with a way across in the middle.
+func _add_shelves(theme: DepthTheme, chance: RandomNumberGenerator) -> void:
+	for x: float in [-3.0, 0.0, 3.0]:
+		for z: float in [-2.0, 2.0]:
+			_add(Vector3(x, 0.0, z), Vector3(1.0, 2.6, 3.0), theme.things[chance.randi() % 3])\
+					.with_pattern(Pattern.BEAMS, theme.lines).with_trim()
+
+
+func _add_containers(theme: DepthTheme, chance: RandomNumberGenerator) -> void:
+	var first := chance.randi() % theme.things.size()
+	_add(Vector3(-2.0, 0.0, -0.5), Vector3(3.0, 2.6, 6.0), theme.things[first])\
+			.with_pattern(Pattern.TILES, theme.lines).with_trim()
+	_add(Vector3(2.0, 0.0, 1.0), Vector3(3.0, 2.6, 3.0), theme.things[(first + 1) % theme.things.size()])\
+			.with_pattern(Pattern.TILES, theme.lines).with_trim()
+
+
+## A deck along one wall with a ramp up to it. It is worth the climb.
+func _add_gallery(theme: DepthTheme) -> void:
+	_add(Vector3(0.0, 0.0, -5.0), Vector3(INSIDE, DECK, 3.0), theme.things[1]).with_trim()
+	_add(Vector3(-3.0, 0.0, -2.5), Vector3(5.0, DECK, 2.0), theme.things[2]).shape = RoomPiece.Shape.RAMP
+	_add(Vector3(3.0, 0.0, -2.5), Vector3(7.0, DECK, 2.0), theme.things[1]).with_trim()
+
+
+## Whoever does not want to walk around it can jump, or take the narrow bridge.
+func _dig(theme: DepthTheme) -> void:
+	holes.append(Rect2(-2.5, -3.5, 5.0, 7.0))
+	for side: float in [-1.0, 1.0]:
+		_add(Vector3(side * 3.0, -DEEP, 0.0), Vector3(1.0, DEEP - 0.5, 9.0), theme.wall)
+		_add(Vector3(0.0, -DEEP, side * 4.0), Vector3(5.0, DEEP - 0.5, 1.0), theme.wall)
+	_add(Vector3(0.0, -0.3, 0.0), Vector3(5.0, 0.3, 1.0), theme.things[0]).with_trim()
+
+
+## A few that lean against the walls.
+func _add_crates(theme: DepthTheme, chance: RandomNumberGenerator) -> void:
+	for i in 2 + chance.randi() % 2:
+		var along := float(chance.randi_range(-5, 5))
+		var at := Vector3(along, 0.0, 6.0 if kind == Kind.GALLERY or chance.randf() < 0.5 else -6.0)
+		var high := 1.0 if chance.randf() < 0.6 else 2.0
+		_add(at, Vector3(1.0, high, 1.0), theme.things[chance.randi() % theme.things.size()]).with_trim()
+
+
+# --- Turning it to fit ----------------------------------------------------
+
+
+func _turn(quarters: int) -> void:
+	for piece in pieces:
+		piece.turned(quarters)
+	if quarters % 2:
+		for i in holes.size():
+			var hole := holes[i]
+			holes[i] = Rect2(Vector2(hole.position.y, hole.position.x), Vector2(hole.size.y, hole.size.x))
+
+
+## The quarter turns with which the fewest things stand in front of doors.
+func _best_turn(first: int) -> int:
+	var best := first
+	var fewest := INF
+	for more in 4:
+		var quarters := (first + more) % 4
+		var in_the_way := 0.0
+		for piece in pieces:
+			var there := RoomPiece.new(piece.at, piece.size, piece.paint)
+			there.turns = piece.turns
+			if not _leaves_doors_free(there.turned(quarters)):
+				in_the_way += piece.size.x * piece.size.z
+		if in_the_way < fewest:
+			fewest = in_the_way
+			best = quarters
+	return best
+
+
+## Where a whole wall is missing there is always space left.
+func _leaves_doors_free(piece: RoomPiece) -> bool:
+	if piece.at.y + piece.size.y <= 0.0:
+		return true
+	return doors.keys().all(func(side: int) -> bool:
+		return doors[side].y > DOOR or not lane(side).intersects(piece.ground()))

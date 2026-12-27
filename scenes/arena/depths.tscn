@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena/light_depths.tscn" id="light"]
+[ext_resource type="Script" path="res://scripts/descent/elevator.gd" id="elevator"]
+
+[node name="Depths" type="Node3D"]
+
+[node name="Light" parent="." instance=ExtResource("light")]
+
+[node name="Elevator" type="Node3D" parent="."]
+script = ExtResource("elevator")
+
+[node name="SpawnA" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, 0.9)
+
+[node name="SpawnB" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 0.9)
+
+[node name="SpawnC" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.9)
+
+[node name="SpawnD" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -0.5)
+
+[node name="SpawnE" type="Marker3D" parent="." groups=["spawns"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, -0.5)

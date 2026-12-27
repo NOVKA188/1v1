@@ -10,14 +10,14 @@ var distance := 0.0
 ## Points out of the wall that was met. Zero if there was none.
 var normal := Vector3.ZERO
 var block: CollisionObject3D
-var target: Fighter
+var target: Target
 var head := false
 ## Where the shot came off another wall right before this. INF if it came from the gun.
 var from := Vector3.INF
 
 
 ## A width above 0 makes the line that much thicker for hitting people. It can also
-## go right through all of them.
+## go right through all of them, and always goes through those on the side of whoever it ignores.
 static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = null, width := 0.0, meets_people := true) -> Trace:
 	var found := Trace.new()
 	found.point = to
@@ -28,9 +28,9 @@ static func line(near: Node3D, from: Vector3, to: Vector3, ignored: Fighter = nu
 		found.normal = wall.normal
 		found.block = wall.collider
 	if meets_people:
-		for fighter: Fighter in Nearby.all(Fighter.GROUP, near):
-			if fighter != ignored and not fighter.down and not fighter.is_safe():
-				found._meet(fighter, from, width)
+		for each: Target in Nearby.all(Target.TARGETS, near):
+			if each != ignored and not each.down and not each.is_safe() and not (ignored and each.is_friend_of(ignored)):
+				found._meet(each, from, width)
 	found.distance = from.distance_to(found.point)
 	return found
 
@@ -62,19 +62,18 @@ static func is_clear(near: Node3D, from: Vector3, to: Vector3) -> bool:
 	return near.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
-## Stops the line at this fighter if it passes through them. Their body is as wide
-## as the hull they move with.
-func _meet(fighter: Fighter, from: Vector3, width: float) -> void:
-	var spine := fighter.spine()
-	var body := _enter(from, spine[0], spine[1], PlayerMover.RADIUS + width)
-	var skull := fighter.head()
-	var brow := _enter(from, skull, skull, Fighter.HEAD_RADIUS + width)
+## Stops the line at somebody if it passes through them.
+func _meet(who: Target, from: Vector3, width: float) -> void:
+	var spine := who.spine()
+	var body := _enter(from, spine[0], spine[1], who.thickness() + width)
+	var skull := who.head()
+	var brow := _enter(from, skull, skull, who.head_size() + width)
 	if minf(body, brow) == INF:
 		return
 	point = from + (point - from).normalized() * minf(body, brow)
 	normal = Vector3.ZERO
 	block = null
-	target = fighter
+	target = who
 	head = brow < INF
 
 

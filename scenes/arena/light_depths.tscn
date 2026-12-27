@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/arena_sky.gd" id="sky"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.004, 0.005, 0.008, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.6, 0.85, 1)
+ambient_light_energy = 0.09
+reflected_light_source = 1
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 1.6
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.004, 0.005, 0.008, 1)
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_depth_curve = 1.4
+fog_depth_begin = 8.0
+fog_depth_end = 46.0
+
+[node name="Light" type="Node3D"]
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+script = ExtResource("sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+visible = false
+light_energy = 0.0

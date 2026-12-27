@@ -6,8 +6,9 @@ extends Node3D
 ## With two of you it is a duel: whoever dies gives the other one the point, no matter
 ## how. With more it is a free for all, in which only your own kills count. In dodgeball
 ## that is the same, but a single rocket does nearly all the killing. In a match with cards,
-## whoever gives away a point gets one of those for it. And in sumo there is one point for each
-## round, no matter how many of you there are.
+## whoever gives away a point gets one of those for it. In sumo there is one point for each
+## round, no matter how many of you there are. And on the floors below all of you are on the same
+## side, and the points are the monsters that you got.
 
 ## The score changed, or what it is about.
 signal scored
@@ -48,6 +49,7 @@ var online: OnlineMatch
 var arsenal := Settings.guns
 var dodgeball := Dodgeball.new()
 var sumo := Sumo.new()
+var descent := Descent.new()
 var recorder := Recorder.new(self)
 
 ## Kills do not count until the next match starts.
@@ -57,7 +59,7 @@ var _start_wait := 0.0
 ## The life of the first one in which the second one last hurt them, by their seats.
 var _hurt_in: Dictionary[Vector2i, int] = {}
 ## What is in place right now. The menu may already say something else.
-var _map := MatchRules.Map.FIGURE_EIGHT
+var _place := ""
 var _mode := MatchRules.Mode.GUNS
 var _paths: ArenaPaths
 var _bot_kind := MatchRules.Opponent.NONE
@@ -84,6 +86,7 @@ func _ready() -> void:
 	add_child(dodgeball)
 	sumo.went_by.connect(_on_break_went_by)
 	add_child(sumo)
+	add_child(descent)
 	add_child(recorder)
 	_take_seat(_player, Seat.FIRST)
 	_watch(_player)
@@ -132,6 +135,15 @@ func is_dodgeball() -> bool:
 
 func is_sumo() -> bool:
 	return _mode == MatchRules.Mode.SUMO
+
+
+func is_descent() -> bool:
+	return _mode == MatchRules.Mode.DESCENT
+
+
+## There is something to do: either somebody else is there, or everybody is against the monsters.
+func is_on() -> bool:
+	return is_descent() or not others().is_empty()
 
 
 func is_duel() -> bool:
@@ -231,7 +243,7 @@ func _bring_bots(all_new := false) -> bool:
 	var bots := everybody().filter(func(who: Fighter) -> bool: return who is Bot)
 	var people := everybody().size() - bots.size()
 	var wanted := 0
-	if kind != MatchRules.Opponent.NONE:
+	if kind != MatchRules.Opponent.NONE and not is_descent():
 		wanted = clampi(1 + Settings.rules.opponents - people, 0, Seat.MOST - people)
 	var leaving := bots if all_new or kind != _bot_kind else bots.slice(wanted)
 	_bot_kind = kind
@@ -284,6 +296,7 @@ func start(held := 0.0) -> void:
 	dodgeball.begin(_mode == MatchRules.Mode.DODGEBALL, not Online.is_guest())
 	recorder.begin()
 	sumo.begin(is_sumo())
+	descent.begin(is_descent(), not Online.is_guest())
 	scored.emit()
 
 
@@ -350,19 +363,25 @@ func spawns() -> Array[Node]:
 
 
 func _bring_arena() -> void:
-	_map = Settings.rules.map
+	_place = _wanted_place()
 	if arena:
 		arena.free()
-	arena = load(MAPS[_map] + ".tscn").instantiate()
+	arena = load(_place).instantiate()
 	add_child(arena)
 	move_child(arena, 0)
-	_paths = load(MAPS[_map] + "_paths.res")
-	_paths.prepare()
-	dodgeball.paths = _paths
+	if _place != Descent.PLACE:
+		_paths = load(_place.replace(".tscn", "_paths.res"))
+		_paths.prepare()
+		dodgeball.paths = _paths
 	$Player.spawn = arena.get_node("SpawnA")
 	recorder.watch_packs(Nearby.all(HealthPack.GROUP, self))
 	if online:
 		online.watch_packs()
+
+
+## The floors below are not on the list of maps, because no two of them are the same.
+func _wanted_place() -> String:
+	return Descent.PLACE if Settings.rules.is_together() else MAPS[Settings.rules.map] + ".tscn"
 
 
 func _use_health_packs() -> void:
@@ -371,7 +390,7 @@ func _use_health_packs() -> void:
 
 
 func _on_settings_changed() -> void:
-	var is_new_map := Settings.rules.map != _map
+	var is_new_map := _place != _wanted_place()
 	var is_new_mode := Settings.rules.mode != _mode
 	_mode = Settings.rules.mode
 	if is_new_map:
@@ -393,10 +412,11 @@ func _on_settings_changed() -> void:
 # --- The score ------------------------------------------------------------
 
 
-func _on_landed_hit(target: Fighter, hit: Hit) -> void:
+func _on_landed_hit(target: Target, hit: Hit) -> void:
 	if hit.amount <= 0.0:
 		return
-	note_wound(target, target.life, hit.shooter)
+	if target is Fighter:
+		note_wound(target, target.life, hit.shooter)
 	# Somebody else has fired what they sent back.
 	if hit.gun and not hit.is_sent_back() and _counts_for_accuracy(hit.shooter, hit.gun):
 		tally_of(hit.shooter).hits += 1

@@ -17,9 +17,9 @@ const HELP := {
 }
 
 ## What everybody takes along: guns, a gun and abilities, a bat and a dash against the rocket,
-## guns and whatever cards they pick, or only a bat against each other. Settings hold these
-## numbers, so a new one goes to the end.
-enum Mode { GUNS, ABILITIES, DODGEBALL, CARDS, SUMO }
+## guns and whatever cards they pick, only a bat against each other, or guns against what lives
+## on the floors below. Settings hold these numbers, so a new one goes to the end.
+enum Mode { GUNS, ABILITIES, DODGEBALL, CARDS, SUMO, DESCENT }
 enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG, COASTER_PARK, LAUNCH_SITE, SKY_PILLAR }
 ## In the order of the menu. Settings and replays hold these numbers, so they never change,
 ## and a new one gets the next that is free.
@@ -67,6 +67,11 @@ func has_cards() -> bool:
 ## Whoever dies stays out until only one of them is left, who gets the point.
 func has_rounds() -> bool:
 	return mode == Mode.SUMO
+
+
+## Everybody is on the same side, against the computer.
+func is_together() -> bool:
+	return mode == Mode.DESCENT
 
 
 ## Nobody has anything else to take along.

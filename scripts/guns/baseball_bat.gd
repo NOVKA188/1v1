@@ -48,7 +48,7 @@ func _init() -> void:
 ## Away from you, whichever way they came. Whoever is falling goes up all the same. In sumo a
 ## run-up counts for less, and whoever is hurt flies further, but no higher. That would only give
 ## them more time to come back.
-func throw(shooter: Fighter, target: Fighter, aim: Vector3) -> Vector3:
+func throw(shooter: Fighter, target: Target, aim: Vector3) -> Vector3:
 	var away := (aim * Vector3(1.0, 0.0, 1.0)).normalized()
 	var rise := maxf(aim.y, RISE)
 	var strength := heavy_push if shooter.guns.is_heavy else push
@@ -57,8 +57,8 @@ func throw(shooter: Fighter, target: Fighter, aim: Vector3) -> Vector3:
 	if shooter.rules.has_rounds():
 		along *= Sumo.push_on(target.health / target.most_health())
 		run_up = shooter.state.lasting(run_up) * Sumo.RUN_UP
-	along += maxf(run_up - target.state.velocity.dot(away), 0.0)
-	return away * along + Vector3.UP * (strength * rise + maxf(-target.state.velocity.y, 0.0))
+	along += maxf(run_up - target.moving().dot(away), 0.0)
+	return away * along + Vector3.UP * (strength * rise + maxf(-target.moving().y, 0.0))
 
 
 ## For as long as somebody swings: every shot within reach flies to where they aim, and is
