@@ -4,6 +4,11 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.26.0": [
+		["It flies where you face", "In dodgeball the rocket now goes straight on for 8 m where you look, and only then turns to them. Send it to the side, over a roof or behind you, and you see it go there"],
+		["Hit first, then look", "For a tenth of a second it hangs at your bat and turns along with you, until it leaves"],
+		["Calmer corners", "The rocket no longer whips around a corner at full speed. In a tight curve it slows down for a moment, and only a hit makes it faster for good"],
+	],
 	"0.25.0": [
 		["Sumo", "A new mode on the page Match: everybody only has a bat, and you stand on a pillar above the clouds. Push the others off. The last one standing gets the point, and a moment later the next round begins"],
 		["The weaker, the further", "The less health somebody has left, the further a hit throws them, in the end twice as far. A swing with {fire} is quick, and a hard one with {zoom} throws three times as far, but takes a moment longer"],

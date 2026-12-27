@@ -38,7 +38,8 @@ enum What {
 	# goes on.
 	TURN,
 	# The rocket of a dodgeball match, which they have hit last: whom it is after or -1 if it is
-	# over, where it is, how fast, and seconds since it left the bat.
+	# over, where it is, how fast, seconds since it left the bat, whether anybody has hit it at
+	# all, and how much of its speed a curve has left it.
 	CHASE,
 	# All the cards that they have from now on.
 	CARDS,
@@ -62,7 +63,7 @@ const FORMS := {
 	What.ABILITY: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 	What.ABILITY_OVER: [TYPE_INT, TYPE_VECTOR3, TYPE_BOOL],
 	What.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
-	What.CHASE: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT],
+	What.CHASE: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT, TYPE_BOOL, TYPE_FLOAT],
 	What.CARDS: [TYPE_PACKED_INT32_ARRAY],
 	What.ROUND: [TYPE_INT],
 }
@@ -295,10 +296,15 @@ static func from_data(data: Variant) -> Recording:
 	return made if made.map in MatchRules.Map.values() and made.own in range(made.roles.size()) else null
 
 
-## Before version 0.13.0, a shot did not say how many bullets it was.
+## Before version 0.13.0, a shot did not say how many bullets it was. Before 0.26.0, the rocket of
+## a dodgeball match did not say whether anybody had hit it, and no curve made it slower.
 static func _complete(event: Variant) -> void:
-	if event is Array and event.size() == 2 + FORMS[What.SHOT].size() and event[1] is int and event[1] == What.SHOT:
+	if not event is Array or event.size() < 4 or not event[1] is int:
+		return
+	if event[1] == What.SHOT and event.size() == 2 + FORMS[What.SHOT].size():
 		event.append(1)
+	elif event[1] == What.CHASE and event.size() == 1 + FORMS[What.CHASE].size():
+		event.append_array([not is_same(event[2], event[3]), 1.0])
 
 
 static func _is_event(event: Variant, cast_size: int) -> bool:

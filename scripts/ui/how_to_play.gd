@@ -68,10 +68,10 @@ const CHAPTERS := {
 	"Dodgeball": [
 		["Match, Mode", "With dodgeball everybody only has a bat, and there is a single rocket. It passes through everybody else and kills whoever it is after"],
 		["Ring around the rocket", "It is after you. A second ring closes in, and when the two meet it is time to swing. Out of view, a bigger ring is at the edge of the screen, with an arrow that points to where it comes from"],
-		["{all fire}", "Bat it away. It flies where you look, and then goes after whoever is closest to there. Each swing makes it faster"],
+		["{all fire}", "Bat it away. It flies where you face, straight on for a bit, and then turns to whoever is closest to there. Each swing makes it faster"],
 		["{all zoom}", "Bat it away hard. Then it is 1.5 times as fast, but you have to begin earlier"],
 		["Looking aside", "Sends it off to the side or up, and from there it turns to them. So it comes around a corner or from behind"],
-		["Running away", "Only gives you time. It finds its way around walls, and gets faster by itself after 3 seconds without a hit"],
+		["Running away", "Only gives you time. It finds its way around walls, though tight corners slow it down, and after 3 seconds without a hit it is faster than you"],
 		["Nobody to fight", "Then it comes back to you every time, which is good practice"],
 	],
 	"Sumo": [

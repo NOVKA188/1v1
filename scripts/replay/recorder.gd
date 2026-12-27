@@ -165,7 +165,7 @@ func _note_rocket(_is_ours: bool) -> void:
 	var now := _match.dodgeball.course()
 	if is_running():
 		recording.note([recording.length, What.CHASE, _roles.get(now.by, recording.own), _role_of(now.after), now.at, now.velocity,
-				now.age])
+				now.age, now.is_turned, now.pace])
 
 
 func _note_round(is_on: bool) -> void:

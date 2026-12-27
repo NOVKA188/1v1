@@ -123,10 +123,12 @@ func _dodge_rocket(from: Fighter, after: Fighter, speed: float) -> DodgeRocket:
 	first.after = after
 	first.at = from.eyes()
 	first.velocity = from.eyes().direction_to(after.eyes()) * speed
+	first.is_turned = true
 	var rocket := DodgeRocket.new(_guns[ROCKETS], first)
 	stage.add_child(rocket)
 	rocket.place(first.at, first.at)
-	rocket._age = -rocket._hangs()
+	rocket._has_left = true
+	rocket._age = -maxf(DodgeRocket.HANGS, rocket._warning())
 	return rocket
 
 

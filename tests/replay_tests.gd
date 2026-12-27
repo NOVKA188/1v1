@@ -431,6 +431,21 @@ func test_shots_in_older_files_are_single_ones() -> void:
 	_check(old != null and old.events[0].size() == 10 and old.events[0][-1] == 1, "older ones still open")
 
 
+## Up to version 0.25 they did not say whether anybody had hit the rocket of a dodgeball match,
+## and it flew as fast through a curve as anywhere else.
+func test_the_rocket_of_a_dodgeball_match_is_in_older_files() -> void:
+	var recording := _made_up(1.0)
+	recording.note([60, What.CHASE, 1, 1, Vector3.ZERO, Vector3.UP * 18.0, -1.2, false, 1.0])
+	recording.note([90, What.CHASE, 0, 1, Vector3.ZERO, Vector3.RIGHT * 20.0, -0.1, true, 0.7])
+	var data := recording.to_data()
+	_check(Recording.from_data(data).events[1].slice(-2) == [true, 0.7], "new ones say it")
+	data.events = data.events.map(func(event: Array) -> Array: return event.slice(0, -2))
+	var old := Recording.from_data(data)
+	_check(old != null, "older ones still open")
+	_check(old.events[0].slice(-2) == [false, 1.0], "a new rocket is after whoever it belongs to")
+	_check(old.events[1].slice(-2) == [true, 1.0], "and one that is after somebody else has been hit")
+
+
 ## What the second one of the two does here shows up again, also for somebody who looks at the
 ## middle of it.
 func test_abilities_are_in_a_replay() -> void:

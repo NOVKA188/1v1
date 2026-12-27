@@ -1,7 +1,7 @@
 class_name Batter
 extends RefCounted
 ## What the computer does about the rocket of a dodgeball match: it looks at it, swings when it
-## is about to come within reach, and sends it on to whoever it fights.
+## is about to come within reach, and looks where it wants it to fly until it has left the bat.
 ##
 ## Nobody swings at exactly the right moment. It is a little early or late, and the more so
 ## the faster the rocket is. That is how it misses. And the less foresight it has, the more it
@@ -26,6 +26,9 @@ const WIDTH := 38.0
 const HARD_WIDTH := 24.0
 ## So many seconds before it is there, nobody thinks about the right moment.
 const NOT_YET := 1.2
+## Its view is that many seconds behind whatever passes by quickly, so it looks a little ahead
+## of it, as far as its foresight goes.
+const LAGS := 0.05
 const FLAT := Vector3(1.0, 0.0, 1.0)
 
 ## The one that is after it, or null.
@@ -40,6 +43,8 @@ var _is_hard := false
 ## Radians to the left of them and above them.
 var _aside := Vector2.ZERO
 var _has_decided := false
+## It has just hit one, and that still turns along with it.
+var _is_sending := false
 
 
 func _init(me: Fighter, skill: BotSkill) -> void:
@@ -49,9 +54,12 @@ func _init(me: Fighter, skill: BotSkill) -> void:
 
 func look_out(delta: float) -> void:
 	rocket = null
+	_is_sending = false
 	for shot: Projectile in Nearby.all(Projectile.GROUP, _me):
 		var found := shot as DodgeRocket
-		if found and found.target == _me and not found.has_struck:
+		if found and found.shooter == _me and found.is_in_their_hands():
+			_is_sending = true
+		elif found and found.target == _me and not found.has_struck:
 			rocket = found
 	if rocket == null:
 		_coming_for = 0.0
@@ -63,22 +71,25 @@ func look_out(delta: float) -> void:
 		_decide()
 
 
-## It has noticed that a rocket is after it.
+## It has noticed that a rocket is after it, or sends one back right now.
 func is_busy() -> bool:
-	return rocket != null and _coming_for >= _skill.reaction
+	return _is_sending or (rocket != null and _coming_for >= _skill.reaction)
 
 
-## Where to look: at the rocket, but as far towards them as the bat still meets it.
+## Where to look: at the rocket, but as far towards them as the bat still meets it. After that
+## only where it has to fly.
 func way(them: Vector3) -> Vector3:
-	var at_it := _me.eyes().direction_to(rocket.global_position)
-	var right := Vector3.RIGHT.rotated(Vector3.UP, _me.yaw)
-	var there := _me.eyes().direction_to(them).rotated(right, _aside.y).rotated(Vector3.UP, _aside.x)
+	var there := _there(them)
+	if _is_sending:
+		return there
+	var passing := (rocket.velocity - _me.state.velocity) * LAGS * _skill.foresight
+	var at_it := _me.eyes().direction_to(rocket.global_position + passing)
 	var most := deg_to_rad(HARD_WIDTH if _is_hard else WIDTH)
 	return at_it.slerp(there, minf(most / maxf(at_it.angle_to(there), 0.01), 1.0)).normalized()
 
 
 func swing(trigger: GunCommand) -> void:
-	var is_time := _until_time_to_swing() < _off
+	var is_time := not _is_sending and _until_time_to_swing() < _off
 	trigger.fire = is_time and not _is_hard
 	trigger.second = is_time and _is_hard
 
@@ -93,6 +104,12 @@ func _decide() -> void:
 	if randf() < CURVES:
 		var turn := deg_to_rad(randf_range(ASIDE.x, ASIDE.y))
 		_aside = [Vector2(turn, 0.0), Vector2(-turn, 0.0), Vector2(0.0, turn)].pick_random()
+
+
+## Where it wants to send it.
+func _there(them: Vector3) -> Vector3:
+	var right := Vector3.RIGHT.rotated(Vector3.UP, _me.yaw)
+	return _me.eyes().direction_to(them).rotated(right, _aside.y).rotated(Vector3.UP, _aside.x)
 
 
 ## Seconds until the middle of all the moments at which a swing would meet it.

@@ -96,6 +96,33 @@ func test_it_sends_it_to_whoever_it_fights() -> void:
 			% [straight, before / maxi(straight, 1), after / maxi(straight, 1)])
 
 
+## The rocket turns along with it for a moment, and it takes that chance.
+func test_it_looks_where_it_has_to_fly_until_it_has_left() -> void:
+	seed(4)
+	var when_hit := 0.0
+	var when_gone := 0.0
+	var met := 0
+	var aside := 0
+	for i in TRIES:
+		await _meet(Level.EXTRA_HARD)
+		var rocket := _send(25.0)
+		while not rocket.has_struck and rocket.target == _bot:
+			await _physics_ticks(1)
+		if rocket.has_struck:
+			rocket.queue_free()
+			continue
+		met += 1
+		aside += int(_bot._batter._aside != Vector2.ZERO)
+		when_hit += _looks_past_its_way()
+		while rocket.is_in_their_hands():
+			await _physics_ticks(1)
+		when_gone += _looks_past_its_way()
+		rocket.queue_free()
+	_check(met >= TRIES * 0.7 and aside > 1 and aside < met, "%d of them, %d around a corner" % [met, aside])
+	_check(when_gone < when_hit * 0.6, "it looks %.0f degrees past that on average when it hits them, and %.0f when they leave"
+			% [when_hit / met, when_gone / met])
+
+
 func test_two_of_them_play_with_each_other() -> void:
 	seed(2)
 	await _meet(Level.EXTRA_HARD)
@@ -176,6 +203,11 @@ func _is_met(rocket: DodgeRocket) -> bool:
 	var is_met := not rocket.has_struck
 	rocket.queue_free()
 	return is_met
+
+
+## Degrees between where the computer looks and where it wants the rocket to fly.
+func _looks_past_its_way() -> float:
+	return rad_to_deg(_bot.look().angle_to(_bot._batter._there(_target.middle())))
 
 
 ## Whoever you fight runs along with it, right in front of its bat.

@@ -143,6 +143,8 @@ func test_nobody_runs_away_from_it_for_ever() -> void:
 	for turning: float in [0.0, 0.9, 2.0]:
 		await _court(8.0)
 		var seconds := 0.0
+		# All of the circle has to be on the floor.
+		_target.state.position.z += 17.0 / turning if turning else 0.0
 		_send(_shooter, _target)
 		while _ends.is_empty() and seconds < 20.0:
 			var way := Vector3.RIGHT.rotated(Vector3.UP, seconds * turning)
@@ -152,6 +154,44 @@ func test_nobody_runs_away_from_it_for_ever() -> void:
 			await _physics_ticks(1)
 			seconds += TICK
 		_check(_ends.size() == 1, "turning %.1f times a second: %.1f s" % [turning / TAU, seconds])
+
+
+## Whoever hides or takes a long way must not get a faster one for that.
+func test_only_a_hit_makes_it_faster_for_good() -> void:
+	await _court(FAR)
+	await _put_into_a_box()
+	for speed: float in [18.0, 40.0]:
+		var rocket := _send(_shooter, _target, Vector3.RIGHT * speed)
+		var fastest := 0.0
+		var before := rocket.global_position
+		while rocket._age < DodgeRocket.LOST - 0.1:
+			await _physics_ticks(1)
+			fastest = maxf(fastest, rocket.global_position.distance_to(before) / TICK)
+			before = rocket.global_position
+		_between(fastest, maxf(speed, 21.0), maxf(speed, DodgeRocket.OUTRUNS) + 0.1, "one of %.0f m/s flies at, m/s" % speed)
+		_near(rocket.velocity.length(), speed, 0.01, "and the next hit counts from, m/s")
+		rocket.free()
+
+
+## Or nobody could see it coming from around one.
+func test_it_slows_down_around_a_corner() -> void:
+	for speed: float in [18.0, 40.0, 80.0]:
+		await _court(FAR)
+		_block(Vector3(FAR * 0.5, 0, 0), Vector3(1, 6, 24))
+		await _settle()
+		var rocket := _send(_shooter, _target, Vector3(1.0, 0.2, 0.0).normalized() * speed)
+		var paces := PackedFloat32Array()
+		var before := rocket.global_position
+		while is_instance_valid(rocket) and paces.size() < 600:
+			await _physics_ticks(1)
+			if is_instance_valid(rocket) and not rocket.has_struck:
+				paces.append(rocket.global_position.distance_to(before) / TICK / speed)
+				before = rocket.global_position
+		paces.sort()
+		var least := clampf(DodgeRocket.OUTRUNS / speed, 0.5, 1.0)
+		_check(_ends.size() == 1, "%.0f m/s: it gets there" % speed)
+		_between(paces[2], least - 0.02, minf(least + 0.12, 1.0), "%.0f m/s: at the slowest it has a share of" % speed)
+		_near(paces[-3], 1.0, 0.02, "%.0f m/s: and later all of it again" % speed)
 
 
 # --- The bat --------------------------------------------------------------
@@ -225,6 +265,66 @@ func test_it_hangs_at_the_bat_for_a_moment() -> void:
 	_check(_look_of(rocket).global_position.distance_to(at) > 0.3, "and then it is off")
 
 
+## It does not matter where they are, nor how fast it is.
+func test_it_flies_where_you_face() -> void:
+	for speed: float in [18.0, 60.0]:
+		for look: Vector3 in [Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK, Vector3(-1, 0, 1), Vector3.LEFT, Vector3(1, 1.4, 0)]:
+			await _court(FAR)
+			var way := look.normalized()
+			var rocket := _bat_away(way, speed)
+			await _until(func() -> bool: return not is_instance_valid(rocket) or rocket.global_position.distance_to(_shooter.eyes()) > 7.0)
+			var off := rad_to_deg(way.angle_to(rocket.global_position - _shooter.eyes())) if is_instance_valid(rocket) else INF
+			_check(off < 6.0, "%.0f m/s and facing %.1v: 7 m away it is %.1f degrees off" % [speed, way, off])
+			await _wait(4.0 * 18.0 / speed)
+			_check(_ends.size() == 1, "%.0f m/s and facing %.1v: then it turns to them" % [speed, way])
+
+
+## You have to look at it to hit it, and then you look where you want it.
+func test_it_turns_along_with_you_until_it_leaves_the_bat() -> void:
+	await _court(FAR)
+	var rocket := _bat_away(Vector3.RIGHT)
+	await _physics_ticks(2)
+	_shooter.look_at_point(_shooter.eyes() + Vector3.BACK * 10.0)
+	await _until(func() -> bool: return rocket._age > 0.2)
+	_check(rocket.velocity.angle_to(Vector3.BACK) < 0.2, "it flies where you look by then")
+	_shooter.look_at_point(_shooter.eyes() + Vector3.LEFT * 10.0)
+	await _physics_ticks(3)
+	_check(rocket.velocity.angle_to(Vector3.BACK) < 0.2, "and from there on you cannot change it any more")
+
+
+func test_it_comes_off_walls_and_floors_that_you_face() -> void:
+	await _court(FAR)
+	_block(Vector3(0, 0, -5.0), Vector3(30, 8, 1))
+	await _settle()
+	var rocket := _bat_away(Vector3(1, 0, -1).normalized())
+	await _until(func() -> bool: return rocket._age * rocket.velocity.length() > 7.5)
+	_check(rocket.velocity.angle_to(Vector3(1, 0, 1)) < 0.2, "at the same angle, %.1v" % rocket.velocity.normalized())
+
+
+## Straight on for as long as it can, but not past them.
+func test_it_turns_early_enough_to_get_them() -> void:
+	for degrees: float in [15.0, 30.0, 45.0]:
+		for speed: float in [18.0, 45.0, 90.0]:
+			await _court(12.0)
+			_bat_away(Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)), speed)
+			var seconds := 0.0
+			while _ends.is_empty() and seconds < 4.0:
+				await _physics_ticks(1)
+				seconds += TICK
+			# Half as long again as the straight way, and the time that they have to see it.
+			var most := 12.0 * 1.5 / speed + lerpf(0.12, 0.35, inverse_lerp(18.0, 100.0, speed))
+			_check(seconds < most, "%.0f degrees aside and %.0f m/s: after %.2f s, %.2f at most" % [degrees, speed, seconds, most])
+
+
+func test_it_never_flies_in_circles_around_anybody() -> void:
+	for distance: float in [4.0, 7.0, 11.0]:
+		for degrees: float in [45.0, 90.0, 135.0]:
+			await _court(distance)
+			_bat_away(Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)), 40.0)
+			await _wait(2.4)
+			_check(_ends.size() == 1, "%.0f m away and %.0f degrees aside" % [distance, degrees])
+
+
 ## Somebody right in front of you could not see it coming.
 func test_it_gives_them_time_to_see_it_coming() -> void:
 	for case: Array in [[2.5, 18.0], [2.5, 60.0], [6.0, 40.0], [12.0, 90.0]]:
@@ -253,6 +353,22 @@ func test_a_batted_rocket_goes_after_whoever_you_aim_at() -> void:
 		rocket.global_position = _shooter.eyes() + _shooter.look()
 		_bat.send_back(_shooter, _shooter.look())
 		_check(rocket.target == others[which], "number %d" % which)
+
+
+## Where it flies and whom it is after belong together, so both are settled when it leaves.
+func test_whoever_you_face_when_it_leaves_gets_it() -> void:
+	await _court(12.0)
+	var other := _fighter(Vector3(0, 0, 2.5))
+	await _wait(0.1)
+	var rocket := _bat_away(Vector3.RIGHT)
+	_check(rocket.target == _target, "at first it is after whoever you look at")
+	_shooter.look_at_point(other.eyes())
+	await _until(func() -> bool: return rocket.target == other)
+	var seconds := 0.0
+	while not other.down and seconds < 2.0:
+		await _physics_ticks(1)
+		seconds += TICK
+	_between(seconds, 0.4, 0.62, "somebody 2.5 m away still has time to see it, seconds")
 
 
 func test_nobody_who_is_out_gets_it() -> void:
@@ -406,14 +522,33 @@ func test_it_says_everything_that_happens_to_a_rocket() -> void:
 	await _next_rocket()
 	var first: Dummy = _rocket().target
 	var other: Fighter = _target if first == _shooter else _shooter
-	_check(_said.size() == 1 and _said[0] == [1, first, first], "a new one, and whom it is after")
+	_check(_said.size() == 1 and _said[0] == [2, first, first], "a new one, and whom it is after")
 	await _swing_in_time(first, _rocket())
-	_check(_said.any(func(words: Array) -> bool: return words == [2, first, other]), "who hit it, and whom it is after now")
+	_check([4, first, other] in _said, "who hit it, and whom it is after now")
+	await _until(func() -> bool: return not _rocket().is_in_their_hands())
+	_check([5, first, other] in _said, "and that it has left them")
 	var words := _said.size()
 	await _wait(0.5)
 	_between(_said.size() - words, 4, 6, "words in half a second")
 	await _until(func() -> bool: return _rocket() == null)
-	_check(_said[-1] == [3, first, null], "and that it is over")
+	_check(_said[-1] == [6, first, null], "and that it is over")
+
+
+## The other game may have to wait for the last word about where you look. If they send it back
+## before that, it comes too late.
+func test_whoever_sends_it_on_has_the_last_word() -> void:
+	await _court(FAR)
+	_play(false)
+	var hit := _course(_shooter, _target, Vector3(1, 1, 0), Vector3.RIGHT * 30.0)
+	hit.age = -0.1
+	_game.hear(4, hit)
+	_check(_rocket().is_in_their_hands(), "it hangs at the bat of whoever hit it")
+	await _wait(0.15)
+	_target.look_at_point(_shooter.eyes())
+	_target.turn_shot(_rocket(), _rocket().global_position, Vector3.LEFT * 33.0)
+	_check(_game.count == 6 and _rocket().target == _shooter, "they have sent it back")
+	_game.hear(5, _course(_shooter, _target, Vector3(1, 1, 0), Vector3.BACK * 30.0))
+	_check(_rocket().shooter == _target and _rocket().target == _shooter, "so it no longer matters where it flew before")
 
 
 func test_another_game_can_tell_where_it_is() -> void:
@@ -422,18 +557,18 @@ func test_another_game_can_tell_where_it_is() -> void:
 	await _wait(3.0)
 	_check(_rocket() == null, "a guest waits for the first one")
 	var course := _course(_shooter, _target, Vector3(4, 2, 1), Vector3.RIGHT * 30.0)
-	_game.hear(1, course)
+	_game.hear(2, course)
 	_check(_rocket() != null and _rocket().target == _target and _rocket().shooter == _shooter, "it is there at once")
 	_check(_rocket().global_position.is_equal_approx(course.at), "right there")
 	_check(_rocket().is_turned, "and somebody has sent it back")
-	_game.hear(1, _course(_shooter, _target, Vector3(5, 2, 1), Vector3.RIGHT * 30.0), 0.1)
+	_game.hear(2, _course(_shooter, _target, Vector3(5, 2, 1), Vector3.RIGHT * 30.0), 0.1)
 	_near(_rocket().global_position.x - _origin().x, 8.0, 0.4, "where it must be by now, m")
 	_check(_look_of(_rocket()).global_position.distance_to(course.at) < 0.1, "and nobody sees it jump")
 	_game.hear(0, _course(_target, _shooter, Vector3.ZERO, Vector3.LEFT * 20.0))
 	_check(_rocket().target == _target, "old news change nothing")
-	_game.hear(2, _course(_shooter, null, Vector3(9, 1, 0), Vector3.ZERO))
+	_game.hear(4, _course(_shooter, null, Vector3(9, 1, 0), Vector3.ZERO))
 	_check(_rocket() == null, "and it can say that it is over")
-	_game.hear(1, course)
+	_game.hear(2, course)
 	_check(_rocket() == null, "which older news do not undo")
 
 
@@ -537,10 +672,21 @@ func _send(by: Fighter, after: Fighter, velocity := Vector3.ZERO) -> DodgeRocket
 	var way := velocity if velocity else from.eyes().direction_to(after.eyes()) * DodgeRocket.FIRST_SPEED
 	var course := _course(by, after, from.eyes() - _origin(), way)
 	var rocket := DodgeRocket.new(_guns[ROCKETS], course)
-	rocket.is_turned = by != after
+	rocket._has_left = true
 	stage.add_child(rocket)
 	rocket.place(course.at, course.at)
 	_end_with_a_strike(rocket)
+	return rocket
+
+
+## It comes for the shooter at that speed, and they send it back the way they face.
+func _bat_away(way: Vector3, speed := DodgeRocket.FIRST_SPEED) -> DodgeRocket:
+	var rocket := _send(_target, _shooter, Vector3.LEFT * speed / LIGHT)
+	_shooter.look_at_point(_shooter.eyes() + way * 10.0)
+	_shooter.guns.is_heavy = false
+	# As far beside the crosshair as it often is.
+	rocket.global_position = _shooter.eyes() + way.rotated(Vector3.UP, 0.6) * 1.5
+	_bat.send_back(_shooter, way)
 	return rocket
 
 
@@ -558,6 +704,7 @@ func _course(by: Fighter, after: Fighter, at: Vector3, velocity: Vector3) -> Dod
 	course.after = after
 	course.at = _origin() + at
 	course.velocity = velocity
+	course.is_turned = by != after
 	return course
 
 

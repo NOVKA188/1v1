@@ -183,6 +183,7 @@ func _send(after: Fighter, speed: float) -> DodgeRocket:
 	if not is_instance_valid(game.rocket):
 		game._serve(after)
 	var course := DodgeRocket.Course.new()
+	course.is_turned = true
 	course.by = _game.rival() if after == _player else _player
 	course.after = after
 	course.at = THERE

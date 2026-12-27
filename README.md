@@ -219,15 +219,20 @@ somebody else.
 - It starts at 18 m/s, and each swing makes it faster: a light one by a tenth, and a heavy one
   by half, but you have to begin that one 0.4 seconds earlier. It can get as fast as 100 m/s.
   The number at the top of the screen tells how fast it is.
-- It leaves your bat the way you look, and goes after whoever is closest to there. It cannot
-  turn on the spot. So aim past them, and it comes in a curve: around a corner, over a roof,
-  or from behind.
+- It flies where you face. For a tenth of a second it hangs at your bat and turns along with
+  you, so you can hit it first and then look where you want it. Then it goes straight on for
+  8 m before it turns to whoever is closest to there. Aim past them, and it comes around a
+  corner, over a roof, or from behind. Only if they are so close that it would fly past them,
+  it turns sooner.
 - While it is after you, there is a ring around it, and two short notes tell you when it has
   turned to you. If you cannot see it, there is a bigger ring at the edge of the screen, with
   an arrow that points to where it comes from. A second ring closes in, and when the two meet
   it is time to swing.
-- Nobody can run away or hide for ever. After three seconds without a hit it gets faster by
-  itself, and once it has lost sight of you for four, no wall stops it any more.
+- In a tight curve it slows down, at most to half of its speed, so you can see it come around a
+  corner. Half a second later it is as fast as before. Only a hit makes it faster for good.
+- Nobody can run away or hide for ever. After three seconds without a hit, a slow one speeds
+  up to 24 m/s, which nobody can run for long, and once it has lost sight of you for four, no
+  wall stops it any more.
 - When it has got somebody, the next one comes a second after at least two of you are there
   again. It goes after whoever made the last point. Nobody has to wait longer than three
   seconds to be back.

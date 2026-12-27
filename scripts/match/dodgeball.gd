@@ -3,9 +3,10 @@ extends Node3D
 ## Runs a dodgeball match: brings in one rocket after the other, and ends each of them.
 ##
 ## In an online match the game of whoever a rocket is after decides about it: where it is,
-## whether they bat it away and whether it gets them. That is why nobody is ever hit by
-## something that they did not see. The host's game only brings in the next one, and ends
-## those that are after somebody who has left.
+## whether they send it back and whether it gets them. That is why nobody is ever hit by
+## something that they did not see. Only until it has left whoever sent it back, theirs does,
+## because it follows their crosshair so long. The host's game only brings in the next one, and
+## ends those that are after somebody who has left.
 
 ## There is news of the rocket: where it is by now, whom it is after, or that it is over. If
 ## it is ours, this game has decided it and the others have to hear of it.
@@ -24,8 +25,9 @@ var launcher: Launcher
 var paths: ArenaPaths
 ## The one that flies right now, or null.
 var rocket: DodgeRocket
-## Goes up with everything that happens to a rocket. So nothing old that comes in late can
-## undo what is newer.
+## Goes up by two with everything that happens to a rocket, and by one when it leaves whoever
+## sent it back. So nothing old that comes in late can undo what is newer. And whoever has sent
+## it on before they could hear that it had left has the last word.
 var count := 0
 
 var _is_on := false
@@ -71,7 +73,7 @@ func _physics_process(delta: float) -> void:
 	elif _is_ours():
 		_silence += 1
 		if rocket.has_struck or _is_over():
-			count += 1
+			_count_on()
 			_put_out()
 			went_on.emit(true)
 		elif _silence >= EVERY:
@@ -90,6 +92,7 @@ func hear(which: int, now: DodgeRocket.Course, late := 0.0) -> void:
 	if not _is_on or which < count:
 		return
 	count = which
+	_silence = 0
 	if now.after:
 		if not is_instance_valid(rocket):
 			_bring(now)
@@ -110,7 +113,13 @@ func _is_in(who: Fighter) -> bool:
 
 ## Whether this game decides about the rocket right now.
 func _is_ours() -> bool:
-	return rocket.target.decides_hits() if is_instance_valid(rocket.target) else _is_host
+	var who := rocket.shooter if rocket.is_in_their_hands() else rocket.target
+	return who.decides_hits() if is_instance_valid(who) else _is_host
+
+
+## Something has happened to the rocket.
+func _count_on() -> void:
+	count = (count / 2 + 1) * 2
 
 
 ## Nobody has to go on once they are out, or once all the others are.
@@ -142,7 +151,7 @@ func _serve(to: Fighter) -> void:
 	first.at = _place()
 	first.velocity = Vector3.UP * DodgeRocket.FIRST_SPEED
 	first.age = -DodgeRocket.RISES_FOR
-	count += 1
+	_count_on()
 	_bring(first)
 	went_on.emit(true)
 
@@ -151,6 +160,7 @@ func _bring(first: DodgeRocket.Course) -> void:
 	rocket = DodgeRocket.new(launcher, first)
 	rocket.paths = paths
 	rocket.sent_on.connect(_on_sent_on)
+	rocket.left.connect(_on_left)
 	get_parent().add_child(rocket)
 	rocket.place(first.at, first.at)
 	if first.age < DodgeRocket.RISES_FOR * -0.5:
@@ -167,9 +177,16 @@ func _place() -> Vector3:
 ## The game of whoever hit it has the first word about where it goes from there.
 func _on_sent_on() -> void:
 	if rocket.shooter.decides_hits():
-		count += 1
+		_count_on()
 		_silence = 0
 		went_on.emit(true)
+
+
+## And the last one, because they may have looked somewhere else until it left them.
+func _on_left() -> void:
+	count += 1
+	_silence = 0
+	went_on.emit(true)
 
 
 ## The next one is after whoever is to thank for this. Whoever has just been hit has seen
