@@ -402,9 +402,9 @@ func _on_killed(_target: Fighter, _hit: Hit) -> void:
 
 
 func _on_shot_turned(shot: Projectile, _new_number: int, _at: Vector3, _velocity: Vector3) -> void:
-	if _player.guns.swing_left <= 0.0:
+	if not _player.sends_back():
 		return
-	var strength := (1.0 if _player.guns.is_heavy else LIGHTER) * (1.0 if shot.gun.blast_radius > 2.0 else LIGHTER)
+	var strength := (1.0 if _player.guns.is_heavy and _player.guns.swing_left > 0.0 else LIGHTER) * (1.0 if shot.gun.blast_radius > 2.0 else LIGHTER)
 	_zoom_kick -= strength * BAT_SQUEEZE
 	_knock(strength * BAT_SHAKE)
 

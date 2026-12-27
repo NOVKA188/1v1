@@ -68,11 +68,20 @@ func send_back(who: Fighter, aim: Vector3) -> void:
 	for shot: Projectile in Nearby.all(Projectile.GROUP, who):
 		if not _meets(who, shot, aim, heavy_width if is_heavy else width):
 			continue
-		var speed := maxf(shot.velocity.length(), shot.least_speed()) * (home_run if is_heavy else LIVELIER)
-		who.turn_shot(shot, shot.start_from(who), shot.gun.lifted(aim) * minf(speed, FASTEST), home_run if is_heavy else 1.0)
+		if is_heavy:
+			knock_back(who, shot, aim, home_run, home_run)
+		else:
+			knock_back(who, shot, aim)
 		if shot is DodgeRocket:
 			# It may be back before anybody could swing a second time.
 			who.guns.fire_wait[who.guns.current] = 0.0
+
+
+## One shot flies to where they aim, so many times as fast as it came and hitting so many times as
+## hard. Without a bat it is the same as with a light swing.
+static func knock_back(who: Fighter, shot: Projectile, aim: Vector3, livelier := LIVELIER, harder := 1.0) -> void:
+	var speed := minf(maxf(shot.velocity.length(), shot.least_speed()) * livelier, FASTEST)
+	who.turn_shot(shot, shot.start_from(who), shot.gun.lifted(aim) * speed, harder)
 
 
 ## A swing may begin a little too early or too late and still meets a shot of that speed. The

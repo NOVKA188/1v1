@@ -23,9 +23,14 @@ var heft := 0.0
 var rush := 0.0
 ## It takes you somewhere. The computer wants one that does and one that does not.
 var moves_you := false
-## Nothing hits you while it goes on, or hardly anybody sees you.
+## Nothing hits you while it goes on, or hardly anybody sees you, or shots fly back as from a
+## bat.
 var protects := false
 var hides := false
+var sends_back := false
+## The kind of match it is for. You choose two of those for a match with abilities. In any other
+## everybody has all that there are for it.
+var mode := MatchRules.Mode.ABILITIES
 
 @export_range(0.5, 40.0, 0.5, "suffix:s") var cooldown := 8.0
 

@@ -9,7 +9,9 @@ const WALL := Vector3(4.0, 0.0, -3.0)
 const FROM := Vector3(0.0, 2.6, 8.5)
 const TO := Vector3(0.0, 1.4, 0.0)
 ## Seconds after the use, and at least so many pixels that only show the ability.
-const MOMENTS: Array[Array] = [[0.2, 8], [0.06, 1000], [0.05, 200], [0.2, 100], [0.4, 1000], [0.06, 40], [0.5, 0], [0.4, 60]]
+const MOMENTS: Array[Array] = [
+	[0.2, 8], [0.06, 1000], [0.05, 200], [0.2, 100], [0.4, 1000], [0.06, 40], [0.5, 0], [0.4, 60],
+	[0.25, 400]]
 
 
 func _initialize() -> void:
@@ -32,7 +34,7 @@ func _look_at(which: int) -> void:
 		user.walk(Vector2.LEFT if which == _case.REWIND else Vector2.RIGHT)
 		await _case._wait(0.6)
 	var solid := await _pixels_of(user)
-	user.look_at_point(_case._at(4.0, 5.0, -2.5) if which == _case.GRAPPLE else _case._target.middle())
+	user.look_at_point(_mark(which))
 	user.hold_ability(0)
 	await _case._wait(MOMENTS[which][0])
 	var glass := await _pixels_of(user)
@@ -49,6 +51,16 @@ func _look_at(which: int) -> void:
 	else:
 		_check(pixels > MOMENTS[which][1], "%s: %d pixels" % [title, pixels])
 	_check_nothing_was_new(title)
+
+
+## The grapple needs a wall, and a dash some room beside the other one.
+func _mark(which: int) -> Vector3:
+	match which:
+		_case.GRAPPLE:
+			return _case._at(4.0, 5.0, -2.5)
+		_case.SLIPSTREAM:
+			return _case._at(12.0, 1.62, -2.0)
+	return _case._target.middle()
 
 
 func _pixels_of(who: Fighter) -> int:

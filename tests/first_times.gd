@@ -40,6 +40,7 @@ func _initialize() -> void:
 	await _start(Mode.DODGEBALL)
 	await _look("A swing at a rocket", func() -> void: _press(&"fire"), 1.0)
 	await _look("A hard one", func() -> void: _press(&"zoom"), 1.0)
+	await _look("A rocket that flies into a trail", _meet_a_rocket)
 	await _start(Mode.CARDS)
 	await _see_cards()
 	await _start(Mode.SUMO, MatchRules.Map.SKY_PILLAR)
@@ -159,6 +160,18 @@ func _use(which: int) -> void:
 	await _look(_me.abilities[which].title, func() -> void: _press(&"ability_1"), 0.6)
 	if _me.abilities[which] is Cloak:
 		await _hide_with_everything()
+
+
+## You see how your trail sends it back while you turn around.
+func _meet_a_rocket() -> void:
+	var rocket: DodgeRocket = _game.dodgeball.rocket
+	var from := _me.middle() + _me.look() * 9.0
+	rocket.place(from, from)
+	rocket.velocity = _me.look() * -30.0
+	rocket.target = _me
+	rocket.shooter = _them
+	rocket._age = 0.0
+	_press(&"ability_1")
 
 
 ## You and the opponent both. For you it is over after a while.

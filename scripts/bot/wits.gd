@@ -25,6 +25,9 @@ const FACING := 45.0
 ## How long after it lost somebody it still comes closer or gets away unseen.
 const HUNTING := Vector2(0.4, 4.0)
 const OUT_OF_RANGE := 5.0
+## Whoever falls is below the rim by the time they notice, so a dash has to go up this steeply,
+## in degrees.
+const OUT_OF_A_PIT := 30.0
 ## Somebody is thrown about this far by a wave.
 const THROWN := 7.0
 const FLAT := Vector3(1.0, 0.0, 1.0)
@@ -80,6 +83,9 @@ func idea_for(ability: Ability) -> Vector3:
 		return _bot.look() if _should_vanish() else Vector3.ZERO
 	if ability is Overdrive:
 		return _bot.look() if _should_speed_up() else Vector3.ZERO
+	# What else a dash is for, its bat arm knows best.
+	if ability is Slipstream and is_lost:
+		return _way_out(ability.distance, deg_to_rad(OUT_OF_A_PIT))
 	return Vector3.ZERO
 
 
@@ -127,8 +133,9 @@ func _jump_ahead(blink: Blink) -> Vector3:
 
 
 ## Of the eight ways that the keys can say, the one that gets it furthest from a shot, and
-## over a floor. If there are several, aside is better than closer to them.
-func _way_out(metres: float) -> Vector3:
+## over a floor. If there are several, aside is better than closer to them. All of them may
+## rise by some radians.
+func _way_out(metres: float, rise := 0.0) -> Vector3:
 	var at := _bot.middle()
 	var moving := _bot.state.velocity * FLAT
 	var aside := ((them - _bot.position) * FLAT).normalized().cross(Vector3.UP)
@@ -137,7 +144,7 @@ func _way_out(metres: float) -> Vector3:
 	var best := Vector3.ZERO
 	var most := danger.gap_to(at, moving, time) + 1.0 if danger else -1.0
 	for i in 8:
-		var way := Vector3.FORWARD.rotated(Vector3.UP, _bot.yaw + side * i * PI * 0.25)
+		var way := Vector3.FORWARD.rotated(Vector3.RIGHT, rise).rotated(Vector3.UP, _bot.yaw + side * i * PI * 0.25)
 		if not _pilot.has_room_to_blink(_bot.state, way, metres):
 			continue
 		var gap := absf(way.dot(aside))

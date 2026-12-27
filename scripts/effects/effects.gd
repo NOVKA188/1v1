@@ -14,6 +14,10 @@ const CLOSE := 2.4
 const BEAM := preload("res://scripts/effects/rail_beam.gdshader")
 const BEAM_SECONDS := 0.75
 const SLIT := preload("res://scripts/effects/slit.gdshader")
+## A band that somebody leaves behind is one, too. It is thickest close to where they are, and
+## stays as open as a slit of this age.
+const BAND_LEAN := 2.5
+const BAND_AGE := 0.3
 const STAR_SHAPE := preload("res://scripts/effects/star.gdshader")
 const SMOKE := Color("2b2d36")
 ## How big a star is, however far away it is: metres for each metre from the camera.
@@ -143,6 +147,26 @@ static func slit(near: Node, middle: Vector3, way: Vector3, color: Color, width:
 	_age(strip, 1.0, seconds)
 
 
+## A band of light for somebody to leave behind. Whoever puts it into the arena stretches it from
+## one place to the next, and lets it fade.
+static func new_band(color: Color, width: float) -> MeshInstance3D:
+	var band := _new_strip(SLIT, Vector3.ZERO, color)
+	band.material_override.set_shader_parameter(&"width", width)
+	band.material_override.set_shader_parameter(&"lean", BAND_LEAN)
+	fade(band, 0.0)
+	return band
+
+
+static func stretch(band: MeshInstance3D, from: Vector3, to: Vector3) -> void:
+	_lay(band, to - from)
+	band.global_position = from.lerp(to, 0.5)
+
+
+## From 0, as long as it is as bright as ever, to 1 once it is gone.
+static func fade(band: MeshInstance3D, share: float) -> void:
+	band.material_override.set_shader_parameter(&"age", lerpf(BAND_AGE, 1.0, share))
+
+
 ## Something lights up far away in the sky.
 static func star(near: Node, at: Vector3, color: Color) -> void:
 	var camera := near.get_viewport().get_camera_3d()
@@ -150,21 +174,30 @@ static func star(near: Node, at: Vector3, color: Color) -> void:
 	_age(_strip(near, STAR_SHAPE, at, Vector3.UP * size, color), 1.0, STAR_SECONDS)
 
 
-## A flat strip that always turns towards the camera. The shader paints everything on it.
 static func _strip(near: Node, shader: Shader, at: Vector3, way: Vector3, color: Color) -> MeshInstance3D:
+	var strip := _new_strip(shader, way, color)
+	_put(near, strip, at)
+	return strip
+
+
+## A flat strip that always turns towards the camera. The shader paints everything on it.
+static func _new_strip(shader: Shader, way: Vector3, color: Color) -> MeshInstance3D:
 	if _beam_mesh == null:
 		_beam_mesh = QuadMesh.new()
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter(&"color", color)
-	material.set_shader_parameter(&"way", way)
 	var strip := MeshInstance3D.new()
 	strip.mesh = _beam_mesh
 	strip.material_override = material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	strip.custom_aabb = AABB(-way, Vector3.ZERO).expand(way).grow(1.0)
-	_put(near, strip, at)
+	_lay(strip, way)
 	return strip
+
+
+static func _lay(strip: MeshInstance3D, way: Vector3) -> void:
+	strip.material_override.set_shader_parameter(&"way", way)
+	strip.custom_aabb = AABB(-way, Vector3.ZERO).expand(way).grow(1.0)
 
 
 ## Tells the shader of a strip how old it is, until it is gone.

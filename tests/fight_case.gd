@@ -9,8 +9,9 @@ const TICK := 1.0 / 120.0
 enum { RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, KARAMBIT, KATANA, BUTTERFLY, REVOLVER, BAT }
 const BLADES: Array[int] = [KARAMBIT, KATANA, BUTTERFLY, BAT]
 const SHOOTERS: Array[int] = [RIFLE, SHOTGUN, ROCKETS, RAIL, GRENADES, PLASMA, EAGLE, REVOLVER]
-enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE }
-## After the last one come those that give you an ability, in the order of the abilities.
+enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE, SLIPSTREAM }
+## After the last one come those that give you an ability, in the order of the abilities that
+## you can choose.
 enum { DOUBLE_DASH, LONG_BREATH, FEATHERWEIGHT, THICK_SKIN, QUICK_HANDS, SPARE_HANDS, BOUNCING_SHOTS,
 	VAMPIRE, QUICK_HEALER, PARTING_GIFT, STICKY_FEET, STOMP, LEARNED }
 
@@ -23,6 +24,7 @@ var _guns: Array[Gun] = [
 var _abilities: Array[Ability] = [
 	Grapple.new(), Shockwave.new(), Blink.new(), Rewind.new(),
 	Barrier.new(), Swap.new(), Cloak.new(), Overdrive.new(),
+	Slipstream.new(),
 ]
 var _cards: Array[Card] = _all_cards()
 var _shooter: Dummy
@@ -65,7 +67,7 @@ func _all_cards() -> Array[Card]:
 		DoubleDash.new(), LongBreath.new(), Featherweight.new(), ThickSkin.new(), QuickHands.new(), SpareHands.new(),
 		BouncingShots.new(), Vampire.new(), QuickHealer.new(), PartingGift.new(), StickyFeet.new(), Stomp.new(),
 	]
-	for i in _abilities.size():
+	for i in SLIPSTREAM:
 		all.append(LearnedAbility.new(i, _abilities[i], "Another ability"))
 	return all
 

@@ -3,7 +3,7 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	mode = "Three guns, one gun and two abilities, only bats and one rocket that gets faster with every hit, three guns and a card each time you die, or only bats and a single life each round",
+	mode = "Three guns, one gun and two abilities, a bat and a dash against one rocket that gets faster with every hit, three guns and a card each time you die, or only bats and a single life each round",
 	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five. Launch Site is made for dodgeball and Sky Pillar for sumo",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
@@ -16,9 +16,9 @@ const HELP := {
 	reveal_after = "Make no sound for this long and they see you through walls. 0 turns it off",
 }
 
-## What everybody takes along: guns, a gun and abilities, only a bat against the rocket, guns
-## and whatever cards they pick, or only a bat against each other. Settings hold these numbers,
-## so a new one goes to the end.
+## What everybody takes along: guns, a gun and abilities, a bat and a dash against the rocket,
+## guns and whatever cards they pick, or only a bat against each other. Settings hold these
+## numbers, so a new one goes to the end.
 enum Mode { GUNS, ABILITIES, DODGEBALL, CARDS, SUMO }
 enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG, COASTER_PARK, LAUNCH_SITE, SKY_PILLAR }
 ## In the order of the menu. Settings and replays hold these numbers, so they never change,

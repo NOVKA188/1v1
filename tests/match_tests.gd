@@ -281,9 +281,10 @@ func test_dodgeball_leaves_everybody_only_a_bat_and_brings_one_rocket() -> void:
 	_settings.rules.opponents = 2
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
 	var bat: int = _settings.guns.find_custom(func(gun: Gun) -> bool: return gun is BaseballBat)
+	var dash: int = _settings.abilities.find_custom(func(ability: Ability) -> bool: return ability is Slipstream)
 	_check(_game.everybody().size() == 3, "three of you")
 	for who: Fighter in _game.everybody():
-		_check(who.carried == [bat] and who.gun() is BaseballBat and who.equipped.is_empty(), "%s has nothing else" % _game.name_of(who))
+		_check(who.carried == [bat] and who.gun() is BaseballBat and who.equipped == [dash], "%s has nothing else but a dash" % _game.name_of(who))
 	await _wait(Dodgeball.BREAK + 0.2)
 	_check(_rockets().size() == 1 and _game.dodgeball.rocket == _rockets()[0], "there is a rocket")
 	_check(_game.dodgeball.rocket.paths == _game.others()[0].paths, "which knows its way around")
@@ -292,7 +293,7 @@ func test_dodgeball_leaves_everybody_only_a_bat_and_brings_one_rocket() -> void:
 
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
 	await _wait(Dodgeball.BREAK + 0.2)
-	_check(_rockets().is_empty() and _player.carried.size() == 4, "with guns there is none")
+	_check(_rockets().is_empty() and _player.carried.size() == 4 and _player.equipped.is_empty(), "with guns there is none")
 	_settings.change(_settings.rules, &"opponents", 1)
 
 

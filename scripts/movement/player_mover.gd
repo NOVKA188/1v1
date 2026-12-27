@@ -62,6 +62,8 @@ const BUMP := 3.0
 
 ## On a wall, a dash needs at least this share of its way free.
 const DASH_LEAST_FREE := 0.2
+## A way that rises no more than this for each metre is still one along the floor.
+const UPWARD := 0.05
 ## Grabbing a wall and starting to run on one take at least this much stamina.
 const LEAST_GRIP := 0.1
 
@@ -626,16 +628,39 @@ func _try_dash(s: MoveState, dt: float) -> void:
 		s.latch_lock = LATCH_LOCK
 		s.dashes_left -= 1
 		_go_airborne(s)
+	s.stamina -= tuning.dash_cost
+	_burst(s, way, _dash_speed(dt), _dash_ticks(dt), dt)
 
+
+## A dash to wherever they look, that far in so many seconds. Only a way up takes them off the
+## floor. It uses up nothing, because whatever they do it with has to rest.
+func surge(s: MoveState, way: Vector3, metres: float, seconds: float, dt: float) -> void:
+	_end_dash(s)
+	if s.on_wall() and way.dot(s.wall_normal) < 0.0:
+		way = way.slide(s.wall_normal).normalized()
+	if s.on_ground() and way.dot(s.ground_normal) < UPWARD:
+		way = _bend(way, s.ground_normal)
+	else:
+		s.latch_lock = LATCH_LOCK
+		_go_airborne(s)
+	var ticks := _ticks_in(seconds, dt)
+	_burst(s, way, metres / (ticks * dt), ticks, dt)
+	if s.mode == MoveState.Mode.AIR and way.y > 0.0:
+		# After that nobody rises any faster than with a jump.
+		s.dash_after = minf(s.dash_after, tuning.jump_speed() / s.velocity.y)
+
+
+## Off they go, for that many ticks. The speed that they had, or at least that of a run, turns
+## with them, and a bit more of it is there to stay.
+func _burst(s: MoveState, way: Vector3, speed: float, ticks: int, dt: float) -> void:
 	var before := maxf(s.flat_speed(), tuning.run_speed * s.pace)
 	var gained := tuning.dash_boost * tuning.headroom(before, s.haste)
-	var speed := maxf(_dash_speed(dt), before + gained)
+	speed = maxf(speed, before + gained)
 	s.velocity = way * speed
 	s.dash_after = (before + gained) / speed
-	s.dash_left = (_dash_ticks(dt) - 0.5) * dt
+	s.dash_left = (ticks - 0.5) * dt
 	s.dash_buffer = 0.0
 	s.diving = false
-	s.stamina -= tuning.dash_cost
 	happened.emit(Event.DASH, gained)
 
 
@@ -657,9 +682,13 @@ func _try_dive(s: MoveState, cmd: MoveCommand, dt: float) -> void:
 	happened.emit(Event.DIVE, tuning.dive_speed)
 
 
-## Whole ticks, so that a dash goes just as far at any tick rate.
+## Whole ones, so that a dash goes just as far at any tick rate.
+func _ticks_in(seconds: float, dt: float) -> int:
+	return maxi(roundi(seconds / dt), 1)
+
+
 func _dash_ticks(dt: float) -> int:
-	return maxi(roundi(tuning.dash_time / dt), 1)
+	return _ticks_in(tuning.dash_time, dt)
 
 
 func _dash_speed(dt: float) -> float:

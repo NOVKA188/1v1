@@ -607,7 +607,7 @@ func test_in_the_ability_mode_it_brings_one_gun_and_two_abilities() -> void:
 				and not _abilities[_bot.equipped[1]].moves_you, "one to get around, and another one")
 		for number in _bot.equipped:
 			seen[number] = true
-	_check(seen.size() == _abilities.size(), "sooner or later all of them (%d)" % seen.size())
+	_check(seen.size() == SLIPSTREAM, "sooner or later all that are for it (%d)" % seen.size())
 	_bot.skill = BotSkill.of(Level.DUMMY)
 	_bot.appear_at(_bot.spawn)
 	_check(_bot.equipped.is_empty(), "a dummy has none")
@@ -963,14 +963,15 @@ func test_it_hooks_onto_a_place_far_ahead_on_its_way() -> void:
 
 
 func test_it_saves_itself_from_a_fall() -> void:
-	# Beside a tower without a floor below, and just too far away to get back by itself.
-	for which: int in [GRAPPLE, REWIND, -1]:
+	# Beside a tower without a floor below, and too far away to get back by itself.
+	for case: Array in [[GRAPPLE, 7.5], [REWIND, 7.5], [SLIPSTREAM, 12.0], [-1, 7.5]]:
+		var which: int = case[0]
 		seed(3)
 		await _above_nothing()
 		if which >= 0:
 			_bot.equip([which])
 		await _wait(1.0)
-		_bot.state.position = _origin() + Vector3(7.5, 0, 0)
+		_bot.state.position = _origin() + Vector3(case[1], 0, 0)
 		_bot.state.velocity = Vector3(3, -3, 0)
 		_bot.state.mode = MoveState.Mode.AIR
 		_bot.state.dashes_left = 0

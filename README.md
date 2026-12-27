@@ -52,7 +52,7 @@ another window. **Frame limit** on the same page changes that.
 | Y | Show off what you have in your hand. Every gun has a trick of its own |
 | Q | Back to what you had out last |
 | R | Reload the gun in your hand |
-| X or middle mouse, G | Use your first or your second [ability](#abilities) |
+| X or middle mouse, G | Use your first or your second [ability](#abilities). In [dodgeball](#dodgeball), X is a dash that sends the rocket back |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
 | Tab | Hold it to see the kills, deaths, assists, accuracy and cards of everybody |
@@ -212,9 +212,9 @@ Cards have no map of their own, because they are fun on every one.
 ## Dodgeball
 
 Set **Mode** on the Match page to **Dodgeball**, and all the guns are gone. Everybody has a
-baseball bat, and there is a single rocket. It passes through everybody else, finds its way
-around walls, and kills whoever it is after. Only they can bat it away, and then it goes after
-somebody else.
+baseball bat and a dash, and there is a single rocket. It passes through everybody else, finds
+its way around walls, and kills whoever it is after. Only they can send it back, and then it
+goes after somebody else.
 
 - It starts at 18 m/s, and each swing makes it faster: a light one by a tenth, and a heavy one
   by half, but you have to begin that one 0.4 seconds earlier. It can get as fast as 100 m/s.
@@ -223,6 +223,10 @@ somebody else.
   you, so you can hit it first and then look where you want it. Then it goes straight on for
   8 m before it turns to whoever is closest to there. Aim past them, and it comes around a
   corner, over a roof, or from behind. Only if it would pass right by them, it turns sooner.
+- X is a dash that only this mode has. It takes you 12 m to where you look, also up or through
+  the air, and only a wall stops it. A rocket that is after you and touches you on the way
+  flies off to where you face, as after a light swing. So does one that touches your trail, up
+  to a quarter of a second after the dash. You can dash again after 8 seconds.
 - While it is after you, there is a ring around it, and two short notes tell you when it has
   turned to you. If you cannot see it, there is a bigger ring at the edge of the screen, with
   an arrow that points to where it comes from. A second ring closes in, and when the two meet
@@ -236,8 +240,9 @@ somebody else.
   again. It goes after whoever made the last point. Nobody has to wait longer than three
   seconds to be back.
 
-The computer plays along: the harder it is, the faster the rockets that it still meets. With
-nobody to fight, the rocket comes back to you every time, which is good practice.
+The computer plays along: the harder it is, the faster the rockets that it still meets, and
+the more often it dashes past one that is too fast for its bat. With nobody to fight, the
+rocket comes back to you every time, which is good practice.
 
 Dodgeball brings a [map](#maps) of its own, too, Launch Site.
 
@@ -465,7 +470,8 @@ out of the silo in the middle, so everybody sees it come. Red and teal mark the 
 which are the same map turned around.
 
 - Nobody survives a fall into the silo. It is 9 metres wide, too far for a plain jump, so
-  dash on the way or jump off the very rim.
+  dash on the way or jump off the very rim. The dash on X takes you right across, and also
+  out again if you look up.
 - The pit around it lies lower than the yards. A slide down one of the two yellow lanes
   carries you right over the silo and up onto the deck on the other side.
 - The tanks, the truck and the container give you a moment to think, and the rocket a corner
@@ -606,6 +612,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so tests can repeat it exactly. |
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, how the guns look, and what the hands do with them. |
+| `scripts/abilities` | One file for each ability with its numbers and its picture, who uses which right now (`AbilityHandler`), and what of it stays in the arena for a while. |
 | `scripts/cards` | One file for each card with its numbers, who may get which (`Deck`), and what all the cards of a fighter add up to (`Perks`). |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |

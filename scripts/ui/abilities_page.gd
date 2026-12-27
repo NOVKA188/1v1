@@ -26,8 +26,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", GAP)
 	grid.add_theme_constant_override("v_separation", GAP)
 	list.add_child(grid)
-	for ability in Settings.abilities:
-		grid.add_child(AbilityCard.new(ability))
+	for i in Loadout.made_for(MatchRules.Mode.ABILITIES, Settings.abilities):
+		grid.add_child(AbilityCard.new(Settings.abilities[i]))
 	Settings.changed.connect(_show_hint)
 	Online.changed.connect(_show_hint)
 	_show_hint()

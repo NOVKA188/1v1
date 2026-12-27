@@ -126,6 +126,30 @@ func test_it_looks_where_it_has_to_fly_until_it_has_left() -> void:
 			% [when_hit / met, when_gone / met])
 
 
+## The faster the rocket is for it, the more often it does that.
+func test_it_dashes_past_a_fast_rocket_that_then_flies_into_its_trail() -> void:
+	seed(5)
+	await _meet(Level.EXTRA_HARD)
+	var slow := await _dashes_at(20.0)
+	var fast := await _dashes_at(80.0)
+	_check(slow[0] <= TRIES * 0.6 and fast[0] >= TRIES * 0.6, "%d of %d times at a slow one, %d times at a fast one" % [slow[0], TRIES, fast[0]])
+	_check(slow[1] + fast[1] >= (slow[0] + fast[0]) * 0.8, "and sends %d of those %d back" % [slow[1] + fast[1], slow[0] + fast[0]])
+
+
+## Walls all around it stop a dash, but no rocket from above.
+func test_it_swings_where_there_is_no_room_for_a_dash() -> void:
+	seed(5)
+	await _meet(Level.EXTRA_HARD)
+	for side in 4:
+		var way := Vector3.RIGHT.rotated(Vector3.UP, side * PI * 0.5)
+		_block(way * 4.0, Vector3(9, 7, 0.4) if absf(way.z) > 0.5 else Vector3(0.4, 7, 9))
+	await _settle()
+	var swings := [0]
+	_bot.fired.connect(func(_gun: Gun) -> void: swings[0] += 1)
+	var found := await _dashes_at(80.0, Vector3(0.5, 14.0, 0.0))
+	_check(found[0] == 0 and swings[0] > TRIES * 0.5, "it dashed %d times and swung %d times" % [found[0], swings[0]])
+
+
 func test_two_of_them_play_with_each_other() -> void:
 	seed(2)
 	await _meet(Level.EXTRA_HARD)
@@ -176,6 +200,28 @@ func _meets_of(levels: Array[Level], speed: float) -> Array[int]:
 			met += int(await _is_met(_send(speed)))
 		all.append(met)
 	return all
+
+
+## How often it dashes at rockets that fast, and how many of those it sends back. They come from
+## the other one, or from that place.
+func _dashes_at(speed: float, from := Vector3.ZERO) -> Array[int]:
+	var found: Array[int] = [0, 0]
+	for i in TRIES:
+		_bot.start_over()
+		_bot.yaw = deg_to_rad(-90.0)
+		await _wait(0.3)
+		var uses := [0]
+		var count := func(_use: AbilityUse) -> void: uses[0] += 1
+		_bot.used.connect(count)
+		var rocket := _send(speed)
+		if from:
+			rocket.place(_origin() + from, _origin() + from)
+			rocket.velocity = Vector3.DOWN * speed
+		var is_met := await _is_met(rocket)
+		_bot.used.disconnect(count)
+		found[0] += uses[0]
+		found[1] += int(uses[0] and is_met)
+	return found
 
 
 ## It has a bat, and somebody else stands that many metres along +x and does nothing.

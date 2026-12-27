@@ -244,7 +244,7 @@ func _ready() -> void:
 	_runner = Runner.new(get_world_3d().space, tuning, paths)
 	_runner.ideas = skill.ideas
 	_runner.mouse = skill.turning
-	_batter = Batter.new(self, skill)
+	_batter = Batter.new(self, skill, _pilot)
 	_wrestler = Wrestler.new(self, skill)
 	_wits = Wits.new(self, paths, _pilot, _runner)
 	_gloater = Gloater.new(self, paths, _pilot, _runner)
@@ -907,7 +907,9 @@ func _use_abilities(delta: float) -> void:
 		_missed_left[place] -= delta
 		_keys.pressed[place] = false
 		_keys.held[place] = uses.use_of(number) != null
-		if is_time and uses.wait[number] <= 0.0 and _missed_left[place] <= 0.0:
+		if abilities[number] is Slipstream and _batter.dashes():
+			_press(place, look())
+		elif is_time and uses.wait[number] <= 0.0 and _missed_left[place] <= 0.0:
 			_try_ability(place, abilities[number])
 
 
@@ -944,15 +946,19 @@ func _try_ability(place: int, ability: Ability) -> void:
 	if randf() > skill.abilities:
 		_missed_left[place] = MISSED
 		return
-	_keys.pressed[place] = true
-	_keys.held[place] = true
 	# As steady as it aims its gun.
-	_keys.aim = way.rotated(Vector3.UP, randfn(0.0, deg_to_rad(skill.shake) * 0.5))
+	_press(place, way.rotated(Vector3.UP, randfn(0.0, deg_to_rad(skill.shake) * 0.5)))
 	if ability is Blink:
 		_command.move = Runner.keys_for(way, yaw)
 	elif ability.hides:
 		_trigger.fire = false
 		_trigger.second = false
+
+
+func _press(place: int, aim: Vector3) -> void:
+	_keys.pressed[place] = true
+	_keys.held[place] = true
+	_keys.aim = aim
 	# Everything is different from now on.
 	_plan_left = 0.0
 
@@ -1207,12 +1213,15 @@ func _pick_guns() -> Array[int]:
 	return three
 
 
-## One that takes it somewhere, and one that does something else.
+## One that takes it somewhere, and one that does something else, if there is a choice.
 func _pick_abilities() -> Array[int]:
+	var all := Loadout.made_for(rules.mode, abilities)
+	if rules.mode != MatchRules.Mode.ABILITIES:
+		return all
 	var two: Array[int] = []
-	if rules.mode == MatchRules.Mode.ABILITIES and skill.moves:
+	if skill.moves:
 		for moves: bool in [true, false]:
-			two.append(range(abilities.size()).filter(func(i: int) -> bool: return abilities[i].moves_you == moves).pick_random())
+			two.append(all.filter(func(i: int) -> bool: return abilities[i].moves_you == moves).pick_random())
 	return two
 
 

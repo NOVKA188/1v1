@@ -16,7 +16,7 @@ const KATANA := 8
 const BUTTERFLY := 9
 const BAT := 11
 const REVOLVER := 10
-enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE }
+enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE, SLIPSTREAM }
 enum { DOUBLE_DASH, LONG_BREATH, FEATHERWEIGHT, THICK_SKIN }
 
 var _online: Variant
@@ -981,6 +981,53 @@ func test_a_rocket_that_you_bat_goes_after_them_in_both_games() -> void:
 	_tell_death(_here, ROCKET, true)
 	await _wait(0.2)
 	_check(not is_instance_valid(game.rocket) and _points(_player) == 1, "it got them, and that is your point")
+	await _part_from_dodgeball()
+
+
+func test_a_rocket_that_meets_your_trail_goes_after_them_in_both_games() -> void:
+	await _meet_for_dodgeball()
+	var game: Dodgeball = _game.dodgeball
+	await _wait(Dodgeball.BREAK + 0.1)
+	_heard.clear()
+	var before: Array[Node] = _game.find_children("*", "AudioStreamPlayer3D", true, false)
+	game.rocket.follow(_course(_there, _here, _player.middle() + _player.look() * 7.0, _player.look() * -30.0))
+	await _press("ability_1", 0.05)
+	await _wait(0.7)
+	var told := _told(_say.ABILITY)
+	_check(told.size() == 1 and told[0].slice(1, 3) == [_here, SLIPSTREAM], "they hear of your dash")
+	_check(_told(_say.ABILITY_OVER).size() == 1, "and when its trail is gone")
+	_check(_told(_say.TURN).size() == 1 and _told(_say.TURN)[0][1] == _here, "and that it sends the rocket back")
+	_check(_told(_say.CHASE).any(func(word: Array) -> bool: return word.slice(4, 6) == [_here, _there]), "after them")
+	_check(game.rocket.target == _game.rival() and _player.health == 100.0, "here, too")
+	_check(_sounds_in(_game, "slip_back.wav", before) == 1 and _sounds_in(_game, "bat_shot.wav", before) == 0, "with a sound of its own")
+	await _part_from_dodgeball()
+
+
+## Their game says when they begin, and only a moment later you can see them move.
+func test_you_see_the_trail_of_a_friend_and_what_it_sends_back() -> void:
+	await _meet_for_dodgeball()
+	var friend: Friend = _game.rival()
+	var from := friend.middle()
+	_link.tell([_say.ABILITY, _there, SLIPSTREAM, from, from + Vector3.BACK * 12.0])
+	var left := [29]
+	_moves = func() -> void:
+		if left[0] > 0:
+			left[0] -= 1
+			_look.position += Vector3.BACK * 12.0 / 29.0
+	await _wait(0.43)
+	_check(friend.uses.running.size() == 1, "it is not over yet")
+	var trail: SlipTrail = friend.uses.running[0].sight
+	_near(trail.length(), 12.0, 0.8, "metres of it")
+	var before: Array[Node] = _game.find_children("*", "AudioStreamPlayer3D", true, false)
+	var middle := from + Vector3.BACK * 6.0
+	_tell_chase(4, _there, _there, middle, Vector3.BACK * 20.0)
+	_link.tell([_say.TURN, _there, _there, 0, -1, middle, Vector3.BACK * 22.0])
+	await _wait(0.05)
+	_check(_sounds_in(_game, "slip_back.wav", before) == 1 and _sounds_in(_game, "bat_shot.wav", before) == 0, "you hear it, and no bat")
+	_link.tell([_say.ABILITY_OVER, _there, SLIPSTREAM, friend.middle(), false])
+	await _wait(0.1)
+	_check(friend.uses.running.is_empty() and not is_instance_valid(trail), "then it is gone")
+	_moves = Callable()
 	await _part_from_dodgeball()
 
 

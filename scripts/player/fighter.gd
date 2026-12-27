@@ -502,6 +502,11 @@ func is_safe() -> bool:
 	return uses.running.any(func(use: AbilityUse) -> bool: return use.ability.protects)
 
 
+## Shots that meet them right now fly back.
+func sends_back() -> bool:
+	return guns.swing_left > 0.0 or uses.running.any(func(use: AbilityUse) -> bool: return use.ability.sends_back)
+
+
 ## Hardly anybody can see them right now.
 func is_hidden() -> bool:
 	return uses.running.any(func(use: AbilityUse) -> bool: return use.ability.hides)
@@ -529,6 +534,11 @@ func blink(way: Vector3, distance: float) -> void:
 	position = state.position
 	_turn_with_gate(angle_difference(turned, state.turned))
 	_command.yaw = yaw
+
+
+## A dash to where they look, that far in so many seconds.
+func surge(way: Vector3, metres: float, seconds: float) -> void:
+	_mover.surge(state, way, metres, seconds, get_physics_process_delta_time())
 
 
 ## A line to that point pulls them there: that fast at most, that hard and for so many

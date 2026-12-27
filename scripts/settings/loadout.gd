@@ -2,8 +2,8 @@ class_name Loadout
 extends Resource
 ## What you take into the arena: three guns, in the order of their keys, and one blade. A
 ## match with abilities leaves you only the first gun, but gives you two of those as well.
-## You choose all of them in the menu. In dodgeball and sumo everybody has the same. Cards come
-## on top of this.
+## You choose all of them in the menu. In dodgeball and sumo everybody has the same: a bat, and
+## in dodgeball the ability that is made for it. Cards come on top of this.
 
 const SIZE := 3
 const ABILITIES := 2
@@ -60,10 +60,20 @@ func packed(all: Array[Gun], mode := MatchRules.Mode.GUNS) -> Array[int]:
 
 ## The numbers of the abilities you take into a match of that kind, in a list of all there are.
 func equipped(all: Array[Ability], mode: MatchRules.Mode) -> Array[int]:
+	if mode != MatchRules.Mode.ABILITIES:
+		return made_for(mode, all)
 	var found: Array[int] = []
-	if mode == MatchRules.Mode.ABILITIES:
-		for title in abilities:
-			found.append(all.find_custom(func(ability: Ability) -> bool: return ability.title == title))
+	for title in abilities:
+		found.append(all.find_custom(func(ability: Ability) -> bool: return ability.title == title))
+	return found
+
+
+## The numbers of all the abilities that there are for a match of that kind.
+static func made_for(mode: MatchRules.Mode, all: Array[Ability]) -> Array[int]:
+	var found: Array[int] = []
+	for i in all.size():
+		if all[i].mode == mode:
+			found.append(i)
 	return found
 
 
@@ -77,7 +87,7 @@ func mend(all: Array[Gun], all_abilities: Array[Ability]) -> void:
 		blade = Loadout.new().blade
 	guns = _without_nonsense(guns, Loadout.new().guns, known)
 	abilities = _without_nonsense(abilities, Loadout.new().abilities,
-			all_abilities.map(func(ability: Ability) -> String: return ability.title))
+			made_for(MatchRules.Mode.ABILITIES, all_abilities).map(func(i: int) -> String: return all_abilities[i].title))
 
 
 ## As many as there are to start with, all different, and only what is known.

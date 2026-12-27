@@ -40,6 +40,7 @@ var guns: Array[Gun] = [
 var abilities: Array[Ability] = [
 	Grapple.new(), Shockwave.new(), Blink.new(), Rewind.new(),
 	Barrier.new(), Swap.new(), Cloak.new(), Overdrive.new(),
+	Slipstream.new(),
 ]
 ## And for these.
 var cards: Array[Card] = [

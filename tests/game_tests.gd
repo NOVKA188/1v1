@@ -667,7 +667,8 @@ func test_the_abilities_page_puts_an_ability_on_a_key() -> void:
 	var pages: TabContainer = menu.get_node("%Pages")
 	var page: Control = pages.get_node("Abilities")
 	var cards := page.find_children("*", "AbilityCard", true, false)
-	_check(cards.size() == _settings.abilities.size(), "a card for each of the %d" % cards.size())
+	_check(cards.size() == Loadout.made_for(MatchRules.Mode.ABILITIES, _settings.abilities).size() and cards.size() >= 8,
+			"a card for each of the %d that you can choose" % cards.size())
 	var card: Variant = cards[2]
 	_check(card.ability.title == "Blink" and card.places.size() == 2 and not card.places[0].button_pressed, "Blink is not in use")
 	card.places[1].pressed.emit()
@@ -712,6 +713,14 @@ func test_a_match_with_abilities_has_its_own_signs_and_keys() -> void:
 	await _wait(0.05)
 	Input.action_release("gun_3")
 	_check(_player.guns.current == _player.carried[0], "a key without a gun does nothing")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
+	await _wait(0.1)
+	var from: Vector3 = _player.position
+	_check(seen.call(signs) == 1, "in dodgeball there is a sign for the dash")
+	Input.action_press("ability_1")
+	await _wait(0.05)
+	Input.action_release("ability_1")
+	_check(_player.uses.share_left(_player.equipped[0]) > 0.9 and _player.position.distance_to(from) > 1.5, "and the first key takes you away")
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
 	await _wait(0.1)
 	_check(_player.equipped.is_empty() and _player.carried.size() == 4 and seen.call(signs) == 0, "all is as before")

@@ -639,6 +639,31 @@ func test_the_rocket_of_a_dodgeball_match_flies_in_the_replay() -> void:
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
 
 
+func test_a_dash_leaves_its_trail_in_the_replay_too() -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DODGEBALL)
+	_fight(Level.DUMMY)
+	var recording: Recording = _game.recorder.recording
+	await _wait(0.5)
+	var start := recording.length
+	await _tap(&"ability_1")
+	await _wait(0.3)
+	var gone: float = _player.uses.running[0].sight.length()
+	await _wait(0.7)
+	_check(gone > 4.0, "%.1f m, up to a wall" % gone)
+	var screen: Variant = _show(recording, start - 12.0)
+	await _physics_ticks(12 + 40)
+	var use: AbilityUse = screen.actor(0).uses.running[0]
+	_check(use.ability is Slipstream, "it is a %s" % use.ability.title)
+	_near(use.sight.length(), gone, 0.8, "metres long there")
+	await _physics_ticks(60)
+	_check(screen.actor(0).uses.running.is_empty(), "and it is over")
+	screen.jump_to(start + 15.0)
+	await _physics_ticks(20)
+	_check(screen.actor(0).uses.running.size() == 1, "you can also jump to the middle of it")
+	screen.free()
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+
+
 ## Whatever breaks follows from when the round began and when it was over.
 func test_the_rim_of_a_ring_breaks_in_the_replay() -> void:
 	var recording := _made_up(50.0)

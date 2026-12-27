@@ -419,8 +419,8 @@ func has_room_to_blink(s: MoveState, way: Vector3, metres: float) -> bool:
 	var chest := s.position + Vector3.UP * PlayerMover.CHEST_HEIGHT
 	var end := chest + way * metres
 	var seconds := GOES_ON + maxf(s.velocity.y, 0.0) * 2.0 / _usual.gravity
-	var later := end + way * maxf(s.flat_speed(), _usual.run_speed) * seconds
-	var deepest := PlayerMover.CHEST_HEIGHT + DEEPEST_AIR_DASH
+	var later := end + Vector3(way.x, 0.0, way.z).normalized() * maxf(s.flat_speed(), _usual.run_speed) * seconds
+	var deepest := PlayerMover.CHEST_HEIGHT + DEEPEST_AIR_DASH + maxf(way.y, 0.0) * metres
 	return (not _blocked(chest, end + way * PlayerMover.RADIUS) and _blocked(end, end + Vector3.DOWN * deepest)
 			and (_blocked(end, later) or _has_floor(end, later, deepest)))
 

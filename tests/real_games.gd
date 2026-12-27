@@ -97,7 +97,8 @@ func _initialize() -> void:
 	if _kind:
 		settings.rules.mode = OTHERS[_kind][0]
 		settings.rules.map = OTHERS[_kind][1]
-	_batter = Batter.new(_player, BotSkill.of(MatchRules.Opponent.HARD))
+	# It only has to see whether there is room for a dash, not to find a way.
+	_batter = Batter.new(_player, BotSkill.of(MatchRules.Opponent.HARD), Pilot.new(_player.get_world_3d().space, null))
 	_take_pair(settings, 0.0)
 	settings.change(settings.loadout, &"guns", PackedStringArray(GUNS[_number]))
 	settings.change(settings.loadout, &"blade", BLADES[_number % BLADES.size()])
@@ -261,6 +262,7 @@ func _bat() -> void:
 	_batter.swing(trigger)
 	_hold("fire", trigger.fire)
 	_hold("zoom", trigger.second)
+	_hold("ability_1", _batter.dashes())
 
 
 func _take_pair(settings: Variant, seconds: float) -> void:
@@ -383,8 +385,8 @@ func _compare(all: Array) -> Array[String]:
 		var truth: Dictionary = own.fighters[seat]
 		problems.append_array(own.mistakes)
 		kills += all[0].fighters[seat].counts[1]
-		print("%s: health %.2f, accuracy %s, %d cards, and points, kills, deaths, assists: %s" % [
-				Seat.NAMES[seat], truth.health, truth.accuracy, truth.cards.size(), all[0].fighters[seat].counts])
+		print("%s: health %.2f, accuracy %s, %d cards, %d uses of an ability, and points, kills, deaths, assists: %s" % [
+				Seat.NAMES[seat], truth.health, truth.accuracy, truth.cards.size(), truth.used, all[0].fighters[seat].counts])
 		for other: Dictionary in all:
 			var there: Dictionary = other.fighters[seat]
 			var whom := "%s's game, about %s" % [Seat.NAMES[other.seat], Seat.NAMES[seat]]

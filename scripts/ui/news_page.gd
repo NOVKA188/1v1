@@ -4,6 +4,12 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.27.0": [
+		["A dash that sends it back", "In dodgeball {ability_1} is a dash of its own now: 12 m to where you look, also up or across the pit. If the rocket touches you on the way, it flies off where you face"],
+		["Your trail does that, too", "It stays behind you for a quarter of a second. So dash past the rocket or away from it, and it flies into your trail"],
+		["Ready again after 8 seconds", "The sign at the bottom of the screen shows it. Until then you have your bat"],
+		["The computer", "It dashes as well, the faster the rocket is for it, the more often. And whoever falls into the pit may now get out of it again"],
+	],
 	"0.26.0": [
 		["It flies where you face", "In dodgeball the rocket now goes straight on for 8 m where you look, and only then turns to them. Send it to the side, over a roof or behind you, and you see it go there"],
 		["Hit first, then look", "For a tenth of a second it hangs at your bat and turns along with you, until it leaves"],

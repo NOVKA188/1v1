@@ -1381,6 +1381,27 @@ def rim_breaks():
     )
 
 
+def slipstream():
+    """On top of the rush of a dash: the air is cut open, and sings for a moment."""
+    return pressed(mix(
+        whoosh(0.5, 900, 6200, 1800, width=0.7) * envelope(0.5, 0.05, 0.1) * 1.2,
+        ring(0.6, 2093.0, 0.16) * 0.22,
+        later(0.04, ring(0.5, 3136.0, 0.1) * 0.12),
+        tone(0.25, 190, 60, 0.05) * envelope(0.25, 0.004, 0.06) * 0.6,
+    ), 1.8)
+
+
+def slip_back():
+    """A rocket flies into that, and rings off it higher than off a bat."""
+    return pressed(mix(
+        crack(0.05, 1800, 11000, 0.006) * 0.9,
+        punch(0.2, 320, 100, 0.04) * 0.7,
+        ping(0.9, 1975.5, 0.17) * 0.5,
+        ping(0.6, 3951.0, 0.09) * 0.35,
+        later(0.02, whoosh(0.45, 1600, 5200, 1000, width=0.7) * envelope(0.45, 0.02, 0.11) * 0.9),
+    ), 2.0)
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1418,6 +1439,7 @@ if __name__ == "__main__":
         dodge_loop, dodge_serve, dodge_on_you,
         card,
         rim_breaks,
+        slipstream, slip_back,
     ]):
         if make:
             save_changed(make, seed)
