@@ -24,8 +24,8 @@ tools/test.sh gun_tests  # one file
 - First commit the sources. Then run `release/build.sh`, try the game, and commit
   `release/1v1-update.zip` and `release/Version.txt` as "Publish version X".
   `1v1-windows.zip` only changes along with Godot.
-- The push starts the workflow "New version". It tries the game on a real Windows for 10 to
-  15 minutes. Look at how it ends, because nothing else here runs on Windows with
+- The push starts the workflow "New version". It tries the game on a real Windows for 6 to
+  10 minutes. Look at how it ends, because nothing else here runs on Windows with
   Direct3D 12.
 
 ## What holds for everything new
