@@ -265,18 +265,20 @@ func test_it_hangs_at_the_bat_for_a_moment() -> void:
 	_check(_look_of(rocket).global_position.distance_to(at) > 0.3, "and then it is off")
 
 
-## It does not matter where they are, nor how fast it is.
+## It does not matter how far away they are, nor how fast it is.
 func test_it_flies_where_you_face() -> void:
-	for speed: float in [18.0, 60.0]:
-		for look: Vector3 in [Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK, Vector3(-1, 0, 1), Vector3.LEFT, Vector3(1, 1.4, 0)]:
-			await _court(FAR)
-			var way := look.normalized()
-			var rocket := _bat_away(way, speed)
-			await _until(func() -> bool: return not is_instance_valid(rocket) or rocket.global_position.distance_to(_shooter.eyes()) > 7.0)
-			var off := rad_to_deg(way.angle_to(rocket.global_position - _shooter.eyes())) if is_instance_valid(rocket) else INF
-			_check(off < 6.0, "%.0f m/s and facing %.1v: 7 m away it is %.1f degrees off" % [speed, way, off])
-			await _wait(4.0 * 18.0 / speed)
-			_check(_ends.size() == 1, "%.0f m/s and facing %.1v: then it turns to them" % [speed, way])
+	for distance: float in [FAR, 9.0]:
+		for speed: float in [18.0, 60.0]:
+			for look: Vector3 in [Vector3.RIGHT, Vector3(1, 0, 1), Vector3.BACK, Vector3(-1, 0, 1), Vector3.LEFT, Vector3(1, 1.4, 0)]:
+				await _court(distance)
+				var way := look.normalized()
+				var rocket := _bat_away(way, speed)
+				await _until(func() -> bool: return not is_instance_valid(rocket) or rocket.global_position.distance_to(_shooter.eyes()) > 7.0)
+				var off := rad_to_deg(way.angle_to(rocket.global_position - _shooter.eyes())) if is_instance_valid(rocket) else INF
+				var words := "%.0f m apart, %.0f m/s and facing %.1v" % [distance, speed, way]
+				_check(off < 6.0, "%s: 7 m away it is %.1f degrees off" % [words, off])
+				await _until(func() -> bool: return _ends.size() == 1)
+				_check(_ends.size() == 1, "%s: then it turns to them" % words)
 
 
 ## You have to look at it to hit it, and then you look where you want it.
@@ -311,8 +313,8 @@ func test_it_turns_early_enough_to_get_them() -> void:
 			while _ends.is_empty() and seconds < 4.0:
 				await _physics_ticks(1)
 				seconds += TICK
-			# Half as long again as the straight way, and the time that they have to see it.
-			var most := 12.0 * 1.5 / speed + lerpf(0.12, 0.35, inverse_lerp(18.0, 100.0, speed))
+			# Not twice as long as the straight way, and the time that they have to see it.
+			var most := 12.0 * 1.9 / speed + lerpf(0.12, 0.35, inverse_lerp(18.0, 100.0, speed))
 			_check(seconds < most, "%.0f degrees aside and %.0f m/s: after %.2f s, %.2f at most" % [degrees, speed, seconds, most])
 
 

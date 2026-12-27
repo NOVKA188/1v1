@@ -78,10 +78,10 @@ const ABOUT_A_FIGHTER := {
 	Say.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 	# What the game of that fighter has decided about the rocket of a dodgeball match: in which
 	# match, the count of that, who hit it last, and whom it is after or -1 if it is over. Then
-	# where it is, how fast, seconds since it left the bat, whether anybody has hit it at all, and
-	# how much of its speed a curve has left it.
+	# where it is, how fast, seconds since it left the bat, whether anybody has hit it at all,
+	# whether it has pointed at them since, and how much of its speed a curve has left it.
 	Say.CHASE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT, TYPE_BOOL,
-			TYPE_FLOAT],
+			TYPE_BOOL, TYPE_FLOAT],
 	# In which match, and all the cards that they have by now.
 	Say.CARDS: [TYPE_INT, TYPE_INT, TYPE_PACKED_INT32_ARRAY],
 }
@@ -339,7 +339,7 @@ func _on_rocket_went_on(is_ours: bool) -> void:
 	if is_ours:
 		var now := _match.dodgeball.course()
 		_tell_all([Say.CHASE, _player.seat, _round, _match.dodgeball.count, _seat_of(now.by), _seat_of(now.after), now.at,
-				now.velocity, now.age, now.is_turned, now.pace])
+				now.velocity, now.age, now.is_turned, now.is_on_to_them, now.pace])
 
 
 ## A shot from here hit a friend, so their game has to hear about it.
@@ -640,7 +640,8 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			now.velocity = message[7]
 			now.age = message[8]
 			now.is_turned = message[9]
-			now.pace = message[10]
+			now.is_on_to_them = message[10]
+			now.pace = message[11]
 			_match.dodgeball.hear(message[3], now, who.ping * 0.5)
 		Say.CARDS when message[2] == _round and Settings.rules.has_cards() and Deck.is_fair(Settings.cards, message[3]):
 			who.show_cards(message[3])

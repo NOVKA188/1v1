@@ -26,12 +26,17 @@ const THICK := 0.2
 ## fast. So you see it come, and whom it is after.
 const FIRST_SPEED := 18.0
 const RISES_FOR := 1.2
-## Whoever sends it back sees it fly where they look: straight on for that many metres, unless
-## it has to turn sooner to get them at all. It begins to do that a little early.
+## Whoever sends it back sees it fly where they look: straight on for that many metres. Then it
+## turns to somebody else, for the first time as tightly as it has to, but never in a smaller
+## circle than this, in metres. It only begins sooner if it would fly past them, and a little
+## before the last moment for that.
 const STRAIGHT := 8.0
+const FIRST_CIRCLE := 2.5
 const EARLY := 1.1
-## The circle it turns in then, and the smallest one, in metres. It gets there over so many
-## metres. Otherwise somebody could stay inside that circle for ever.
+## Once it has pointed at them, within so many degrees, it only turns in circles like this one,
+## so they can get out of its way. But over so many metres these shrink to the smallest one, or
+## somebody could stay inside of them for ever.
+const ON_TO_THEM := 10.0
 const CIRCLE := 5.5
 const SMALLEST_CIRCLE := 0.4
 const SHRINKS_OVER := 40.0
@@ -82,6 +87,8 @@ class Course:
 	var age := 0.0
 	## Somebody has sent it back, so it is no new one. Alone, they are who it is after, too.
 	var is_turned := false
+	## It has pointed at whoever it is after since then.
+	var is_on_to_them := false
 	## How much of its speed a curve has left it.
 	var pace := 1.0
 
@@ -100,6 +107,8 @@ var has_struck := false
 var _waits := false
 ## Its way is settled, because it has left whoever sent it back.
 var _has_left := false
+## It has pointed at whoever it is after since then. A new one is after them from the start.
+var _is_on_to_them := false
 ## How much of its speed a curve has left it right now.
 var _pace := 1.0
 var _color: ShaderMaterial
@@ -124,6 +133,7 @@ func _init(launcher: Launcher, first: Course) -> void:
 	add_child(_roar)
 	target = first.after
 	is_turned = first.is_turned
+	_is_on_to_them = first.is_on_to_them
 	_age = first.age
 	_pace = first.pace
 
@@ -176,6 +186,7 @@ func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> v
 	super(by, new_number, at, new_velocity)
 	_waits = false
 	_has_left = false
+	_is_on_to_them = false
 	_pace = 1.0
 	target = _next_after(by, new_velocity)
 	_age = -maxf(HANGS, _warning())
@@ -200,6 +211,7 @@ func course() -> Course:
 	now.velocity = velocity
 	now.age = _age
 	now.is_turned = is_turned
+	now.is_on_to_them = _is_on_to_them
 	now.pace = _pace
 	return now
 
@@ -212,6 +224,7 @@ func follow(now: Course, late := 0.0) -> void:
 	velocity = now.velocity
 	global_position = now.at
 	is_turned = now.is_turned
+	_is_on_to_them = now.is_on_to_them
 	_age = now.age
 	_pace = clampf(now.pace, 1.0 - LOSES, 1.0)
 	_waits = false
@@ -239,15 +252,18 @@ func comes_within(metres: float, moving: Vector3) -> float:
 	var at := global_position
 	var way := velocity.normalized()
 	var pace := _pace
+	var is_on_to_them := _is_on_to_them
 	var hangs := maxf(-_age, 0.0)
 	for i in roundi(THINK_AHEAD / THINK):
 		var time := hangs + i * THINK
 		if at.distance_to(target.eyes() + moving * time) < metres:
 			return time
 		var there := target.middle() + moving * time - at
-		var bend := _bend_at(_age + time, way.angle_to(there), there.length())
+		var off := way.angle_to(there)
+		is_on_to_them = is_on_to_them or _points_at_them(off)
+		var bend := _bend_at(_age + time, off, there.length(), is_on_to_them)
 		var speed := _speed_at(_age + time)
-		pace = _pace_after(pace, way.angle_to(there), bend, speed, THINK)
+		pace = _pace_after(pace, off, bend, speed, THINK)
 		way = _bent(way, there.normalized(), bend * speed * pace * THINK)
 		at += way * speed * pace * THINK
 	return INF
@@ -292,7 +308,9 @@ func _go_on(delta: float) -> void:
 	var there := _heading(delta) - global_position
 	var way := velocity.normalized()
 	var off := way.angle_to(there)
-	var bend := _bend_at(_age, off, there.length(), _blind_for == 0.0)
+	var sees_them := _blind_for == 0.0
+	_is_on_to_them = _is_on_to_them or (sees_them and _points_at_them(off))
+	var bend := _bend_at(_age, off, there.length(), _is_on_to_them, sees_them)
 	var speed := _speed_at(_age)
 	_pace = _pace_after(_pace, off, bend, speed, delta)
 	var metres := speed * _pace * delta
@@ -336,15 +354,24 @@ func _is_sent_from_here() -> bool:
 	return is_instance_valid(shooter) and shooter.decides_hits()
 
 
+## Whether they are only so many radians off its way. A new one is after them in any case.
+func _points_at_them(off: float) -> bool:
+	return not is_turned or off < deg_to_rad(ON_TO_THEM)
+
+
 ## How far it turns on each metre at most, in radians. What it wants to get to is that far off
 ## its way, also in radians, and so many metres away.
-func _bend_at(age: float, off: float, far: float, sees_them := true) -> float:
+func _bend_at(age: float, off: float, far: float, is_on_to_them: bool, sees_them := true) -> float:
 	var flown := velocity.length() * age - STRAIGHT
 	# The circle that would take it there from here.
-	var circle := far / maxf(2.0 * sin(minf(off, PI * 0.5)), 0.01)
-	if is_turned and flown < 0.0 and circle > CIRCLE * EARLY:
+	var needed := far / maxf(2.0 * sin(minf(off, PI * 0.5)), 0.01)
+	var passes_them := sees_them and off < PI * 0.5 and needed < FIRST_CIRCLE * EARLY
+	if not is_on_to_them and flown < 0.0 and not passes_them:
 		return 0.0
-	return 1.0 / (lerpf(CIRCLE, SMALLEST_CIRCLE, clampf(flown / SHRINKS_OVER, 0.0, 1.0)) if sees_them else AROUND_CORNERS)
+	if not sees_them:
+		return 1.0 / AROUND_CORNERS
+	var circle := lerpf(CIRCLE, SMALLEST_CIRCLE, clampf(flown / SHRINKS_OVER, 0.0, 1.0))
+	return 1.0 / (circle if is_on_to_them else minf(circle, maxf(needed, FIRST_CIRCLE)))
 
 
 ## In m/s, without a curve.

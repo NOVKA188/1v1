@@ -378,7 +378,8 @@ func _show(event: Array) -> void:
 			now.velocity = event[5]
 			now.age = event[6]
 			now.is_turned = event[7]
-			now.pace = event[8]
+			now.is_on_to_them = event[8]
+			now.pace = event[9]
 			_dodgeball.hear(0, now, _seconds_since(event))
 		What.WOUND when not who.down:
 			var hit := _hit(who, event[3], event[4], event[7])

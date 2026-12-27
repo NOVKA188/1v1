@@ -105,7 +105,10 @@ func test_it_looks_where_it_has_to_fly_until_it_has_left() -> void:
 	var aside := 0
 	for i in TRIES:
 		await _meet(Level.EXTRA_HARD)
-		var rocket := _send(25.0)
+		var other := _fighter(Vector3(FAR * 0.3, 0, FAR * 0.9))
+		await _wait(0.3)
+		# It comes from somewhere else than it has to go.
+		var rocket := _send(25.0, other if _bot._enemy == _target else _target)
 		while not rocket.has_struck and rocket.target == _bot:
 			await _physics_ticks(1)
 		if rocket.has_struck:
@@ -207,7 +210,7 @@ func _is_met(rocket: DodgeRocket) -> bool:
 
 ## Degrees between where the computer looks and where it wants the rocket to fly.
 func _looks_past_its_way() -> float:
-	return rad_to_deg(_bot.look().angle_to(_bot._batter._there(_target.middle())))
+	return rad_to_deg(_bot.look().angle_to(_bot._batter._there(_bot._enemy.middle())))
 
 
 ## Whoever you fight runs along with it, right in front of its bat.

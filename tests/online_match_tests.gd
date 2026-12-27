@@ -217,7 +217,7 @@ func _round_of(as_host: bool) -> int:
 
 
 func _tell_chase(count: int, by: int, after: int, at: Vector3, velocity: Vector3, age := 0.5) -> void:
-	_link.tell([_say.CHASE, _there, _game.online._round, count, by, after, at, velocity, age, by != after, 1.0])
+	_link.tell([_say.CHASE, _there, _game.online._round, count, by, after, at, velocity, age, by != after, false, 1.0])
 
 
 ## The same for this game, by the seats.

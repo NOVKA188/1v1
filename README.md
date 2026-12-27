@@ -222,8 +222,7 @@ somebody else.
 - It flies where you face. For a tenth of a second it hangs at your bat and turns along with
   you, so you can hit it first and then look where you want it. Then it goes straight on for
   8 m before it turns to whoever is closest to there. Aim past them, and it comes around a
-  corner, over a roof, or from behind. Only if they are so close that it would fly past them,
-  it turns sooner.
+  corner, over a roof, or from behind. Only if it would pass right by them, it turns sooner.
 - While it is after you, there is a ring around it, and two short notes tell you when it has
   turned to you. If you cannot see it, there is a bigger ring at the edge of the screen, with
   an arrow that points to where it comes from. A second ring closes in, and when the two meet
