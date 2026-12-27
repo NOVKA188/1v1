@@ -6,6 +6,7 @@ extends SubViewport
 ## instead of the one of the match, and this one is all you hear.
 
 signal somebody_died(who: Fighter, hit: Hit)
+signal somebody_picked(who: Fighter, card: int)
 ## It shows what somebody else sees, or the same one from another side.
 signal watched(who: Actor)
 ## The window shows something else again.
@@ -14,7 +15,8 @@ signal left
 const What := Recording.What
 ## What somebody does happens on their own time, see _late. What is done to them happens on
 ## that of whoever you watch.
-const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.GESTURE, What.ABILITY, What.ABILITY_OVER, What.TURN]
+const OWN_DOINGS := [What.MOVE, What.SHOT, What.LOAD, What.BURST, What.GESTURE, What.ABILITY, What.ABILITY_OVER, What.TURN,
+	What.CARDS]
 ## Ticks per second in which being late may change without anybody noticing.
 const CATCH_UP := 12.0
 ## Nothing takes longer to load or to come back, in ticks.
@@ -32,6 +34,7 @@ var tuning := MoveTuning.new()
 var rules := MatchRules.new()
 var arsenal: Array[Gun] = []
 var abilities: Array[Ability] = []
+var deck: Array[Card] = []
 ## Whoever you look through the eyes of. Null while nobody watches.
 var star: Actor
 
@@ -114,6 +117,7 @@ func jump_to(when: float) -> void:
 	_bring_actors()
 	_find_kills()
 	for role: int in _actors:
+		_actors[role].cards = _cards_of(role)
 		_actors[role].jump_to(recording.look(role, _time_of(role)))
 	for pack: HealthPack in _packs():
 		pack.renew()
@@ -285,11 +289,20 @@ func _bring_actors() -> void:
 		new.rules = rules
 		new.arsenal = arsenal
 		new.abilities = abilities
+		new.deck = deck
 		_actors[role] = new
 		_dress(role)
 		_late[role] = _lateness(role)
 		_cast.add_child(new)
+		new.cards = _cards_of(role)
+		new.picked.connect(func(card: int) -> void: somebody_picked.emit(new, card))
 		new.jump_to(recording.look(role, _time_of(role)))
+
+
+## All that they had picked by then.
+func _cards_of(role: int) -> PackedInt32Array:
+	var last := recording.last_cards(role, _time_of(role))
+	return last[3] if last and Deck.is_fair(deck, last[3]) else PackedInt32Array()
 
 
 ## In the paint that they had, unless you do not want to see that of others.
@@ -346,6 +359,8 @@ func _show(event: Array) -> void:
 			who.show_end_of_ability(event[3], event[4], event[5])
 		What.TURN when _actors.has(event[3]):
 			who.show_turn(_actors[event[3]], event[4], event[5], event[6], event[7])
+		What.CARDS when Deck.is_fair(deck, event[3]):
+			who.show_cards(event[3])
 		What.CHASE:
 			var now := DodgeRocket.Course.new()
 			now.by = who

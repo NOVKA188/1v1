@@ -35,13 +35,17 @@ tools/test.sh gun_tests  # one file
 - The screen stays calm: no names of moves, thin little circles, and explanations only
   behind a "More" button.
 - Everybody carries a melee weapon and three guns, or one gun and two abilities, and in
-  dodgeball only a bat. Each new weapon needs a trick of its own (`inspect`, Y), a dead body of its own (`scripts/bodies`),
-  a picture in the kill feed, and motions that show whether it is loading or only getting
-  ready again. The computer has to know how to use it, and the README, "How to play" and the
-  news have to tell about it.
+  dodgeball only a bat. With cards it is three guns and one card more after each death. Each
+  new weapon needs a trick of its own (`inspect`, Y), a dead body of its own
+  (`scripts/bodies`), a picture in the kill feed, and motions that show whether it is loading
+  or only getting ready again. The computer has to know how to use it, and the README, "How to
+  play" and the news have to tell about it.
 - These stay in every mode: the Desert Eagle takes 55 health with a shot to the body, and
   one to the head has enough for three people. A hard strike in the back always kills. Shots
   while sliding use up nothing. Every gun strays less when zoomed in.
+- A card never changes what a shot takes, plain jumps or gravity, so skill still wins. A new
+  one needs a picture, one short line that fits into its box, and a row in the README. The
+  computer has to know what it does to it.
 - Maps are built the way people build them for one against one: ways in circles, no dead
   ends, both sides equal. Those for a free for all have a theme and something to ride,
   fall into or go through.
@@ -62,11 +66,11 @@ tools/test.sh gun_tests  # one file
   words. "Cannot infer the type" is an error, so write the type.
 - `.uid` and `.import` files belong into git. After adding a class, a shader or a sound, run
   `godot --headless --import` twice. The second time it must not find anything wrong.
-- Guns, maps, modes, opponents and abilities are saved and sent as numbers. Add new ones at
-  the end and never change the order. The same goes for `Say` in `online_match.gd`.
+- Guns, maps, modes, opponents, abilities and cards are saved and sent as numbers. Add new
+  ones at the end and never change the order. The same goes for `Say` in `online_match.gd`.
 - Tests and other scripts started with `-s` are compiled before the autoloads `Settings` and
   `Online` exist. So whatever they name as a type must not use those: movement, fighters,
-  guns, abilities, bodies, effects and the computer are handed their numbers instead, and
+  guns, abilities, cards, bodies, effects and the computer are handed their numbers instead, and
   `settings.gd` itself must not name `Online`. For the rest there is `load()` and `Variant`,
   after `await process_frame`.
 - Online, the game of whoever fired decides what a shot hits, and the game of whoever is hit

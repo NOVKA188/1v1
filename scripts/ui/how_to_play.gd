@@ -1,6 +1,8 @@
 extends ChapterPage
 ## The page of the menu that explains what you can do, and with which keys.
 
+## The chapter that also tells about each card there is, with the numbers it has right now.
+const ABOUT_CARDS := "Cards"
 ## Only the admin gets to see this one.
 const FOR_THE_ADMIN := [
 	["F1 or the key left of 1", "The console. It changes every value of the game, alone and with friends. It only opens on this PC, because the key is here"],
@@ -56,6 +58,13 @@ const CHAPTERS := {
 		["Cloak", "Hardly anybody sees you, as long as you are slow and far away. A shot or another ability gives you away"],
 		["Overdrive", "For a few seconds you run, shoot and load faster, and are not tired"],
 	],
+	"Cards": [
+		["Match, Mode", "With cards you have your three guns as usual, but each time you die, you pick one of three cards. It is yours until the match ends, so whoever is behind gets stronger"],
+		["{gun_1}, {gun_2}, {gun_3}", "Take the first, the second or the third one, while you wait to be back. {jump} brings you back early, but only once you have one. If you cannot decide, you get any of them"],
+		["Next to your health", "The cards you have. With {all scores} you see those of everybody"],
+		["An ability", "The eight from above are cards, too. The first one you get is on {ability_1} and the second one on {ability_2}. Nobody has more than two"],
+		["Free for all", "There you get none for blowing yourself up or falling somewhere. In a duel you do, because the other one gets the point"],
+	],
 	"Dodgeball": [
 		["Match, Mode", "With dodgeball everybody only has a bat, and there is a single rocket. It passes through everybody else and kills whoever it is after"],
 		["Ring around the rocket", "It is after you. A second ring closes in, and when the two meet it is time to swing. Out of view, a bigger ring is at the edge of the screen, with an arrow that points to where it comes from"],
@@ -85,9 +94,15 @@ func _init() -> void:
 	super()
 	name = "How to play"
 	for chapter: String in CHAPTERS:
-		_add_chapter(chapter, CHAPTERS[chapter])
+		_add_chapter(chapter, CHAPTERS[chapter] + (_each_card() if chapter == ABOUT_CARDS else []))
 	if Settings.admin.is_here():
 		_add_chapter("Admin", FOR_THE_ADMIN)
+
+
+## The abilities have a chapter of their own.
+func _each_card() -> Array:
+	return Settings.cards.filter(func(card: Card) -> bool: return not card is LearnedAbility)\
+			.map(func(card: Card) -> Array: return [card.title, "{%s}" % card.title])
 
 
 func _meanings() -> Dictionary:
@@ -96,9 +111,12 @@ func _meanings() -> Dictionary:
 	if rules.reveal_after > 0.0:
 		hiding = "Make no sound for %d seconds, and they see you through walls. Standing and sneaking make none" % rules.reveal_after
 	var by_keys := Settings.options.wall_jump == GameOptions.WallJump.KEYS
-	return {
+	var meanings := {
 		goal = str(rules.kills_to_win),
 		hiding = hiding,
 		wall_jump = "where your keys for running point" if by_keys else "where you look",
 		push = str(roundi(Fighter.PUSHED_IN)),
 	}
+	for card in Settings.cards:
+		meanings[card.title] = card.line()
+	return meanings

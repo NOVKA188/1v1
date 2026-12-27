@@ -19,6 +19,7 @@ var shot_model: PackedScene
 func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	var way := lifted(_strayed(aim, number, SPREAD_STEPS, spread_at(shooter.zoomed)))
 	var shot := Projectile.new(self, shooter, way * flight_speed, number)
+	shot.bounces = shooter.perks.bounces
 	shooter.get_parent().add_child(shot)
 	shot.place(eyes, shooter.muzzle())
 

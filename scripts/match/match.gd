@@ -5,13 +5,15 @@ extends Node3D
 ##
 ## With two of you it is a duel: whoever dies gives the other one the point, no matter
 ## how. With more it is a free for all, in which only your own kills count. In dodgeball
-## that is the same, but a single rocket does nearly all the killing.
+## that is the same, but a single rocket does nearly all the killing. In a match with cards,
+## whoever gives away a point gets one of those for it.
 
 ## The score changed, or what it is about.
 signal scored
 signal ended(winner: Fighter)
 ## Whether it counts or not.
 signal somebody_died(who: Fighter, hit: Hit)
+signal somebody_picked(who: Fighter, card: int)
 ## A friend who was called that is not there any more.
 signal friend_left(title: String, is_lost: bool)
 
@@ -187,6 +189,7 @@ func _add(who: Fighter, seat: int) -> void:
 	who.rules = Settings.rules
 	who.arsenal = Settings.guns
 	who.abilities = Settings.abilities
+	who.deck = Settings.cards
 	add_child(who)
 	_watch(who)
 	if online:
@@ -208,6 +211,7 @@ func _watch(who: Fighter) -> void:
 	who.died.connect(_on_died.bind(who))
 	who.fired.connect(_on_fired.bind(who))
 	who.landed_hit.connect(_on_landed_hit)
+	who.picked.connect(func(card: int) -> void: somebody_picked.emit(who, card))
 	recorder.watch(who)
 
 
@@ -259,6 +263,8 @@ func start(held := 0.0) -> void:
 	for seat in Seat.MOST:
 		tallies[seat] = Tally.new()
 	for who in everybody():
+		who.offer = PackedInt32Array()
+		who.cards = PackedInt32Array()
 		who.start_over(held)
 	for pack: HealthPack in Nearby.all(HealthPack.GROUP, self):
 		pack.renew()
@@ -372,8 +378,12 @@ func _counts_for_accuracy(who: Fighter, which: Gun) -> bool:
 
 func _on_died(hit: Hit, who: Fighter) -> void:
 	somebody_died.emit(who, hit)
-	if _is_over or Online.is_guest() or others().is_empty():
-		return
+	if not (_is_over or Online.is_guest() or others().is_empty()):
+		_count(hit, who)
+	_deal(hit, who)
+
+
+func _count(hit: Hit, who: Fighter) -> void:
 	tally_of(who).deaths += 1
 	if hit.shooter != who:
 		tally_of(hit.shooter).kills += 1
@@ -392,11 +402,20 @@ func _on_died(hit: Hit, who: Fighter) -> void:
 		online.tell_score()
 
 
+## In a free for all, nobody gets a card for jumping into the lava. Alone you do, to try them
+## out. Every game deals to those that it moves.
+func _deal(hit: Hit, who: Fighter) -> void:
+	var is_worth_it := hit.shooter != who or everybody().size() < 3
+	if Settings.rules.has_cards() and is_worth_it and not _is_over and who.decides_hits() and who.plays_cards():
+		who.offer = Deck.deal(who.deck, who.cards)
+
+
 ## The last one to die stays down, and everybody has a moment to look at it.
 func _end() -> void:
 	_is_over = true
 	_start_wait = LAST_LOOK
 	for who in everybody():
+		who.offer = PackedInt32Array()
 		if who.down:
 			who.stay_down(INF)
 	dodgeball.stop()

@@ -4,7 +4,8 @@ extends SceneTree
 ##   godot --headless -s tests/real_games.gd
 ## That is two of them. With "-- 5" at the end it is five, all against all, in the amusement
 ## park, and each begins on the roller coaster.
-## With "-- 2 abilities" they have those, too, and with "-- 2 dodgeball" only bats and a rocket.
+## With "-- 2 abilities" they have those, too, with "-- 2 dodgeball" only bats and a rocket, and
+## with "-- 2 cards" everybody picks a card after each death.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
 const Tests := preload("res://tests/run_tests.gd")
@@ -12,8 +13,10 @@ const Tests := preload("res://tests/run_tests.gd")
 const RESULT := "user://real_game_%d.txt"
 ## Seconds. All games go by the same clock, because a busy PC may run one of them slower.
 const FIGHT := 60.0
-## Long enough for the last grenade to go off, and for whoever it hits to be back.
+## Long enough for the last grenade to go off, and for whoever it hits to be back. With cards that
+## takes longer, and whoever gets killed may leave one more grenade behind.
 const CALM := 7.0
+const CALM_WITH_CARDS := 13.0
 ## Between them they carry everything.
 const GUNS := [
 	["Rifle", "Rocket launcher", "Grenade launcher"],
@@ -28,6 +31,7 @@ const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
 const OTHERS := {
 	"abilities": [MatchRules.Mode.ABILITIES, MatchRules.Map.OCTAGON],
 	"dodgeball": [MatchRules.Mode.DODGEBALL, MatchRules.Map.LAUNCH_SITE],
+	"cards": [MatchRules.Mode.CARDS, MatchRules.Map.YIN_YANG],
 }
 ## Each goes through all of these, and starts with another pair. This many seconds later
 ## comes the next, with a new life.
@@ -37,6 +41,8 @@ const NEXT_PAIR := 15.0
 ## test, and in the middle of the fight that guest opens the console and types this.
 const KEY_FILE := "user://real_games.key"
 const ORDERS := {10.0: "rail damage 45", 15.0: "run speed 10.5", 20.0: "reset rail", 25.0: "rocket damage 60"}
+## So much health may somebody's wounds have closed by until another game hears of it.
+const MENDED := 5.0
 ## A rocket that ends closer than this to the middle of somebody has got them, in metres.
 const AT_THEM := 2.5
 const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 10.5}}
@@ -118,7 +124,8 @@ func _initialize() -> void:
 	var began := Time.get_ticks_msec()
 	var seconds := 0.0
 	var ticks := 0
-	while seconds < FIGHT + CALM:
+	var end := FIGHT + (CALM_WITH_CARDS if _kind == "cards" else CALM)
+	while seconds < end:
 		if seconds < FIGHT:
 			_fight(ticks)
 			_bat()
@@ -234,7 +241,7 @@ func _fight(tick: int) -> void:
 	_hold("fire", tick % 240 < 200 and not Input.is_action_pressed("zoom")
 			and Trace.is_clear(_player, _player.eyes(), target.middle()))
 	for place in Loadout.ABILITIES:
-		_hold("ability_%d" % (place + 1), _kind == "abilities" and (tick + place * 90) % 180 < 60)
+		_hold("ability_%d" % (place + 1), _kind in ["abilities", "cards"] and (tick + place * 90) % 180 < 60)
 
 
 ## Turns to the rocket of a dodgeball match when it comes, and sends it to whoever is nearest.
@@ -309,6 +316,8 @@ func _what_is_seen() -> Dictionary:
 			counts = tally.counts(),
 			accuracy = tally.accuracy(),
 			used = who.uses.count - (_in_vain if who == _player else 0),
+			cards = who.cards,
+			mends = who.health < who.most_health() and who.perks.healing > 0.0,
 			paint = who.paintwork.to_bytes().hex_encode().md5_text() if not who.paintwork.is_blank() else "none",
 		}
 	return fighters
@@ -362,8 +371,8 @@ func _compare(all: Array) -> Array[String]:
 		var truth: Dictionary = own.fighters[seat]
 		problems.append_array(own.mistakes)
 		kills += all[0].fighters[seat].counts[1]
-		print("%s: health %.2f, accuracy %s, and points, kills, deaths, assists: %s" % [
-				Seat.NAMES[seat], truth.health, truth.accuracy, all[0].fighters[seat].counts])
+		print("%s: health %.2f, accuracy %s, %d cards, and points, kills, deaths, assists: %s" % [
+				Seat.NAMES[seat], truth.health, truth.accuracy, truth.cards.size(), all[0].fighters[seat].counts])
 		for other: Dictionary in all:
 			var there: Dictionary = other.fighters[seat]
 			var whom := "%s's game, about %s" % [Seat.NAMES[other.seat], Seat.NAMES[seat]]
@@ -372,11 +381,13 @@ func _compare(all: Array) -> Array[String]:
 				problems.append("%s: another score, %s" % [whom, there.counts])
 			if there.used != truth.used:
 				problems.append("%s: another number of abilities used, %d and not %d" % [whom, there.used, truth.used])
+			if there.cards != truth.cards:
+				problems.append("%s: other cards, %s and not %s" % [whom, there.cards, truth.cards])
 			if there.accuracy != truth.accuracy:
 				problems.append("%s: another accuracy, %s" % [whom, there.accuracy])
 			if there.paint != truth.paint or there.paint == "none":
 				problems.append("%s: another paint" % whom)
-			if absf(there.health - truth.health) > 0.01:
+			if absf(there.health - truth.health) > (MENDED if truth.mends else 0.01):
 				problems.append("%s: another health, %.2f" % [whom, there.health])
 		for section: String in own.rules:
 			for number: String in ["kills_to_win", "opponents", "map", "mode"]:
@@ -384,6 +395,9 @@ func _compare(all: Array) -> Array[String]:
 			if own.rules[section] != WANTED.get(section, {}):
 				problems.append("%s's game: the %s is not what the admin wanted, %s" % [
 						Seat.NAMES[seat], section, own.rules[section]])
+		# With more of them, nobody gets one for their own fault.
+		if _kind == "cards" and all.size() == 2 and truth.cards.size() != all[0].fighters[seat].counts[2]:
+			problems.append("%s did not get a card for each death" % Seat.NAMES[seat])
 	if kills == 0:
 		problems.append("Nobody got killed")
 	print("Somebody stands up to %.1f cm away from where another game sees them" % (off * 100.0))

@@ -264,6 +264,17 @@ func appear_at(spot: Node3D) -> void:
 	super(spot)
 
 
+## On a dummy you try out what you have, so it stays as it is. The same goes for a target.
+func plays_cards() -> bool:
+	return skill.shoots
+
+
+func _use_cards() -> void:
+	super()
+	if _runner:
+		_runner.learn(tuning)
+
+
 func _plays_dodgeball() -> bool:
 	return rules.mode == MatchRules.Mode.DODGEBALL
 
@@ -568,7 +579,7 @@ func _ready_in() -> float:
 
 
 func _would_rather_hide() -> bool:
-	return _feels() < rules.health * LOW_HEALTH or not skill.shoots or (skill.fills_up and guns.is_loading)
+	return _feels() < most_health() * LOW_HEALTH or not skill.shoots or (skill.fills_up and guns.is_loading)
 
 
 ## As healthy as this, for all it knows.
@@ -639,8 +650,8 @@ func _pack_worth_a_detour(here: int) -> HealthPack:
 	var best: HealthPack = null
 	var best_worth := 0.0
 	for pack: HealthPack in Nearby.all(HealthPack.GROUP, self):
-		var gain := pack.gain_for(self) / rules.health
-		if not pack.visible or gain <= 0.0 or (_sees and _feels() > rules.health * 0.6):
+		var gain := pack.gain_for(self) / most_health()
+		if not pack.visible or gain <= 0.0 or (_sees and _feels() > most_health() * 0.6):
 			continue
 		var far := paths.length(here, paths.nearest(pack.global_position))
 		var early := pack.wait_left - far / tuning.run_speed
@@ -972,9 +983,14 @@ func _aim_point() -> Vector3:
 ## At the middle of the body, or at the head if one hit there is enough.
 func _aim_height() -> float:
 	var ray := gun() as RayGun
-	if skill.aims_high and ray and ray.damage * ray.might(self) * ray.head_bonus >= rules.health:
+	if skill.aims_high and ray and ray.damage * ray.might(self) * ray.head_bonus >= _their_health():
 		return EYES_LOW if _known_low else EYES
 	return LOW_CHEST if _known_low else CHEST
+
+
+## What they start with. Everybody can see their cards.
+func _their_health() -> float:
+	return _enemy.most_health() if is_instance_valid(_enemy) else rules.health
 
 
 func _floor_below(at: Vector3) -> float:
@@ -1048,7 +1064,7 @@ func _shoot(delta: float) -> void:
 func _bullets_for(distance: float) -> int:
 	var revolver: Revolver = gun()
 	var most := mini(guns.loaded[guns.current], Revolver.CHAMBERS)
-	var enough := mini(ceili(rules.health / (revolver.damage_at(distance) * revolver.might(self))) + 1, most)
+	var enough := mini(ceili(_their_health() / (revolver.damage_at(distance) * revolver.might(self))) + 1, most)
 	while enough > 1 and tan(deg_to_rad(revolver.spread_at(zoomed, enough))) * distance > AROUND_YOU:
 		enough -= 1
 	return enough

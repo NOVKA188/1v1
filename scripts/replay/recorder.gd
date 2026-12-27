@@ -18,8 +18,9 @@ const FAR_OFF := 120
 var recording: Recording
 
 var _match: Match
-## The roles of those who are there.
+## The roles of those who are there, and the cards that they have as far as it is written down.
 var _roles: Dictionary[Fighter, int] = {}
+var _cards: Dictionary[Fighter, PackedInt32Array] = {}
 ## Ticks until it stops. Below zero nobody has won yet.
 var _left := -1
 var _is_kept := false
@@ -50,6 +51,7 @@ func begin() -> void:
 	recording.values = Settings.shared_changes()
 	_left = -1
 	_roles.clear()
+	_cards.clear()
 	_take_pictures()
 
 
@@ -84,6 +86,9 @@ func _take_pictures() -> void:
 			_give_role(who)
 		recording.add_picture(_roles[who], Snapshot.of(who, recording.length / Recording.SECOND))
 		recording.roles[_roles[who]].paintwork = who.paintwork
+		if who.cards != _cards.get(who, PackedInt32Array()):
+			_cards[who] = who.cards
+			_note(What.CARDS, who, [who.cards])
 
 
 ## The packs of an arena that was just put in place.
@@ -124,6 +129,7 @@ func watch(who: Fighter) -> void:
 
 func forget(who: Fighter) -> void:
 	_roles.erase(who)
+	_cards.erase(who)
 
 
 ## It happens that many ticks from now, or a little ago if that is below zero.

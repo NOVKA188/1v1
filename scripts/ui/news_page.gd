@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.23.0": [
+		["Cards", "A new mode on the page Match. You have your three guns as usual, but each time you die, you pick one of three cards. It is yours until the match ends, so whoever is behind gets stronger"],
+		["How to pick", "Press {gun_1}, {gun_2} or {gun_3} while you wait to be back. As soon as you have one, {jump} brings you back early"],
+		["20 cards", "One more dash in the air, shots that bounce, health for every hit, a grenade that stays behind when you die, and all eight abilities. They add up, and some of them cost you something"],
+		["Who has what", "Your cards are next to your health. Hold {scores} to see those of everybody"],
+		["The computer", "It picks cards, too, whenever you get it"],
+	],
 	"0.22.2": [
 		["Smooth from the start", "The first hit of a match, the first strike with a blade and the red edge around the screen could stop the picture for a moment, most of all on a slower PC. Now all of that is ready before the fight begins"],
 		["After a change, too", "The same goes for another quality on the page Graphics, in the middle of a match"],

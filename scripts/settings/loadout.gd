@@ -2,7 +2,8 @@ class_name Loadout
 extends Resource
 ## What you take into the arena: three guns, in the order of their keys, and one blade. A
 ## match with abilities leaves you only the first gun, but gives you two of those as well.
-## You choose all of them in the menu. In dodgeball everybody has the same.
+## You choose all of them in the menu. In dodgeball everybody has the same. Cards come on top
+## of this.
 
 const SIZE := 3
 const ABILITIES := 2

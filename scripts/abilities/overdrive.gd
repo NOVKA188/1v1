@@ -54,7 +54,7 @@ func show(who: Fighter, _use: AbilityUse) -> Node:
 
 
 func go_on(who: Fighter, _use: AbilityUse, move: MoveCommand, trigger: GunCommand, delta: float) -> bool:
-	move.haste = faster
+	move.haste *= faster
 	trigger.haste *= hands
 	who.state.stamina = minf(who.state.stamina + delta / RESTED_IN, 1.0)
 	return true

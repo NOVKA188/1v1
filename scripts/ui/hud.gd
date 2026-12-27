@@ -30,6 +30,7 @@ func _ready() -> void:
 	player.spawned.connect(_on_spawned)
 	Settings.changed.connect(_on_settings_changed)
 	_on_settings_changed()
+	$Screen/Choice.visibility_changed.connect(_make_room)
 
 
 func _physics_process(_delta: float) -> void:
@@ -43,14 +44,20 @@ func _physics_process(_delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	_bar.value = player.state.flat_speed()
-	var fast := player.state.flat_speed() > Settings.tuning.run_speed + 0.3
+	var fast := player.state.flat_speed() > Settings.tuning.run_speed * player.perks.haste + 0.3
 	_bar.modulate = ACCENT if fast else Color.WHITE
 
 
 func give_way(to_replay: bool) -> void:
 	gives_way = to_replay
+	_make_room()
+
+
+## Whoever chooses a card is down, and does not need any of this either.
+func _make_room() -> void:
+	var is_there: bool = not gives_way and not $Screen/Choice.visible
 	for part: Control in [%Sight, $Screen/Reveal, $Screen/Rocket, $Screen/Guns, $Screen/Abilities, $Screen/Meter]:
-		part.visible = not to_replay
+		part.visible = is_there
 
 
 func _on_happened(event: Event, _amount: float) -> void:
@@ -68,9 +75,11 @@ func _on_spawned() -> void:
 	_top_speed = 0.0
 	_last_jump = 0.0
 	_jumped_from = Vector3.INF
+	# Cards may have made them faster.
+	_on_settings_changed()
 
 
 func _on_settings_changed() -> void:
-	_bar.max_value = Settings.tuning.soft_cap
+	_bar.max_value = Settings.tuning.soft_cap * player.perks.haste
 	%RunMark.anchor_left = Settings.tuning.run_speed / Settings.tuning.soft_cap
 	%RunMark.anchor_right = %RunMark.anchor_left

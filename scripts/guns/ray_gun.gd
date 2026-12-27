@@ -16,16 +16,13 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 	var hits := {}
 	for way in _ways(shooter, aim, number):
 		var found := Trace.line(shooter, eyes, eyes + way * REACH, shooter)
-		shooter.shot_landed.emit(self, found)
-		if found.block is RaisedWall:
-			found.block.take(damage_at(found.distance))
-		if found.target == null or not shooter.decides_hits():
-			continue
-		var hit: Hit = hits.get_or_add(found.target, Hit.new())
-		hit.amount += damage_at(found.distance) * (head_bonus if found.head else 1.0) * might(shooter)
-		hit.push += way * push
-		hit.is_special = hit.is_special or (found.head and head_bonus > 1.0)
-		hit.is_unscoped = has_scope and shooter.zoomed < SCOPED
+		_land(shooter, found, way, hits)
+		for i in shooter.perks.bounces:
+			if found.normal == Vector3.ZERO or found.block is RaisedWall:
+				break
+			way = way.bounce(found.normal)
+			found = Trace.off_wall(found, way * REACH, shooter)
+			_land(shooter, found, way, hits)
 
 	for target: Fighter in hits:
 		var hit: Hit = hits[target]
@@ -33,6 +30,20 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 		hit.gun = self
 		hit.from = eyes
 		target.take(hit)
+
+
+## What a pellet does to whatever it met.
+func _land(shooter: Fighter, found: Trace, way: Vector3, hits: Dictionary) -> void:
+	shooter.shot_landed.emit(self, found)
+	if found.block is RaisedWall:
+		found.block.take(damage_at(found.distance))
+	if found.target == null or not shooter.decides_hits():
+		return
+	var hit: Hit = hits.get_or_add(found.target, Hit.new())
+	hit.amount += damage_at(found.distance) * (head_bonus if found.head else 1.0) * might(shooter)
+	hit.push += way * push
+	hit.is_special = hit.is_special or (found.head and head_bonus > 1.0)
+	hit.is_unscoped = has_scope and shooter.zoomed < SCOPED
 
 
 ## Where the pellets of a shot go, or its only one.

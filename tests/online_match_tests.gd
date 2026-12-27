@@ -17,6 +17,7 @@ const BUTTERFLY := 9
 const BAT := 11
 const REVOLVER := 10
 enum { GRAPPLE, SHOCKWAVE, BLINK, REWIND, BARRIER, SWAP, CLOAK, OVERDRIVE }
+enum { DOUBLE_DASH, LONG_BREATH, FEATHERWEIGHT, THICK_SKIN }
 
 var _online: Variant
 var _settings: Variant
@@ -983,6 +984,87 @@ func test_a_rocket_after_somebody_who_leaves_is_over() -> void:
 	await _part_from_dodgeball()
 	await _physics_ticks(5)
 	_check(not is_instance_valid(game.rocket), "nobody has to go on without them")
+
+
+func _meet_with_cards(as_host := true) -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.CARDS)
+	await _meet(as_host, {} if as_host else _settings.shared_changes())
+
+
+func _part_without_cards() -> void:
+	await _part()
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+
+
+func _tell_cards(cards: Array, turn := -1) -> void:
+	_link.tell([_say.CARDS, _there, turn if turn >= 0 else _game.online._round, PackedInt32Array(cards)])
+
+
+func test_each_game_deals_to_its_own_player_and_tells_what_they_took() -> void:
+	for as_host: bool in [true, false]:
+		await _meet_with_cards(as_host)
+		_check(_settings.rules.has_cards(), "both play with cards")
+		_stand(Vector3(0, 0, 8))
+		_heard.clear()
+		_tell_hit(_player.life, ROCKET, 10000.0)
+		await _wait(0.1)
+		_check(_player.down and _player.offer.size() == Deck.CHOICE, "whoever dies has three to choose from")
+		_check(_told(_say.CARDS).is_empty(), "and nobody else has to know which")
+		var wanted: int = _player.offer[0]
+		await _wait(0.6)
+		await _press("gun_1", 0.03)
+		await _wait(0.1)
+		_check(_told(_say.CARDS) == [[_say.CARDS, _here, _round_of(as_host), PackedInt32Array([wanted])]], "but they hear what you took")
+
+		_tell_death(_here, RIFLE)
+		await _wait(0.1)
+		_check(_game.rival().down and _game.rival().offer.is_empty(), "their game deals to them")
+		await _part_without_cards()
+
+
+func test_you_see_which_cards_a_friend_has() -> void:
+	await _meet_with_cards()
+	var rival: Fighter = _game.rival()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	_tell_cards([THICK_SKIN])
+	await _wait(0.1)
+	_check(rival.cards == PackedInt32Array([THICK_SKIN]) and rival.most_health() > 100.0, "it counts for them here, too")
+	_check(feed.lines.size() == 1 and _feed_says(feed.lines[0]) == ["Friend", "Thick skin"], "and the feed says so")
+	_tell_cards([THICK_SKIN])
+	await _wait(0.1)
+	_check(feed.lines.size() == 1, "nothing is new if they say it again")
+	_tell_cards([THICK_SKIN, DOUBLE_DASH, THICK_SKIN])
+	await _wait(0.1)
+	_check(rival.cards.size() == 3 and feed.lines.size() == 1, "nobody saw them pick what they had before you came")
+	var held: PackedInt32Array = rival.cards
+	for wrong: Array in [[DOUBLE_DASH, DOUBLE_DASH], [99], [-1], [12, 13, 14], range(1000)]:
+		_tell_cards(wrong)
+	_tell_cards([LONG_BREATH], _game.online._round + 1)
+	await _wait(0.1)
+	_check(rival.cards == held, "nobody can have such cards, or those of another match")
+	_game.restart()
+	await _wait(0.1)
+	_check(rival.cards.is_empty(), "the next match starts without")
+	await _part_without_cards()
+	_check(not _settings.rules.has_cards(), "then it is as before")
+
+
+func test_whoever_comes_later_hears_which_cards_there_are() -> void:
+	await _meet_with_cards()
+	_player.cards = PackedInt32Array([DOUBLE_DASH, THICK_SKIN])
+	_heard.clear()
+	_game.online.tell_how_far(_there)
+	await _wait(0.1)
+	_check(_told(_say.CARDS) == [[_say.CARDS, _here, _game.online._round, _player.cards]], "yours, but nothing of those who have none")
+	await _part_without_cards()
+
+
+func test_cards_mean_nothing_in_another_mode() -> void:
+	await _meet()
+	_tell_cards([THICK_SKIN])
+	await _wait(0.1)
+	_check(_game.rival().cards.is_empty() and _game.rival().most_health() == 100.0, "they have not changed")
+	await _part()
 
 
 func test_two_games_trade_places() -> void:

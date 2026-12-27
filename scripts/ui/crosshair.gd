@@ -61,7 +61,7 @@ func _draw() -> void:
 	var near := s.wall_time < 0.5
 	if s.wall_time < 0.05 and not on_wall:
 		_ring(middle, 1.0, FAINT, 2.0)
-	if on_wall or near or s.kicks_left < Settings.tuning.wall_kicks or s.dashes_left < Settings.tuning.air_dashes:
+	if on_wall or near or s.kicks_left < _player.tuning.wall_kicks or s.dashes_left < _player.tuning.air_dashes:
 		_moves_left(middle + Vector2(0.0, RING + 14.0), s)
 
 
@@ -80,7 +80,7 @@ func _spread(middle: Vector2) -> void:
 
 ## White once there is enough for a dash. A notch marks how much that is.
 func _stamina(middle: Vector2, left: float, on_wall: bool) -> void:
-	var cost := Settings.tuning.dash_cost
+	var cost := _player.tuning.dash_cost
 	var color := Color.WHITE if left >= cost else Color(1.0, 1.0, 1.0, 0.6)
 	if on_wall and left < LITTLE:
 		color = WARNING
@@ -100,8 +100,8 @@ func _ring(middle: Vector2, share: float, color: Color, width: float) -> void:
 ## A dot for each wall kick, then an arrow for each dash.
 func _moves_left(middle: Vector2, s: MoveState) -> void:
 	const GAP := 12.0
-	var kicks := Settings.tuning.wall_kicks
-	var dashes := Settings.tuning.air_dashes
+	var kicks := _player.tuning.wall_kicks
+	var dashes := _player.tuning.air_dashes
 	for i in kicks + dashes:
 		var at := middle + Vector2((i - (kicks + dashes - 1) * 0.5) * GAP, 0.0)
 		if i < kicks:

@@ -144,6 +144,14 @@ func _shot_of(who: Fighter, number: int) -> Projectile:
 	return null
 
 
+## All that they have picked by now. Unless this comes late, or once more, the last one is new.
+func show_cards(numbers: PackedInt32Array) -> void:
+	var is_next := numbers.size() == cards.size() + 1
+	cards = numbers
+	if is_next:
+		picked.emit(numbers[-1])
+
+
 func show_ability(number: int, from: Vector3, to: Vector3) -> void:
 	show_end_of_ability(number, from, false)
 	var use := AbilityUse.new(from, to)
@@ -198,6 +206,8 @@ func _is_new(which: int) -> bool:
 
 func _begin(which: int) -> void:
 	life = which
+	# Somebody may have changed what cards do.
+	_use_cards()
 	_powers.stop_all()
 	uses.reset(abilities.size())
 	_handler.refill(guns)

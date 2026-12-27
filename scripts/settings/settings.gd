@@ -41,6 +41,19 @@ var abilities: Array[Ability] = [
 	Grapple.new(), Shockwave.new(), Blink.new(), Rewind.new(),
 	Barrier.new(), Swap.new(), Cloak.new(), Overdrive.new(),
 ]
+## And for these.
+var cards: Array[Card] = [
+	DoubleDash.new(), LongBreath.new(), Featherweight.new(), ThickSkin.new(), QuickHands.new(), SpareHands.new(),
+	BouncingShots.new(), Vampire.new(), QuickHealer.new(), PartingGift.new(), StickyFeet.new(), Stomp.new(),
+	LearnedAbility.new(0, abilities[0], "A line that pulls you where you aim"),
+	LearnedAbility.new(1, abilities[1], "Throws everybody near you away"),
+	LearnedAbility.new(2, abilities[2], "A jump ahead in no time"),
+	LearnedAbility.new(3, abilities[3], "Takes you back to where you just were"),
+	LearnedAbility.new(4, abilities[4], "A wall that stops their shots"),
+	LearnedAbility.new(5, abilities[5], "Whoever this ball hits trades places with you"),
+	LearnedAbility.new(6, abilities[6], "Hardly anybody can see you for a while"),
+	LearnedAbility.new(7, abilities[7], "Faster feet and hands for a while"),
+]
 ## The order of the menus: first everything that shoots, then the blades.
 var guns_then_blades: Array[Gun]:
 	get:
@@ -78,6 +91,7 @@ var _maps := {
 	MatchRules.Mode.GUNS: MatchRules.Map.FIGURE_EIGHT,
 	MatchRules.Mode.ABILITIES: MatchRules.Map.YIN_YANG,
 	MatchRules.Mode.DODGEBALL: MatchRules.Map.LAUNCH_SITE,
+	MatchRules.Mode.CARDS: MatchRules.Map.FIGURE_EIGHT,
 }
 
 
@@ -264,6 +278,14 @@ func with_values(values: Dictionary) -> Dictionary:
 	return copies
 
 
+## All cards, with the ones among such copies in place of those in use.
+func cards_with(copies: Dictionary) -> Array[Card]:
+	var found: Array[Card] = []
+	for card in cards:
+		found.append(card if card is LearnedAbility else copies.get(card.title.to_lower(), card))
+	return found
+
+
 ## You play by the values of a friend who hosts.
 func is_led() -> bool:
 	return _is_led
@@ -332,6 +354,10 @@ func _sections() -> Dictionary:
 		sections[gun.title.to_lower()] = gun
 	for ability in abilities:
 		sections[ability.title.to_lower()] = ability
+	for card in cards:
+		# Those that give you an ability only have its numbers.
+		if not card is LearnedAbility:
+			sections[card.title.to_lower()] = card
 	return sections
 
 

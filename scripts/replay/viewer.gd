@@ -344,3 +344,4 @@ func _play_by_their_values() -> void:
 		stage.arsenal.append(then[gun.title.to_lower()])
 	for ability in Settings.abilities:
 		stage.abilities.append(then[ability.title.to_lower()])
+	stage.deck = Settings.cards_with(then)

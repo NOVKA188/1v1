@@ -41,6 +41,8 @@ var number := 0
 var force := 1.0
 ## Somebody has sent it another way.
 var is_turned := false
+## So many walls it still comes off instead of going off there.
+var bounces := 0
 
 ## Seconds since it was fired or sent another way.
 var _age := 0.0
@@ -104,6 +106,8 @@ func _physics_process(delta: float) -> void:
 		global_position = found.point
 	elif gun.fuse > 0.0:
 		_bounce(found)
+	elif bounces > 0 and found.normal.y < PlayerMover.WALKABLE:
+		_come_off(found)
 	else:
 		_arrive(found.point + found.normal * OFF_WALL)
 	_draw()
@@ -118,6 +122,15 @@ func _bounce(found: Trace) -> void:
 		Effects.sound(self, global_position, BOUNCING, -8.0)
 	elif found.normal.y > 0.7:
 		velocity = Vector3.ZERO
+
+
+## As fast as before. On the floor it goes off all the same, right next to whoever it was
+## meant for.
+func _come_off(found: Trace) -> void:
+	bounces -= 1
+	global_position = found.point + found.normal * OFF_WALL
+	velocity = velocity.bounce(found.normal)
+	Effects.sound(self, global_position, BOUNCING, -8.0)
 
 
 ## Seconds it has been on this way, for somebody who has to notice it first.
@@ -173,6 +186,7 @@ func turn(by: Fighter, new_number: int, at: Vector3, new_velocity: Vector3) -> v
 	velocity = new_velocity
 	force = 1.0
 	is_turned = true
+	bounces = by.perks.bounces
 	_age = 0.0
 	_has_arrived = false
 	_leaves_line = velocity.length() > least_speed() * FAST

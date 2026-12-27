@@ -40,6 +40,8 @@ func _initialize() -> void:
 	await _start(Mode.DODGEBALL)
 	await _look("A swing at a rocket", func() -> void: _press(&"fire"), 1.0)
 	await _look("A hard one", func() -> void: _press(&"zoom"), 1.0)
+	await _start(Mode.CARDS)
+	await _see_cards()
 	_close()
 
 
@@ -165,6 +167,21 @@ func _hide_with_everything() -> void:
 		await _wait(0.1)
 	await _look("With every weapon", func() -> void: pass, 0.1)
 	_check(_me.is_hidden(), "You are still hidden")
+
+
+## What there is to choose, what you hear of others, and the pictures of all of them.
+func _see_cards() -> void:
+	await _look("Three cards", func() -> void: _me.take(_hit(DEADLY, _them)))
+	await _look("One of them is yours", func() -> void: _me.pick(_me.offer[0]))
+	await _look("Somebody else has one", func() -> void: _them.picked.emit(0))
+	_me.appear_at(_me.spawn)
+	var others := range(_me.deck.size()).filter(func(number: int) -> bool: return not _me.deck[number] is LearnedAbility)
+	for number in _me.deck.size():
+		# Nobody has more abilities than these.
+		if number not in others and number % Loadout.ABILITIES == 0:
+			await _look("%s and %s" % [_me.deck[number].title, _me.deck[number + 1].title], func() -> void:
+				_me.cards = PackedInt32Array(others + [number, number + 1])
+				_press(&"scores"))
 
 
 func _look(title: String, what: Callable, seconds := SOON) -> void:

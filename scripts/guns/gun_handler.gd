@@ -34,6 +34,7 @@ func _init(all_guns: Array[Gun]) -> void:
 func refill(s: GunState) -> void:
 	s.loaded.clear()
 	s.fire_wait.clear()
+	s.spare_wait.clear()
 	s.raise_left = 0.0
 	s.strike_wait = 0.0
 	s.swing_left = 0.0
@@ -42,6 +43,7 @@ func refill(s: GunState) -> void:
 	for gun in guns:
 		s.loaded.append(gun.shots)
 		s.fire_wait.append(0.0)
+		s.spare_wait.append(gun.reload_time)
 
 
 func step(s: GunState, cmd: GunCommand, dt: float) -> void:
@@ -52,6 +54,8 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 		s.fire_wait[i] = maxf(s.fire_wait[i] - dt, 0.0)
 		s.loaded[i] = mini(s.loaded[i], guns[i].shots)
 	s.raise_left = maxf(s.raise_left - dt, 0.0)
+	if cmd.has_spare_hands:
+		_load_the_others(s, dt)
 
 	if cmd.choose >= 0 and cmd.choose < guns.size() and cmd.choose != s.current:
 		s.last = s.current
@@ -71,6 +75,18 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 	else:
 		_handle_gun(s, guns[s.current], cmd, is_ready, dt)
 	s.was_pulled = cmd.fire
+
+
+## Each of them takes as long as it would in their hands.
+func _load_the_others(s: GunState, dt: float) -> void:
+	for i in guns.size():
+		if i == s.current or s.loaded[i] >= guns[i].shots:
+			s.spare_wait[i] = guns[i].reload_time
+			continue
+		s.spare_wait[i] -= dt
+		if s.spare_wait[i] <= dt * 0.5:
+			s.spare_wait[i] += guns[i].reload_time
+			s.loaded[i] = s.loaded[i] + 1 if guns[i].loads_singly else guns[i].shots
 
 
 func _show_off(s: GunState) -> void:

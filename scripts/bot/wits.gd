@@ -153,8 +153,8 @@ func _should_go_back(rewind: Rewind) -> bool:
 		return false
 	if is_lost:
 		return _runner.floor_under(then.state.position) != Vector3.INF
-	var gain := minf(then.health - health, rewind.healing) / _bot.rules.health
-	return health < _bot.rules.health * HURT and gain > WORTH_IT
+	var gain := minf(then.health - health, rewind.healing) / _bot.most_health()
+	return health < _bot.most_health() * HURT and gain > WORTH_IT
 
 
 # --- Those that do something to others ------------------------------------

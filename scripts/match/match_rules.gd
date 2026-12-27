@@ -3,7 +3,7 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	mode = "Three guns, one gun and two abilities, or only bats and one rocket that gets faster with every hit",
+	mode = "Three guns, one gun and two abilities, only bats and one rocket that gets faster with every hit, or three guns and a card each time you die",
 	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five. Launch Site is made for dodgeball",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
@@ -16,8 +16,9 @@ const HELP := {
 	reveal_after = "Make no sound for this long and they see you through walls. 0 turns it off",
 }
 
-## What everybody takes along: guns, a gun and abilities, or only a bat against the rocket.
-enum Mode { GUNS, ABILITIES, DODGEBALL }
+## What everybody takes along: guns, a gun and abilities, only a bat against the rocket, or
+## guns and whatever cards they pick. Settings hold these numbers, so a new one goes to the end.
+enum Mode { GUNS, ABILITIES, DODGEBALL, CARDS }
 enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG, COASTER_PARK, LAUNCH_SITE }
 ## In the order of the menu. Settings and replays hold these numbers, so they never change,
 ## and a new one gets the next that is free.
@@ -26,6 +27,8 @@ enum Opponent { NONE = 0, DUMMY = 6, TARGET = 1, EASY = 2, MEDIUM = 3, HARD = 4,
 ## In dodgeball nobody has anything to do until everybody is back. It is still long enough to
 ## see how they got you.
 const LONGEST_BREAK := 3.0
+## To read three cards takes this many seconds more.
+const TO_READ := 2.0
 
 ## Everybody can choose these in the menu. The rest is up to the admin.
 const FOR_EVERYBODY := ["mode", "map", "opponent", "opponents", "kills_to_win"]
@@ -46,4 +49,11 @@ const FOR_EVERYBODY := ["mode", "map", "opponent", "opponents", "kills_to_win"]
 
 ## Seconds until you are back after somebody got you.
 func time_out() -> float:
-	return minf(respawn_after, LONGEST_BREAK) if mode == Mode.DODGEBALL else respawn_after
+	if mode == Mode.DODGEBALL:
+		return minf(respawn_after, LONGEST_BREAK)
+	return respawn_after + (TO_READ if has_cards() else 0.0)
+
+
+## Whoever dies may pick a card.
+func has_cards() -> bool:
+	return mode == Mode.CARDS

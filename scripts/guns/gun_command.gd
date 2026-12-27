@@ -12,6 +12,8 @@ var reload := false
 var show_off := false
 ## A shot uses up nothing.
 var is_free := false
+## The guns that are not in hand get loaded, too.
+var has_spare_hands := false
 ## They swap, fire, load and strike this many times as fast as usual.
 var haste := 1.0
 ## The gun to take out, or -1 to keep the one in hand.

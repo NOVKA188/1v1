@@ -40,6 +40,8 @@ enum What {
 	# The rocket of a dodgeball match, which they have hit last: whom it is after or -1 if it is
 	# over, where it is, how fast, and seconds since it left the bat.
 	CHASE,
+	# All the cards that they have from now on.
+	CARDS,
 }
 
 ## What each of them is made of, after who did it. Nothing else gets in from a file.
@@ -58,6 +60,7 @@ const FORMS := {
 	What.ABILITY_OVER: [TYPE_INT, TYPE_VECTOR3, TYPE_BOOL],
 	What.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 	What.CHASE: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT],
+	What.CARDS: [TYPE_PACKED_INT32_ARRAY],
 }
 ## A role in a file. From version 0.12.0 on, there is also what they have painted.
 const ROLE_FORM := [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_INT, TYPE_PACKED_BYTE_ARRAY]
@@ -174,6 +177,10 @@ func last_of(kind: What, at: float) -> Array:
 	return last_before(at, func(event: Array) -> bool: return event[1] == kind)
 
 
+func last_cards(who: int, at: float) -> Array:
+	return last_before(at, func(event: Array) -> bool: return event[1] == What.CARDS and event[2] == who)
+
+
 func deaths() -> Array[Array]:
 	return events.filter(func(event: Array) -> bool: return event[1] == What.DEATH)
 
@@ -222,10 +229,13 @@ func forget_before(at: int) -> void:
 		role._seen.clear()
 	var still: Array[Array] = []
 	for kind in LASTING:
-		var last := last_of(kind, at - 1)
+		still.append(last_of(kind, at - 1))
+	for who in roles.size():
+		still.append(last_cards(who, at - 1))
+	events = events.slice(_first_after(at - 1))
+	for last in still:
 		if last:
-			still.append([at] + last.slice(1))
-	events = still + events.slice(_first_after(at - 1))
+			events.push_front([at] + last.slice(1))
 
 
 # --- Files ----------------------------------------------------------------

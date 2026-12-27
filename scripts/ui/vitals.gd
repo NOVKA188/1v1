@@ -1,5 +1,6 @@
 extends Control
-## Your health on the left, and what is left in the gun you hold on the right.
+## Your health on the left with your cards next to it, and what is left in the gun you hold on
+## the right.
 
 const LOW_COLOR := Color("ff6a50")
 const LOW_SHARE := 0.35
@@ -17,11 +18,14 @@ func _ready() -> void:
 	# Nobody here counts the shots of others.
 	%Shots.visible = _player is Player
 	%ShotsBar.visible = _player is Player
+	%Cards.who = _player
+	# Your own abilities have signs that also tell when they are ready.
+	%Cards.with_abilities = not _player is Player
 	_player.healed.connect(func(_amount: float) -> void: _glow = 1.0)
 
 
 func _process(delta: float) -> void:
-	var most := _player.rules.health
+	var most := _player.most_health()
 	var left := maxf(_player.health, 0.0)
 	# The last sliver of health is still health.
 	%Health.text = str(ceili(left))

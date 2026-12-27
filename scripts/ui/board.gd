@@ -1,7 +1,7 @@
 extends PanelContainer
-## Kills, deaths, assists and accuracy of everybody. In a duel you come first, and
-## otherwise the best one. It shows while you hold its key, and after the last kill until
-## the next match starts.
+## Kills, deaths, assists and accuracy of everybody, and which cards they have. In a duel you
+## come first, and otherwise the best one. It shows while you hold its key, and after the last
+## kill until the next match starts.
 
 const NOTE := "A: they died of something else after you had hurt them. Accuracy: how many shots hit, without melee weapons"
 const ALONE := "Nobody to fight. Press Esc and choose an opponent on the page Match"
@@ -9,11 +9,12 @@ const NUMBER_WIDTHS: Array[float] = [72.0, 72.0, 72.0, 116.0]
 const EDGE := 14
 
 
-## One line: a name, the way to that player's game, and four words.
+## One line: a name, the way to that player's game, and four words. Below it are their cards.
 class Line extends PanelContainer:
 	var title: Label
 	var ping: Label
 	var words: Array[Label] = []
+	var cards := CardRow.new()
 
 	var _back := StyleBoxFlat.new()
 
@@ -23,9 +24,14 @@ class Line extends PanelContainer:
 		_back.content_margin_left = EDGE
 		_back.content_margin_right = EDGE
 		add_theme_stylebox_override("panel", _back)
+		var rows := VBoxContainer.new()
+		rows.add_theme_constant_override("separation", 2)
+		add_child(rows)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 0)
-		add_child(row)
+		rows.add_child(row)
+		cards.hide()
+		rows.add_child(cards)
 		var names := HBoxContainer.new()
 		names.size_flags_horizontal = SIZE_EXPAND_FILL
 		names.add_theme_constant_override("separation", 12)
@@ -94,6 +100,8 @@ func _show() -> void:
 func _show_one(who: Fighter, line: Line) -> void:
 	var tally := _game.tally_of(who)
 	line.paint(Seat.text_color(who.color()))
+	line.cards.who = who
+	line.cards.visible = not who.cards.is_empty()
 	line.fill(_game.name_of(who), [tally.kills, tally.deaths, tally.assists, tally.accuracy()])
 	var ping := _game.online.ping_of(who) if _game.online else -1
 	line.ping.visible = ping >= 0

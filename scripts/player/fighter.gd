@@ -41,6 +41,8 @@ signal ready_again(number: int)
 ## They turn a shot around, which is theirs from now on: its new number, where it starts
 ## again and how fast. Right now it is still where it was, and has its old number.
 signal shot_turned(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3)
+## They have one more card, which counts from now on.
+signal picked(card: int)
 ## Their figure or their weapons have other colours now.
 signal repainted
 
@@ -72,6 +74,8 @@ const SINK_BACK := 6.0
 const THROW_PEAK := 0.733
 ## Sideways it goes at most this far, compared to up.
 const THROW_ASIDE := 0.25
+## Whatever cards somebody picks, this share of the usual health is left to them.
+const LEAST_HEALTH := 0.2
 
 ## Where this fighter starts a match. Without one, any spawn will do.
 @export var spawn: Marker3D
@@ -101,6 +105,17 @@ var carried: Array[int] = []
 ## Every ability there is, and the two this fighter has with them. Most matches go without.
 var abilities: Array[Ability] = []
 var equipped: Array[int] = []
+## Every card there is, and those that this fighter has picked in this match, by their
+## numbers. Most matches go without.
+var deck: Array[Card] = []
+var cards := PackedInt32Array():
+	set(numbers):
+		cards = numbers
+		_use_cards()
+## What they add up to.
+var perks := Perks.new()
+## One of these can be theirs, while they are down.
+var offer := PackedInt32Array()
 
 var state := MoveState.new()
 var guns := GunState.new()
@@ -131,6 +146,10 @@ var steps := 0.0
 ## The last hit by somebody else, and how long it still counts as a push.
 var _last_hit: Hit
 var _push_left := 0.0
+## Seconds since the last hit by anybody.
+var _unhurt_for := 0.0
+## The numbers that everybody moves by who has no cards.
+var _plain_tuning: MoveTuning
 
 var _mover: PlayerMover
 var _handler: GunHandler
@@ -153,6 +172,7 @@ var _looked := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_plain_tuning = tuning
 	_mover = PlayerMover.new(get_world_3d().space, tuning)
 	_mover.happened.connect(_on_happened)
 	_handler = GunHandler.new(arsenal)
@@ -169,6 +189,7 @@ func _ready() -> void:
 	# Nothing of theirs stays behind when they leave the match.
 	tree_exiting.connect(_powers.forget_all)
 	tree_exiting.connect(_take_shots_along)
+	landed_hit.connect(_drink)
 	if carried.is_empty():
 		carry(_all_guns())
 	_paint()
@@ -179,6 +200,8 @@ func _physics_process(delta: float) -> void:
 	if down:
 		down_left -= delta
 		down_time += delta
+		if offer:
+			_look_at_offer()
 		if down_left <= 0.0 or (_wants_back() and down_time >= RESPAWN_TIME):
 			appear_at(best_spawn())
 		return
@@ -202,18 +225,27 @@ func _physics_process(delta: float) -> void:
 	if state.mode in [MoveState.Mode.GROUND, MoveState.Mode.WALL_RUN] and state.dash_left <= 0.0:
 		steps += state.flat_speed() * delta / STEP_LENGTH
 	_push_left -= delta
+	_unhurt_for += delta
+	if _unhurt_for > perks.heals_after:
+		_mend(most_health() * perks.healing * delta)
 	var place := DeadlyPlace.kind_at(position, self)
 	if place != DeadlyPlace.Kind.NONE:
 		_perish(place)
 		return
 	_trigger.is_free = fires_for_free()
+	_trigger.has_spare_hands = perks.has_spare_hands
 	_handler.step(guns, _trigger, delta)
 	if guns.swing_left > 0.0:
 		(gun() as BaseballBat).send_back(self, _trigger.aim)
 
 
 func appear_at(spot: Node3D) -> void:
+	if offer:
+		# Whoever cannot decide gets any of them.
+		pick(offer[randi() % offer.size()])
 	_powers.stop_all()
+	# Somebody may have changed what they do.
+	_use_cards()
 	uses.reset(abilities.size())
 	# A little above the floor, so the first tick can find it.
 	_mover.place(state, spot.global_position + Vector3.UP * 0.05)
@@ -223,11 +255,12 @@ func appear_at(spot: Node3D) -> void:
 	_throw = Vector2.ZERO
 	_thrown = Vector2.ZERO
 	_looked = Vector2(yaw, pitch)
-	health = rules.health
+	health = most_health()
 	down = false
 	life += 1
 	quiet_for = 0.0
 	_push_left = 0.0
+	_unhurt_for = 0.0
 	_handler.refill(guns)
 	reset_physics_interpolation()
 	spawned.emit()
@@ -260,7 +293,12 @@ func has_one_gun() -> bool:
 
 ## How many times as fast as usual they work the weapon in hand.
 func pace() -> float:
-	return gun().pace_alone if has_one_gun() else 1.0
+	return (gun().pace_alone if has_one_gun() else 1.0) * perks.hands
+
+
+## The health that they start a life with.
+func most_health() -> float:
+	return rules.health * maxf(perks.health, LEAST_HEALTH)
 
 
 ## Takes these along. Nobody goes without a blade, so the first there is comes on top if
@@ -286,6 +324,33 @@ func equip(which: Array[int]) -> void:
 	for use: AbilityUse in uses.running.duplicate():
 		if use.number not in equipped:
 			_powers.stop(use)
+
+
+## Takes one of the cards on offer. It counts from the next life on.
+func pick(card: int) -> void:
+	offer = PackedInt32Array()
+	cards = cards + PackedInt32Array([card])
+	picked.emit(card)
+
+
+func _use_cards() -> void:
+	if not is_node_ready():
+		return
+	perks = Perks.of(deck, cards)
+	tuning = perks.tuned(_plain_tuning)
+	_mover.tuning = tuning
+	if rules.has_cards():
+		equip(perks.abilities)
+
+
+## Whether cards are of any use to them.
+func plays_cards() -> bool:
+	return true
+
+
+## They are down and may take one of the cards on offer.
+func _look_at_offer() -> void:
+	pass
 
 
 func _all_guns() -> Array[int]:
@@ -319,6 +384,7 @@ func take(hit: Hit) -> void:
 		hit.amount = minf(hit.amount, maxf(health - 1.0, 0.0))
 		hit.ability.touch(self, hit)
 	health -= hit.amount
+	_unhurt_for = 0.0
 	_mover.shove(state, hit.push)
 	was_hit.emit(hit)
 	if hit.shooter != self:
@@ -354,6 +420,17 @@ func heal(amount: float) -> bool:
 	return true
 
 
+## Their health comes back without anybody noticing, but not beyond what they start with.
+func _mend(amount: float) -> void:
+	health = maxf(minf(health + amount, most_health()), health)
+
+
+## Some of what they take from others is theirs.
+func _drink(_target: Fighter, hit: Hit) -> void:
+	if perks.thirst > 0.0 and decides_hits() and not down:
+		_mend(minf(hit.amount, rules.health) * perks.thirst)
+
+
 func stay_down(seconds: float) -> void:
 	down_left = seconds
 
@@ -366,6 +443,8 @@ func die(hit: Hit) -> void:
 	died.emit(hit)
 	if hit.shooter != self:
 		hit.shooter.killed.emit(self, hit)
+	if hit.place == DeadlyPlace.Kind.NONE:
+		PartingGift.drop(self)
 
 
 ## Seconds they are down after a hit like that.
@@ -401,6 +480,11 @@ func stop_using(use: AbilityUse, at := Vector3.ZERO, landed := false) -> void:
 
 func stop_using_all() -> void:
 	_powers.stop_all()
+
+
+## They use an ability without a key for it, and it does not have to rest because of that.
+func begin_use(use: AbilityUse) -> void:
+	_powers.begin(use)
 
 
 ## The one that goes on with this ability, or null. True in every game.
@@ -633,6 +717,8 @@ func _on_happened(event: PlayerMover.Event, amount: float) -> void:
 	elif event == PlayerMover.Event.GATE:
 		_mover.last_gate.react()
 	happened.emit(event, amount)
+	if event == PlayerMover.Event.LAND and state.diving and perks.stomps:
+		Stomp.land(self)
 
 
 func _on_fired(which: Gun, number: int) -> void:

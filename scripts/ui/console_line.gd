@@ -64,7 +64,7 @@ var report := ""
 ## Every value that all players of a match share, in the order of the explanations.
 static func all_values() -> Array[Entry]:
 	var all: Array[Entry] = []
-	for target: Resource in [Settings.rules, Settings.tuning] + Settings.guns + Settings.abilities:
+	for target: Resource in [Settings.rules, Settings.tuning] + Settings.guns + Settings.abilities + Settings.cards:
 		var help := help_of(target)
 		var properties := Settings.exported(target)
 		properties.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -75,10 +75,10 @@ static func all_values() -> Array[Entry]:
 			entry.property = property
 			entry.name_words = property.name.split("_")
 			var plain := " ".join(entry.name_words)
-			var has_title := target is Gun or target is Ability
+			var has_title := target is Gun or target is Ability or target is Card
 			entry.title = KeyBinds.capitalised("%s %s" % [target.title, plain] if has_title else plain)
 			entry.group = target.title if has_title else property.group
-			var kind := "movement" if target is MoveTuning else ""
+			var kind := "movement" if target is MoveTuning else "cards" if target is Card else ""
 			entry.words = ("%s %s %s" % [entry.group.to_lower(), kind, plain]).split(" ", false)
 			for word: String in ALSO:
 				if word in entry.words:
@@ -90,7 +90,7 @@ static func all_values() -> Array[Entry]:
 static func help_of(target: Resource) -> Dictionary:
 	if target is Gun:
 		return Gun.HELP
-	if target is Ability:
+	if target is Ability or target is Card:
 		return target.help()
 	return MoveTuning.HELP if target is MoveTuning else MatchRules.HELP
 

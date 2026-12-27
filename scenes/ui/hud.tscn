@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/ui/rocket_sign.gd" id="rocket_sign"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
 [ext_resource type="Script" path="res://scripts/ui/ability_signs.gd" id="ability_signs"]
+[ext_resource type="Script" path="res://scripts/ui/card_choice.gd" id="card_choice"]
 [ext_resource type="Script" path="res://scripts/ui/score.gd" id="score"]
 [ext_resource type="Script" path="res://scripts/ui/connection.gd" id="connection"]
 [ext_resource type="Script" path="res://scripts/ui/kill_feed.gd" id="kill_feed"]
@@ -13,6 +14,7 @@
 [ext_resource type="AudioStream" path="res://audio/warn.wav" id="warn"]
 [ext_resource type="AudioStream" path="res://audio/reveal.wav" id="revealed"]
 [ext_resource type="AudioStream" path="res://audio/dodge_on_you.wav" id="on_you"]
+[ext_resource type="AudioStream" path="res://audio/card.wav" id="card"]
 [ext_resource type="PackedScene" path="res://scenes/ui/sight.tscn" id="sight"]
 
 [node name="Hud" type="CanvasLayer"]
@@ -137,6 +139,18 @@ offset_bottom = -32.0
 grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("ability_signs")
+
+[node name="Choice" type="Control" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("card_choice")
+
+[node name="Taken" type="AudioStreamPlayer" parent="Screen/Choice"]
+stream = ExtResource("card")
+volume_db = -12.0
 
 [node name="ScoreBoard" type="Control" parent="Screen"]
 layout_mode = 1

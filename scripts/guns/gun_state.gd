@@ -11,6 +11,9 @@ var raise_left := 0.0
 var loaded: Array[int] = []
 ## Time until each gun can fire again.
 var fire_wait: Array[float] = []
+## Time until somebody with spare hands has loaded each gun that they put away, or one more
+## of its shots.
+var spare_wait: Array[float] = []
 ## Shots fired so far.
 var fired := 0
 ## The gun in hand is being loaded, and the time that takes yet: for all of its shots,

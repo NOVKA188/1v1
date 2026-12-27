@@ -1,6 +1,6 @@
 extends Control
-## Who killed whom and with what, at the top right. New lines come in from the right below
-## the others, and each goes after a while.
+## Who killed whom and with what, at the top right. In a match with cards, also who has picked
+## which one. New lines come in from the right below the others, and each goes after a while.
 
 const SECONDS := 5.0
 const FADE := 0.6
@@ -12,7 +12,7 @@ const COMES := 0.18
 ## How quickly lines move up when one above them is gone.
 const PACE := 14.0
 
-var lines: Array[KillLine] = []
+var lines: Array[FeedLine] = []
 
 ## A picture of each gun.
 var _pictures: Dictionary[Gun, GunPicture] = {}
@@ -26,6 +26,7 @@ func _ready() -> void:
 		_pictures[gun] = GunPicture.new(gun)
 		add_child(_pictures[gun])
 	_game.somebody_died.connect(_on_somebody_died)
+	_game.somebody_picked.connect(_on_somebody_picked)
 
 
 func clear() -> void:
@@ -52,8 +53,17 @@ func _on_somebody_died(who: Fighter, hit: Hit) -> void:
 	var is_own := hit.shooter == who or hit.shooter == null
 	var by := who if is_own else hit.shooter
 	var is_dodge_rocket: bool = hit.gun is RocketLauncher and _game.is_dodgeball()
-	var line := KillLine.new("" if is_own else _game.name_of(by), by.color(), null if is_dodge_rocket else _pictures.get(hit.gun),
-			hit, _game.name_of(who), who.color(), by == owner.player and not is_own)
+	_add(KillLine.new("" if is_own else _game.name_of(by), by.color(), null if is_dodge_rocket else _pictures.get(hit.gun),
+			hit, _game.name_of(who), who.color(), by == owner.player and not is_own))
+
+
+## You know what you have picked yourself.
+func _on_somebody_picked(who: Fighter, card: int) -> void:
+	if not who is Player:
+		_add(PickLine.new(_game.name_of(who), who.color(), who.deck[card]))
+
+
+func _add(line: FeedLine) -> void:
 	add_child(line)
 	line.reset_size()
 	line.modulate.a = 0.0

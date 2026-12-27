@@ -425,6 +425,41 @@ func test_abilities_are_in_a_replay() -> void:
 	screen.free()
 
 
+func test_everybody_has_their_cards_in_a_replay() -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.CARDS)
+	_fight(Level.TARGET)
+	var recording: Recording = _game.recorder.recording
+	var rival: Fighter = _game.rival()
+	await _wait(0.5)
+	for card: int in [3, 7]:
+		rival.pick(card)
+		_player.pick(card + 1)
+		await _wait(0.5)
+	_check(recording.events.filter(func(event: Array) -> bool: return event[1] == What.CARDS).size() == 4, "each one is in there once")
+
+	var file := Recording.from_data(bytes_to_var(var_to_bytes(recording.to_data())))
+	for each: Recording in [recording, file]:
+		var screen: Variant = _show(each, 0.0)
+		var picks := []
+		screen.somebody_picked.connect(func(who: Fighter, card: int) -> void: picks.append([who.seat, card]))
+		_check(_actor(screen, rival).cards.is_empty(), "nobody has any at the start")
+		await _wait(0.75)
+		_check(_actor(screen, rival).cards == PackedInt32Array([3]) and _actor(screen, _player).cards == PackedInt32Array([4]), "then the first ones")
+		_check(_actor(screen, rival).most_health() == rival.most_health(), "which change as much as they did then")
+		await _wait(0.5)
+		_check(_actor(screen, rival).cards == rival.cards and _actor(screen, _player).cards == _player.cards, "and then the others")
+		_check(picks == [[_player.seat, 4], [rival.seat, 3], [_player.seat, 8], [rival.seat, 7]], "everybody hears of it in time (%s)" % [picks])
+		screen.jump_to(0.8 * Recording.SECOND)
+		_check(_actor(screen, rival).cards == PackedInt32Array([3]) and picks.size() == 4, "you can go back to when there were fewer")
+		screen.free()
+
+	recording.forget_before(roundi(1.3 * Recording.SECOND))
+	var late: Variant = _show(recording, recording.start)
+	_check(_actor(late, rival).cards == rival.cards and _actor(late, _player).cards == _player.cards, "a long match forgets its beginning, but not the cards")
+	late.free()
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+
+
 func test_guns_are_shown_off_in_a_replay_too() -> void:
 	const RIFLE := 0
 	var recording := _made_up(8.0)
@@ -752,6 +787,7 @@ func _show(recording: Recording, from: float) -> Variant:
 	var screen: Variant = load("res://scripts/replay/replay_stage.gd").new()
 	screen.arsenal = _settings.guns
 	screen.abilities = _settings.abilities
+	screen.deck = _settings.cards
 	stage.add_child(screen)
 	screen.play(recording, from)
 	return screen

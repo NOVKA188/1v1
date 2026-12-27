@@ -125,7 +125,7 @@ func _fill() -> void:
 		var row := OptionRow.new(entry.target, entry.property, ConsoleLine.help_of(entry.target)[entry.property.name])
 		%List.add_child(row)
 		_rows[entry] = row
-	var titles := ["Match", "Movement"]
+	var titles := ["Match", "Movement", "Cards"]
 	for thing: Resource in Settings.guns_then_blades + Settings.abilities:
 		titles.append(thing.title)
 	for title: String in [KeyBinds.capitalised(ConsoleLine.CHANGED)] + titles:
@@ -147,7 +147,7 @@ func _add_heading(first: ConsoleLine.Entry) -> void:
 	heading.add_child(title)
 	var note := Label.new()
 	note.theme_type_variation = &"Dim"
-	note.text = "Movement" if first.target is MoveTuning else "" if first.target is MatchRules else first.target.role
+	note.text = _note_on(first.target)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	note.clip_text = true
@@ -160,6 +160,14 @@ func _add_heading(first: ConsoleLine.Entry) -> void:
 	%List.add_child(heading)
 	_headings[first.group] = heading
 	_resets[first.group] = reset
+
+
+func _note_on(target: Resource) -> String:
+	if target is MoveTuning:
+		return "Movement"
+	if target is Card:
+		return "Card"
+	return "" if target is MatchRules else target.role
 
 
 ## Puts words into the line, as if you had typed them.

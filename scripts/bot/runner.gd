@@ -281,6 +281,12 @@ func _init(space: RID, tuning: MoveTuning, paths: ArenaPaths) -> void:
 	_ghost = Pilot.new(space, paths)
 
 
+## Its feet can do something else from now on.
+func learn(tuning: MoveTuning) -> void:
+	_tuning = tuning
+	_mover.tuning = tuning
+
+
 func has_arrived(s: MoveState) -> bool:
 	return goal < 0 or _is_there(s.position, _paths.spots[goal])
 

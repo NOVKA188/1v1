@@ -10,6 +10,8 @@ extends SceneTree
 ## you saved in the game. They fight on every map for the same time.
 ## With the word abilities at the end, everybody has a single gun, a blade and two
 ## abilities, as in a match with those. Then there is only the first of these tables.
+## With the word cards, both have their guns as in a real match, but other cards in every
+## life. Then it tells for each card how much it helps against somebody without it.
 
 const ARENAS: Array[String] = [
 	"res://scenes/arena/figure_eight", "res://scenes/arena/playground", "res://scenes/arena/octagon",
@@ -21,12 +23,17 @@ const TICKS := 120
 const REAL_MATCHES := 12
 ## And those of somebody with a blade against somebody without for this many.
 const BLADE_MATCHES := 4
+## With cards, there are only fights for as long as this many pairs, and so many cards for each.
+const CARD_MATCHES := 40
+const HAND := 3
 
 var _level := MatchRules.Opponent.EXTRA_HARD
 var _mode := MatchRules.Mode.GUNS
 var _minutes := 10.0
 var _paths: ArenaPaths
 var _arena: Node3D
+## Empty in a match without cards.
+var _deck: Array[Card] = []
 ## Kills from the red and from the teal half of the map.
 var _halves := [0, 0]
 
@@ -45,13 +52,19 @@ func _initialize() -> void:
 	for word in OS.get_cmdline_user_args():
 		if word.is_valid_float():
 			_minutes = word.to_float()
-		elif word == "abilities":
-			_mode = MatchRules.Mode.ABILITIES
+		elif word in ["abilities", "cards"]:
+			_mode = MatchRules.Mode[word.to_upper()]
 		else:
 			_level = MatchRules.Opponent[word.to_upper()]
+	var settings: Variant = root.get_node("Settings")
 	var everything: Array[Gun] = []
-	for gun: Gun in root.get_node("Settings").guns:
+	for gun: Gun in settings.guns:
 		everything.append(gun.get_script().new())
+	if _mode == MatchRules.Mode.CARDS:
+		_deck = settings.cards_with(settings.with_values({}))
+		await _compare_cards(everything)
+		quit()
+		return
 	var guns := everything.filter(func(gun: Gun) -> bool: return not gun is Blade)
 	var blades := everything.filter(func(gun: Gun) -> bool: return gun is Blade)
 	var others := blades if _mode == MatchRules.Mode.ABILITIES else []
@@ -99,6 +112,24 @@ func _compare_sets(everything: Array, guns: Array, blades: Array, kills: Array) 
 	_show_blades(blades, duels, deaths, armed)
 
 
+func _compare_cards(everything: Array) -> void:
+	var deaths: Array[Death] = []
+	for part in CARD_MATCHES:
+		printraw(".")
+		_open(ARENAS[part % ARENAS.size()])
+		deaths += await _fight(everything, everything, _minutes)
+	print("\nPercent of the kills for whoever has a card against somebody without it, %s opponents\n" % _level_name())
+	var titles := _deck.map(func(card: Card) -> String: return card.title)
+	titles.sort_custom(func(one: String, other: String) -> bool:
+		return _share(_with_and_without(one, deaths)) > _share(_with_and_without(other, deaths)))
+	var fewest := INF
+	for title: String in titles:
+		var score := _with_and_without(title, deaths)
+		fewest = minf(fewest, score.x + score.y)
+		print("%-16s%4s" % [title, _percent(score)])
+	print("\nChance alone moves these numbers by up to %.0f." % (98.0 / sqrt(maxf(fewest, 1.0))))
+
+
 func _open(title: String) -> void:
 	if _arena:
 		_arena.free()
@@ -136,8 +167,12 @@ func _fight(red: Array, teal: Array, minutes: float) -> Array[Death]:
 		bot.skill = BotSkill.of(_level)
 		bot.paths = _paths
 		bot.spawn = _arena.get_node(SPAWNS[side])
-		bot.died.connect(func(hit: Hit) -> void: deaths.append(_note(side, hit, bots)))
+		bot.deck = _deck
+		bot.died.connect(func(hit: Hit) -> void:
+			deaths.append(_note(side, hit, bots))
+			_hand_out(bot))
 		root.add_child(bot)
+		_hand_out(bot)
 		bots.append(bot)
 	for tick in int(minutes * 60.0 * TICKS):
 		await physics_frame
@@ -155,8 +190,17 @@ func _note(side: int, hit: Hit, bots: Array[Node]) -> Death:
 	death.side = side
 	death.gun = hit.gun
 	death.sets = bots.map(func(bot: Variant) -> Array:
-		return bot.carried.map(func(i: int) -> String: return bot.arsenal[i].title))
+		return bot.carried.map(func(i: int) -> String: return bot.arsenal[i].title)\
+				+ Array(bot.cards).map(func(i: int) -> String: return _deck[i].title))
 	return death
+
+
+## Any cards that go together, for their next life.
+func _hand_out(bot: Variant) -> void:
+	var hand := PackedInt32Array()
+	while _deck and hand.size() < HAND:
+		hand.append(Deck.deal(_deck, hand)[0])
+	bot.cards = hand
 
 
 ## The kills of both sides.
@@ -177,8 +221,7 @@ func _with_and_without(title: String, deaths: Array[Death]) -> Vector2i:
 
 
 func _show(guns: Array, kills: Array, deaths: Array[Death] = []) -> void:
-	print("\nPercent of the kills, %s opponents, %s minutes for each pair\n" % [
-			MatchRules.Opponent.find_key(_level).to_lower(), String.num(_minutes)])
+	print("\nPercent of the kills, %s opponents, %s minutes for each pair\n" % [_level_name(), String.num(_minutes)])
 	var words := guns.map(func(gun: Gun) -> String: return gun.title.get_slice(" ", 0))
 	var line := "%-10s" % ""
 	for word: String in words + ["Average"] + (["In a set"] if deaths else []):
@@ -213,6 +256,10 @@ func _show_blades(blades: Array, duels: Array[Vector2i], deaths: Array[Death], a
 	print("With the same guns, but another melee weapon than the other side:")
 	for i in blades.size():
 		print("  %-16s %s percent of %d kills" % [blades[i].title, _percent(duels[i]), duels[i].x + duels[i].y])
+
+
+func _level_name() -> String:
+	return String(MatchRules.Opponent.find_key(_level)).to_lower()
 
 
 func _percent(score: Vector2i) -> String:

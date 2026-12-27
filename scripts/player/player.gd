@@ -4,6 +4,8 @@ extends Fighter
 
 ## Seconds in which you look at what is left of you, before anything else happens.
 const LOOK := 1.0
+## Whoever only wanted another gun when they died does not pick a card with that key.
+const NOT_YET := 0.5
 ## Degrees turned per mouse count at sensitivity 1.
 const DEGREES_PER_COUNT := 0.022
 ## Closer than this, aiming from the eyes at what is under the crosshair would
@@ -30,6 +32,7 @@ func _ready() -> void:
 	rules = Settings.rules
 	arsenal = Settings.guns
 	abilities = Settings.abilities
+	deck = Settings.cards
 	paintwork = Settings.paintwork
 	_pack()
 	guns.current = carried[0]
@@ -48,7 +51,7 @@ func appear_at(spot: Node3D) -> void:
 ## Takes along what you chose for a match of this kind.
 func _pack() -> void:
 	carry(Settings.loadout.packed(arsenal, rules.mode))
-	equip(Settings.loadout.equipped(abilities, rules.mode))
+	equip(perks.abilities if rules.has_cards() else Settings.loadout.equipped(abilities, rules.mode))
 
 
 func _on_settings_changed() -> void:
@@ -90,17 +93,27 @@ func is_seen_from_behind() -> bool:
 	return Settings.options.third_person
 
 
-## Long enough to see how they got you.
+## Long enough to see how they got you, or to pick a card.
 func _wait_after(hit: Hit) -> float:
-	return super(hit) if hit.shooter == self else rules.time_out()
+	return super(hit) if hit.shooter == self and not rules.has_cards() else rules.time_out()
 
 
 ## Whoever dies while hopping still has that key down, so only a press after the first look
-## counts.
+## counts. Nor does anybody want to be back without the card that they could have.
 func _wants_back() -> bool:
-	if down_time >= LOOK and down_left < INF and not hands_off and Input.is_action_just_pressed("jump"):
+	if down_time >= LOOK and down_left < INF and offer.is_empty() and not hands_off and Input.is_action_just_pressed("jump"):
 		_is_impatient = true
 	return _is_impatient
+
+
+## The keys of your guns pick them, from the left to the right.
+func _look_at_offer() -> void:
+	if down_time < NOT_YET or hands_off:
+		return
+	for place in offer.size():
+		if Input.is_action_just_pressed("gun_%d" % (place + 1)):
+			pick(offer[place])
+			return
 
 
 func muzzle() -> Vector3:

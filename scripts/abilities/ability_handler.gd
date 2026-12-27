@@ -21,7 +21,7 @@ func _init(who: Fighter) -> void:
 
 func step(keys: AbilityCommand, move: MoveCommand, trigger: GunCommand, delta: float) -> void:
 	var s := _who.uses
-	move.haste = 1.0
+	move.haste = _who.perks.haste
 	trigger.haste = _who.pace()
 	move.is_carried = false
 	for i in s.wait.size():

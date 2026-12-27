@@ -177,7 +177,7 @@ func _on_shot_landed(gun: Gun, where: Trace) -> void:
 		return
 	var bullets := _fighter.guns.burst
 	var is_heavy := gun.heft_of(bullets) >= HEAVY
-	Effects.streak(_fighter, _fighter.muzzle(), where.point, gun.color,
+	Effects.streak(_fighter, _start_of(where), where.point, gun.color,
 			THICK if is_heavy else THIN, THICK_SECONDS if is_heavy else THIN_SECONDS)
 	if gun.pellets > 1 or bullets > 1:
 		_pellets.append(where)
@@ -235,7 +235,7 @@ func _show_blast(gun: Gun, strength: float) -> void:
 
 ## The rail gun leaves its beam in the air, and something bursts wherever that ends.
 func _on_rail(gun: Gun, where: Trace) -> void:
-	Effects.beam(_fighter, _fighter.muzzle(), where.point, gun.color)
+	Effects.beam(_fighter, _start_of(where), where.point, gun.color)
 	if where.target == null and where.normal == Vector3.ZERO:
 		return
 	var at := where.point
@@ -254,9 +254,14 @@ func _on_rail(gun: Gun, where: Trace) -> void:
 		Effects.burn(_fighter, at, out, gun.color, color.darkened(0.55), 4.5)
 
 
-## Out of the wall, or back to the shooter if it met somebody.
+## Out of the gun, or off the wall that it came from.
+func _start_of(where: Trace) -> Vector3:
+	return _fighter.muzzle() if where.from == Vector3.INF else where.from
+
+
+## Out of the wall, or back to where the shot came from if it met somebody.
 func _way_out(where: Trace) -> Vector3:
-	return where.normal if where.normal != Vector3.ZERO else (_fighter.eyes() - where.point).normalized()
+	return where.normal if where.normal != Vector3.ZERO else (_start_of(where) - where.point).normalized()
 
 
 func _color_at(where: Trace) -> Color:

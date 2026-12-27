@@ -1,10 +1,11 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eight
-guns, four melee weapons, eight abilities and seven maps. Play a duel with guns or with
-abilities, dodgeball with bats and a single rocket, or a free for all, with up to four
-others: friends online, the computer, or both. Draw on your figure and your weapons for
-them to see, and watch your matches again afterwards.
+guns, four melee weapons, eight abilities and seven maps. Play a duel with guns, with
+abilities or with cards that make whoever dies a bit stronger, dodgeball with bats and a
+single rocket, or a free for all, with up to four others: friends online, the computer, or
+both. Draw on your figure and your weapons for them to see, and watch your matches again
+afterwards.
 
 ## Play
 
@@ -46,7 +47,7 @@ another window. **Frame limit** on the same page changes that.
 | E or mouse 5 | Hold to grab a wall |
 | Left mouse | Fire, or strike with your melee weapon. Hold it to go on |
 | Right mouse | Hold to zoom in. With a melee weapon: a heavy strike |
-| 1 to 3, mouse wheel | Take out one of your three guns |
+| 1 to 3, mouse wheel | Take out one of your three guns. While you are down, 1 to 3 pick a [card](#cards) |
 | 4 or F | Take out your melee weapon. The same key again shows it off |
 | Y | Show off what you have in your hand. Every gun has a trick of its own |
 | Q | Back to what you had out last |
@@ -54,7 +55,7 @@ another window. **Frame limit** on the same page changes that.
 | X or middle mouse, G | Use your first or your second [ability](#abilities) |
 | T | Back to the start, for a new match. Online, only the host can do this |
 | V | First or third person |
-| Tab | Hold it to see the kills, deaths, assists and accuracy of everybody |
+| Tab | Hold it to see the kills, deaths, assists, accuracy and cards of everybody |
 | Esc | The menu: settings, match, guns, painting, online play, replays, keys and how to play |
 | F11 or Alt+Enter | Fullscreen on or off |
 | F1 or the key left of 1 | The console, only [for the admin](#change-how-it-feels) |
@@ -172,6 +173,42 @@ ready again.
 Abilities bring a [map](#maps) of their own, Yin Yang, but you can play them on any other.
 The game remembers for each mode where you played it last.
 
+## Cards
+
+Set **Mode** on the Match page to **Cards**. Everybody has three guns and a melee weapon as
+usual, but each time you die, you pick one of three cards. It is yours until the match ends.
+So whoever is behind gets stronger, and a match is not over before the last kill.
+
+- Press 1, 2 or 3 while you wait to be back. That takes seven seconds here, which is enough
+  to read them. As soon as you have picked one, jump brings you back early. If you cannot
+  decide, you get any of the three.
+- Your cards are next to your health, and Tab shows those of everybody. What the others pick
+  also stands at the top right.
+- In a duel you get one for every death, because the other one gets the point. In a free for
+  all there is none if it was your own fault. Alone, you can try all of them out that way.
+- The computer picks cards, too. Only a dummy and a target stay as they are.
+
+| Card | What it does | In a match |
+| --- | --- | --- |
+| Double dash | One more dash in the air before you have to land, and each takes 30 % less of your stamina | once |
+| Long breath | Stamina comes back twice as fast | once |
+| Featherweight | You are 15 % faster, but start each life with 20 % less health | twice |
+| Thick skin | You start each life with 30 % more health, but are 5 % slower | twice |
+| Quick hands | You fire, load, strike and change guns 15 % faster | twice |
+| Spare hands | The guns that you have put away load themselves, as fast as you would | once |
+| Bouncing shots | Your shots come off walls once, instead of ending there. Rockets and bolts of plasma still go off on the floor, and grenades bounce as always | twice |
+| Vampire | You get a quarter of the health that you take from others, up to what you started with | twice |
+| Quick healer | After 3 seconds without a hit, a tenth of your health comes back every second | once |
+| Parting gift | A grenade stays behind where you die, and goes off a moment later | three times |
+| Sticky feet | Three more wall kicks before you have to land, and walls hold you twice as long | once |
+| Stomp | When you land from a dash down, you throw everybody near you away, like a [shockwave](#abilities) | once |
+| One of the [abilities](#abilities) | Works as it does in a match with those. The first one is on X and the second one on G | two |
+
+No card changes how much a shot takes, how high you jump or how fast you fall. What you hit
+is still up to you.
+
+Cards have no map of their own, because they are fun on every one.
+
 ## Dodgeball
 
 Set **Mode** on the Match page to **Dodgeball**, and all the guns are gone. Everybody has a
@@ -234,7 +271,8 @@ The better ones dash out of the way of your rockets and come from behind with th
 weapon. With a baseball bat they send your rockets back if they see them coming early
 enough, and throw you off if there is an edge behind you. They load their guns while
 nobody is around, and come for you while you do. With abilities they take two others in
-each life, too, and the better ones see more chances to use them.
+each life, too, and the better ones see more chances to use them. With cards they take any of
+their three.
 
 **Opponents** on the same page is how many you fight, from one to four. With more than
 one it is a free for all: everybody against everybody, each in a colour of their own.
@@ -248,11 +286,11 @@ one the point as well, and in a free for all nobody gets one for it. After the l
 kill, the board stays until the next match starts.
 
 When somebody gets you, you are out for five seconds, or for as long as **Respawn after**
-in the [console](#change-how-it-feels) says. The first one shows what is left of you. Then
-comes the killcam: their last seconds before it, through their eyes. Jump brings you back
-early, but not before 1.6 seconds are over. If it was your own fault, that is all you wait.
-After the last kill of a match, everybody sees that one. The Settings page can turn the
-killcam off.
+in the [console](#change-how-it-feels) says. With cards it is two seconds more. The first
+one shows what is left of you. Then comes the killcam: their last seconds before it, through
+their eyes. Jump brings you back early, but not before 1.6 seconds are over, or before you
+have picked a card. Without cards, that is all you wait if it was your own fault. After the
+last kill of a match, everybody sees that one. The Settings page can turn the killcam off.
 
 Your body stays where it falls until you are back, and your view goes along with it.
 
@@ -528,6 +566,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/movement` | The rules of movement. `PlayerMover.step()` moves a player by one tick. The result depends only on their state, their keys, the movement values and the arena, so tests can repeat it exactly. |
 | `scripts/arena`, `scenes/arena` | The maps and what they are built from. Each has a `_half.tscn` that is used twice, the second time turned around, so both sides are always equal. |
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, how the guns look, and what the hands do with them. |
+| `scripts/cards` | One file for each card with its numbers, who may get which (`Deck`), and what all the cards of a fighter add up to (`Perks`). |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
@@ -561,12 +600,13 @@ on `Update` finds it. Only the same versions can play each other online.
 
 The tests only use a pretend network. After changing how games talk to each other, let
 two real ones, or up to five, fight on this PC for a minute and compare what they saw.
-They can also use abilities or play dodgeball:
+They can also use abilities, pick cards or play dodgeball:
 
 ```
 godot --headless -s tests/real_games.gd
 godot --headless -s tests/real_games.gd -- 5
 godot --headless -s tests/real_games.gd -- 2 abilities
+godot --headless -s tests/real_games.gd -- 2 cards
 godot --headless -s tests/real_games.gd -- 2 dodgeball
 ```
 
@@ -599,12 +639,13 @@ does, starts it, runs all tests, compares painted pictures, looks at the dead bo
 abilities, the maps and everything that happens for the first time, and lets real games play
 each other: two in every mode, and five in a free for all.
 
-After changing a gun, let the computer fight itself to see how strong it is now, also as
-somebody's only gun in a match with abilities:
+After changing a gun or a card, let the computer fight itself to see how strong it is now, a
+gun also as somebody's only one in a match with abilities:
 
 ```
 godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10
 godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10 abilities
+godot --headless --fixed-fps 120 -s tools/balance.gd -- extra_hard 10 cards
 ```
 
 Every gun meets every other one for 10 minutes, with nothing else to use. Then both
@@ -612,8 +653,10 @@ sides carry three guns and a melee weapon, and the last column shows how much a 
 whoever has it against somebody who does not. All maps get the same share of that. The lines
 below the table tell what a melee weapon is worth, and how the four do against each other. With
 abilities, there is only the first part, and `pace_alone` and `might_alone` of a gun are
-there to even it out. Each takes more than an hour. Computers aim and move in other ways
-than people, so take it as a hint.
+there to even it out. With cards, both have three guns and three cards, others in every life,
+and the table shows how much a card helps whoever has it against somebody who does not. Each
+takes more than an hour. Computers aim and move in other ways than people, so take it as a
+hint.
 
 After changing how players move, let the opponent train again:
 

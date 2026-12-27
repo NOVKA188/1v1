@@ -94,7 +94,7 @@ func renew() -> void:
 
 ## How much health this fighter would get from it.
 func gain_for(fighter: Fighter) -> float:
-	var start := fighter.rules.health / 100.0
+	var start := fighter.most_health() / 100.0
 	return clampf(start * most - fighter.health, 0.0, start * amount)
 
 

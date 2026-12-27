@@ -1362,6 +1362,16 @@ def dodge_on_you():
     return mix(note(784.0), later(0.075, note(1175.0)))
 
 
+def card():
+    """It is snatched out of a hand, and yours from now on: a flick of paper and a soft fifth."""
+    return mix(
+        whoosh(0.09, 1800, 5200, width=0.7) * envelope(0.09, 0.03, 0.02) * 1.2,
+        later(0.07, band_noise(0.03, 1200, 6000) * envelope(0.03, 0.001, 0.006) * 1.6),
+        later(0.075, tone(0.28, 523.0, 523.0) * envelope(0.28, 0.004, 0.07) * 0.5),
+        later(0.13, tone(0.34, 784.0, 784.0) * envelope(0.34, 0.004, 0.09) * 0.5),
+    )
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1396,5 +1406,6 @@ if __name__ == "__main__":
         bat_draw, bat_swing, bat_heavy, bat_hit, bat_home_run, bat_bonk, bat_show, far_away, far_star,
         bat_shot,
         dodge_loop, dodge_serve, dodge_on_you,
+        card,
     ]):
         save_changed(make, seed)

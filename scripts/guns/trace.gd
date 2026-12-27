@@ -2,6 +2,9 @@ class_name Trace
 extends RefCounted
 ## What a straight line through the arena meets first: a wall, somebody, or nothing.
 
+## So far off a wall a shot goes on that came off it, or it would meet that one again.
+const OFF_WALL := 0.01
+
 var point := Vector3.ZERO
 var distance := 0.0
 ## Points out of the wall that was met. Zero if there was none.
@@ -9,6 +12,8 @@ var normal := Vector3.ZERO
 var block: CollisionObject3D
 var target: Fighter
 var head := false
+## Where the shot came off another wall right before this. INF if it came from the gun.
+var from := Vector3.INF
 
 
 ## A width above 0 makes the line that much thicker for hitting people. It can also
@@ -40,6 +45,15 @@ static func at_one(fighter: Fighter, from: Vector3, to: Vector3, width := 0.0, t
 	if not fighter.down and not fighter.is_safe():
 		found._meet(fighter, from, width)
 	found.distance = from.distance_to(found.point)
+	return found
+
+
+## How a shot goes on that has come off the wall it met before.
+static func off_wall(before: Trace, way: Vector3, shooter: Fighter) -> Trace:
+	var start := before.point + before.normal * OFF_WALL
+	var found := line(shooter, start, start + way, shooter)
+	found.from = before.point
+	found.distance += before.distance
 	return found
 
 

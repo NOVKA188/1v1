@@ -59,8 +59,14 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if is_on():
 		%Cover.color.a = move_toward(%Cover.color.a, 0.0, delta / FADE)
-		var key := Settings.keys.fill_in("{jump}")
-		%Hint.text = "%s: skip" % key if _is_final else "%s: back now    %.1f" % [key, maxf(player.down_left, 0.0)]
+		%Hint.text = _hint()
+
+
+func _hint() -> String:
+	if _is_final:
+		return Settings.keys.fill_in("{jump}: skip")
+	var what := "Pick a card" if player.offer else Settings.keys.fill_in("{jump}: back now")
+	return "%s    %.1f" % [what, maxf(player.down_left, 0.0)]
 
 
 func is_on() -> bool:
@@ -122,6 +128,7 @@ func _start() -> void:
 	stage.rules = Settings.rules
 	stage.arsenal = Settings.guns
 	stage.abilities = Settings.abilities
+	stage.deck = Settings.cards
 	stage.play(_recording, from)
 	stage.watch(kill[3])
 	stage.show_in(get_viewport())

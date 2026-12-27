@@ -15,7 +15,7 @@ enum Say {
 	# A guest tells the host.
 	NAME, WISH,
 	# Every game tells about its own fighters.
-	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, GESTURE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN, CHASE,
+	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, GESTURE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN, CHASE, CARDS,
 }
 
 const FROM_THE_HOST := {
@@ -76,6 +76,8 @@ const ABOUT_A_FIGHTER := {
 	# match, the count of that, who hit it last, and whom it is after or -1 if it is over. Then
 	# where it is, how fast, and seconds since it left the bat.
 	Say.CHASE: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT],
+	# In which match, and all the cards that they have by now.
+	Say.CARDS: [TYPE_INT, TYPE_INT, TYPE_PACKED_INT32_ARRAY],
 }
 ## Pictures of everybody go out every so many ticks, and messages as soon as there are any.
 const EVERY := 2
@@ -267,6 +269,9 @@ func tell_how_far(seat: int) -> void:
 	_tell(_score(), _contacts[seat])
 	for who in _match.others():
 		_tell(_accuracy(who), _contacts[seat])
+	for who in _match.everybody():
+		if who.cards:
+			_tell(_cards_of(who), _contacts[seat])
 
 
 func tell_score() -> void:
@@ -275,6 +280,10 @@ func tell_score() -> void:
 
 func _tell_start(held: float, to: Contact) -> void:
 	_tell([Say.START, _round, _match.spawns().find(_match.fighters[to.seat].spawn), held], to)
+
+
+func _cards_of(who: Fighter) -> Array:
+	return [Say.CARDS, who.seat, _round, who.cards]
 
 
 func _score() -> Array:
@@ -307,6 +316,7 @@ func _speak_for(who: Fighter) -> void:
 		_tell_all([Say.ABILITY_OVER, who.seat, use.number, use.at, use.landed]))
 	who.shot_turned.connect(func(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3) -> void:
 		_tell_all([Say.TURN, who.seat, shot.shooter.seat, shot.number, new_number, at, velocity]))
+	who.picked.connect(func(_card: int) -> void: _tell_all(_cards_of(who)))
 	who.died.connect(func(hit: Hit) -> void:
 		var clocks := hit.clocks if hit.clocks else _clocks(hit.shooter, who)
 		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _cause(hit), hit.push, hit.from,
@@ -614,6 +624,8 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			now.velocity = message[7]
 			now.age = message[8]
 			_match.dodgeball.hear(message[3], now, who.ping * 0.5)
+		Say.CARDS when message[2] == _round and Settings.rules.has_cards() and Deck.is_fair(Settings.cards, message[3]):
+			who.show_cards(message[3])
 		_:
 			return false
 	return true
