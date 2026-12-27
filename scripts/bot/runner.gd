@@ -196,6 +196,8 @@ var hides := false
 var is_off_balance := false
 ## It is not the only one that thinks, so none of them may take long in one tick.
 var in_portions := false
+## In a panic nobody thinks of everything.
+var forgets_dashes := false
 ## Somebody who shoots at it sees this many seconds late, and misses if they are off by
 ## this much.
 var late: Array[float] = [0.2, 0.6]
@@ -321,6 +323,7 @@ func start_over(facing: float) -> void:
 	_heading_for = -1
 	_careful = 0.0
 	_is_carefree = false
+	forgets_dashes = false
 	_been.clear()
 	_went.clear()
 	_is_thinking = false
@@ -486,6 +489,8 @@ func _think(steps: int) -> void:
 
 
 func _begin(trick: Trick) -> void:
+	if forgets_dashes:
+		trick.dash_at = INF
 	_idea = trick
 	_begun += 1
 	_state.become(_start)

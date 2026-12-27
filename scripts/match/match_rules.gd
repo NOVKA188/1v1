@@ -3,23 +3,24 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	mode = "Three guns, one gun and two abilities, only bats and one rocket that gets faster with every hit, or three guns and a card each time you die",
-	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five. Launch Site is made for dodgeball",
+	mode = "Three guns, one gun and two abilities, only bats and one rocket that gets faster with every hit, three guns and a card each time you die, or only bats and a single life each round",
+	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five. Launch Site is made for dodgeball and Sky Pillar for sumo",
 	opponent = "A dummy stands still, a target runs away. The others shoot back",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
 	health = "Health everybody starts with",
 	health_packs = "White crosses that heal you. Their ring shows when they are back",
-	respawn_after = "You wait this long until you are back, or until you press {jump}. In dodgeball it is never more than 3 s",
+	respawn_after = "You wait this long until you are back, or until you press {jump}. In dodgeball it is never more than 3 s, and in sumo all of you are back for the next round",
 	self_damage = "How much your own blasts hurt you, compared to others",
 	slide_free_after = "While you slide, shots use up nothing. It starts this long after the slide began",
 	reveal_after = "Make no sound for this long and they see you through walls. 0 turns it off",
 }
 
-## What everybody takes along: guns, a gun and abilities, only a bat against the rocket, or
-## guns and whatever cards they pick. Settings hold these numbers, so a new one goes to the end.
-enum Mode { GUNS, ABILITIES, DODGEBALL, CARDS }
-enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG, COASTER_PARK, LAUNCH_SITE }
+## What everybody takes along: guns, a gun and abilities, only a bat against the rocket, guns
+## and whatever cards they pick, or only a bat against each other. Settings hold these numbers,
+## so a new one goes to the end.
+enum Mode { GUNS, ABILITIES, DODGEBALL, CARDS, SUMO }
+enum Map { FIGURE_EIGHT, PLAYGROUND, OCTAGON, TEMPLE_TOWN, YIN_YANG, COASTER_PARK, LAUNCH_SITE, SKY_PILLAR }
 ## In the order of the menu. Settings and replays hold these numbers, so they never change,
 ## and a new one gets the next that is free.
 enum Opponent { NONE = 0, DUMMY = 6, TARGET = 1, EASY = 2, MEDIUM = 3, HARD = 4, EXTRA_HARD = 5 }
@@ -27,6 +28,8 @@ enum Opponent { NONE = 0, DUMMY = 6, TARGET = 1, EASY = 2, MEDIUM = 3, HARD = 4,
 ## In dodgeball nobody has anything to do until everybody is back. It is still long enough to
 ## see how they got you.
 const LONGEST_BREAK := 3.0
+## In sumo everybody comes back this many seconds after a round is over.
+const BETWEEN_ROUNDS := 3.0
 ## To read three cards takes this many seconds more.
 const TO_READ := 2.0
 
@@ -49,6 +52,8 @@ const FOR_EVERYBODY := ["mode", "map", "opponent", "opponents", "kills_to_win"]
 
 ## Seconds until you are back after somebody got you.
 func time_out() -> float:
+	if has_rounds():
+		return BETWEEN_ROUNDS
 	if mode == Mode.DODGEBALL:
 		return minf(respawn_after, LONGEST_BREAK)
 	return respawn_after + (TO_READ if has_cards() else 0.0)
@@ -57,3 +62,13 @@ func time_out() -> float:
 ## Whoever dies may pick a card.
 func has_cards() -> bool:
 	return mode == Mode.CARDS
+
+
+## Whoever dies stays out until only one of them is left, who gets the point.
+func has_rounds() -> bool:
+	return mode == Mode.SUMO
+
+
+## Nobody has anything else to take along.
+func has_only_bats() -> bool:
+	return mode in [Mode.DODGEBALL, Mode.SUMO]

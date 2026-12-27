@@ -169,6 +169,8 @@ func test_each_mode_brings_its_map() -> void:
 	_check(rules.map == MatchRules.Map.PLAYGROUND, "but you can choose another one")
 	settings.change(rules, &"mode", MatchRules.Mode.DODGEBALL)
 	_check(rules.map == MatchRules.Map.LAUNCH_SITE, "the rocket starts where rockets start")
+	settings.change(rules, &"mode", MatchRules.Mode.SUMO)
+	_check(rules.map == MatchRules.Map.SKY_PILLAR, "and whoever wrestles needs something to fall off")
 	settings.change(rules, &"mode", MatchRules.Mode.ABILITIES)
 	settings.free()
 

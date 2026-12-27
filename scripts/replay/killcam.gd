@@ -6,8 +6,10 @@ extends CanvasLayer
 const What := Recording.What
 ## Seconds in which you first look at what is left of you.
 const LOOK := Player.LOOK
-## It goes on for this many seconds after the kill, so that you see what is left of you.
+## It goes on for this many seconds after the kill, so that you see what is left of you. Nothing
+## is, if you were pushed into a deadly place. Then there is more to see before that.
 const AFTERWARDS := 1.2
+const AFTER_A_FALL := 0.3
 ## If there is something better to see, it asks again after so many seconds.
 const LOOKS_AGAIN := 0.1
 ## Nobody would understand anything shorter.
@@ -65,6 +67,8 @@ func _process(delta: float) -> void:
 func _hint() -> String:
 	if _is_final:
 		return Settings.keys.fill_in("{jump}: skip")
+	if not player.may_be_back():
+		return game.sumo.what_comes()
 	var what := "Pick a card" if player.offer else Settings.keys.fill_in("{jump}: back now")
 	return "%s    %.1f" % [what, maxf(player.down_left, 0.0)]
 
@@ -115,7 +119,8 @@ func _start() -> void:
 	if kill.is_empty() or not Recording.is_kill(kill) or ReplayStage.shown:
 		return
 	var time_left := FINAL if _is_final else player.down_left
-	_end = kill[0] + AFTERWARDS * Recording.SECOND
+	var is_fall: bool = not _is_final and kill[9] != DeadlyPlace.Kind.NONE
+	_end = kill[0] + (AFTER_A_FALL if is_fall else AFTERWARDS) * Recording.SECOND
 	var from := maxf(_end - time_left * Recording.SECOND, _start_of_life(kill[3], kill[0]))
 	var seconds := (_end - from) / Recording.SECOND
 	if seconds < SHORTEST or time_left < SHORTEST:

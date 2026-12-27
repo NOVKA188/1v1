@@ -4,8 +4,9 @@ extends SceneTree
 ##   godot --headless -s tests/real_games.gd
 ## That is two of them. With "-- 5" at the end it is five, all against all, in the amusement
 ## park, and each begins on the roller coaster.
-## With "-- 2 abilities" they have those, too, with "-- 2 dodgeball" only bats and a rocket, and
-## with "-- 2 cards" everybody picks a card after each death.
+## With "-- 2 abilities" they have those, too, with "-- 2 dodgeball" only bats and a rocket, with
+## "-- 2 cards" everybody picks a card after each death, and with "-- 2 sumo" they push each other
+## off a ring.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
 const Tests := preload("res://tests/run_tests.gd")
@@ -14,9 +15,10 @@ const RESULT := "user://real_game_%d.txt"
 ## Seconds. All games go by the same clock, because a busy PC may run one of them slower.
 const FIGHT := 60.0
 ## Long enough for the last grenade to go off, and for whoever it hits to be back. With cards that
-## takes longer, and whoever gets killed may leave one more grenade behind.
+## takes longer, and whoever gets killed may leave one more grenade behind. In sumo somebody may
+## stand on what is just about to break off.
 const CALM := 7.0
-const CALM_WITH_CARDS := 13.0
+const LONGER_CALM := {"cards": 13.0, "sumo": 10.0}
 ## Between them they carry everything.
 const GUNS := [
 	["Rifle", "Rocket launcher", "Grenade launcher"],
@@ -32,6 +34,7 @@ const OTHERS := {
 	"abilities": [MatchRules.Mode.ABILITIES, MatchRules.Map.OCTAGON],
 	"dodgeball": [MatchRules.Mode.DODGEBALL, MatchRules.Map.LAUNCH_SITE],
 	"cards": [MatchRules.Mode.CARDS, MatchRules.Map.YIN_YANG],
+	"sumo": [MatchRules.Mode.SUMO, MatchRules.Map.SKY_PILLAR],
 }
 ## Each goes through all of these, and starts with another pair. This many seconds later
 ## comes the next, with a new life.
@@ -124,7 +127,7 @@ func _initialize() -> void:
 	var began := Time.get_ticks_msec()
 	var seconds := 0.0
 	var ticks := 0
-	var end := FIGHT + (CALM_WITH_CARDS if _kind == "cards" else CALM)
+	var end: float = FIGHT + LONGER_CALM.get(_kind, CALM)
 	while seconds < end:
 		if seconds < FIGHT:
 			_fight(ticks)
@@ -153,6 +156,7 @@ func _initialize() -> void:
 		speed = ticks / seconds / 120.0,
 		misses = _misses_in_replay(),
 		ends = _ends_of_rockets(),
+		rounds = _rounds_in_replay(),
 		mistakes = _mistakes.take(),
 	}
 
@@ -282,9 +286,11 @@ func _hold(action: String, on: bool) -> void:
 
 
 ## Nobody gets off a roller coaster without the key to slide, and no rocket may get somebody
-## while the games already look at the score.
+## while the games already look at the score. Nor may the floor go from under them.
 func _let_go() -> void:
 	_game.dodgeball.stop()
+	if _kind == "sumo":
+		_game.sumo.rim().hold()
 	for action in InputMap.get_actions():
 		if action != &"slide" or _player.state.on_ground():
 			Input.action_release(action)
@@ -359,6 +365,12 @@ func _ends_of_rockets() -> Array[float]:
 	return ends
 
 
+## How many rounds of a sumo match have been won, in the replay of this game.
+func _rounds_in_replay() -> int:
+	return _game.recorder.recording.events.filter(func(event: Array) -> bool:
+		return event[1] == Recording.What.ROUND and event[3] >= 0).size()
+
+
 ## Each game knows best about its own player, and the host about the score.
 func _compare(all: Array) -> Array[String]:
 	if not all.all(func(seen: Variant) -> bool: return seen is Dictionary):
@@ -417,6 +429,12 @@ func _compare(all: Array) -> Array[String]:
 		# Now and then the last pictures of somebody come in late, and they are seen further back.
 		if ends.is_empty() or ends[ends.size() * 3 / 4] > AT_THEM:
 			problems.append("The replays do not show how the rocket gets somebody")
+	if _kind == "sumo":
+		var rounds: Array = all.map(func(seen: Dictionary) -> int: return seen.rounds)
+		var points: int = all[0].fighters.values().reduce(func(sum: int, who: Dictionary) -> int: return sum + who.counts[0], 0)
+		print("Rounds in the replays: %s, and points: %d" % [rounds, points])
+		if rounds.any(func(count: int) -> bool: return count != points):
+			problems.append("There is not one point for each round")
 	print("A guest is the admin and wanted %s" % ", ".join(ORDERS.values()))
 	var ping: float = all.map(func(seen: Dictionary) -> float: return seen.ping).max()
 	var silence: float = all.map(func(seen: Dictionary) -> float: return seen.silence).max()

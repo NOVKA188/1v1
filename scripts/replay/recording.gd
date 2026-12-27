@@ -42,6 +42,9 @@ enum What {
 	CHASE,
 	# All the cards that they have from now on.
 	CARDS,
+	# A round of a sumo match: -1 if it begins, or the ticks that it took if it is over. Nobody
+	# did this.
+	ROUND,
 }
 
 ## What each of them is made of, after who did it. Nothing else gets in from a file.
@@ -61,6 +64,7 @@ const FORMS := {
 	What.TURN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3],
 	What.CHASE: [TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT],
 	What.CARDS: [TYPE_PACKED_INT32_ARRAY],
+	What.ROUND: [TYPE_INT],
 }
 ## A role in a file. From version 0.12.0 on, there is also what they have painted.
 const ROLE_FORM := [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_INT, TYPE_PACKED_BYTE_ARRAY]
@@ -232,10 +236,14 @@ func forget_before(at: int) -> void:
 		still.append(last_of(kind, at - 1))
 	for who in roles.size():
 		still.append(last_cards(who, at - 1))
+	var turn := last_of(What.ROUND, at - 1)
 	events = events.slice(_first_after(at - 1))
 	for last in still:
 		if last:
 			events.push_front([at] + last.slice(1))
+	# How much of the ring is left depends on when that was.
+	if turn:
+		events.push_front(turn)
 
 
 # --- Files ----------------------------------------------------------------
@@ -300,7 +308,7 @@ static func _is_event(event: Variant, cast_size: int) -> bool:
 	match event[1]:
 		What.WOUND, What.DEATH, What.TURN, What.CHASE when event[3] >= cast_size:
 			return false
-		What.PACK, What.PACKS:
+		What.PACK, What.PACKS, What.ROUND:
 			return true
 		What.SCORE:
 			return event[3].size() == Seat.MOST * Tally.COUNTED

@@ -986,6 +986,73 @@ func test_a_rocket_after_somebody_who_leaves_is_over() -> void:
 	_check(not is_instance_valid(game.rocket), "nobody has to go on without them")
 
 
+func _meet_for_sumo(as_host := true) -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.SUMO)
+	_settings.change(_settings.rules, &"map", MatchRules.Map.SKY_PILLAR)
+	await _meet(as_host, {} if as_host else _settings.shared_changes())
+	_look.position = Vector3(3, 0, 0)
+	_look.gun = BAT
+	await _wait(_game.GET_READY)
+
+
+func _part_from_sumo() -> void:
+	await _part()
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_settings.change(_settings.rules, &"map", MatchRules.Map.FIGURE_EIGHT)
+
+
+func test_the_host_begins_every_round_of_sumo() -> void:
+	await _meet_for_sumo()
+	var round: int = _game.online._round
+	var life: int = _player.life
+	_tell_death(_here, BAT, false, false, DeadlyPlace.Kind.VOID)
+	await _wait(0.1)
+	_check(_told_score() == [[1, 1, 0, 0], [0, 0, 1, 0], false], "whoever stays on the ring has a point")
+	_look.life += 1
+	await _wait(MatchRules.BETWEEN_ROUNDS - 0.3)
+	_check(_told(_say.ROUND).is_empty() and _player.life == life, "there is a break")
+	await _wait(0.4)
+	_check(_told(_say.ROUND) == [[_say.ROUND, round + 1, _place_of("SpawnB"), Sumo.HELD]], "then the friend hears of the next round")
+	_check(_player.life == life + 1 and _player.held_left > 0.5, "and both start again")
+	_check(_told(_say.START).size() == 1 and _points(_player) == 1, "in the same match")
+
+	_link.tell([_say.DEATH, _there, round, _look.life, _there, -1, Vector3.ZERO, Vector3.ZERO, false, false,
+			DeadlyPlace.Kind.VOID, Vector2.ZERO])
+	await _wait(0.1)
+	_check(_points(_player) == 1 and not _game.sumo.is_break(), "a fall from the last round comes too late")
+	await _part_from_sumo()
+
+
+func test_a_guest_waits_for_the_next_round_of_sumo() -> void:
+	await _meet_for_sumo(false)
+	var rim: BreakingRim = _game.sumo.rim()
+	var life: int = _player.life
+	_check(rim._runs, "the rim breaks in both games")
+	rim._go_to(BreakingRim.RINGS[0][2] + 1.0)
+	_player.held_left = 0.0
+	_player._mover.place(_player.state, Vector3(30.0, -8.5, 0.0))
+	await _wait(0.1)
+	_check(_told(_say.DEATH).size() == 1 and _points(_game.rival()) == 0, "the host counts it")
+	_check(_game.sumo.is_break(), "but you see that the round is over, too")
+	await _wait(MatchRules.BETWEEN_ROUNDS + 0.5)
+	_check(_player.down and _player.life == life, "and nothing begins without the host")
+	_link.tell([_say.ROUND, 2, _place_of("SpawnA"), Sumo.HELD])
+	await _wait(0.1)
+	_check(not _player.down and _player.life == life + 1 and _game.online._round == 2, "until they say so")
+	_near(_player.position.distance_to(_game.arena.get_node("SpawnA").global_position), 0.0, 0.1, "you stand where they say")
+	_check(rim._runs and rim.reaches() > 7.0, "on a whole ring")
+	await _part_from_sumo()
+
+
+func test_there_are_only_rounds_in_sumo() -> void:
+	await _meet(false, {})
+	var life: int = _player.life
+	_link.tell([_say.ROUND, 2, _place_of("SpawnA"), Sumo.HELD])
+	await _wait(0.1)
+	_check(_player.life == life and _game.online._round == 1, "elsewhere that means nothing")
+	await _part()
+
+
 func _meet_with_cards(as_host := true) -> void:
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.CARDS)
 	await _meet(as_host, {} if as_host else _settings.shared_changes())

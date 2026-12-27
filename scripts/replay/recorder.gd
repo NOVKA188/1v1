@@ -23,6 +23,8 @@ var _roles: Dictionary[Fighter, int] = {}
 var _cards: Dictionary[Fighter, PackedInt32Array] = {}
 ## Ticks until it stops. Below zero nobody has won yet.
 var _left := -1
+## When the last round of a sumo match began.
+var _round_began := 0
 var _is_kept := false
 ## Files are written on the side, so that the game does not stop for it.
 var _writing := -1
@@ -32,6 +34,7 @@ func _init(of_match: Match) -> void:
 	_match = of_match
 	_match.scored.connect(_note_standing)
 	_match.dodgeball.went_on.connect(_note_rocket)
+	_match.sumo.turned.connect(_note_round)
 	# After everybody has moved, and the news of the others are in.
 	process_physics_priority = 110
 
@@ -163,6 +166,13 @@ func _note_rocket(_is_ours: bool) -> void:
 	if is_running():
 		recording.note([recording.length, What.CHASE, _roles.get(now.by, recording.own), _role_of(now.after), now.at, now.velocity,
 				now.age])
+
+
+func _note_round(is_on: bool) -> void:
+	if is_on:
+		_round_began = recording.length
+	if is_running():
+		recording.note([recording.length, What.ROUND, -1, -1 if is_on else recording.length - _round_began])
 
 
 ## The score, and whether there are health packs, as soon as it is not what it was.

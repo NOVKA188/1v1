@@ -258,6 +258,13 @@ func _physics_process(delta: float) -> void:
 ## Nobody wants to look at lava from below, so the eyes stay outside of any deadly place. They
 ## lag behind a little, but only as far as no wall gets between.
 func _go_along(delta: float) -> void:
+	var seat := _player.looks_on_from()
+	if seat != Vector3.INF:
+		if _rest != seat:
+			_rest = seat
+			global_position = seat
+			reset_physics_interpolation()
+		return
 	var lies := _player.lies_at()
 	if DeadlyPlace.kind_at(lies, _player) == DeadlyPlace.Kind.NONE:
 		_rest = _reach(lies, Vector3.UP * ABOVE_YOU * minf(_distance / SHOULDER.z, 1.0))

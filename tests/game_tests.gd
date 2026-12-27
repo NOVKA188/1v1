@@ -740,7 +740,7 @@ func test_the_guns_page_puts_a_gun_on_a_key() -> void:
 func test_the_guns_page_says_what_a_mode_leaves_you() -> void:
 	var page: Variant = _game.get_node("Menu").get_node("%Pages").get_node("Guns")
 	for mode: Array in [[MatchRules.Mode.GUNS, ""], [MatchRules.Mode.ABILITIES, "only have the gun on 1"],
-			[MatchRules.Mode.DODGEBALL, "everybody only has a bat"]]:
+			[MatchRules.Mode.DODGEBALL, "dodgeball, everybody only has a bat"], [MatchRules.Mode.SUMO, "sumo, everybody only has a bat"]]:
 		_settings.change(_settings.rules, &"mode", mode[0])
 		var said: String = page._about.text
 		_check(said.begins_with("You carry three guns"), "at first what is always so")

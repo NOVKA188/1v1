@@ -26,6 +26,9 @@ const THERE := 0.7
 const MIDDLE := 0.25
 ## Seconds they are down, and then up again.
 const BEAT := 0.17
+## Whoever fell off a ring sees them so many metres from the edge of it, as it is in so many seconds.
+const FROM_THE_EDGE := 1.0
+const SOON := 2.0
 ## They only show something off once they face you.
 const FACING_YOU := deg_to_rad(15.0)
 const FLAT := Vector3(1.0, 0.0, 1.0)
@@ -44,7 +47,9 @@ var _killed: Fighter
 var _you: Fighter
 var _were_you_down := false
 var _is_worth_it := false
-## The floor where you lie, and which way you looked. You see yourself from behind.
+## The floor where you lie, if there is any right now, and which way you looked. You see yourself
+## from behind.
+var _has_a_place := false
 var _place := Vector3.INF
 var _your_look := Vector3.FORWARD
 ## Whether it can walk there in a straight line by now.
@@ -116,10 +121,16 @@ func _time_left() -> float:
 
 
 ## Your body may still fly, and slide on later. While there is no floor below, nobody knows
-## where it will end up.
+## where it will end up. Only on a ring that does not matter: you look on from beside it.
 func _look_where_you_lie() -> void:
 	var place := _runner.floor_under(_you.lies_at())
-	if place != Vector3.INF:
+	var ring := BreakingRim.near(_me) if place == Vector3.INF and _me.rules.has_rounds() else null
+	if ring:
+		var out := ring.towards(_you.lies_at())
+		place = ring.global_position + out * (ring.reaches(SOON) - FROM_THE_EDGE)
+		_your_look = -out
+	_has_a_place = place != Vector3.INF
+	if _has_a_place:
 		_place = place
 	_is_open = _pilot.is_open(_me.position, _place)
 	_runner.go_to(_paths.nearest(_place))
@@ -134,7 +145,7 @@ func _is_still_worth_it() -> bool:
 
 
 func _gets_there() -> bool:
-	if _runner.floor_under(_you.lies_at()) == Vector3.INF:
+	if not _has_a_place:
 		return false
 	var there := _paths.nearest(_place)
 	var far := _paths.length(_paths.nearest(_me.position), there)

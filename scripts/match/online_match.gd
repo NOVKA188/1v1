@@ -16,6 +16,8 @@ enum Say {
 	NAME, WISH,
 	# Every game tells about its own fighters.
 	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, GESTURE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN, CHASE, CARDS,
+	# The host again.
+	ROUND,
 }
 
 const FROM_THE_HOST := {
@@ -27,6 +29,8 @@ const FROM_THE_HOST := {
 	Say.GONE: [TYPE_INT],
 	# Which match this is, at which spawn you start, and seconds in which nobody moves.
 	Say.START: [TYPE_INT, TYPE_INT, TYPE_FLOAT],
+	# The same for the next round of a match that goes on.
+	Say.ROUND: [TYPE_INT, TYPE_INT, TYPE_FLOAT],
 	# What each seat has, and whether that was the end.
 	Say.SCORE: [TYPE_PACKED_INT32_ARRAY, TYPE_BOOL],
 	# Milliseconds from each seat to the host and back.
@@ -111,7 +115,7 @@ var _ticks := 0
 var _sent_rules := {}
 var _sent_name := ""
 var _sent_accuracy := {}
-## Counts the matches, so that nothing from the last one counts in this one.
+## Counts the matches and their rounds, so that nothing from the last one counts in this one.
 var _round := 0
 ## What guests have sent since the last time, by seat: pictures for all other guests.
 var _pictures := {}
@@ -261,6 +265,12 @@ func tell_start(held: float) -> void:
 		_tell_start(held, contact)
 
 
+func tell_round(held: float) -> void:
+	_round += 1
+	for contact: Contact in _contacts.values():
+		_tell_start(held, contact, Say.ROUND)
+
+
 ## For somebody who comes in the middle of a match. They start far away from everybody.
 func tell_how_far(seat: int) -> void:
 	var newcomer := _match.fighters[seat]
@@ -278,8 +288,8 @@ func tell_score() -> void:
 	_tell_all(_score())
 
 
-func _tell_start(held: float, to: Contact) -> void:
-	_tell([Say.START, _round, _match.spawns().find(_match.fighters[to.seat].spawn), held], to)
+func _tell_start(held: float, to: Contact, what := Say.START) -> void:
+	_tell([what, _round, _match.spawns().find(_match.fighters[to.seat].spawn), held], to)
 
 
 func _cards_of(who: Fighter) -> Array:
@@ -552,6 +562,10 @@ func _hear_host(message: Array, host: Contact) -> void:
 			_round = message[1]
 			_player.spawn = _match.spawns()[message[2]]
 			_match.start(message[3])
+		Say.ROUND when _match.is_sumo() and message[2] in range(_match.spawns().size()):
+			_round = message[1]
+			_player.spawn = _match.spawns()[message[2]]
+			_match.start_round(message[3])
 		Say.SCORE when message[1].size() == Seat.MOST * Tally.COUNTED:
 			_match.show_score(message[1], message[2])
 		Say.PINGS:

@@ -270,7 +270,8 @@ func test_health_packs_can_be_switched_off() -> void:
 	for map: int in MatchRules.Map.values():
 		_settings.change(_settings.rules, &"map", map)
 		packs = Nearby.all(HealthPack.GROUP, _game)
-		_check(packs.size() > 2 and packs.all(func(pack: HealthPack) -> bool: return not pack.visible),
+		# Nobody gets well again on a sumo ring.
+		_check((packs.size() > 2) == (map != MatchRules.Map.SKY_PILLAR) and packs.all(func(pack: HealthPack) -> bool: return not pack.visible),
 				"%s keeps none of its %d" % [MatchRules.Map.find_key(map), packs.size()])
 	_settings.change(_settings.rules, &"map", MatchRules.Map.FIGURE_EIGHT)
 	_settings.change(_settings.rules, &"health_packs", true)

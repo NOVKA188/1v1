@@ -45,14 +45,20 @@ func _init() -> void:
 	heavy_width = 45.0
 
 
-## Away from you, whichever way they came. Whoever is falling goes up all the same.
+## Away from you, whichever way they came. Whoever is falling goes up all the same. In sumo a
+## run-up counts for less, and whoever is hurt flies further, but no higher. That would only give
+## them more time to come back.
 func throw(shooter: Fighter, target: Fighter, aim: Vector3) -> Vector3:
 	var away := (aim * Vector3(1.0, 0.0, 1.0)).normalized()
 	var rise := maxf(aim.y, RISE)
-	var way := away * sqrt(1.0 - rise * rise) + Vector3.UP * rise
-	var meeting := (shooter.state.velocity - target.state.velocity).dot(away)
-	return way * (heavy_push if shooter.guns.is_heavy else push) + away * maxf(meeting, 0.0) \
-			+ Vector3.UP * maxf(-target.state.velocity.y, 0.0)
+	var strength := heavy_push if shooter.guns.is_heavy else push
+	var along := strength * sqrt(1.0 - rise * rise)
+	var run_up := shooter.state.velocity.dot(away)
+	if shooter.rules.has_rounds():
+		along *= Sumo.push_on(target.health / target.most_health())
+		run_up = shooter.state.lasting(run_up) * Sumo.RUN_UP
+	along += maxf(run_up - target.state.velocity.dot(away), 0.0)
+	return away * along + Vector3.UP * (strength * rise + maxf(-target.state.velocity.y, 0.0))
 
 
 ## For as long as somebody swings: every shot within reach flies to where they aim, and is

@@ -146,6 +146,8 @@ static func fingerprint(arena: Node3D) -> int:
 		parts.append("%v %s %s" % [gate.size, gate.global_transform, gate.partner.name])
 	for rail: ArenaRail in arena.find_children("*", "ArenaRail", true, false):
 		parts.append("%s %s %s" % [rail.corners, rail.is_loop, rail.global_transform])
+	for rim: BreakingRim in arena.find_children("*", "BreakingRim", true, false):
+		parts.append("%s %s" % [rim.RINGS, rim.global_transform])
 	parts.sort()
 	return "\n".join(parts).hash()
 

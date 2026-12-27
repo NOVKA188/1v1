@@ -202,7 +202,7 @@ func _physics_process(delta: float) -> void:
 		down_time += delta
 		if offer:
 			_look_at_offer()
-		if down_left <= 0.0 or (_wants_back() and down_time >= RESPAWN_TIME):
+		if may_be_back() and (down_left <= 0.0 or (_wants_back() and down_time >= RESPAWN_TIME)):
 			appear_at(best_spawn())
 		return
 	if state.position.y < FELL_OUT:
@@ -457,6 +457,11 @@ func _wants_back() -> bool:
 	return false
 
 
+## In sumo all of them are back at once, for the next round. Only alone there is none.
+func may_be_back() -> bool:
+	return not rules.has_rounds() or Nearby.all(GROUP, self).size() < 2
+
+
 ## Takes everything out of the commands but where they look.
 func _do_nothing() -> void:
 	_command = MoveCommand.new()
@@ -629,6 +634,11 @@ func middle() -> Vector3:
 ## Where to find them while they are down. A body often flies on for a while.
 func lies_at() -> Vector3:
 	return dead_body.place() if is_instance_valid(dead_body) else middle()
+
+
+## Where their eyes are while they are down, or INF if they stay with what is left of them.
+func looks_on_from() -> Vector3:
+	return Vector3.INF
 
 
 ## The line down the middle of the body. All of it within PlayerMover.RADIUS of

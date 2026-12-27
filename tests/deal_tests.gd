@@ -47,7 +47,7 @@ func test_whoever_dies_picks_one_of_three_cards_and_keeps_it() -> void:
 
 
 func test_you_get_none_in_other_modes() -> void:
-	for mode: MatchRules.Mode in [MatchRules.Mode.GUNS, MatchRules.Mode.ABILITIES, MatchRules.Mode.DODGEBALL]:
+	for mode: MatchRules.Mode in [MatchRules.Mode.GUNS, MatchRules.Mode.ABILITIES, MatchRules.Mode.DODGEBALL, MatchRules.Mode.SUMO]:
 		await _begin(Level.TARGET, mode)
 		_beat(_player, _game.rival())
 		_check(_player.offer.is_empty() and not _choice().visible, "%s has nothing to choose" % MatchRules.Mode.find_key(mode))

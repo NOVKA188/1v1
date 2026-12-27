@@ -6,7 +6,8 @@ extends Node3D
 ## With two of you it is a duel: whoever dies gives the other one the point, no matter
 ## how. With more it is a free for all, in which only your own kills count. In dodgeball
 ## that is the same, but a single rocket does nearly all the killing. In a match with cards,
-## whoever gives away a point gets one of those for it.
+## whoever gives away a point gets one of those for it. And in sumo there is one point for each
+## round, no matter how many of you there are.
 
 ## The score changed, or what it is about.
 signal scored
@@ -25,6 +26,7 @@ const MAPS := {
 	MatchRules.Map.YIN_YANG: "res://scenes/arena/yin_yang",
 	MatchRules.Map.COASTER_PARK: "res://scenes/arena/coaster_park",
 	MatchRules.Map.LAUNCH_SITE: "res://scenes/arena/launch_site",
+	MatchRules.Map.SKY_PILLAR: "res://scenes/arena/sky_pillar",
 }
 const BOT := preload("res://scenes/bot.tscn")
 const FRIEND := preload("res://scenes/friend.tscn")
@@ -45,6 +47,7 @@ var arena: Node3D
 var online: OnlineMatch
 var arsenal := Settings.guns
 var dodgeball := Dodgeball.new()
+var sumo := Sumo.new()
 var recorder := Recorder.new(self)
 
 ## Kills do not count until the next match starts.
@@ -79,6 +82,8 @@ func _ready() -> void:
 	_mode = Settings.rules.mode
 	dodgeball.launcher = Dodgeball.launcher_among(arsenal)
 	add_child(dodgeball)
+	sumo.went_by.connect(_on_break_went_by)
+	add_child(sumo)
 	add_child(recorder)
 	_take_seat(_player, Seat.FIRST)
 	_watch(_player)
@@ -123,6 +128,10 @@ func others() -> Array[Fighter]:
 ## Nobody carries the gun that its rockets belong to.
 func is_dodgeball() -> bool:
 	return _mode == MatchRules.Mode.DODGEBALL
+
+
+func is_sumo() -> bool:
+	return _mode == MatchRules.Mode.SUMO
 
 
 func is_duel() -> bool:
@@ -245,15 +254,19 @@ func _new_bot() -> Bot:
 
 
 func restart() -> void:
+	_give_places()
+	var held := GET_READY if online else Sumo.HELD if is_sumo() else 0.0
+	if online:
+		online.tell_start(held)
+	start(held)
+
+
+func _give_places() -> void:
 	var places := _places(everybody().size())
 	if not is_duel():
 		places.shuffle()
 	for who in everybody():
 		who.spawn = places.pop_front()
-	var held := GET_READY if online else 0.0
-	if online:
-		online.tell_start(held)
-	start(held)
 
 
 ## Everybody back to their start, with a clean score. Nobody moves for that long.
@@ -270,7 +283,33 @@ func start(held := 0.0) -> void:
 		pack.renew()
 	dodgeball.begin(_mode == MatchRules.Mode.DODGEBALL, not Online.is_guest())
 	recorder.begin()
+	sumo.begin(is_sumo())
 	scored.emit()
+
+
+## In sumo everybody goes back to their start after each round, and the score goes on.
+func start_round(held: float) -> void:
+	for who in everybody():
+		who.start_over(held)
+	sumo.begin(true)
+
+
+func _next_round() -> void:
+	if online:
+		online.tell_round(Sumo.HELD)
+	start_round(Sumo.HELD)
+
+
+## A round with somebody new in it, or without somebody who has left, would not be fair.
+func _begin_round_anew() -> void:
+	if is_sumo() and not _is_over:
+		_give_places()
+		_next_round()
+
+
+func _on_break_went_by() -> void:
+	if not Online.is_guest():
+		_next_round()
 
 
 func is_over() -> bool:
@@ -343,6 +382,8 @@ func _on_settings_changed() -> void:
 		var are_new := _bring_bots(is_new_map)
 		if is_new_map or is_new_mode or (are_new and online == null):
 			restart()
+		elif are_new:
+			_begin_round_anew()
 	_use_health_packs()
 	if Settings.options.smooth_edges != _edges:
 		_warm_up()
@@ -378,21 +419,29 @@ func _counts_for_accuracy(who: Fighter, which: Gun) -> bool:
 
 func _on_died(hit: Hit, who: Fighter) -> void:
 	somebody_died.emit(who, hit)
-	if not (_is_over or Online.is_guest() or others().is_empty()):
-		_count(hit, who)
+	if not (_is_over or others().is_empty() or sumo.is_break()):
+		var gets_it := _gets_the_point(hit, who)
+		if not Online.is_guest():
+			_count(hit, who, gets_it)
 	_deal(hit, who)
 
 
-func _count(hit: Hit, who: Fighter) -> void:
+## Nobody, as long as others are still in the round.
+func _gets_the_point(hit: Hit, who: Fighter) -> Fighter:
+	if is_sumo():
+		return sumo.fall(who)
+	if is_duel():
+		return everybody()[1 - everybody().find(who)]
+	return hit.shooter if hit.shooter != who else null
+
+
+func _count(hit: Hit, who: Fighter, gets_it: Fighter) -> void:
 	tally_of(who).deaths += 1
 	if hit.shooter != who:
 		tally_of(hit.shooter).kills += 1
 	for other in everybody():
 		if other != hit.shooter and other != who and _hurt_in.get(Vector2i(who.seat, other.seat)) == who.life:
 			tally_of(other).assists += 1
-	var gets_it := hit.shooter if hit.shooter != who else null
-	if is_duel():
-		gets_it = everybody()[1 - everybody().find(who)]
 	if gets_it:
 		tally_of(gets_it).points += 1
 		if tally_of(gets_it).points >= Settings.rules.kills_to_win:
@@ -419,6 +468,7 @@ func _end() -> void:
 		if who.down:
 			who.stay_down(INF)
 	dodgeball.stop()
+	sumo.stop()
 	recorder.finish()
 	ended.emit(ranking()[0])
 
@@ -447,12 +497,14 @@ func _on_joined(seat: int) -> void:
 		_start_wait = maxf(_start_wait, 0.0)
 	else:
 		online.tell_how_far(seat)
+		_begin_round_anew()
 
 
 ## Nothing counts until everybody has closed the menu.
 func _wait_for_friends() -> void:
 	start()
 	dodgeball.stop()
+	sumo.stop()
 	_is_over = true
 	_start_wait = 0.0
 	scored.emit()
@@ -509,6 +561,7 @@ func _on_left(seat: int) -> void:
 	if Online.is_playing():
 		_remove(gone)
 		_bring_bots()
+		_begin_round_anew()
 		scored.emit()
 		return
 	online.free()

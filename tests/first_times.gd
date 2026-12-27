@@ -42,15 +42,18 @@ func _initialize() -> void:
 	await _look("A hard one", func() -> void: _press(&"zoom"), 1.0)
 	await _start(Mode.CARDS)
 	await _see_cards()
+	await _start(Mode.SUMO, MatchRules.Map.SKY_PILLAR)
+	await _see_rounds()
 	_close()
 
 
 ## The way it is after an update: the menu shows the news before anybody plays.
-func _start(mode: MatchRules.Mode) -> void:
+func _start(mode: MatchRules.Mode, map := MatchRules.Map.FIGURE_EIGHT) -> void:
 	if _game:
 		_game.free()
 	_settings.news_read = "an older one"
 	_settings.rules.mode = mode
+	_settings.rules.map = map
 	_game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_game)
 	current_scene = _game
@@ -182,6 +185,29 @@ func _see_cards() -> void:
 			await _look("%s and %s" % [_me.deck[number].title, _me.deck[number + 1].title], func() -> void:
 				_me.cards = PackedInt32Array(others + [number, number + 1])
 				_press(&"scores"))
+
+
+## The rim breaks off, and you fall twice: by yourself, and because somebody has hit you.
+func _see_rounds() -> void:
+	var rim: BreakingRim = _game.sumo.rim()
+	# By now they may have thrown you off.
+	_game.restart()
+	await _wait(Sumo.HELD)
+	await _look("A swing", func() -> void: _press(&"fire"), 0.6)
+	await _look("A rim that shakes", func() -> void: rim._go_to(BreakingRim.RINGS[0][2] - 1.0))
+	await _look("One that breaks off", func() -> void: rim._go_to(BreakingRim.RINGS[0][2] + 0.3))
+	for is_pushed: bool in [false, true]:
+		# After a shorter round there is no killcam.
+		await _wait(BEFORE)
+		await _look("A fall", func() -> void:
+			if is_pushed:
+				_me.take(_hit(10.0, _them))
+			_me.held_left = 0.0
+			_me.state.position = rim.global_position + Vector3(12.0, -4.0, 0.0))
+		await _look("What you see after that", func() -> void: pass, 1.6)
+		_check(_me.down and _game.get_node("Killcam").is_on() == is_pushed, "You are out, and see who did it")
+		await _look("The next round", func() -> void: pass, _game.sumo.break_left + 0.2)
+		_check(not _me.down, "You are back")
 
 
 func _look(title: String, what: Callable, seconds := SOON) -> void:

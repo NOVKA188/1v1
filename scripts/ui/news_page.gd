@@ -4,6 +4,14 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.25.0": [
+		["Sumo", "A new mode on the page Match: everybody only has a bat, and you stand on a pillar above the clouds. Push the others off. The last one standing gets the point, and a moment later the next round begins"],
+		["The weaker, the further", "The less health somebody has left, the further a hit throws them, in the end twice as far. A swing with {fire} is quick, and a hard one with {zoom} throws three times as far, but takes a moment longer"],
+		["Not lost yet", "Over the edge, turn around and dash back, or kick off the pillar. The two red posts beside it hold you for a moment, too"],
+		["It gets narrow", "After 15 seconds the rim begins to break off, one ring after the other. What shakes goes next, and only the middle always stays"],
+		["Sky Pillar", "The mode brings a map of its own: a sumo ring at dawn, high above the clouds, below a roof that hangs from a huge red gate"],
+		["The computer", "It plays sumo, too. The harder it is, the sooner it gets away from your swing, and the more often a dash saves it"],
+	],
 	"0.24.0": [
 		["A new Swap", "It no longer throws a ball. Press the key, and you trade places at once with whoever is closest to your crosshair, up to 30 m away"],
 		["Behind their back", "They are still in front of you, but whoever looked at you looks the other way now. You keep your speed, and they lose theirs"],

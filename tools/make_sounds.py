@@ -1362,6 +1362,25 @@ def card():
     )
 
 
+def rim_breaks():
+    """The edge of a sumo ring shakes, harder and harder. Then it breaks off and is gone."""
+    shakes, falls = 2.5, 1.8
+    growing = (times(shakes) / shakes) ** 1.6
+    rumble = band_noise(shakes, 45, 170) * flutter(shakes, 20.0, 0.6) * 3.2
+    gravel = band_noise(shakes, 900, 3600) * flutter(shakes, 34.0, 0.95) * 0.55
+    crack = lambda deep: mix(
+        band_noise(0.16, 400, 4800) * envelope(0.16, 0.0005, 0.022) * 2.6,
+        tone(0.4, deep * 2.6, deep, 0.05) * envelope(0.4, 0.001, 0.11) * 1.1,
+    )
+    away = whoosh(falls, 420, 190, 90, width=1.0) * envelope(falls, 0.05, 0.5) * 2.2
+    return mix(
+        (rumble + gravel) * growing,
+        *[later(shakes + after, crack(deep) * loud) for after, deep, loud in
+            [(0.0, 52.0, 1.0), (0.14, 61.0, 0.6), (0.29, 47.0, 0.8), (0.43, 66.0, 0.5), (0.58, 55.0, 0.6)]],
+        later(shakes, away),
+    )
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1398,6 +1417,7 @@ if __name__ == "__main__":
         bat_shot,
         dodge_loop, dodge_serve, dodge_on_you,
         card,
+        rim_breaks,
     ]):
         if make:
             save_changed(make, seed)

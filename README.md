@@ -1,11 +1,11 @@
 # 1v1
 
 A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eight
-guns, four melee weapons, eight abilities and seven maps. Play a duel with guns, with
+guns, four melee weapons, eight abilities and eight maps. Play a duel with guns, with
 abilities or with cards that make whoever dies a bit stronger, dodgeball with bats and a
-single rocket, or a free for all, with up to four others: friends online, the computer, or
-both. Draw on your figure and your weapons for them to see, and watch your matches again
-afterwards.
+single rocket, sumo on a pillar above the clouds, or a free for all, with up to four others:
+friends online, the computer, or both. Draw on your figure and your weapons for them to see,
+and watch your matches again afterwards.
 
 ## Play
 
@@ -237,6 +237,33 @@ nobody to fight, the rocket comes back to you every time, which is good practice
 
 Dodgeball brings a [map](#maps) of its own, too, Launch Site.
 
+## Sumo
+
+Set **Mode** on the Match page to **Sumo**. Everybody has a baseball bat and nothing else, and
+you stand on a pillar high above the clouds. Push the others off. The last one standing gets
+the point, no matter how many of you there are, and three seconds later the next round begins.
+
+- A light swing throws somebody about 8 m, but only 2 if they run against it right away. A
+  heavy one throws them 24 or 5, but it comes 0.4 seconds after you press, and it takes 1.3
+  until you can strike again.
+- Every swing also hurts, and the less health somebody has left, the further they fly: in the
+  end twice as far. With none left they are out, too. A heavy one in the back always kills.
+- A run-up adds less than with the bat in other modes, and a dash into them adds nothing. So it
+  is about where you stand and when you swing, and not about who comes faster.
+- Over the edge you are not lost yet. A dash takes you back, and so does a kick off the pillar
+  if you turn around right away. The two posts of the gate hold you for a moment, too.
+- The rim breaks off, one ring after the other, after 15, 25 and 35 seconds. Before that it
+  shakes and turns red for 2.5 seconds. Only the middle, 7 m across, always stays. In the next
+  round all of it is back.
+- When you are out, you see how they did it, and then you look on from beside the ring.
+
+The computer tries to stand between you and the middle. The harder it is, the sooner it gets
+away from your swing, and the more often a dash saves it. With nobody to fight, nothing breaks
+off, and you are back as usual.
+
+Sumo brings a [map](#maps) of its own, too, Sky Pillar. You can play it on every other one as
+well. There nothing breaks off.
+
 ## Painting
 
 Press Esc and open the Paint page. Choose yourself or a weapon on the left, and draw on it
@@ -444,6 +471,15 @@ which are the same map turned around.
   whose arm reaches out over the pit. The big white cross at its end gives 50 health, up to
   150. The small ones lie in the tunnels below the decks.
 
+**Sky Pillar** is a [sumo](#sumo) ring at dawn: a round pillar, 16 m across, that comes out of a
+sea of clouds. Bales of straw mark its edge, and a roof like the one over a real ring hangs
+above it, from a huge red gate.
+
+- Nobody survives the fall into the clouds. Whoever hit you in the five seconds before gets
+  the kill.
+- It is the same from all sides, with nothing to hide behind. There is no health, either.
+- Only the posts of the gate can hold somebody out there, 7 m away from the edge.
+
 **Temple Town** is by far the biggest one, about 90 m across, for up to five of you. A
 pagoda stands in the middle of it, with a shrine on a hill in the north, the canal in the
 west, the market in the south, and a garden, a court and a bell foundry in the east.
@@ -568,9 +604,9 @@ openssl rsa -in admin.key -pubout
 | `scripts/guns`, `scenes/guns` | One file for each gun with its numbers, what shots do on their way, how the guns look, and what the hands do with them. |
 | `scripts/cards` | One file for each card with its numbers, who may get which (`Deck`), and what all the cards of a fighter add up to (`Perks`). |
 | `scripts/player` | What both fighters share, and what is only for you: the keys, the camera and the gun in your hands. |
-| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Gloater` makes fun of you once you are down. |
+| `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
-| `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, and what two games tell each other during a match. |
+| `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |
@@ -600,7 +636,7 @@ on `Update` finds it. Only the same versions can play each other online.
 
 The tests only use a pretend network. After changing how games talk to each other, let
 two real ones, or up to five, fight on this PC for a minute and compare what they saw.
-They can also use abilities, pick cards or play dodgeball:
+They can also use abilities, pick cards, or play dodgeball or sumo:
 
 ```
 godot --headless -s tests/real_games.gd
@@ -608,6 +644,7 @@ godot --headless -s tests/real_games.gd -- 5
 godot --headless -s tests/real_games.gd -- 2 abilities
 godot --headless -s tests/real_games.gd -- 2 cards
 godot --headless -s tests/real_games.gd -- 2 dodgeball
+godot --headless -s tests/real_games.gd -- 2 sumo
 ```
 
 The tests have no pictures either. After changing how paint is drawn, compare real ones:

@@ -4,6 +4,8 @@ extends Fighter
 
 ## Seconds in which you look at what is left of you, before anything else happens.
 const LOOK := 1.0
+## Whoever is out in sumo looks on from so many metres beside the middle of the ring, and above it.
+const SEAT := Vector2(12.0, 4.5)
 ## Whoever only wanted another gun when they died does not pick a card with that key.
 const NOT_YET := 0.5
 ## Degrees turned per mouse count at sensitivity 1.
@@ -22,6 +24,7 @@ var hands_off := false:
 var _slide_key := DoublePress.new()
 ## You do not want to wait any longer.
 var _is_impatient := false
+var _looks_on_from := Vector3.INF
 
 @onready var _view: PlayerView = $View
 
@@ -40,10 +43,33 @@ func _ready() -> void:
 	Settings.changed.connect(_on_settings_changed)
 
 
+func _physics_process(delta: float) -> void:
+	var was_down_for := down_time if down else INF
+	super(delta)
+	if down and was_down_for < LOOK and down_time >= LOOK:
+		_take_a_seat()
+
+
+## The ring is what matters now, and not the void that you fell into.
+func _take_a_seat() -> void:
+	var ring := BreakingRim.near(self)
+	if ring == null or may_be_back():
+		return
+	var out := ring.towards(lies_at())
+	_looks_on_from = ring.global_position + out * SEAT.x + Vector3.UP * SEAT.y
+	yaw = atan2(out.x, out.z)
+	pitch = -atan2(SEAT.y, SEAT.x)
+
+
+func looks_on_from() -> Vector3:
+	return _looks_on_from
+
+
 ## Against a friend, new guns have to wait for this. Nobody should get a fresh one in
 ## the middle of a fight.
 func appear_at(spot: Node3D) -> void:
 	_is_impatient = false
+	_looks_on_from = Vector3.INF
 	_pack()
 	super(spot)
 

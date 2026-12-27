@@ -220,6 +220,9 @@ var _rally_left := 0.0
 
 var _dash_wait := 0.0
 var _batter: Batter
+var _wrestler: Wrestler
+## Its legs are on their way back to the ring.
+var _climbs_back := false
 var _wits: Wits
 var _gloater: Gloater
 var _idea_wait := 0.0
@@ -242,6 +245,7 @@ func _ready() -> void:
 	_runner.ideas = skill.ideas
 	_runner.mouse = skill.turning
 	_batter = Batter.new(self, skill)
+	_wrestler = Wrestler.new(self, skill)
 	_wits = Wits.new(self, paths, _pilot, _runner)
 	_gloater = Gloater.new(self, paths, _pilot, _runner)
 	spawned.connect(_on_spawned)
@@ -261,7 +265,7 @@ func start_over(held := 0.0) -> void:
 
 ## With other guns and abilities each time.
 func appear_at(spot: Node3D) -> void:
-	carry(Loadout.for_dodgeball(arsenal) if _plays_dodgeball() else _pick_guns() + _blade)
+	carry(Loadout.only_a_bat(arsenal) if rules.has_only_bats() else _pick_guns() + _blade)
 	equip(_pick_abilities())
 	super(spot)
 
@@ -327,6 +331,7 @@ func _get_to_know(who: Fighter) -> Rival:
 	var rival := Rival.new()
 	rival.who = who
 	who.fired.connect(_on_shot_heard.bind(rival))
+	who.wound_up.connect(_on_wound_up.bind(rival))
 	who.happened.connect(func(_event: PlayerMover.Event, _amount: float) -> void: _hear(rival, HEARING))
 	who.used.connect(func(_use: AbilityUse) -> void: _hear(rival, HEARING))
 	return rival
@@ -483,6 +488,13 @@ func _on_shot_heard(which: Gun, rival: Rival) -> void:
 	_hear(rival, BLADE_HEARING if which is Blade else GUN_HEARING)
 	if which is RailGun and rival.who == _enemy:
 		_rail_ready = _now + 1.0 / (which.fire_rate * rival.who.pace())
+	if which is BaseballBat and rival.who == _enemy and rival.is_in_view:
+		_let_it_sink_in(_wrestler.saw_a_swing.bind(which, rival.who.guns.is_heavy, skill.reaction))
+
+
+func _on_wound_up(rival: Rival) -> void:
+	if rival.who.gun() is BaseballBat and rival.who == _enemy and rival.is_in_view:
+		_let_it_sink_in(_wrestler.saw_them_wind_up.bind(rival.who.gun(), skill.reaction))
 
 
 func _are_they_loading_now() -> bool:
@@ -524,6 +536,9 @@ func _go(delta: float) -> void:
 	if _gloater.is_busy():
 		_gloater.go(state, _command, delta)
 		return
+	if _wrestler.is_on():
+		_wrestle(delta)
+		return
 	if _goes_for_them():
 		return
 	_plan_left -= delta
@@ -532,6 +547,31 @@ func _go(delta: float) -> void:
 	_tell_runner()
 	if _is_too_fast_to_aim():
 		_runner.go_easy(GOES_EASY)
+	_runner.follow(state, _command, delta)
+
+
+## On the ring of a sumo match. While it does not know yet that somebody has hit it, it goes on
+## as it was.
+func _wrestle(delta: float) -> void:
+	_wrestler.them = _where_they_are()
+	_wrestler.their_velocity = _known_velocity
+	_wrestler.their_look = _their_look()
+	_wrestler.are_they_flying = _known_flying
+	_wrestler.is_anybody_there = _unseen_for < MEMORY and not _known_down
+	if _is_off_balance():
+		return
+	var climbed := _climbs_back
+	_climbs_back = _wrestler.is_falling(climbed)
+	if not _climbs_back:
+		var way := _wrestler.way_to_go(delta)
+		_pilot.steer(state, _command, position + way, ArenaPaths.Way.WALK)
+		_command.move = Runner.keys_for(way, yaw)
+		return
+	if not climbed:
+		_runner.start_over(yaw)
+		_runner.forgets_dashes = _wrestler.forgets_to_dash()
+		_runner.taste = running
+		_runner.go_to(paths.nearest(_wrestler.middle()))
 	_runner.follow(state, _command, delta)
 
 
@@ -562,6 +602,8 @@ func _tell_runner() -> void:
 func _aims_in() -> float:
 	if _batter.is_busy():
 		return 0.0
+	if _wrestler.is_on():
+		return INF if _climbs_back else 0.0
 	if _gloater.is_busy():
 		return _gloater.aims_in()
 	if not skill.shoots or (_unseen_for > AIMS_ON and not (_is_told and gun() is GrenadeLauncher)):
@@ -737,6 +779,8 @@ func _can_dash() -> bool:
 
 ## The best use for a dash right now, or zero.
 func _best_dash() -> Vector3:
+	if _wrestler.is_on():
+		return Vector3.ZERO if _climbs_back else _wrestler.way_to_dash()
 	for way: Vector3 in [_runner.way_to_save(state), _way_out_of_a_blast(), _way_out_of_a_line(), _way_closer()]:
 		if way != Vector3.ZERO:
 			return way
@@ -930,6 +974,8 @@ func _aim(delta: float) -> void:
 		way = _batter.way(_where_they_are() + Vector3.UP * CHEST)
 	elif _gloater.is_busy():
 		way = _gloater.way()
+	elif _wrestler.is_on():
+		way = _wrestler.aim(way)
 	if way.length() < 0.1:
 		return
 	way = way.normalized()
@@ -1027,7 +1073,10 @@ func _shoot(delta: float) -> void:
 		_gloater.show(_trigger)
 		return
 	if _blade_pays_off():
-		if gun() is Blade:
+		if _wrestler.is_on():
+			if _firing:
+				_wrestler.swing(_trigger)
+		elif gun() is Blade:
 			_swing()
 		else:
 			_blade_left = COMMITTED
@@ -1294,6 +1343,8 @@ func _on_spawned() -> void:
 	_seen_for = 0.0
 	_unseen_for = INF
 	_runner.start_over(yaw)
+	_wrestler.start_over()
+	_climbs_back = false
 	_plan_left = 0.0
 	_gloater.stop()
 	_missed_left.fill(0.0)

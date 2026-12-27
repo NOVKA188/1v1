@@ -39,6 +39,10 @@ func _process(_delta: float) -> void:
 				"The match starts without them in %d" % ceili(_game.patience_left()))
 	elif was_waiting:
 		%Banner.visible = false
+	elif _game.sumo.is_break() and not %Banner.visible:
+		_announce("", _game.sumo.what_comes())
+	elif _game.sumo.is_break() or (_player.down and not _player.may_be_back()):
+		%BannerNote.text = _game.sumo.what_comes()
 	elif _player.down and not _game.is_over():
 		%BannerNote.text = "Back in %.1f" % maxf(_player.down_left, 0.0)
 

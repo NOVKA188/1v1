@@ -39,6 +39,9 @@ var deck: Array[Card] = []
 var star: Actor
 
 var _arena: Node3D
+## Null unless the arena has a ring for sumo. And the last event of a round there, if there is any.
+var _rim: BreakingRim
+var _round := []
 var _map := -1
 ## The actors, and everything that their shots leave behind.
 var _cast := Node3D.new()
@@ -88,6 +91,7 @@ func bring_arena(map: MatchRules.Map) -> void:
 		_arena.free()
 	_arena = load(Match.MAPS[map] + ".tscn").instantiate()
 	add_child(_arena)
+	_rim = BreakingRim.near(_cast)
 
 
 ## Shows a recording from that time on.
@@ -122,6 +126,8 @@ func jump_to(when: float) -> void:
 	for pack: HealthPack in _packs():
 		pack.renew()
 	_put_packs()
+	_round = recording.last_of(What.ROUND, at)
+	_show_rim()
 	for event in recording.between(at - LONGEST_WAIT, at):
 		_go_on_with(event)
 	var chase := recording.last_of(What.CHASE, at)
@@ -243,6 +249,7 @@ func _physics_process(delta: float) -> void:
 	for event in recording.between(before, at):
 		if event[1] not in OWN_DOINGS:
 			_show(event)
+	_show_rim()
 
 
 # --- Everybody on their own time ------------------------------------------
@@ -339,6 +346,8 @@ func _show(event: Array) -> void:
 		_take_pack(event)
 	elif event[1] == What.PACKS:
 		_put_packs()
+	elif event[1] == What.ROUND:
+		_round = event
 	var who: Actor = _actors.get(event[2])
 	if who == null:
 		return
@@ -427,6 +436,19 @@ func _put_packs() -> void:
 	var last := recording.last_of(What.PACKS, at)
 	for pack: HealthPack in _packs():
 		pack.visible = last[3] if last else rules.health_packs
+
+
+## How much of the ring is left follows from when the round began and when it was over.
+func _show_rim() -> void:
+	if _rim == null:
+		return
+	if _round.is_empty():
+		_rim.go_to(0.0)
+	elif _round[3] < 0:
+		_rim.go_to(_seconds_since(_round))
+	else:
+		var took: float = _round[3] / Recording.SECOND
+		_rim.go_to(took + _seconds_since(_round), took)
 
 
 func _take_pack(event: Array) -> void:

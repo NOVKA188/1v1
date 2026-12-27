@@ -74,6 +74,14 @@ const CHAPTERS := {
 		["Running away", "Only gives you time. It finds its way around walls, and gets faster by itself after 3 seconds without a hit"],
 		["Nobody to fight", "Then it comes back to you every time, which is good practice"],
 	],
+	"Sumo": [
+		["Match, Mode", "With sumo everybody only has a bat, and you stand on a pillar above the clouds. Push the others off. The last one standing gets the point, and a moment later the next round begins"],
+		["{all fire}", "Push them. It throws them about 8 m, but only 2 if they run against it right away"],
+		["{all zoom}", "Push them hard, three times as far. It takes a moment longer, and if you miss, they have time to hit you"],
+		["Hurt", "The less health somebody has left, the further they fly, in the end twice as far. With none left they are out, too"],
+		["Over the edge", "You are not lost yet. Turn around and dash back, or kick off the pillar. The two posts of the gate hold you for a moment, too"],
+		["The rim", "It breaks off, one ring after the other, so nobody can keep away for ever. What shakes goes next, and only the middle always stays"],
+	],
 	"The match": [
 		["First to {goal}", "One point for every kill. With only two of you, also when they blow themselves up"],
 		["{all scores}", "Hold it to see the kills, deaths, assists and accuracy of everybody"],

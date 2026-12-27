@@ -7,6 +7,8 @@ extends "res://tests/picture_check.gd"
 const ABOVE := 11.0
 ## The camera next to something, seen from there.
 const BESIDE := {"DeadlyPlace": Vector3(3.0, 5.0, 8.0), "ArenaGate": Vector3(1.0, 1.6, 4.0), "ArenaRail": Vector3(2.0, 2.0, 5.0)}
+## Clouds without an end have a pillar in their middle, so they are seen from so many times as far.
+const AROUND_A_PILLAR := 3.0
 ## At least so many different colours, and so many pixels that only show that one thing.
 const COLOURS := 60
 const PIXELS := 400
@@ -45,11 +47,14 @@ func _look_at(scene: PackedScene) -> void:
 
 func _look_at_one(thing: Node3D, kind: String) -> void:
 	var at := thing.global_position
+	var beside: Vector3 = BESIDE[kind]
+	if thing is DeadlyPlace and thing.clouds_reach > 0.0:
+		beside *= AROUND_A_PILLAR
 	if thing is ArenaRail:
 		at = thing.place(thing.length * 0.5)
 	elif thing is ArenaGate:
 		at += Vector3.UP * 1.6
-	_camera.look_at_from_position(at + thing.global_basis * BESIDE[kind], at)
+	_camera.look_at_from_position(at + thing.global_basis * beside, at)
 	var pixels := await _pixels_of(thing)
 	_check(pixels > PIXELS, "%s in %s: %d pixels" % [kind, _map.name, pixels])
 	if thing is DeadlyPlace and thing.kind == DeadlyPlace.Kind.SHARKS:

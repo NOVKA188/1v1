@@ -75,7 +75,7 @@ func _initialize() -> void:
 	await process_frame
 	var files := OS.get_cmdline_user_args()
 	for file in files if files else PackedStringArray(["figure_eight", "playground", "octagon", "temple_town", "yin_yang",
-			"coaster_park", "launch_site"]):
+			"coaster_park", "launch_site", "sky_pillar"]):
 		await _write("res://scenes/arena/%s.tscn" % file)
 	# It has probes in the physics server, which is gone soon.
 	_mover = null
@@ -132,7 +132,7 @@ func _write(file: String) -> void:
 
 func _is_wide(arena: Node3D) -> bool:
 	return arena.find_children("*", "ArenaBlock", true, false).any(func(block: ArenaBlock) -> bool:
-		return block.role == ArenaBlock.Role.WALL and absf(block.global_position.x) > WIDE * 0.5)
+		return block.solid and block.role == ArenaBlock.Role.WALL and absf(block.global_position.x) > WIDE * 0.5)
 
 
 # --- Spots ----------------------------------------------------------------

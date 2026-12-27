@@ -126,6 +126,17 @@ func test_a_recording_loses_its_beginning() -> void:
 	_check(recording.look(1, 251.0).position == before.position, "and nothing has moved after that")
 
 
+func test_a_recording_remembers_when_the_round_began() -> void:
+	var recording := _made_up(4.0)
+	recording.note([100, What.ROUND, -1, 90])
+	recording.note([150, What.ROUND, -1, -1])
+	recording.note([160, What.PACKS, -1, true])
+	for at: int in [200, 300]:
+		recording.forget_before(at)
+		_check(Array(recording.events) == [[150, What.ROUND, -1, -1], [at, What.PACKS, -1, true]], "%s" % [recording.events])
+	_check(Recording.from_data(recording.to_data()) != null, "and a file does not mind")
+
+
 func test_a_life_does_not_run_into_the_next_one() -> void:
 	var recording := Recording.new()
 	recording.cast(0, "One", true)
@@ -271,6 +282,35 @@ func test_you_watch_them_instead_while_they_make_fun_of_you() -> void:
 			_check(_killcam.is_on(), "but the last kill of a match is shown all the same")
 			await _wait(_killcam.FINAL + 0.5)
 			_check(not _killcam.is_on() and rival.is_gloating(), "and after that you see the rest of the fun")
+
+
+## There is no body to look at, but what threw you off is a while ago.
+func test_in_sumo_you_see_the_hit_that_threw_you_off() -> void:
+	var before: MatchRules.Map = _settings.rules.map
+	_settings.change(_settings.rules, &"map", MatchRules.Map.SKY_PILLAR)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.SUMO)
+	_fight(Level.TARGET)
+	await _wait(3.0)
+	var recording: Recording = _game.recorder.recording
+	var hit := Hit.new()
+	hit.amount = 10.0
+	hit.shooter = _game.rival()
+	hit.gun = _settings.guns[11]
+	hit.push = Vector3(0, 6, 25)
+	_player.take(hit)
+	var hit_at := recording.length
+	while not _player.down:
+		await tree.physics_frame
+	var fell_at := recording.length
+	await _wait(_player.LOOK + 0.05)
+	_check(_killcam.is_on() and _killcam.stage.star.seat == _game.rival().seat, "out of the eyes of who hit you")
+	_check(_killcam.stage.at < hit_at, "%.1f s before you fell, and the hit was %.1f s before" % [(fell_at - _killcam.stage.at) / 120.0, (fell_at - hit_at) / 120.0])
+	await tree.process_frame
+	_check(_text("Killcam/Screen", "Hint").begins_with("Next round in "), "no key makes that shorter")
+	await _wait(MatchRules.BETWEEN_ROUNDS - _player.LOOK)
+	_check(not _player.down and not _killcam.is_on(), "it ends with the next round")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_settings.change(_settings.rules, &"map", before)
 
 
 func test_the_last_kill_of_a_match_is_shown_to_everybody() -> void:
@@ -584,6 +624,42 @@ func test_the_rocket_of_a_dodgeball_match_flies_in_the_replay() -> void:
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
 
 
+## Whatever breaks follows from when the round began and when it was over.
+func test_the_rim_of_a_ring_breaks_in_the_replay() -> void:
+	var recording := _made_up(50.0)
+	recording.map = MatchRules.Map.SKY_PILLAR
+	recording.note([0, What.ROUND, -1, -1])
+	recording.note([20 * 120, What.ROUND, -1, 20 * 120])
+	recording.note([30 * 120, What.ROUND, -1, -1])
+	var screen: Variant = _show(recording, 10.0 * 120)
+	for case: Array in [[10.0, 8.0], [18.0, 6.5], [10.0, 8.0], [29.0, 6.5], [31.0, 8.0], [44.0, 8.0], [46.0, 6.5]]:
+		screen.jump_to(case[0] * 120)
+		await _physics_ticks(2)
+		_near(screen._rim.reaches(), case[1] * cos(PI / BreakingRim.SIDES), 0.01, "after %.0f s" % case[0])
+	screen.jump_to((30.0 + 15.0 - BreakingRim.SHAKES - 0.1) * 120)
+	_check(_sounds_in(screen._arena, "rim_breaks.wav") == 0, "you do not hear what you jumped over")
+	await _wait(0.2)
+	_check(_sounds_in(screen._arena, "rim_breaks.wav") == 1, "but you hear it break")
+	screen.free()
+
+
+func test_the_rounds_of_a_sumo_match_are_in_its_recording() -> void:
+	var before: MatchRules.Map = _settings.rules.map
+	_settings.change(_settings.rules, &"map", MatchRules.Map.SKY_PILLAR)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.SUMO)
+	_fight(Level.DUMMY)
+	var recording: Recording = _game.recorder.recording
+	await _wait(0.5)
+	_beat(_game.rival(), _player)
+	await _wait(MatchRules.BETWEEN_ROUNDS + 0.2)
+	var rounds := recording.events.filter(func(event: Array) -> bool: return event[1] == What.ROUND)
+	_check(rounds.map(func(event: Array) -> bool: return event[3] < 0) == [true, false, true], "one begins, it is over, another one begins")
+	_check(rounds[0][0] == 0 and rounds[1][3] == rounds[1][0], "it took %d ticks" % rounds[1][3])
+	_near(rounds[2][0] - rounds[1][0], MatchRules.BETWEEN_ROUNDS * 120, 3.0, "ticks later")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_settings.change(_settings.rules, &"map", before)
+
+
 func test_only_the_last_ones_are_kept() -> void:
 	_use_folder()
 	var recording := _made_up(1.0)
@@ -776,6 +852,10 @@ func _fight(level: Level, points := 20) -> void:
 	_game.restart()
 	# Whoever makes fun of you would keep the killcam waiting.
 	_game.rival()._gloater.temper = 0.0
+
+
+func _text(place: String, title: String) -> String:
+	return _game.get_node(place).get_node("%" + title).text
 
 
 func _beat(who: Fighter, by: Fighter) -> void:
