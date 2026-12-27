@@ -87,12 +87,11 @@ func _draw_card(where: Rect2, card: Card, is_taken: bool, strength: float) -> vo
 	card.draw_icon(self, where.position + Vector2(EDGE + ICON * 0.5, BOX.y * 0.5), ICON, color)
 	var font := get_theme_font("font", "HudSmall")
 	var left := where.position.x + EDGE * 2.0 + ICON
-	var width := where.end.x - left - EDGE * 0.5
 	var line := card.line()
-	width = _even_width(font, line, width)
+	var width := _even_width(font, line, where.end.x - left - EDGE * 0.5)
 	var rows := font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, width, LETTERS, LINES).y
 	var top := where.get_center().y - (font.get_height(TITLE) + rows) * 0.5
-	draw_string(font, Vector2(left, top + font.get_ascent(TITLE)), card.title, HORIZONTAL_ALIGNMENT_LEFT, width, TITLE,
+	draw_string(font, Vector2(left, top + font.get_ascent(TITLE)), card.title, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE,
 			Color(card.color.lerp(Color.WHITE, 0.35), strength))
 	draw_multiline_string(font, Vector2(left, top + font.get_height(TITLE) + font.get_ascent(LETTERS)), line,
 			HORIZONTAL_ALIGNMENT_LEFT, width, LETTERS, LINES, Color(DIM, DIM.a * strength))

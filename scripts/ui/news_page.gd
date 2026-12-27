@@ -4,6 +4,9 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.23.1": [
+		["Featherweight", "The name of this card was cut off while you could pick it"],
+	],
 	"0.23.0": [
 		["Cards", "A new mode on the page Match. You have your three guns as usual, but each time you die, you pick one of three cards. It is yours until the match ends, so whoever is behind gets stronger"],
 		["How to pick", "Press {gun_1}, {gun_2} or {gun_3} while you wait to be back. As soon as you have one, {jump} brings you back early"],
