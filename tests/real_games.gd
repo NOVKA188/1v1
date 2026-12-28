@@ -65,6 +65,8 @@ var _kind := ""
 var _batter: Batter
 ## Uses that found nothing, like a grapple in the open. Nobody else hears of those.
 var _in_vain := 0
+## Monsters that somebody got, from the first run to the last.
+var _slain := 0
 var _game: Variant
 var _player: Variant
 var _online: Variant
@@ -96,6 +98,7 @@ func _initialize() -> void:
 	_game = current_scene
 	_player = _game.get_node("Player")
 	_player.used.connect(func(use: AbilityUse) -> void: _in_vain += int(not use.found))
+	_game.descent.slain.connect(func(_who: Monster, hit: Hit) -> void: _slain += int(hit != null))
 	_online = root.get_node("Online")
 	settings.rules.kills_to_win = 50
 	settings.rules.opponents = 0
@@ -294,15 +297,17 @@ func _hunt(tick: int) -> void:
 	if fallen:
 		goal = descent.rescue.place_of(fallen[0])
 	var there: Vector3 = _next_corner(goal) - _player.eyes()
+	var gap := 0.6
 	if prey and prey.middle().distance_to(_player.eyes()) < IN_RANGE and Trace.is_clear(_player, _player.eyes(), prey.middle()):
 		if not fallen:
 			there = prey.middle() - _player.eyes()
+			gap = 5.0
 			_hold("move_left", tick % 160 < 80)
 			_hold("move_right", tick % 160 >= 80)
 		_hold("fire", tick % 200 < 170)
 	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
 	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y) if Input.is_action_pressed("fire") else 0.0, 0.2)
-	_hold("move_forward", Vector2(there.x, there.z).length() > (0.6 if fallen or prey == null else 5.0))
+	_hold("move_forward", Vector2(there.x, there.z).length() > gap)
 	_hold("jump", tick % 240 < 12)
 
 
@@ -458,7 +463,7 @@ func _what_is_below() -> Dictionary:
 	for one: Monster in descent.lair.monsters.values() if descent.lair else []:
 		if one.is_awake():
 			places[one.number] = one.position
-	return {number = descent.number, phase = descent.phase, plan = descent.seed_number, gone = gone, places = places}
+	return {number = descent.number, phase = descent.phase, plan = descent.seed_number, gone = gone, places = places, slain = _slain}
 
 
 func _compare_below(all: Array) -> Array[String]:
@@ -466,13 +471,15 @@ func _compare_below(all: Array) -> Array[String]:
 	var truth: Dictionary = all[0].below
 	var off := 0.0
 	for own: Dictionary in all.slice(1):
-		for what: String in ["number", "phase", "plan", "gone"]:
+		for what: String in ["number", "phase", "plan", "gone", "slain"]:
 			if own.below[what] != truth[what]:
 				problems.append("%s sees another %s below, %s and not %s" % [Seat.NAMES[own.seat], what, own.below[what], truth[what]])
 		for id: int in truth.places:
 			off = maxf(off, truth.places[id].distance_to(own.below.places.get(id, Vector3.INF)))
-	print("Below, they got to floor %d, %d monsters are gone, %d are awake, and one stands up to %.1f cm away from where the host sees it" % [
-			truth.number, truth.gone[0].size(), truth.places.size(), off * 100.0])
+	print("Below, they got %d monsters and are on floor %d, where %d are awake, and one stands up to %.1f cm away from where the host sees it" % [
+			truth.slain, truth.number, truth.places.size(), off * 100.0])
+	if truth.slain == 0:
+		problems.append("Not one monster fell")
 	if off > 0.1:
 		problems.append("They see the monsters in the wrong place")
 	if truth.number <= FloorPlan.FLOORS and truth.phase != Descent.Phase.OVER:
@@ -519,7 +526,7 @@ func _compare(all: Array) -> Array[String]:
 		# With more of them, nobody gets one for their own fault.
 		if _kind == "cards" and all.size() == 2 and truth.cards.size() != all[0].fighters[seat].counts[2]:
 			problems.append("%s did not get a card for each death" % Seat.NAMES[seat])
-	if kills == 0:
+	if kills == 0 and _kind != "descent":
 		problems.append("Nobody got killed")
 	print("Somebody stands up to %.1f cm away from where another game sees them" % (off * 100.0))
 	if off > 0.1:

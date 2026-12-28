@@ -305,7 +305,7 @@ floors are different in each run, and the map you chose does not matter.
 
 **Opponent** on the same page says how many there are and how much they hurt. For each friend
 who comes along there are half as many more, and more to find as well. The screen shows no
-speed there, unlike everywhere else.
+speed there, unlike everywhere else, and the Replays page does not keep these matches.
 
 ## Painting
 
@@ -424,8 +424,9 @@ the host waits, they can go on playing against the computer.
 There is no server for the game. Each friend's PC talks to the host's directly, over UDP
 port 12662 or one of the next three. A duel needs less than 0.1 Mbit/s each way. With
 five players, the host's PC sends about 0.6 Mbit/s, and still less than 0.1 comes from
-each friend. What you have painted goes along in small pieces that leave room for the
-shots, so it can take some seconds until everybody sees it.
+each friend. In the descent, the monsters add up to 0.1 for each friend. What you have painted
+goes along in small pieces that leave room for the shots, so it can take some seconds until
+everybody sees it.
 
 The code contains the internet address of whoever made it, so only give it to people
 you trust. To learn that address, the game asks a server of Google and one of
@@ -700,12 +701,14 @@ The tests have no pictures either. After changing how paint is drawn, compare re
 godot -s tests/painted_pictures.gd
 ```
 
-The same for the dead bodies, the abilities and the maps. These also save what they saw:
+The same for the dead bodies, the abilities, the maps and the floors of the descent. These also
+save what they saw:
 
 ```
 godot -s tests/dead_pictures.gd -- dead.jpg
 godot -s tests/ability_pictures.gd -- abilities.jpg
 godot -s tests/map_pictures.gd -- maps.jpg
+godot -s tests/below_pictures.gd -- below.jpg
 ```
 
 The picture stops for a moment whenever the graphics card has to draw something for the first
@@ -723,8 +726,8 @@ only the floors of the descent.
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player
 does, starts it, runs all tests, compares painted pictures, looks at the dead bodies, the
-abilities, the maps and everything that happens for the first time, and lets real games play
-each other: two in every mode, and five in a free for all.
+abilities, the maps, the floors of the descent and everything that happens for the first time,
+and lets real games play each other: two in every mode, and five in a free for all.
 
 After changing a gun or a card, let the computer fight itself to see how strong it is now, a
 gun also as somebody's only one in a match with abilities:

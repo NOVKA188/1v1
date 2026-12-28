@@ -4,6 +4,15 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.28.0": [
+		["Descent", "A new mode on the page Match, alone or with up to four friends, all on the same side. An elevator takes you down into the dark. Clear five floors, which are different in every run, and get past the Giant at the bottom"],
+		["Shots run out", "You only have what you carry. Golden bullets and white crosses lie in the rooms, and each of them is there only once"],
+		["Help each other up", "Whoever has no health left is down, but not lost. Stand in their ring for 3 seconds. Alone, you get up by yourself once on each floor"],
+		["Four of them live there", "The Crawler screeches before it leaps. The Statue only moves while nobody looks at it. The Thrower throws its own shining head, and a bat sends it back. The Brute runs straight ahead until a wall stops it"],
+		["The Giant", "Jump over its wave, hide behind a post from its light, and hit it in the back"],
+		["How hard it is", "Opponent on the page Match says how many there are and how much they hurt"],
+		["Accuracy", "A blast that hurts several at once now counts as one shot that hit, in every mode"],
+	],
 	"0.27.0": [
 		["A dash that sends it back", "In dodgeball {ability_1} is a dash of its own now: 12 m to where you look, also up or across the pit. If the rocket touches you on the way, it flies off where you face"],
 		["Your trail does that, too", "It stays behind you for a quarter of a second. So dash past the rocket or away from it, and it flies into your trail"],
