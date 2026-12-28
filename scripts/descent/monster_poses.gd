@@ -17,7 +17,9 @@ static func pose(shape: MonsterShape, who: Monster) -> void:
 		MonsterKind.THROWER:
 			_throw(shape, who)
 		MonsterKind.BRUTE:
-			_stomp(shape, who)
+			_charge(shape, who)
+		MonsterKind.GIANT:
+			_tower(shape, who as Giant)
 
 
 ## Up and down again between 0 and 1.
@@ -174,7 +176,7 @@ static func _throw(shape: MonsterShape, who: Monster) -> void:
 
 
 ## As wide as a door, with a small head between its shoulders.
-static func _stomp(shape: MonsterShape, who: Monster) -> void:
+static func _charge(shape: MonsterShape, who: Monster) -> void:
 	var phase := who.gait * 1.7
 	var hips := Vector3(sin(phase) * 0.08, 1.0 + absf(cos(phase)) * 0.05, 0.05)
 	var neck := Vector3(-sin(phase) * 0.08, 1.78, -0.2)
@@ -222,3 +224,78 @@ static func _stomp(shape: MonsterShape, who: Monster) -> void:
 		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.5 + Vector3(0.0, -0.06, 0.0), hands[side], Vector2(0.55, 0.58), out + Vector3(0.0, -0.2, 0.6), Vector3(0.17, 0.14, 0.19))
 		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.2, feet[side], Vector2(0.52, 0.52), Vector3.FORWARD, Vector3(0.2, 0.16, 0.13))
 		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.07, 0.03, -0.14), 0.036, eyes)
+
+
+# --- Giant ----------------------------------------------------------------
+
+
+## The figure from the door with a lamp for a head. It is built as big as you, and then drawn
+## many times as big.
+static func _tower(shape: MonsterShape, who: Giant) -> void:
+	var phase := who.gait * 0.95
+	var hips := Vector3(sin(phase) * 0.03, 0.9, 0.0)
+	var neck := Vector3(-sin(phase) * 0.03, 1.38, 0.0)
+	var hands: Array[Vector3] = [Vector3(-0.36, 0.82, sin(phase) * 0.2), Vector3(0.36, 0.82, -sin(phase) * 0.2)]
+	var feet: Array[Vector3] = [Vector3(-0.12, 0.08 + maxf(cos(phase), 0.0) * 0.1, -sin(phase) * 0.3),
+			Vector3(0.12, 0.08 + maxf(-cos(phase), 0.0) * 0.1, sin(phase) * 0.3)]
+	var glow := 1.0
+	var turn := 0.0
+	var share := who.clock / float(Giant.WARN_TIMES[who.act])
+	match [who.state, who.act]:
+		[Monster.State.ASLEEP, _]:
+			hips = Vector3(0.0, 0.42, 0.1)
+			neck = Vector3(0.0, 0.88, -0.14)
+			hands = _both(0.3, 0.07, -0.35)
+			feet = _both(0.2, 0.08, -0.3)
+			glow = 0.03
+		[Monster.State.WARN, Giant.Act.STOMP]:
+			var up := smoothstep(0.0, 0.7, share)
+			feet = [Vector3(-0.14, 0.08, 0.05), Vector3(0.14, 0.08 + up * 0.55, -0.12 - up * 0.2)]
+			hands = _both(0.5 + up * 0.1, 0.9 + up * 0.35, 0.0)
+			neck.z = up * 0.1
+		[Monster.State.ATTACK, Giant.Act.STOMP]:
+			hips.y = 0.78
+			neck = Vector3(0.0, 1.22, -0.12)
+			feet = [Vector3(-0.14, 0.08, 0.18), Vector3(0.14, 0.08, -0.34)]
+			hands = _both(0.44, 0.62, -0.1)
+		[Monster.State.WARN, Giant.Act.SLAM]:
+			hands[1] = Vector3(0.72, 1.5, 0.35)
+			neck.x = 0.06
+		[Monster.State.ATTACK, Giant.Act.SLAM]:
+			var swept := smoothstep(0.0, 0.25, who.clock)
+			hands[1] = Vector3(0.75, 0.75, -0.2).lerp(Vector3(-0.5, 0.45, -0.6), swept)
+			neck = Vector3(-0.08, 1.24, -0.22)
+			hips.y = 0.82
+		[Monster.State.WARN, Giant.Act.SPIN]:
+			hips.y = 0.74
+			neck = Vector3(0.0, 1.16, -0.1)
+			hands = [Vector3(0.3, 1.0, -0.3), Vector3(-0.3, 1.0, -0.3)]
+		[Monster.State.ATTACK, Giant.Act.SPIN]:
+			turn = who.clock / float(Giant.TIMES[who.act]) * TAU
+			hands = _both(0.92, 0.75, 0.0)
+			for side in 2:
+				hands[side] = hands[side].rotated(Vector3.UP, turn)
+			hips.y = 0.84
+		[Monster.State.WARN, Giant.Act.BEAM], [Monster.State.ATTACK, Giant.Act.BEAM]:
+			# It holds its head with both hands.
+			hands = _both(0.2, 1.58, -0.1)
+			glow = 1.6
+		[_, Giant.Act.CALL]:
+			if who.state != Monster.State.REST:
+				hands = _both(0.62, 1.95, -0.05)
+				neck.z = 0.12
+				glow = 0.15 + 0.1 * sin(who.clock * 40.0)
+		[Monster.State.REST, _]:
+			neck = Vector3(0.0, 1.28, -0.16)
+			hands = _both(0.34, 0.72, -0.12)
+			glow = 0.8
+	var head := neck + Vector3(0.0, 0.17, 0.0)
+	shape.ball(Part.HEAD, head, 0.2, glow)
+	shape.tube(Part.TRUNK, hips, neck + Vector3.DOWN * 0.14, 0.16, 0.18)
+	shape.tube(Part.SHOULDERS, neck + Vector3(-0.22, -0.14, 0.0), neck + Vector3(0.22, -0.14, 0.0), 0.09)
+	for side in 2:
+		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
+		var arm := out.rotated(Vector3.UP, turn)
+		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + arm * 0.27 + Vector3.DOWN * 0.14, hands[side], Vector2(0.33, 0.33), arm * 0.8 + Vector3(0.0, -0.8, 0.3), Vector3(0.08, 0.075, 0.07))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.1, feet[side], Vector2(0.43, 0.43), Vector3.FORWARD, Vector3(0.1, 0.09, 0.085))
+		shape.ball(Part.EYE_L + side, head, 0.0)

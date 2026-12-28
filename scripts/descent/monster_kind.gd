@@ -7,7 +7,9 @@ enum { CRAWLER, STATUE, THROWER, BRUTE, GIANT }
 
 const NAMES: Array[String] = ["Crawler", "Statue", "Thrower", "Brute", "Giant"]
 ## Health that they start with, what one attack takes, and how fast they come, in m/s.
-const HEALTH: Array[float] = [40.0, 150.0, 70.0, 400.0, 2200.0]
+const HEALTH: Array[float] = [40.0, 150.0, 70.0, 400.0, 3600.0]
+## The biggest one gets so much more for each one who comes along, as a share.
+const FOR_EACH_FRIEND := 0.65
 const DAMAGE: Array[float] = [14.0, 40.0, 22.0, 45.0, 30.0]
 const SPEED: Array[float] = [8.5, 12.0, 4.0, 5.0, 3.0]
 ## How high it stands, in metres.

@@ -17,12 +17,15 @@ const GRAVITY := 19.0
 const BOUNCE := 0.35
 ## It can be anywhere in here, in metres around its feet.
 const ROOM := AABB(Vector3(-3.0, -2.0, -3.0), Vector3(6.0, 7.0, 6.0))
+## A figure of your size is drawn that many times as big to look like the Giant.
+const GIANT := 3.45
 
 static var _skins := {}
 
 var who: Monster
 
 var _shape := MonsterShape.new()
+var _size := 1.0
 var _wait := 0.0
 var _flash_left := 0.0
 var _speeds := PackedVector3Array()
@@ -51,6 +54,9 @@ func _init(of: Monster) -> void:
 	material_override = skin_of(who.kind)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wait = fmod(who.number * 0.37, 1.0) / POSES
+	if who.kind == MonsterKind.GIANT:
+		_size = GIANT
+		scale = Vector3.ONE * _size
 
 
 func _ready() -> void:
@@ -109,10 +115,10 @@ func _tumble(delta: float) -> void:
 	if _dead_for > LIES:
 		smaller = clampf((LIES + SHRINKS - _dead_for) / (LIES + SHRINKS - _dead_for + delta), 0.0, 1.0)
 	for part in MonsterShape.PARTS:
-		_speeds[part].y -= GRAVITY * delta
+		_speeds[part].y -= GRAVITY / _size * delta
 		var place := _shape.place_of(part)
 		place.origin += _speeds[part] * delta
-		var ground := who.lair.plan.ground_at(to_global(place.origin)) - who.position.y + 0.1
+		var ground := (who.lair.plan.ground_at(to_global(place.origin)) - who.position.y) / _size + 0.1
 		if place.origin.y < ground and ground - place.origin.y < 1.0:
 			place.origin.y = ground
 			_speeds[part] = _speeds[part] * Vector3(0.7, -BOUNCE, 0.7)

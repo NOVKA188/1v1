@@ -29,6 +29,12 @@ func go_away(ago := 0.0) -> void:
 	_ring.visible = false
 
 
+## Another one lies there after all.
+func come_back() -> void:
+	renew()
+	_ring.visible = true
+
+
 func is_there() -> bool:
 	return wait_left == 0.0
 

@@ -6,6 +6,8 @@ extends Node3D
 signal lost(who: Monster, by: Fighter)
 ## The lights go out, because some more of them are on their way.
 signal sprung
+## What there was to find is there again.
+signal refilled
 signal threw(who: Monster, number: int, from: Vector3, velocity: Vector3)
 
 const Opponent := MatchRules.Opponent
@@ -39,6 +41,7 @@ const KINDS := {
 	MonsterKind.STATUE: preload("res://scripts/descent/statue.gd"),
 	MonsterKind.THROWER: preload("res://scripts/descent/thrower.gd"),
 	MonsterKind.BRUTE: preload("res://scripts/descent/brute.gd"),
+	MonsterKind.GIANT: preload("res://scripts/descent/giant.gd"),
 }
 
 var plan: FloorPlan
@@ -62,6 +65,7 @@ var _first := 0
 var _slain := 0
 var _ambushes := 0
 var _thrown := 0
+var _called := 0
 
 
 ## What is left of the numbers of the menu: whoever wants no computer at all gets the easiest.
@@ -109,6 +113,7 @@ func open() -> void:
 		who.fired.connect(_on_fired.bind(who))
 
 
+## The small ones that somebody called do not count.
 func left() -> int:
 	return plan.monsters.size() - _slain
 
@@ -137,7 +142,8 @@ func _physics_process(delta: float) -> void:
 
 
 func lose(who: Monster, by: Fighter) -> void:
-	_slain += 1
+	if who.number < plan.monsters.size():
+		_slain += 1
 	lost.emit(who, by)
 	get_tree().create_timer(MonsterBody.LIES + MonsterBody.SHRINKS, false).timeout.connect(func() -> void:
 		if is_instance_valid(who):
@@ -237,6 +243,24 @@ func _wait_for_ambush() -> void:
 		bring(number, spot.kind, place_out_of_sight(spot.at)).wake(randf_range(0.4, 2.0))
 	_later = _later.slice(how_many)
 	sprung.emit()
+
+
+## The Giant calls for help. They come out of the dark on all sides, and what lies around there
+## to find is there again.
+func call_others(how_many: int) -> void:
+	sprung.emit()
+	refilled.emit()
+	if decides:
+		for i in how_many:
+			_called += 1
+			bring(plan.monsters.size() + _called, MonsterKind.CRAWLER, place_out_of_sight(plan.rooms.back().middle)).wake(1.2 + i * 0.25)
+
+
+## Without the Giant, none of them stays on its feet.
+func give_up() -> void:
+	for one: Monster in monsters.values():
+		if not one.down:
+			one.die(null)
 
 
 ## Somewhere behind a wall, but not far away.

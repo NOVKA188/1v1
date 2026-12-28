@@ -110,7 +110,7 @@ func test_a_blade_makes_no_noise() -> void:
 
 
 func test_guns_and_blades_get_them() -> void:
-	for kind: int in Lair.KINDS:
+	for kind: int in [MonsterKind.CRAWLER, MonsterKind.STATUE, MonsterKind.THROWER, MonsterKind.BRUTE]:
 		await _hall(Vector3(0.0, 0.0, -20.0))
 		var one := _lair.bring(0, kind, Vector3(0.0, 0.0, -23.0))
 		one.yaw = 0.0
@@ -342,6 +342,119 @@ func test_a_brute_runs_over_whoever_stays() -> void:
 	_check(_target.state.velocity.length() > 8.0, "and throws them")
 	await _wait(1.0)
 	_check(_hits.size() == 1, "once")
+
+
+# --- The biggest one ------------------------------------------------------
+
+
+func _giant(at := Vector3(0.0, 0.0, -10.0)) -> Giant:
+	await _hall(at)
+	_plan.monsters.append(FloorPlan.Spot.new(MonsterKind.GIANT, _plan.middle_of_hall()))
+	_lair.build_next()
+	_floor.supplies.map(func(box: SupplyBox) -> void: box.go_away())
+	return _lair.monsters[0]
+
+
+func test_the_giant_sleeps_until_somebody_comes_close() -> void:
+	var giant := await _giant()
+	await _wait(0.5)
+	_check(giant.state == State.ASLEEP, "there is time to look around")
+	_target.put_at(giant.position + Vector3(0.0, 0.0, 8.0))
+	await _wait(0.5)
+	_check(giant.is_awake(), "but not that close to it")
+
+
+func test_somebody_in_the_air_gets_over_the_wave() -> void:
+	var giant := await _giant()
+	giant.turn_to(State.HUNT)
+	await _until(func() -> bool: return giant.state == State.ATTACK, 8.0)
+	_check(giant.act == Giant.Act.STOMP, "first it stomps")
+	await _until(func() -> bool: return not _hits.is_empty(), 3.0)
+	_check(_hits.size() == 1 and _hits[0].monster == MonsterKind.GIANT, "whoever just stands there gets it")
+	giant = await _giant()
+	giant.turn_to(State.HUNT)
+	await _until(func() -> bool: return giant.state == State.ATTACK, 8.0)
+	var away := _target.position.distance_to(giant.position)
+	await _wait((away - 1.5) / StompWave.PACE - 0.35)
+	_target.jump()
+	await _wait(1.0)
+	_check(_hits.is_empty(), "whoever jumps in time does not")
+
+
+func test_the_beam_follows_and_ends_at_a_post() -> void:
+	var giant := await _giant(Vector3(0.0, 0.0, -12.0))
+	giant.turn_to(State.HUNT)
+	giant.yaw = PI
+	giant._begin(Giant.Act.BEAM)
+	await _until(func() -> bool: return giant.state == State.ATTACK, 3.0)
+	await _until(func() -> bool: return giant.state == State.REST, 6.0)
+	_check(_hits.size() > 8, "it burns whoever stands in it, %d times" % _hits.size())
+	giant = await _giant(Vector3(12.0, 0.0, -12.0))
+	giant.turn_to(State.HUNT)
+	giant.yaw = PI
+	giant._begin(Giant.Act.BEAM)
+	await _until(func() -> bool: return giant.state == State.REST, 8.0)
+	_check(_hits.is_empty(), "nobody is hurt behind a post")
+
+
+func test_it_turns_slowly_enough_to_get_behind_it() -> void:
+	var giant := await _giant()
+	giant.turn_to(State.HUNT)
+	giant.yaw = 0.0
+	await _wait(0.6)
+	var ahead := giant.ahead().angle_to(_target.position - giant.position)
+	_check(ahead > deg_to_rad(90.0), "it still shows its back")
+
+
+func test_a_strike_in_its_back_spoils_the_beam_and_then_it_spins() -> void:
+	var giant := await _giant()
+	giant.turn_to(State.HUNT)
+	giant._begin(Giant.Act.BEAM)
+	await _wait(0.2)
+	_target.put_at(giant.position - giant.ahead() * 3.0)
+	_wound(giant, Blade.DEADLY)
+	_near(giant.health, giant.most_health() - Giant.BACKSTAB, 0.1, "it does not kill it")
+	_check(giant.act == Giant.Act.SPIN and not giant._is_beaming(), "no beam any more")
+	await _until(func() -> bool: return not _hits.is_empty(), 2.0)
+	_check(_hits.size() == 1, "whoever stays gets its arms")
+	_check(_target.state.velocity.length() > 8.0, "and flies")
+
+
+func test_its_back_is_soft_and_no_shot_takes_too_much() -> void:
+	var giant := await _giant()
+	giant.yaw = 0.0
+	var most := giant.health
+	_wound(giant, 50.0, Vector3.ZERO, giant.position + Vector3(0.0, 1.0, -8.0))
+	_near(giant.health, most - 50.0, 0.1, "in front")
+	_wound(giant, 50.0, Vector3.ZERO, giant.position + Vector3(0.0, 1.0, 8.0))
+	_near(giant.health, most - 125.0, 0.1, "from behind")
+	_wound(giant, 330.0, Vector3.ZERO, giant.position + Vector3(0.0, 1.0, -8.0))
+	_near(giant.health, most - 125.0 - Giant.MOST_AT_ONCE, 0.1, "a shot that is enough for three people")
+
+
+func test_it_calls_the_small_ones_and_brings_new_supplies() -> void:
+	var giant := await _giant()
+	giant.turn_to(State.HUNT)
+	_check(not _floor.supplies.any(func(box: SupplyBox) -> bool: return box.is_there()), "everything is taken")
+	_lair.refilled.connect(_floor.refill)
+	_wound(giant, 1.0)
+	giant.health = giant.most_health() * 0.7
+	await _until(func() -> bool: return giant.act == Giant.Act.CALL and giant.state == State.ATTACK, 12.0)
+	await _physics_ticks(2)
+	_check(_lair.monsters.size() == 1 + Giant.CALLED, "%d are there" % _lair.monsters.size())
+	_check(_lair.left() == 1, "but only the big one counts")
+	_check(_floor.supplies.all(func(box: SupplyBox) -> bool: return box.is_there()), "there is something to find again")
+	_wound(giant, 100.0)
+	giant.health = 1.0
+	_wound(giant, 1.0)
+	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.down) and _lair.left() == 0, "all of them fall with it")
+
+
+func test_the_giant_has_more_health_for_two_of_you() -> void:
+	var giant := await _giant()
+	var alone := giant.most_health()
+	_plan.people = 2
+	_near(giant.most_health(), alone * (1.0 + MonsterKind.FOR_EACH_FRIEND), 0.1, "health")
 
 
 # --- From behind ----------------------------------------------------------

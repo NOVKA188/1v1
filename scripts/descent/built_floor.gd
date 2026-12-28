@@ -63,6 +63,12 @@ func dim(power: float) -> void:
 		lamp.power = power
 
 
+func refill() -> void:
+	for box in supplies:
+		if not box.is_there():
+			box.come_back()
+
+
 # --- What a room is made of -----------------------------------------------
 
 

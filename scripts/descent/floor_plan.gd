@@ -104,6 +104,11 @@ func entry() -> RoomPlan:
 	return rooms[0]
 
 
+## At the bottom there is only one, and this is its middle.
+func middle_of_hall() -> Vector3:
+	return Vector3(0.0, 0.0, -FIRST_ROOM - RoomPlan.PITCH)
+
+
 func room_at(at: Vector3) -> RoomPlan:
 	for room in rooms:
 		if room.holds(at):
@@ -390,6 +395,9 @@ func _is_flat(cell: Vector2i) -> bool:
 
 
 func _add_monsters(crowd: float) -> void:
+	if is_bottom():
+		monsters.append(Spot.new(MonsterKind.GIANT, middle_of_hall()))
+		return
 	var living: Dictionary = CROWDS[number - 1]
 	var share := crowd * (1.0 + FOR_EACH_FRIEND * (people - 1))
 	var all := 0.0

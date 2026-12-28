@@ -25,7 +25,8 @@ const FIRST_RIDE := 5.0
 const WAITS := 1.2
 ## Nobody could help any more for that long.
 const GIVES_UP := 1.5
-const BOTTOM := FloorPlan.FLOORS + 1
+## How long you see the biggest of them fall before the run is over.
+const FALLS := 4.0
 ## Everybody starts with so many boxes of shots for each gun, besides what is in it.
 const BOXES := 2
 ## On the way down everybody gets back to this share of their health, if they had less.
@@ -55,7 +56,8 @@ var rescue := Rescue.new()
 var _decides := false
 ## By the ids of those who carry them, because somebody may leave.
 var _torches: Dictionary[int, Torch] = {}
-var _aboard_for := 0.0
+## Seconds for which nothing has kept you here any more.
+var _ready_for := 0.0
 var _hopeless_for := 0.0
 var _dark_left := 0.0
 
@@ -112,7 +114,7 @@ func what_to_do() -> String:
 		Phase.HUNT:
 			return "%d left" % left()
 		Phase.CLEAR:
-			return "Go back to the elevator"
+			return "" if plan.is_bottom() else "Go back to the elevator"
 	return ""
 
 
@@ -129,7 +131,7 @@ func everybody() -> Array[Fighter]:
 
 func _turn_to(next: Phase) -> void:
 	phase = next
-	_aboard_for = 0.0
+	_ready_for = 0.0
 	_hopeless_for = 0.0
 	turned.emit(phase)
 
@@ -144,19 +146,26 @@ func _physics_process(delta: float) -> void:
 		Phase.RIDE:
 			_go_on_with_ride()
 		Phase.HUNT:
-			if _decides and _is_clear():
+			if _decides and lair.left() == 0:
 				_turn_to(Phase.CLEAR)
-				elevator.call_back(true)
+				elevator.call_back(not plan.is_bottom())
 		Phase.CLEAR:
-			_aboard_for = _aboard_for + delta if _are_all_aboard() else 0.0
-			if _decides and _aboard_for >= WAITS:
-				go_down_to(number + 1, everybody().size())
+			_ready_for = _ready_for + delta if plan.is_bottom() or _are_all_aboard() else 0.0
+			if _decides and _ready_for >= (FALLS if plan.is_bottom() else WAITS):
+				_leave()
 	if phase in [Phase.HUNT, Phase.CLEAR]:
 		time += delta
 		_look_for_hope(delta)
 
 
 # --- From floor to floor --------------------------------------------------
+
+
+func _leave() -> void:
+	if plan.is_bottom():
+		_finish(true)
+	else:
+		go_down_to(number + 1, everybody().size())
 
 
 ## The gate shuts, and the next floor is on its way.
@@ -219,6 +228,7 @@ func _change_floor() -> void:
 	lair.decides = _decides
 	lair.lost.connect(slain.emit)
 	lair.sprung.connect(func() -> void: _go_dark())
+	lair.refilled.connect(built.refill)
 	built.add_child(lair)
 
 
@@ -238,10 +248,6 @@ func _leave_floor() -> void:
 		built.free()
 		built = null
 		lair = null
-
-
-func _is_clear() -> bool:
-	return lair.left() == 0
 
 
 func _are_all_aboard() -> bool:
