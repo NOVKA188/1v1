@@ -4,6 +4,10 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.28.1": [
+		["The elevator", "In a descent it no longer waits for ever for somebody who is away. With half of you on board it leaves after 30 seconds, and nobody stays behind"],
+		["The Giant", "The picture no longer stops for a moment when it stomps for the first time"],
+	],
 	"0.28.0": [
 		["Descent", "A new mode on the page Match, alone or with up to four friends, all on the same side. An elevator takes you down into the dark. Clear five floors, which are different in every run, and get past the Giant at the bottom"],
 		["Shots run out", "You only have what you carry. Golden bullets and white crosses lie in the rooms, and each of them is there only once"],

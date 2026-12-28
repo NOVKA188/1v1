@@ -63,6 +63,23 @@ func test_everybody_has_to_be_on_board() -> void:
 	_check(_descent.number == 2 and _descent.phase == Phase.RIDE, "and then it goes on")
 
 
+func test_it_does_not_wait_for_ever_for_somebody_who_is_away() -> void:
+	var friend := await _with_a_friend()
+	for who: Variant in [_player, friend]:
+		who.put_at(_descent.plan.entry().middle)
+	_descent._turn_to(Phase.CLEAR)
+	await _wait(1.0)
+	_check(_descent.what_to_do() == "Go back to the elevator", "nobody is on board yet")
+	_player.put_at(Vector3(1.0, 0.1, 1.0))
+	await _wait(Descent.WAITS + 0.5)
+	_check(_descent.number == 1 and _descent.what_to_do() == "The elevator leaves in 29", "with half of you there you see how long it waits (%s)" % _descent.what_to_do())
+	await _wait(Descent.PATIENCE - Descent.WAITS - 1.0)
+	_check(_descent.number == 1, "so there is time to come back")
+	await _wait(1.0)
+	_check(_descent.number == 2 and Elevator.holds(friend.position), "and then all of you are on the way")
+	_game._remove(friend)
+
+
 func test_a_ride_gives_you_some_of_your_health_back() -> void:
 	await _start_floor(1)
 	_player.health = 12.0

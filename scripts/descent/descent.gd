@@ -26,6 +26,9 @@ const RIDE := 7.0
 const FIRST_RIDE := 5.0
 ## Everybody has to be on board for that long.
 const WAITS := 1.2
+## With half of you there it leaves after that long all the same, because one of the others may be
+## away from their keyboard.
+const PATIENCE := 30.0
 ## Nobody could help any more for that long.
 const GIVES_UP := 1.5
 ## How long you see the biggest of them fall before the run is over.
@@ -80,6 +83,8 @@ var _decides := false
 var _torches: Dictionary[int, Torch] = {}
 ## Seconds for which nothing has kept you here any more.
 var _ready_for := 0.0
+## Seconds for which at least half of you have been on board.
+var _waited_for := 0.0
 var _hopeless_for := 0.0
 var _dark_left := 0.0
 ## How often somebody went down on this floor.
@@ -153,6 +158,8 @@ func what_to_do() -> String:
 	match phase:
 		Phase.HUNT:
 			return "The Giant" if plan.is_bottom() else "%d left" % left()
+		Phase.CLEAR when _waited_for > 0.0 and _ready_for == 0.0:
+			return "The elevator leaves in %d" % ceili(PATIENCE - _waited_for)
 		Phase.CLEAR:
 			return "" if plan.is_bottom() else "Go back to the elevator"
 	return ""
@@ -180,6 +187,7 @@ func everybody() -> Array[Fighter]:
 func _turn_to(next: Phase) -> void:
 	phase = next
 	_ready_for = 0.0
+	_waited_for = 0.0
 	_hopeless_for = 0.0
 	turned.emit(phase)
 
@@ -197,8 +205,10 @@ func _physics_process(delta: float) -> void:
 			if _decides and lair.left() == 0:
 				_find_it_clear()
 		Phase.CLEAR:
-			_ready_for = _ready_for + delta if plan.is_bottom() or _are_all_aboard() else 0.0
-			if _decides and _ready_for >= (FALLS if plan.is_bottom() else WAITS):
+			var aboard := _share_on_board()
+			_ready_for = _ready_for + delta if plan.is_bottom() or aboard == 1.0 else 0.0
+			_waited_for = _waited_for + delta if aboard >= 0.5 else 0.0
+			if _decides and (_ready_for >= (FALLS if plan.is_bottom() else WAITS) or _waited_for >= PATIENCE):
 				_leave()
 	if phase in [Phase.HUNT, Phase.CLEAR]:
 		time += delta
@@ -315,9 +325,11 @@ func _leave_floor() -> void:
 		lair = null
 
 
-func _are_all_aboard() -> bool:
+## Of those who can stand.
+func _share_on_board() -> float:
 	var living := everybody().filter(func(who: Fighter) -> bool: return not who.down)
-	return not living.is_empty() and living.all(func(who: Fighter) -> bool: return Elevator.holds(who.position))
+	var aboard := living.filter(func(who: Fighter) -> bool: return Elevator.holds(who.position))
+	return float(aboard.size()) / living.size() if living else 0.0
 
 
 ## Once nobody is left who could help anybody, it is over.

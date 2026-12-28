@@ -141,6 +141,7 @@ func _initialize() -> void:
 	var seconds := 0.0
 	var ticks := 0
 	var end: float = FIGHT + LONGER_CALM.get(_kind, CALM)
+	var goes_down := _kind == "descent" and _number == count - 1
 	while seconds < end:
 		if seconds < FIGHT:
 			if _kind == "descent":
@@ -156,8 +157,9 @@ func _initialize() -> void:
 				orders.erase(next)
 		else:
 			_let_go()
-			if _kind == "descent" and _number == count - 1:
+			if goes_down:
 				_go_down()
+				goes_down = false
 		await physics_frame
 		ticks += 1
 		seconds = (Time.get_ticks_msec() - began) / 1000.0

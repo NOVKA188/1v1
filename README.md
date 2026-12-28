@@ -283,7 +283,8 @@ floors are different in each run, and the map you chose does not matter.
 
 - Get rid of everything that lives on a floor. The top of the screen tells how many are left.
   Then a sign shows the way back to the elevator, which leaves as soon as everybody who can
-  stand is on board. On the way down you get back to half of your health.
+  stand is on board, or half a minute after half of you are. On the way down you get back to
+  half of your health.
 - Shots run out, except while you slide. You begin with two more boxes for each gun, and can
   carry three. Golden bullets are one more box for each of your guns, and a white cross is 50
   health. They lie in the rooms, and each is there only once. After a floor on which somebody

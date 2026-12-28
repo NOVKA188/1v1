@@ -85,7 +85,7 @@ const CHAPTERS := {
 	],
 	"Descent": [
 		["Match, Mode", "With descent all of you are on the same side, or you go alone. An elevator takes you down into the dark, and on each of five floors you get rid of everything that lives there. At the bottom waits the Giant"],
-		["Top of the screen", "How many are left on this floor. Once all of them are gone, go back to the elevator. It leaves as soon as everybody who can stand is on board"],
+		["Top of the screen", "How many are left on this floor. Once all of them are gone, go back to the elevator. It leaves as soon as everybody who can stand is on board, or half a minute after half of you are"],
 		["Shots", "They run out. The small number is what you carry besides the magazine. Golden bullets are one more box for each of your guns, a white cross heals you, and each of them is there only once"],
 		["Somebody is down", "Stand in their ring for 3 seconds, and they get up with half of their health. If nobody is left on two feet, the run is over. Alone, you get up by yourself once on each floor"],
 		["Keeping quiet", "They sleep until somebody comes close. Hold {slide} to crouch, and you get closer. A shot wakes everything around, a melee weapon does not"],
