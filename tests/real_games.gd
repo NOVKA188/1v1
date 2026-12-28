@@ -29,11 +29,12 @@ const GUNS := [
 ]
 const BLADES := ["Baseball bat", "Katana", "Butterfly knife", "Karambit"]
 const KEYS := ["gun_1", "gun_2", "gun_3", "knife"]
-## What they can play instead of a match with guns, and where.
+## What they can play instead of a match with guns, and where. They run straight at each other, so
+## on the island in the void, some matches with cards ended without a single kill.
 const OTHERS := {
 	"abilities": [MatchRules.Mode.ABILITIES, MatchRules.Map.OCTAGON],
 	"dodgeball": [MatchRules.Mode.DODGEBALL, MatchRules.Map.LAUNCH_SITE],
-	"cards": [MatchRules.Mode.CARDS, MatchRules.Map.YIN_YANG],
+	"cards": [MatchRules.Mode.CARDS, MatchRules.Map.OCTAGON],
 	"sumo": [MatchRules.Mode.SUMO, MatchRules.Map.SKY_PILLAR],
 	"descent": [MatchRules.Mode.DESCENT, MatchRules.Map.FIGURE_EIGHT],
 }
