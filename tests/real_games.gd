@@ -55,6 +55,8 @@ const ORDERS := {10.0: "rail damage 45", 15.0: "run speed 10.5", 20.0: "reset ra
 const MENDED := 5.0
 ## A rocket that ends closer than this to the middle of somebody has got them, in metres.
 const AT_THEM := 2.5
+## Two games may show the ring of somebody who is down this far apart, in metres. It is much wider.
+const SAME_RING := 0.5
 const WANTED := {"rocket launcher": {"damage": 60.0}, "movement": {"run_speed": 10.5}}
 
 ## 0 is the host.
@@ -154,6 +156,8 @@ func _initialize() -> void:
 				orders.erase(next)
 		else:
 			_let_go()
+			if _kind == "descent" and _number == count - 1:
+				_go_down()
 		await physics_frame
 		ticks += 1
 		seconds = (Time.get_ticks_msec() - began) / 1000.0
@@ -379,6 +383,17 @@ func _let_go() -> void:
 		Input.action_press(&"slide")
 
 
+## In the end one of them lies there for sure, as long as somebody is left who could help.
+func _go_down() -> void:
+	if not _player.down and _game.others().any(func(who: Variant) -> bool: return not who.down):
+		var bite := Hit.new()
+		bite.shooter = _player
+		bite.amount = 1000.0
+		bite.from = _player.position + Vector3.FORWARD
+		bite.monster = MonsterKind.CRAWLER
+		_player.take(bite)
+
+
 ## Everybody has something else on them, as much as after a few minutes of painting.
 func _paint(paintwork: Paintwork) -> void:
 	_random.seed = _number
@@ -399,6 +414,8 @@ func _what_is_seen() -> Dictionary:
 		var tally: Tally = _game.tally_of(who)
 		fighters[who.seat] = {
 			place = who.position,
+			down = who.down,
+			ring = _game.descent.rescue.place_of(who),
 			health = who.health,
 			counts = tally.counts(),
 			accuracy = tally.accuracy(),
@@ -504,7 +521,16 @@ func _compare(all: Array) -> Array[String]:
 		for other: Dictionary in all:
 			var there: Dictionary = other.fighters[seat]
 			var whom := "%s's game, about %s" % [Seat.NAMES[other.seat], Seat.NAMES[seat]]
-			off = maxf(off, there.place.distance_to(truth.place))
+			if there.down != truth.down:
+				problems.append("%s: %s" % [whom, "still on two feet" if truth.down else "down"])
+			# Whoever is down sends no more pictures, so the others last saw them a moment before.
+			if truth.down:
+				if there.ring.distance_to(truth.ring) > SAME_RING:
+					problems.append("%s: another place to help them up" % whom)
+			else:
+				off = maxf(off, there.place.distance_to(truth.place))
+				if absf(there.health - truth.health) > (MENDED if truth.mends else 0.01):
+					problems.append("%s: another health, %.2f" % [whom, there.health])
 			if there.counts != all[0].fighters[seat].counts:
 				problems.append("%s: another score, %s" % [whom, there.counts])
 			if there.used != truth.used:
@@ -515,8 +541,6 @@ func _compare(all: Array) -> Array[String]:
 				problems.append("%s: another accuracy, %s" % [whom, there.accuracy])
 			if there.paint != truth.paint or there.paint == "none":
 				problems.append("%s: another paint" % whom)
-			if absf(there.health - truth.health) > (MENDED if truth.mends else 0.01):
-				problems.append("%s: another health, %.2f" % [whom, there.health])
 		for section: String in own.rules:
 			for number: String in ["kills_to_win", "opponents", "map", "mode"]:
 				own.rules[section].erase(number)
