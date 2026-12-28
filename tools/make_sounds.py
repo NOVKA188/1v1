@@ -1962,6 +1962,59 @@ def door_slides():
     return mix(whoosh(0.4, 700, 2600, 1500, width=0.7) * envelope(0.4, 0.02, 0.14), motor * 0.35, later(0.3, mix(punch(0.3, 160, 70, 0.04), crack(0.1, 400, 3000, 0.012)) * 0.9))
 
 
+def stalker_loop():
+    """Many of them whisper at once, and nobody can make out a word."""
+    seconds = 6.0
+    out = band_noise(seconds, 260, 760) * flutter(seconds, 0.67, 0.9) * 0.55
+    for voice in range(6):
+        pitch = rng.uniform(1300, 3000)
+        talks = np.clip(flutter(seconds, rng.uniform(6.0, 9.0), 1.0) * 1.7 - 0.6, 0.0, 1.0) * flutter(seconds, 0.83, 1.0) ** 2
+        out += band_noise(seconds, pitch, pitch * 2.1) * talks * rng.uniform(0.6, 1.2)
+    return out
+
+
+def stalker_screams():
+    """It has been looked at for long enough."""
+    seconds = 1.7
+    t = times(seconds)
+    share = t / seconds
+    pitch = np.interp(share, [0.0, 0.07, 0.3, 0.6, 1.0], [640.0, 1980.0, 1720.0, 1380.0, 470.0])
+    pitch = pitch * (1.0 + 0.045 * np.sin(2.0 * np.pi * 11.0 * t) + band_noise(seconds, 25, 120) * 0.32)
+    turn = 2.0 * np.pi * np.cumsum(pitch) / RATE
+    voice = np.tanh(np.sin(turn) * 3.0) + 0.7 * np.tanh(np.sin(turn * 1.488) * 3.0) + 0.4 * np.tanh(np.sin(turn * 0.503) * 2.0)
+    shape = np.minimum(t / 0.05, 1.0) * np.minimum((seconds - t) / 0.75, 1.0)
+    air = band_noise(seconds, 2400, 9000) * flutter(seconds, 45.0, 0.6)
+    return pressed((voice * 0.42 + air * 1.2 + growl(seconds, [110, 190, 160, 70], 29.0, 3.0) * 0.45) * shape, 1.8)
+
+
+def stalker_step():
+    """A long bare foot, and it is in a hurry."""
+    return mix(punch(0.22, 135, 52, 0.032) * 0.8, crack(0.07, 700, 4200, 0.008) * 0.45, later(0.028, crack(0.06, 1700, 7000, 0.006) * 0.3))
+
+
+def stalker_strikes():
+    """An arm that is far too long."""
+    return mix(whoosh(0.42, 420, 3800, 700) * envelope(0.42, 0.09, 0.08) * 1.3, later(0.1, crack(0.3, 500, 6500, 0.035) * 0.8), later(0.1, punch(0.4, 180, 46, 0.06)))
+
+
+def stalker_flees():
+    """That was enough for now."""
+    seconds = 1.3
+    t = times(seconds)
+    pitch = np.interp(t / seconds, [0.0, 0.12, 0.5, 1.0], [820.0, 1240.0, 690.0, 240.0])
+    pitch = pitch * (1.0 + 0.07 * np.sin(2.0 * np.pi * 8.5 * t) + band_noise(seconds, 20, 80) * 0.25)
+    turn = 2.0 * np.pi * np.cumsum(pitch) / RATE
+    voice = np.tanh(np.sin(turn) * 2.2) + 0.5 * np.tanh(np.sin(turn * 1.503) * 2.2)
+    return (voice * 0.5 + band_noise(seconds, 1100, 5200) * 0.9) * np.minimum(t / 0.04, 1.0) * np.minimum((seconds - t) / 0.8, 1.0)
+
+
+def stalker_leaves():
+    """All air is drawn in, and with it goes whoever stood there."""
+    seconds = 0.8
+    draws = whoosh(seconds, 420, 900, 2900, width=0.6) * np.interp(times(seconds) / seconds, [0.0, 0.9, 1.0], [0.0, 1.0, 0.0]) ** 2
+    return mix(draws, later(0.7, punch(0.6, 88, 34, 0.12)))
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -2011,6 +2064,7 @@ if __name__ == "__main__":
         cabin_jolts, roof_steps, lamp_bursts, lamp_loop,
         air_offices, air_storage, air_baths, air_boilers, air_foundations,
         door_lifts, door_drops, door_slides,
+        stalker_loop, stalker_screams, stalker_step, stalker_strikes, stalker_flees, stalker_leaves,
     ]):
         if make:
             save_changed(make, seed)

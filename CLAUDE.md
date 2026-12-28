@@ -44,8 +44,9 @@ tools/test.sh gun_tests  # one file
   or only getting ready again. The computer has to know how to use it, and the README, "How to
   play" and the news have to tell about it.
 - These stay in every mode: the Desert Eagle takes 55 health with a shot to the body, and
-  one to the head has enough for three people. A hard strike in the back always kills. Shots
-  while sliding use up nothing. Every gun strays less when zoomed in.
+  one to the head has enough for three people. A hard strike in the back always kills, only
+  the Giant just loses a lot from it, and the Stalker runs off. Shots while sliding use up
+  nothing. Every gun strays less when zoomed in.
 - A card never changes what a shot takes, plain jumps or gravity, so skill still wins. A new
   one needs a picture, one short line that fits into its box, and a row in the README. The
   computer has to know what it does to it.
@@ -59,6 +60,10 @@ tools/test.sh gun_tests  # one file
   hurts anybody, and what sounds far away is always where the closest monster is. It is in the one
   shape of its room or can only be heard, so it costs next to nothing. The news and the README do
   not say what exactly happens, so nobody knows it before.
+- Whoever comes out of the dark there without anybody having done something asks the `Director`
+  first. It adds up how bad it is for whoever has it worst, and nobody gets a fright without
+  a rest before it. The Stalker cannot be killed and has to stay that way: light, looking away,
+  enough shots or a strike in its back only get rid of it for a while.
 - A new monster needs a shape and motions that tell what it is about to do (`scripts/descent`),
   sounds that end when it does (`say`), a picture in the kill feed, a row in the README, and a
   turn in `tests/first_times.gd`.

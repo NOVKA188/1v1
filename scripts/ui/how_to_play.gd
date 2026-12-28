@@ -103,6 +103,7 @@ const CHAPTERS := {
 		["Statue", "It only moves while nobody looks at it, and shots in its front do little. One of you keeps an eye on it while the other gets behind it. Many are only made of stone"],
 		["Thrower", "Throws its own shining head, which bursts. A baseball bat sends it back"],
 		["Brute", "Roars and runs straight ahead. Get out of its way, and if it hits a wall, it is dizzy for a moment"],
+		["Stalker", "It follows whoever is most alone, and light flickers around it. Look at it and away again, and it is gone for a while. Stare at it or shoot at it, and it comes. It never goes where a lamp works, except while the siren is on. Nothing kills it, but enough shots drive it off"],
 		["The Giant", "Jump over the wave when it stomps, and hide behind a post from its light. Its back is soft, but after a hard strike there it spins around"],
 		["Match, Opponent", "How many there are, and how much they hurt"],
 	],

@@ -142,13 +142,13 @@ func _glow_from(camera: Camera3D) -> void:
 	var ahead := -camera.global_basis.z
 	var power := 0.0
 	if is_instance_valid(torch) and torch.visible:
-		power = torch.power * maxf(ahead.dot(-torch.global_basis.z), 0.0)
+		power = torch.shines * maxf(ahead.dot(-torch.global_basis.z), 0.0)
 	_air.fog_sun_scatter = GLOW * power
 	_halo.global_basis = camera.global_basis.orthonormalized().rotated(camera.global_basis.y.normalized(), PI)
 
 
 func _light_of_torch() -> float:
-	return torch.bounces * torch.power * BY_WALL + torch.flash * BY_SHOT if is_instance_valid(torch) else 0.0
+	return torch.bounces * torch.shines * BY_WALL + torch.flash * BY_SHOT if is_instance_valid(torch) else 0.0
 
 
 func _light_up(color: Color) -> void:

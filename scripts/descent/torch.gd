@@ -22,12 +22,18 @@ const NEAR_STRENGTH := 0.16
 const FLASH_REACH := 15.0
 const FLASHES := 0.13
 const FLASH_STRENGTH := Vector2(0.25, 3.0)
+## It goes out for so many seconds when the Stalker strikes whoever carries it.
+const OUT := 2.5
 
 var who: Fighter
 ## The camera that looks out of their eyes, or null if it is somebody else.
 var camera: Camera3D
-## Something can make it weaker for a while, from 1 to 0.
+## Something can make it weaker for a while, from 1 to 0. So does the Stalker while it is close, but
+## that comes and goes at once.
 var power := 1.0
+var spared := 1.0
+## What is left of all that right now.
+var shines := 1.0
 ## How bright the last shot still is, from 1 to 0.
 var flash := 0.0
 ## How much light comes back from what is right in front of you, from 0 to 1.
@@ -37,6 +43,7 @@ var bounces := 0.0
 var _around: OmniLight3D
 var _shot := OmniLight3D.new()
 var _shot_strength := 0.0
+var _out_left := 0.0
 
 
 func _init(of: Fighter, seen_by: Camera3D = null) -> void:
@@ -62,18 +69,21 @@ func _init(of: Fighter, seen_by: Camera3D = null) -> void:
 	_shot.visible = false
 	add_child(_shot)
 	who.fired.connect(_on_fired)
+	who.was_hit.connect(_on_was_hit)
 
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(who):
 		return
 	visible = not who.down
-	light_energy = STRENGTH * power * lerpf(1.0, GLARING, bounces)
+	_out_left -= delta
+	shines = power * spared if _out_left <= 0.0 else 0.0
+	light_energy = STRENGTH * shines * lerpf(1.0, GLARING, bounces)
 	flash = maxf(flash - delta / FLASHES, 0.0)
 	_shot.visible = flash > 0.0
 	_shot.light_energy = _shot_strength * flash * flash
 	if camera:
-		_around.light_energy = NEAR_STRENGTH * (0.4 + 0.6 * power)
+		_around.light_energy = NEAR_STRENGTH * (0.4 + 0.6 * shines)
 		_look_ahead(delta)
 	if camera and not who.is_seen_from_behind():
 		global_transform = camera.global_transform.orthonormalized()
@@ -94,3 +104,8 @@ func _on_fired(gun: Gun) -> void:
 		_shot.light_color = gun.color.lerp(COLOR, 0.6)
 		_shot_strength = lerpf(FLASH_STRENGTH.x, FLASH_STRENGTH.y, gun.heft_of(who.guns.burst))
 		flash = 1.0
+
+
+func _on_was_hit(hit: Hit) -> void:
+	if hit.monster == MonsterKind.STALKER:
+		_out_left = OUT

@@ -31,7 +31,8 @@ const BEATS_FROM := 0.55
 const WEAK := 35.0
 const BEATS := Vector2(1.05, 0.46)
 const BEATS_DB := Vector2(-15.0, -8.0)
-## Whatever comes into view this close, in metres, after so many quiet seconds, makes you jump.
+## Whatever comes into view this close, in metres, after so many quiet seconds, makes you jump. The
+## Stalker does that from as far away as anybody can see it.
 const STARTLES := 9.0
 const CALM := 12.0
 const STING_DB := -3.0
@@ -116,7 +117,7 @@ func _add_up(who: Fighter, living: Array[Fighter], built: BuiltFloor, lair: Lair
 func _look_out(who: Fighter, lair: Lair) -> void:
 	for one: Monster in lair.monsters.values():
 		var way := one.middle() - who.eyes()
-		if way.length() < STARTLES and one.is_awake() and who.look().angle_to(way) < deg_to_rad(VIEW) and lair.can_see(one, who):
+		if way.length() < (Murk.HIDES if one is Stalker else STARTLES) and one.is_awake() and who.look().angle_to(way) < deg_to_rad(VIEW) and lair.can_see(one, who):
 			if calm_for > CALM:
 				_sting.play()
 			calm_for = 0.0

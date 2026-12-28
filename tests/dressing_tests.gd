@@ -101,16 +101,23 @@ func test_next_to_everybody_who_was_here_there_is_a_box() -> void:
 			_check(closest < 4.0, "the next box is %.1f m away on floor %d" % [closest, plan.number])
 
 
-func test_a_warning_stands_in_the_first_room() -> void:
-	var found := 0
+## One about whoever is new on that floor, and one about the Stalker wherever it is.
+func test_warnings_stand_in_the_first_room() -> void:
+	var warnings := 0
+	var hints := 0
 	for plan in _all_plans():
 		if plan.is_bottom():
 			_check(plan.dressing.words.is_empty(), "nobody has ever been at the bottom")
 			continue
-		var there := plan.dressing.words.filter(func(word: Dressing.Word) -> bool: return plan.room_at(word.place * Vector3.BACK) == plan.entry())
-		found += there.size()
-		_check(there.all(func(word: Dressing.Word) -> bool: return word.text == Dressing.WARNINGS[plan.number - 1]), "it is the one for floor %d" % plan.number)
-	_check(found >= SEEDS * FloorPlan.FLOORS * 0.9, "%d of %d" % [found, SEEDS * FloorPlan.FLOORS])
+		var warning := Dressing.WARNINGS[plan.number - 1]
+		var hint := Dressing.HINTS[plan.number - Director.FOLLOWS_FROM] if plan.number >= Director.FOLLOWS_FROM else warning
+		var said := plan.dressing.words.filter(func(word: Dressing.Word) -> bool: return plan.room_at(word.place * Vector3.BACK) == plan.entry())\
+				.map(func(word: Dressing.Word) -> String: return word.text)
+		_check(said.all(func(text: String) -> bool: return text in [warning, hint]), "on floor %d they say %s" % [plan.number, said])
+		warnings += said.count(warning)
+		hints += said.count(hint) if hint != warning else 0
+	_between(warnings, SEEDS * FloorPlan.FLOORS * 0.9, SEEDS * FloorPlan.FLOORS, "warnings")
+	_between(hints, SEEDS * (FloorPlan.FLOORS - 1) * 0.9, SEEDS * (FloorPlan.FLOORS - 1), "hints")
 
 
 func test_words_stand_on_bare_walls_and_face_the_room() -> void:

@@ -10,7 +10,7 @@ extends Target
 ## same way the game of whoever shoots decides what they hit, and tells the one that decides.
 
 ## What it is up to. Games send each other these numbers, so a new one goes to the end.
-enum State { ASLEEP, HUNT, WARN, ATTACK, REST, SEARCH }
+enum State { ASLEEP, HUNT, WARN, ATTACK, REST, SEARCH, LURK, SCREAM, FLEE }
 
 const GRAVITY := 25.0
 ## It gets up walls this fast, in m/s.
@@ -175,6 +175,8 @@ func step(delta: float) -> void:
 			_rest(delta)
 		State.SEARCH:
 			_search(delta)
+		_:
+			_haunt(delta)
 	_move(delta)
 
 
@@ -207,6 +209,11 @@ func _search(delta: float) -> void:
 		return
 	_face(way, delta)
 	_go(way, MonsterKind.SPEED[kind] * (1.0 if _hurries else STROLLS))
+
+
+## Whatever nobody but the Stalker does.
+func _haunt(_delta: float) -> void:
+	pass
 
 
 ## In every game: whether it gets one of those whom this game decides about.
@@ -393,7 +400,7 @@ func _move(delta: float) -> void:
 		probe[axis] += far + signf(far) * room
 		var high := lair.plan.height_of(FloorPlan.cell_at(probe))
 		var door := lair.shut_door_at(probe)
-		if door and not _gets_through(door):
+		if door and not _gets_through(door) or not _dares(probe):
 			velocity[axis] = 0.0
 		elif high < GONE and on_ground and _tumbles <= 0.0:
 			velocity[axis] = 0.0
@@ -419,6 +426,11 @@ func _move(delta: float) -> void:
 	position = at
 	if at.y < GONE:
 		_fall_in()
+
+
+## Whether it would go there at all.
+func _dares(_at: Vector3) -> bool:
+	return true
 
 
 ## It has to lift a door first, like everybody else.

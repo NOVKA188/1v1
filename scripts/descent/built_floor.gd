@@ -85,7 +85,8 @@ func shine(share: float, errand: Errand, alarm := 0.0) -> void:
 		door.has_power = is_alarm or door.rooms.any(func(room: RoomPlan) -> bool:
 			return room.part != RoomPlan.ALONE and errand.is_lit(room.part))
 	for room in lamps:
-		lamps[room].power = share if is_alarm or errand.is_lit(room.part) else 0.0
+		lamps[room].has_power = is_alarm or errand.is_lit(room.part)
+		lamps[room].power = share if lamps[room].has_power else 0.0
 		lamps[room].is_alarm = is_alarm
 		lamps[room].swell = swell
 
@@ -98,6 +99,13 @@ func light_at(at: Vector3) -> float:
 	if lamps.has(room) and not lamps[room].is_broken:
 		return lamps[room].glow
 	return LEAKS * swell if is_alarm else 0.0
+
+
+## Whether a lamp keeps the dark away there, even if it is out for a moment. In an alarm none of them
+## does. The cabin has light of its own.
+func is_lit(at: Vector3) -> bool:
+	var room := plan.room_at(at)
+	return room == null or not is_alarm and lamps.has(room) and lamps[room].has_power and not lamps[room].is_broken
 
 
 func refill() -> void:

@@ -39,7 +39,9 @@ var bursts := false
 var is_broken := false
 ## The metres between it and the floor.
 var height := 5.0
-## Something else turns all of them down, from 1 to 0.
+## Somebody has brought it back, or it had it all along. And something else turns all of them down,
+## from 1 to 0.
+var has_power := false
 var power := 1.0
 var is_alarm := false
 ## How loud the siren is right now, from 0 to 1.

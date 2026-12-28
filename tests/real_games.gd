@@ -38,9 +38,10 @@ const OTHERS := {
 	"sumo": [MatchRules.Mode.SUMO, MatchRules.Map.SKY_PILLAR],
 	"descent": [MatchRules.Mode.DESCENT, MatchRules.Map.FIGURE_EIGHT],
 }
-## Below, they would not get far in a minute. So after so many seconds, everything on the first
-## floor is done. Then the elevator only needs a moment until it goes on, and a while later it goes
-## right to the bottom.
+## Below, they would not get far in a minute. So after so many seconds, the Stalker comes for them,
+## much sooner than it would by itself, and then everything on the first floor is done. After that the
+## elevator only needs a moment until it goes on, and a while later it goes right to the bottom.
+const FOLLOWED := 12.0
 const FIRST_FLOOR := 30.0
 const MOMENT := 3.0
 const TO_THE_BOTTOM := 42.0
@@ -74,6 +75,7 @@ var _in_vain := 0
 var _slain := 0
 ## What has been done on the floors below, and who has carried what, as far as this game knows.
 var _done := {}
+var _is_followed := false
 var _game: Variant
 var _player: Variant
 var _online: Variant
@@ -152,7 +154,7 @@ func _initialize() -> void:
 			if _kind == "descent":
 				_hunt(ticks)
 				_hurry(seconds)
-				_watch_errand()
+				_watch_what_happens()
 			else:
 				_fight(ticks)
 				_bat()
@@ -362,10 +364,15 @@ func _hurry(seconds: float) -> void:
 		for chore in descent.errand.chores:
 			if not chore.is_done():
 				descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
+	elif seconds > FOLLOWED and not _is_followed:
+		_is_followed = true
+		descent.lair.send_stalker().hurry()
 
 
-func _watch_errand() -> void:
+func _watch_what_happens() -> void:
 	var descent: Descent = _game.descent
+	if descent.lair and descent.lair.stalker() and descent.lair.stalker().is_here:
+		_done["somebody who follows them on floor %d" % descent.number] = true
 	for chore: Chore in descent.errand.chores if descent.errand else []:
 		if chore.state != Chore.State.WAITS:
 			var by: String = "in the hands of " + Seat.NAMES[chore.holder.seat] if is_instance_valid(chore.holder) else "done"
@@ -528,8 +535,8 @@ func _compare_below(all: Array) -> Array[String]:
 	print("What they did there: %s" % ", ".join(truth.done))
 	if truth.slain == 0:
 		problems.append("Not one monster fell")
-	if truth.done.is_empty():
-		problems.append("Nothing got done")
+	if truth.done.size() < 2:
+		problems.append("Nothing got done, or nobody followed them")
 	if off > 0.1:
 		problems.append("They see the monsters in the wrong place")
 	if truth.number <= FloorPlan.FLOORS and truth.phase != Descent.Phase.OVER:

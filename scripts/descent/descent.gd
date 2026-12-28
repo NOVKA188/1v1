@@ -52,6 +52,8 @@ const BUILDS := 2
 const DARK := 1.3
 const WEAK := 0.25
 const QUICKLY := 9.0
+## When something is suddenly not there any more, all light goes out for so many seconds.
+const BLINK := 0.3
 
 
 ## How far a run has come, for the other games.
@@ -100,6 +102,7 @@ var _ready_for := 0.0
 var _waited_for := 0.0
 var _hopeless_for := 0.0
 var _dark_left := 0.0
+var _blink_left := 0.0
 ## Seconds since the last thing was done on this floor.
 var _alarm_for := 0.0
 ## How often somebody went down on this floor.
@@ -358,12 +361,14 @@ func _change_floor() -> void:
 	built.add_child(errand)
 	lair = Lair.new(plan, ways)
 	lair.doorman = built.doorman
+	lair.built = built
 	lair.harm = Lair.HARM[Lair.level_of(everybody()[0].rules)]
 	lair.decides = _decides
 	lair.their_clock = their_clock
 	lair.gone = _gone
 	lair.lost.connect(slain.emit)
 	lair.sprung.connect(go_dark)
+	lair.blinked.connect(func() -> void: _blink_left = BLINK)
 	lair.refilled.connect(built.refill)
 	built.add_child(lair)
 	hush.lair = lair
@@ -518,12 +523,19 @@ func go_dark() -> void:
 ## All lamps go out for a moment, and even the light that you carry gets weak.
 func _shine(delta: float) -> void:
 	_dark_left -= delta
-	var power := 0.0 if _dark_left > 0.0 else 1.0
+	_blink_left -= delta
+	var power := 0.0 if _dark_left > 0.0 or _blink_left > 0.0 else 1.0
+	var stalker := lair.stalker() if lair else null
 	_alarm_for = _alarm_for + delta if phase == Phase.CLEAR and not plan.is_bottom() else 0.0
 	if built:
 		built.shine(power, errand, _alarm_for)
 		built.cabin_light = elevator.light()
+	for room in built.lamps if stalker else []:
+		built.lamps[room].power *= stalker.light_left(room.middle)
 	for torch: Torch in _torches.values():
+		torch.spared = 0.0 if _blink_left > 0.0 else 1.0
+		if stalker and is_instance_valid(torch.who):
+			torch.spared *= stalker.light_left(torch.who.position)
 		if elevator.is_dark():
 			torch.power = move_toward(torch.power, 0.0, delta * QUICKLY)
 		else:

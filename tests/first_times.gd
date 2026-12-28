@@ -286,6 +286,8 @@ func _go_below() -> void:
 		descent.lair.set_physics_process(false)
 		await _walk_around(descent.plan)
 		has_burst = has_burst or await _let_a_lamp_burst(descent.built)
+		if number == Director.FOLLOWS_FROM:
+			await _meet_the_stalker(descent)
 		await _do_something_new(descent, seen)
 	_check(seen.size() == ErrandPlan.Kind.size(), "You have done everything that there is to do")
 	_check(has_burst, "You have been below a lamp that bursts")
@@ -300,6 +302,24 @@ func _see_the_shaft(elevator: Elevator) -> void:
 	await _look("Somebody in the shaft", elevator.shaft.show_stranger)
 	_check(not elevator.is_covered() and elevator.is_riding(), "The floor is still the old one")
 	elevator.shaft.stranger.hide()
+
+
+## It follows you, comes for you, and is gone again.
+func _meet_the_stalker(descent: Descent) -> void:
+	var lair := descent.lair
+	_me.put_at(descent.plan.entry().middle + Vector3.BACK * 4.0)
+	_me.yaw = 0.0
+	var one := lair.send_stalker()
+	one.prey = _me
+	await _look("Somebody who follows you", one._stand.bind(_me.position + Vector3.FORWARD * 6.0), 1.2)
+	await _look("They have been seen", one.turn_to.bind(Monster.State.SCREAM), Stalker.SCREAMS)
+	await _look("They raise an arm", one.turn_to.bind(Monster.State.WARN))
+	var hit := _bite(_me)
+	hit.monster = MonsterKind.STALKER
+	hit.amount = 10.0
+	await _look("They take your light", _me.take.bind(hit), Torch.OUT + 0.3)
+	await _look("All light is gone for a blink", one.vanish, 0.6)
+	_check(lair.stalker() == null, "Nobody is there any more")
 
 
 ## True if there is one that has power.

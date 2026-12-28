@@ -105,7 +105,7 @@ func _look_at_them() -> void:
 		options.use(quality)
 		root.get_node("Settings").changed.emit()
 		var place := " in %s quality" % GameOptions.Quality.find_key(quality).to_lower()
-		for kind in MonsterKind.GIANT:
+		for kind: int in [MonsterKind.CRAWLER, MonsterKind.STATUE, MonsterKind.THROWER, MonsterKind.BRUTE, MonsterKind.STALKER]:
 			var one := _descent.lair.bring(1000 + kind, kind, room + Vector3.FORWARD * AWAY * 0.5)
 			one.yaw = PI
 			one.turn_to(State.HUNT)

@@ -2,7 +2,7 @@ class_name Lair
 extends Node3D
 ## Everybody who lives on one floor below. It lets them think one after the other, wakes them,
 ## keeps them apart, and brings more of them out of the dark with each thing that somebody does
-## there, or if nobody does anything for a while.
+## there, or if the director wants it.
 
 ## Somebody did it, or nobody if there is no hit.
 signal lost(who: Monster, hit: Hit)
@@ -15,6 +15,8 @@ signal ambushed
 ## What there was to find is there again.
 signal refilled
 signal threw(number: int, from: Vector3, velocity: Vector3)
+## All light goes out for a blink, and somebody who was there is not there any more.
+signal blinked
 ## A thrown head has met somebody whom this game decides about, or whom they have sent it to.
 signal burst(number: int, by: Fighter, at: Vector3)
 
@@ -34,9 +36,8 @@ const PUSHES := 5.0
 const AT_ONCE := {MonsterKind.CRAWLER: 3, MonsterKind.STATUE: 1}
 ## Those who come out of the dark know for so many seconds where you are.
 const KNOW_FOR := 10.0
-## If nothing has been done for so many seconds, a few more find you, and with every second friend
-## there is one more of them. Unless so many are after you already.
-const DAWDLED := 80.0
+## So many find you if you sit around, and with every second friend there is one more of them. Unless
+## so many are after you already.
 const STRAGGLERS := 2
 const ENOUGH := 10
 ## Once all of it is done, everybody wakes up within so many seconds. The bigger they are, the later
@@ -50,8 +51,10 @@ const BESIDE := 3.0
 const OUT_OF_SIGHT := 12.0
 const DOORS_AWAY := 3
 const TRIES := 40
-## Somebody sees whatever is this far beside the middle of their view, in degrees.
+## Somebody sees whatever is this far beside the middle of their view, in degrees, and looks right
+## at whatever is this close to it.
 const VIEW := 56.0
+const STARES := 13.0
 ## So many of them fit into one packet. If more are awake, they take turns.
 const PICTURES := 16
 ## How many more or fewer there are on each level, and how much they hurt.
@@ -63,11 +66,14 @@ const KINDS := {
 	MonsterKind.THROWER: preload("res://scripts/descent/thrower.gd"),
 	MonsterKind.BRUTE: preload("res://scripts/descent/brute.gd"),
 	MonsterKind.GIANT: preload("res://scripts/descent/giant.gd"),
+	MonsterKind.STALKER: preload("res://scripts/descent/stalker.gd"),
 }
 
 var plan: FloorPlan
 var ways: Ways
 var doorman: Doorman
+## Knows where there is light. Without one it is dark everywhere.
+var built: BuiltFloor
 ## By their numbers.
 var monsters: Dictionary[int, Monster] = {}
 ## How many times as much as usual they hurt.
@@ -87,12 +93,12 @@ var own: Array[Fighter] = []
 var time := 0.0
 ## The numbers of all that are dead.
 var gone: Dictionary[int, bool] = {}
+## When to bring somebody else, in the game that decides.
+var director: Director
 
 var _is_open := false
 var _next := 0
 var _later: Array[FloorPlan.Spot] = []
-## Seconds since something has last been done here.
-var _dawdled := 0.0
 var _thrown := 0
 var _called := 0
 var _turn := 0
@@ -110,6 +116,7 @@ func _init(of_plan: FloorPlan, their_ways: Ways) -> void:
 	ways = their_ways
 	# There is only one hall, and whoever is called there comes because of you.
 	tells_all = plan.is_bottom()
+	director = Director.new(self)
 
 
 # --- Moving in ------------------------------------------------------------
@@ -167,11 +174,23 @@ func left() -> int:
 	return count
 
 
+## Whoever nobody can kill begins to follow one of you.
+func send_stalker() -> Stalker:
+	var one: Stalker = bring(Stalker.NUMBER, MonsterKind.STALKER, plan.rooms.back().middle)
+	one.begin()
+	return one
+
+
+## Null while it is not on this floor.
+func stalker() -> Stalker:
+	return monsters.get(Stalker.NUMBER)
+
+
 ## Null if nobody is here any more, or nobody who is awake.
 func closest_to(at: Vector3, is_up := false) -> Monster:
 	var closest: Monster = null
 	for one: Monster in monsters.values():
-		if one.down or is_up and not one.is_awake():
+		if one.down or one.is_safe() or is_up and not one.is_awake():
 			continue
 		if closest == null or one.position.distance_to(at) < closest.position.distance_to(at):
 			closest = one
@@ -189,8 +208,9 @@ func _physics_process(delta: float) -> void:
 	living.assign(Nearby.all(Fighter.GROUP, self).filter(func(who: Fighter) -> bool: return not who.down))
 	own = living.filter(func(who: Fighter) -> bool: return who.decides_hits())
 	if decides:
-		_look_at_the_time(delta)
 		var turn := Engine.get_physics_frames() % THINKS
+		if turn == 0:
+			director.think(delta * THINKS)
 		for one: Monster in monsters.values():
 			if one.down:
 				continue
@@ -223,12 +243,16 @@ func lose(who: Monster, hit: Hit) -> void:
 # --- Between games --------------------------------------------------------
 
 
-## What those who are awake look like right now.
+## What those who are awake look like right now. If the others heard nothing of the Stalker, it would
+## be gone there, so it always comes first.
 func pictures(now: float) -> Array[MonsterPicture]:
-	var awake := monsters.values().filter(func(one: Monster) -> bool: return one.is_awake())
-	if awake.size() > PICTURES:
+	var awake := monsters.values().filter(func(one: Monster) -> bool: return one.is_awake() and not one is Stalker)
+	if awake.size() >= PICTURES:
 		_turn = (_turn + PICTURES) % awake.size()
-		awake = (awake.slice(_turn) + awake.slice(0, _turn)).slice(0, PICTURES)
+		awake = awake.slice(_turn) + awake.slice(0, _turn)
+	if stalker() and stalker().is_awake():
+		awake.push_front(stalker())
+	awake = awake.slice(0, PICTURES)
 	var made: Array[MonsterPicture] = []
 	made.assign(awake.map(func(one: Monster) -> MonsterPicture: return one.picture(now)))
 	return made
@@ -294,14 +318,38 @@ func can_see(one: Monster, who: Fighter) -> bool:
 	return Trace.is_clear(self, one.eyes(), who.eyes()) or Trace.is_clear(self, one.eyes(), who.middle())
 
 
-## Whether anybody sees it right now. The more somebody zooms in, the less there is beside that.
+## Whether anybody sees it right now.
 func is_watched(one: Monster) -> bool:
+	return is_in_view(one.middle(), one.head())
+
+
+## The same for somebody who is not there yet. The more you zoom in, the less you see beside that.
+func is_in_view(middle: Vector3, head: Vector3) -> bool:
 	for who in living:
-		var way := one.middle() - who.eyes()
+		var way := middle - who.eyes()
 		var half := atan(tan(deg_to_rad(VIEW)) / who.wanted_zoom())
-		if way.length() < Murk.HIDES and who.look().angle_to(way) < half and (Trace.is_clear(self, who.eyes(), one.middle()) or Trace.is_clear(self, who.eyes(), one.head())):
+		if way.length() < Murk.HIDES and who.look().angle_to(way) < half and (Trace.is_clear(self, who.eyes(), middle) or Trace.is_clear(self, who.eyes(), head)):
 			return true
 	return false
+
+
+## Whoever looks right at it, or null.
+func who_stares_at(one: Monster) -> Fighter:
+	for who in living:
+		var from := who.eyes()
+		var beside := minf(who.look().angle_to(one.head() - from), who.look().angle_to(one.middle() - from))
+		if from.distance_to(one.head()) < Murk.HIDES and beside < deg_to_rad(STARES) and Trace.is_clear(self, from, one.head()):
+			return who
+	return null
+
+
+## Whether a lamp keeps the dark away there.
+func is_lit(at: Vector3) -> bool:
+	return built != null and built.is_lit(at)
+
+
+func is_alarm() -> bool:
+	return built != null and built.is_alarm
 
 
 ## Those that already go for the same one have to be through with it first.
@@ -317,7 +365,7 @@ func may_attack(who: Monster) -> bool:
 func keeps_apart(who: Monster) -> Vector3:
 	var push := Vector3.ZERO
 	for one: Monster in monsters.values():
-		if one == who or one.down:
+		if one == who or one.down or one.is_safe():
 			continue
 		var gap := who.position - one.position
 		var room := APART + who.thickness() + one.thickness() - 0.84
@@ -357,7 +405,7 @@ func head_by_number(number: int) -> ThrownHead:
 
 ## So many things are done here now, and that brings some more of them.
 func send(wave: int) -> void:
-	_dawdled = 0.0
+	director.hear_of_progress()
 	var coming := _later.filter(func(spot: FloorPlan.Spot) -> bool: return spot.wave <= wave)
 	_later = _later.filter(func(spot: FloorPlan.Spot) -> bool: return spot not in coming)
 	for spot: FloorPlan.Spot in coming:
@@ -370,6 +418,7 @@ func send(wave: int) -> void:
 func rouse() -> void:
 	tells_all = true
 	send(plan.errand.jobs.size() + 1)
+	director.raise_alarm()
 	for one: Monster in monsters.values():
 		one.wake(_gets_up_in(one.kind))
 
@@ -386,12 +435,8 @@ func _come_after_somebody(number: int, kind: int, otherwise: Vector3) -> void:
 	one.wake(_gets_up_in(kind))
 
 
-## Nobody can sit down here and wait.
-func _look_at_the_time(delta: float) -> void:
-	_dawdled += delta
-	if _dawdled < DAWDLED or plan.is_bottom() or living.is_empty():
-		return
-	_dawdled = 0.0
+## A few more know where you are.
+func send_stragglers() -> void:
 	if monsters.values().filter(func(one: Monster) -> bool: return one.is_awake()).size() >= ENOUGH:
 		return
 	for i in STRAGGLERS + living.size() / 2:

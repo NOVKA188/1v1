@@ -326,7 +326,12 @@ and hallways, the fifth 42, and nowhere is a dead end.
   is after you, or when you are hurt, alone or in the dark.
 - The first ride is always calm. On the others something may happen, but nobody gets hurt on the
   way.
-- If nothing gets done for 80 seconds, a few of them find you.
+- From the second floor on, you are being followed. When it is close, all light around you flickers,
+  and somebody whispers. The warnings on the walls tell you what to do about it, and so does the
+  last row below.
+- If nothing gets done for 80 seconds, a few of them find you. But when it gets really bad for one of
+  you, nobody else comes by themselves until it is over, and for about half a minute after that. The
+  siren ends every rest.
 
 | What to do | How |
 | --- | --- |
@@ -344,6 +349,7 @@ found, but over the last 24 metres a cable leads to each of them, too.
 | Statue | 2 | Only moves while nobody looks at it, and then it is fast. Shots in its front do a quarter. So one of you keeps an eye on it while the other gets behind it. |
 | Thrower | 3 | Keeps its distance and throws its own shining head, which bursts. A baseball bat sends it back. |
 | Brute | 4 | Roars and runs straight ahead. If it hits a wall, it is dizzy for two seconds. |
+| Stalker | 2 | Follows whoever is most alone, and stands in the dark where nobody looks, each time a bit closer. Look at it and away again, and it is gone for a while. Stare at it for almost two seconds, shoot at it, or do nothing about it for 45 seconds, and it screams and comes. It never goes into a room whose lamp works, except while the siren is on. Nothing kills it, but enough shots drive it off, and so does a hard strike in its back. Whoever it hits has no light for a moment. |
 | Giant | The bottom | Stomps, and you jump over the wave. Turns its light on you, and only the posts of the hall stop it. Hits with its arm whoever stands at its feet. Its back is soft. Three times it calls for crawlers, and the lights go out. |
 
 **Opponent** on the same page says how many there are and how much they hurt. For each friend
@@ -696,7 +702,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
-| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. `Dressing` puts there what is only to be looked at, `Fittings` what hangs from the ceiling and `Scrawl` what is written on the walls. What you hear is up to `Hush`, with `Echo`, `Unseen` for what is not there and `Dread` for how bad it is. `Elevator` knows what can happen on the way down, and its `Shaft` is what goes by outside. |
+| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. `Director` decides when somebody new comes and when you get a rest. `Dressing` puts there what is only to be looked at, `Fittings` what hangs from the ceiling and `Scrawl` what is written on the walls. What you hear is up to `Hush`, with `Echo`, `Unseen` for what is not there and `Dread` for how bad it is. `Elevator` knows what can happen on the way down, and its `Shaft` is what goes by outside. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |

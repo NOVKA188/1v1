@@ -361,7 +361,7 @@ func test_whoever_sits_around_is_found() -> void:
 	var lair := _descent.lair
 	var before := lair.monsters.size()
 	lair._is_open = true
-	lair._dawdled = Lair.DAWDLED - 0.1
+	lair.director.dawdled = Director.DAWDLED - 0.1
 	await _wait(0.2)
 	_check(lair.monsters.size() == before + Lair.STRAGGLERS, "%d have found you" % (lair.monsters.size() - before))
 	_check(lair.left() == _descent.plan.monsters.size(), "but they do not belong there")

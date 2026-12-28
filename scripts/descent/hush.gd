@@ -84,7 +84,7 @@ func _listen(delta: float) -> void:
 	if _air.stream != theme.air or not _air.playing:
 		_air.stream = theme.air
 		_air.play()
-	if lair == null or lair.time == 0.0 or lair.left() == 0:
+	if lair == null or lair.time == 0.0 or lair.left() == 0 and lair.stalker() == null:
 		dread.fade(delta)
 		return
 	_listen_to_one()

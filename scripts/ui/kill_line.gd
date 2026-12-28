@@ -13,7 +13,7 @@ const WATER := Color("6cc7e4")
 
 
 ## By their kinds. What glows on them has its own colour here, too.
-static var MONSTERS: Array[Callable] = [_draw_crawler, _draw_statue, _draw_thrower, _draw_brute, _draw_giant]
+static var MONSTERS: Array[Callable] = [_draw_crawler, _draw_statue, _draw_thrower, _draw_brute, _draw_giant, _draw_stalker]
 
 
 ## Nobody did it if they blew themselves up or fell somewhere. Then there is only the one name.
@@ -166,6 +166,16 @@ static func _draw_giant(on: Control) -> void:
 	on.draw_colored_polygon(PackedVector2Array([Vector2(12.0, 3.0), Vector2(30.0, 17.0), Vector2(20.0, 27.0)]),
 			Color(MonsterKind.LIGHTS[MonsterKind.GIANT], 0.45))
 	on.draw_circle(Vector2(10.5, 3.5), 3.5, MonsterKind.LIGHTS[MonsterKind.GIANT], true, -1.0, true)
+
+
+## Far too long and thin, with arms down to its knees.
+static func _draw_stalker(on: Control) -> void:
+	on.draw_circle(Vector2(15.0, 3.6), 3.4, FAINT, true, -1.0, true)
+	on.draw_line(Vector2(15.0, 7.0), Vector2(15.0, 16.0), FAINT, 3.6, true)
+	for side: float in [-1.0, 1.0]:
+		on.draw_line(Vector2(15.0 + side * 1.0, 15.5), Vector2(15.0 + side * 2.2, 28.0), FAINT, 1.8, true)
+		on.draw_polyline(PackedVector2Array([Vector2(15.0, 7.8), Vector2(15.0 + side * 4.6, 9.0), Vector2(15.0 + side * 6.0, 21.5)]), FAINT, 1.5, true)
+		on.draw_circle(Vector2(15.0 + side * 1.4, 3.4), 0.9, MonsterKind.LIGHTS[MonsterKind.STALKER], true, -1.0, true)
 
 
 ## The figure on a restroom door, without a head if that has no size.

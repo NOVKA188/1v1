@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.32.0": [
+		["You are being followed", "From the second floor of the descent on, somebody tall stands in the dark and watches whoever is most alone. When your light flickers, it is close"],
+		["Do not stare", "Look away again, and it is gone for a while. Stare at it or shoot at it, and it comes for you"],
+		["It hates the light", "Nothing kills it. But it never goes where a lamp works, and enough shots or a hard strike in its back drive it off"],
+		["The siren", "From the third floor on, no lamp helps you any more once everything is done. Run"],
+		["Time to breathe", "When it gets really bad, nobody else comes by themselves until you have calmed down. Then it begins again"],
+	],
 	"0.31.0": [
 		["Darker", "Away from the lamps of the descent, your flashlight is all you have. Even your gun gets as dark as the room, and each shot lights it up for a moment"],
 		["Somebody was here before you", "They left words on the walls, and some of them are still there. Have a look at what lies next to them"],

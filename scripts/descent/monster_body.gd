@@ -18,8 +18,8 @@ const GRAVITY := 19.0
 const BOUNCE := 0.35
 ## It can be anywhere in here, in metres around its feet.
 const ROOM := AABB(Vector3(-3.0, -2.0, -3.0), Vector3(6.0, 7.0, 6.0))
-## A figure of your size is drawn that many times as big to look like the Giant.
-const GIANT := 3.45
+## Some figures are drawn so many times as big as they are built.
+const SIZES := {MonsterKind.GIANT: 3.45, MonsterKind.STALKER: 1.15}
 
 static var _skins := {}
 
@@ -67,9 +67,8 @@ func _init(of: Monster) -> void:
 	material_override = skin_of(who.kind)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wait = fmod(who.number * 0.37, 1.0) / POSES
-	if who.kind == MonsterKind.GIANT:
-		_size = GIANT
-		scale = Vector3.ONE * _size
+	_size = SIZES.get(who.kind, 1.0)
+	scale = Vector3.ONE * _size
 
 
 func _ready() -> void:

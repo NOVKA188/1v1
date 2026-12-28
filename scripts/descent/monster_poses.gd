@@ -20,6 +20,8 @@ static func pose(shape: MonsterShape, who: Monster) -> void:
 			_charge(shape, who)
 		MonsterKind.GIANT:
 			_tower(shape, who as Giant)
+		MonsterKind.STALKER:
+			_stalk(shape, who)
 
 
 ## Up and down again between 0 and 1.
@@ -130,20 +132,6 @@ static func lie(shape: MonsterShape) -> void:
 			[Vector3(-0.2, 0.06, 1.06), Vector3(0.24, 0.06, 0.98)], 0.0, Vector3(0.05, 0.0, -0.28))
 
 
-## Taller than any door, with arms down to its knees. It only stands there and looks at you.
-static func loom(shape: MonsterShape) -> void:
-	var neck := Vector3(0.0, 1.92, -0.1)
-	var head := neck + Vector3(0.05, 0.24, -0.1)
-	shape.ball(Part.HEAD, head, 0.15)
-	shape.tube(Part.TRUNK, Vector3(0.0, 1.2, 0.0), neck, 0.09, 0.13)
-	shape.tube(Part.SHOULDERS, neck + Vector3(-0.21, -0.03, 0.0), neck + Vector3(0.21, -0.03, 0.0), 0.07)
-	for side in 2:
-		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
-		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.25, Vector3(out.x * 0.34, 0.62, -0.1), Vector2(0.62, 0.68), out + Vector3(0.0, 0.0, 0.6), Vector3(0.055, 0.045, 0.035))
-		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, Vector3(out.x * 0.08, 1.2, 0.0), Vector3(out.x * 0.13, 0.05, 0.0), Vector2(0.6, 0.6), Vector3.FORWARD, Vector3(0.07, 0.055, 0.045))
-		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.06, 0.02, -0.125), 0.024, 1.0)
-
-
 ## Somebody on two legs, with the same measures as you.
 static func _stand(shape: MonsterShape, hips: Vector3, neck: Vector3, hands: Array[Vector3], feet: Array[Vector3], eyes: float, up := Vector3(0.0, 0.27, -0.02)) -> void:
 	var head := neck + up
@@ -252,6 +240,57 @@ static func _charge(shape: MonsterShape, who: Monster) -> void:
 		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.5 + Vector3(0.0, -0.06, 0.0), hands[side], Vector2(0.55, 0.58), out + Vector3(0.0, -0.2, 0.6), Vector3(0.17, 0.14, 0.19))
 		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.2, feet[side], Vector2(0.52, 0.52), Vector3.FORWARD, Vector3(0.2, 0.16, 0.13))
 		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.07, 0.03, -0.14), 0.036, eyes)
+
+
+# --- Stalker --------------------------------------------------------------
+
+
+## It stands there without a move, but its head sinks to one side, very slowly. When it has had
+## enough, it throws its arms out and screams, and then it runs bent down, with long steps.
+static func _stalk(shape: MonsterShape, who: Monster) -> void:
+	var share := who.clock / Stalker.SCREAMS
+	var shake := sin(who.clock * 75.0) * 0.035
+	match who.state:
+		State.LURK:
+			loom(shape, minf(who.clock * 0.06, 0.4))
+		State.SCREAM:
+			var out := smoothstep(0.0, 0.25, share)
+			_stretch(shape, Vector3(0.0, 1.16, 0.05), Vector3(shake, 1.86, 0.1 - out * 0.4),
+					_both(0.34 + out * 0.66, 0.62 + out * 1.0, -0.1 - out * 0.35), _both(0.13 + out * 0.12, 0.05, 0.0), Vector3(-shake * 2.0, 0.22, -0.14), 1.0 + out * 1.4)
+		State.WARN:
+			_run(shape, who, [Vector3(-0.5, 1.2, -0.95), Vector3(0.55, 2.5, 0.05)])
+		State.ATTACK:
+			_run(shape, who, [Vector3(-0.6, 1.0, 0.1), Vector3(-0.25, 0.75, -1.35)])
+		_:
+			var swing := sin(who.gait * 1.5) * 0.5
+			_run(shape, who, [Vector3(-0.42, 0.95, -0.75 + swing), Vector3(0.42, 0.95, -0.75 - swing)])
+
+
+## Bent down, with its head ahead of the rest. If it stands still, it only waits for you.
+static func _run(shape: MonsterShape, who: Monster, hands: Array[Vector3]) -> void:
+	var phase := who.gait * 1.5
+	var feet: Array[Vector3] = [Vector3(-0.14, 0.05 + maxf(cos(phase), 0.0) * 0.35, -sin(phase) * 0.72),
+			Vector3(0.14, 0.05 + maxf(-cos(phase), 0.0) * 0.35, sin(phase) * 0.72)]
+	_stretch(shape, Vector3(0.0, 1.02 + absf(cos(phase)) * 0.06, 0.12), Vector3(-sin(phase) * 0.06, 1.55, -0.5), hands, feet, Vector3(0.0, 0.17, -0.2), 1.8)
+
+
+## Taller than any door, with arms down to its knees. It only stands there and looks at you.
+static func loom(shape: MonsterShape, tilt := 0.05) -> void:
+	_stretch(shape, Vector3(0.0, 1.2, 0.0), Vector3(0.0, 1.92, -0.1), _both(0.34, 0.62, -0.1), _both(0.13, 0.05, 0.0), Vector3(sin(tilt) * 0.26, cos(tilt) * 0.25, -0.1), 1.0)
+
+
+## Somebody who is far too long and thin.
+static func _stretch(shape: MonsterShape, hips: Vector3, neck: Vector3, hands: Array[Vector3], feet: Array[Vector3], up: Vector3, eyes: float) -> void:
+	var head := neck + up
+	var aside := Vector3(up.y, -up.x, 0.0).normalized()
+	shape.ball(Part.HEAD, head, 0.15)
+	shape.tube(Part.TRUNK, hips, neck, 0.09, 0.13)
+	shape.tube(Part.SHOULDERS, neck + Vector3(-0.21, -0.03, 0.0), neck + Vector3(0.21, -0.03, 0.0), 0.07)
+	for side in 2:
+		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
+		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.25, hands[side], Vector2(0.62, 0.68), out + Vector3(0.0, 0.0, 0.6), Vector3(0.055, 0.045, 0.035))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.08, feet[side], Vector2(0.6, 0.6), Vector3.FORWARD, Vector3(0.07, 0.055, 0.045))
+		shape.ball(Part.EYE_L + side, head + aside * out.x * 0.06 + Vector3(0.0, 0.02, -0.125), 0.024, eyes)
 
 
 # --- Giant ----------------------------------------------------------------

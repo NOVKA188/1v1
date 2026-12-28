@@ -20,6 +20,8 @@ const NEAR := 3
 
 ## What stands on a wall of the first room of each floor. All of it is true.
 const WARNINGS: Array[String] = ["THEY ARE\nASLEEP", "ONE OF\nTHEM MOVES", "IT THROWS\nITS HEAD", "LET IT HIT\nTHE WALL", "IT IS\nBELOW US"]
+## They have met the Stalker, too. One of these for each floor on which it is.
+const HINTS: Array[String] = ["DO NOT\nSTARE", "IT HATES\nTHE LIGHT", "LOOK\nBEHIND YOU", "DO NOT\nSTARE"]
 ## What the last of them wrote.
 const LAST_WORDS: Array[String] = [
 	"NO SHOTS\nLEFT", "WE WERE\nSEVEN", "IT KNOCKS\nFIRST", "STILL\nHERE", "I HEAR IT\nBREATHE", "NOBODY\nIS COMING",
@@ -88,6 +90,8 @@ func has_statue(room: RoomPlan) -> bool:
 
 func add_those_who_were_here() -> void:
 	_warn(WARNINGS[_plan.number - 1])
+	if _plan.number >= Director.FOLLOWS_FROM:
+		_warn(HINTS[_plan.number - Director.FOLLOWS_FROM])
 	var said := _chance.randi()
 	for i in LOST[_plan.number - 1]:
 		_lose_somebody(LAST_WORDS[(said + i * 5) % LAST_WORDS.size()])
