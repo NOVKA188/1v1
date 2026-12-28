@@ -106,19 +106,23 @@ func _add_walls(painter: Node3D, room: RoomPlan) -> void:
 		var at := room.middle + corner * RoomPlan.PITCH * 0.5
 		if not _posts.has(at):
 			_posts[at] = true
-			_block(painter, at - room.middle, Vector3(WALL, room.height, WALL), plan.theme.wall)
+			# As high as the first room, because one of the others may be higher than this one.
+			_block(painter, at - room.middle, Vector3(WALL, plan.entry().height, WALL), plan.theme.wall)
 
 
 func _add_wall(painter: Node3D, room: RoomPlan, side: int) -> void:
 	var half := RoomPlan.INSIDE * 0.5
 	var door := room.doors.get(side, Vector2(half, 0.0)) as Vector2
+	var next := plan._next(room, side)
+	var high := maxf(room.height, next.height) if next else room.height
 	for ends: Vector2 in [Vector2(-half, door.x - door.y * 0.5), Vector2(door.x + door.y * 0.5, half)]:
 		if ends.y - ends.x > 0.1:
-			_add_part(painter, side, ends, 0.0, room.height)
+			_add_part(painter, side, ends, 0.0, high)
 	if door.y == RoomPlan.DOOR:
 		var ends := Vector2(door.x - door.y * 0.5, door.x + door.y * 0.5)
-		_add_part(painter, side, ends, RoomPlan.DOOR_HEIGHT, room.height)
-		_add_sign(painter, room, side, door.x)
+		_add_part(painter, side, ends, RoomPlan.DOOR_HEIGHT, high)
+	if door.y in [RoomPlan.DOOR, RoomPlan.HALLWAY]:
+		_add_sign(painter, room, side, door)
 
 
 ## One part of a wall, from here to there along it.
@@ -135,8 +139,8 @@ static func _way(side: int) -> Vector3:
 	return Vector3(SIDES[side].x, 0.0, -SIDES[side].y)
 
 
-## Hangs on the side from which it leads back.
-func _add_sign(painter: Node3D, room: RoomPlan, side: int, along: float) -> void:
+## Hangs on the side from which it leads back, on the wall or from the ceiling of a hallway.
+func _add_sign(painter: Node3D, room: RoomPlan, side: int, door: Vector2) -> void:
 	var next := plan._next(room, side)
 	var seen_from := 0.0
 	if next == null:
@@ -148,10 +152,15 @@ func _add_sign(painter: Node3D, room: RoomPlan, side: int, along: float) -> void
 		return
 	var out := _way(side)
 	var across := Vector3(absf(out.z), 0.0, absf(out.x))
-	var at := out * (RoomPlan.PITCH * 0.5 + seen_from * (WALL * 0.5 + EXIT_SIZE.z * 0.5)) + across * along
-	var sign_block := RoomPiece.new(at + Vector3.UP * (RoomPlan.DOOR_HEIGHT + 0.12), Vector3(EXIT_SIZE.x, EXIT_SIZE.y, EXIT_SIZE.z), EXIT).as_light()
+	var at := out * (RoomPlan.PITCH * 0.5 + seen_from * (WALL * 0.5 + EXIT_SIZE.z * 0.5)) + across * door.x
+	var sign_block := RoomPiece.new(at + Vector3.UP * (RoomPlan.DOOR_HEIGHT + 0.12), EXIT_SIZE, EXIT).as_light()
 	sign_block.turns = 0 if out.x == 0.0 else 1
 	painter.add_child(sign_block.to_block())
+	if door.y == RoomPlan.HALLWAY:
+		# Nobody sees it from the wrong side, and something holds it.
+		var back := RoomPiece.new(sign_block.at - out * seen_from * EXIT_SIZE.z, EXIT_SIZE + Vector3.UP * 0.3, Color.BLACK).as_light(0.0)
+		back.turns = sign_block.turns
+		painter.add_child(back.to_block())
 
 
 func _add_lamp(room: RoomPlan) -> void:

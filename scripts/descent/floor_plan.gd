@@ -12,15 +12,15 @@ const Lamp := RoomPlan.Lamp
 enum Supply { AMMO, HEALTH }
 
 ## Rooms next to each other, and behind each other. The last one is the bottom.
-const SIZES: Array[Vector2i] = [Vector2i(3, 2), Vector2i(3, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(4, 3), Vector2i(3, 3)]
+const SIZES: Array[Vector2i] = [Vector2i(5, 4), Vector2i(5, 5), Vector2i(6, 5), Vector2i(6, 6), Vector2i(7, 6), Vector2i(3, 3)]
 const FLOORS := 5
 ## Who lives on each floor if you come alone.
 const CROWDS: Array[Dictionary] = [
-	{MonsterKind.CRAWLER: 12},
-	{MonsterKind.CRAWLER: 11, MonsterKind.STATUE: 3},
-	{MonsterKind.CRAWLER: 12, MonsterKind.STATUE: 2, MonsterKind.THROWER: 4},
-	{MonsterKind.CRAWLER: 12, MonsterKind.STATUE: 3, MonsterKind.THROWER: 3, MonsterKind.BRUTE: 3},
-	{MonsterKind.CRAWLER: 14, MonsterKind.STATUE: 4, MonsterKind.THROWER: 4, MonsterKind.BRUTE: 3},
+	{MonsterKind.CRAWLER: 18},
+	{MonsterKind.CRAWLER: 18, MonsterKind.STATUE: 4},
+	{MonsterKind.CRAWLER: 18, MonsterKind.STATUE: 3, MonsterKind.THROWER: 6},
+	{MonsterKind.CRAWLER: 18, MonsterKind.STATUE: 4, MonsterKind.THROWER: 5, MonsterKind.BRUTE: 4},
+	{MonsterKind.CRAWLER: 21, MonsterKind.STATUE: 5, MonsterKind.THROWER: 6, MonsterKind.BRUTE: 5},
 	{},
 ]
 ## Boxes of shots on each floor if you come alone, and so many more for each friend, as a share.
@@ -28,20 +28,29 @@ const SHOTS: Array[int] = [2, 3, 3, 4, 4]
 const SHOTS_FOR_EACH_FRIEND := 0.75
 ## So many more for each one who comes along, as a share, but never more than this in all.
 const FOR_EACH_FRIEND := 0.5
-const MOST := 40
+const MOST := 60
 ## This share of them is not there at first.
-const LATER := 0.3
-## Crawlers stay together in groups like this.
+const LATER := 0.25
+## Crawlers stay together in groups like this, and with every second friend there is one more in
+## each of them.
 const PACK := 3
+## So many of these groups on each floor never sleep.
+const ROAMING: Array[int] = [0, 1, 1, 2, 2]
 
 ## From the middle of the elevator to that of the first room.
 const FIRST_ROOM := 10.0
 ## The elevator is this wide inside, in metres.
 const CABIN := 5
 const HALL_HEIGHT := 9.0
+## How often the way goes on from where it has just got to. The more, the longer it winds around.
+const WINDS := 0.75
 ## Chances for a door that nobody needs, and for a missing wall instead of a door.
-const MORE_DOORS := 0.35
+const MORE_DOORS := 0.1
 const HALLS := 0.25
+## Chances for a hallway where there are two, three or four ways out, and the most that there are,
+## as a share of all rooms.
+const HALLWAYS: Array[float] = [0.45, 0.35, 0.2]
+const MOST_HALLWAYS := 0.42
 ## Whatever begins above this nobody runs into.
 const HEAD_ROOM := 2.0
 ## How high it is where there is a wall up to the ceiling, and where there is no floor.
@@ -55,6 +64,8 @@ class Spot:
 	var at := Vector3.ZERO
 	## Nobody is there at first. They come from behind when nobody expects it.
 	var comes_later := false
+	## They never sleep, and go from room to room instead.
+	var roams := false
 
 	func _init(what: int, where: Vector3, later := false) -> void:
 		kind = what
@@ -75,9 +86,13 @@ var area := Rect2i()
 
 var _by_place: Dictionary[Vector2i, RoomPlan] = {}
 var _size := Vector2i.ONE
+## The column of the first room.
+var _first := 0
 var _chance := RandomNumberGenerator.new()
 ## How high it is there, for each whole metre.
 var _heights := PackedFloat32Array()
+## How many groups wait in each room.
+var _groups: Dictionary[RoomPlan, int] = {}
 
 
 ## The crowd is how many times as many monsters as usual there are.
@@ -113,10 +128,32 @@ func middle_of_hall() -> Vector3:
 
 
 func room_at(at: Vector3) -> RoomPlan:
-	for room in rooms:
-		if room.holds(at):
-			return room
-	return null
+	return _by_place.get(Vector2i(roundi(at.x / RoomPlan.PITCH) + _first, roundi((-FIRST_ROOM - at.z) / RoomPlan.PITCH)))
+
+
+## Metres that a noise goes to get there. It does not get through walls, only through doors. INF
+## if that is too far.
+func way_of_noise(from: Vector3, to: Vector3, most: float) -> float:
+	var there := room_at(to)
+	# In front of the first room there is only the elevator.
+	return _way_through(room_at(from) if room_at(from) else entry(), from, there if there else entry(), to, most, null)
+
+
+func _way_through(room: RoomPlan, from: Vector3, last: RoomPlan, to: Vector3, most: float, before: RoomPlan) -> float:
+	var straight := from.distance_to(to)
+	if straight > most:
+		return INF
+	if room == last:
+		return straight
+	var least := INF
+	for side: int in room.doors:
+		var next := _next(room, side)
+		if next == null or next == before:
+			continue
+		var door := room.through(side, from, to)
+		var way := from.distance_to(door)
+		least = minf(least, way + _way_through(next, door, last, to, most - way, room))
+	return least
 
 
 static func cell_at(at: Vector3) -> Vector2i:
@@ -150,6 +187,25 @@ func place_of(cell: Vector2i) -> Vector3:
 	return Vector3(cell.x, height_of(cell), cell.y)
 
 
+## All rooms that somebody gets to from there through so many doors, without the first one.
+func rooms_around(room: RoomPlan, doors: int) -> Array[RoomPlan]:
+	var found: Array[RoomPlan] = [room]
+	var from := 0
+	for door in doors:
+		for i in range(from, found.size()):
+			from += 1
+			for side: int in found[i].doors:
+				var next := _next(found[i], side)
+				if next and next not in found:
+					found.append(next)
+	return found.slice(1)
+
+
+## Any place in there that is open ground. Every game would find another one.
+func somewhere_in(room: RoomPlan) -> Vector3:
+	return place_of(ground_of(room).pick_random())
+
+
 ## All whole metres of a room that are open ground.
 func ground_of(room: RoomPlan) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
@@ -166,22 +222,24 @@ func ground_of(room: RoomPlan) -> Array[Vector2i]:
 
 func _lay_out() -> void:
 	_size = SIZES[number - 1]
-	var first := 1 if is_bottom() else _chance.randi() % _size.x
+	_first = 1 if is_bottom() else _chance.randi() % _size.x
 	for row in _size.y:
 		for column in _size.x:
 			var room := RoomPlan.new()
 			room.place = Vector2i(column, row)
-			room.middle = Vector3((column - first) * RoomPlan.PITCH, 0.0, -FIRST_ROOM - row * RoomPlan.PITCH)
+			room.middle = Vector3((column - _first) * RoomPlan.PITCH, 0.0, -FIRST_ROOM - row * RoomPlan.PITCH)
 			if is_bottom():
 				room.height = HALL_HEIGHT
 			_by_place[room.place] = room
-	var corner := Vector2i(roundi(-first * RoomPlan.PITCH) - 7, roundi(-FIRST_ROOM - (_size.y - 1) * RoomPlan.PITCH) - 7)
+	var corner := Vector2i(roundi(-_first * RoomPlan.PITCH) - 7, roundi(-FIRST_ROOM - (_size.y - 1) * RoomPlan.PITCH) - 7)
 	area = Rect2i(corner, Vector2i(roundi(_size.x * RoomPlan.PITCH) + 1, 4 - corner.y))
-	var entry_room := _by_place[Vector2i(first, 0)]
+	var entry_room := _by_place[Vector2i(_first, 0)]
 	if is_bottom():
 		_open_everything()
 	else:
 		_connect(entry_room)
+		_choose_hallways(entry_room)
+		_shape_doors()
 	_measure_depth(entry_room)
 	entry_room.doors[2] = Vector2(0.0, RoomPlan.DOOR)
 
@@ -190,31 +248,58 @@ func _next(room: RoomPlan, side: int) -> RoomPlan:
 	return _by_place.get(room.place + RoomPlan.SIDES[side])
 
 
-## Goes from room to room until all of them hang together. After that it adds doors until
-## nobody can get stuck in a corner.
+## Goes from room to room until all of them hang together, most of the time on from the newest one.
+## After that it adds doors until nobody can get stuck in a corner, and a few more. What the doors
+## look like is for later.
 func _connect(from: RoomPlan) -> void:
-	var reached: Array[RoomPlan] = [from]
-	while reached.size() < _by_place.size():
-		var room := reached[_chance.randi() % reached.size()]
-		var side := _chance.randi() % 4
-		var next := _next(room, side)
-		if next and next not in reached:
-			_open(room, side)
-			reached.append(next)
+	var reached: Dictionary[RoomPlan, bool] = {from: true}
+	var open: Array[RoomPlan] = [from]
+	while open:
+		var room: RoomPlan = open.back() if _chance.randf() < WINDS else open[_chance.randi() % open.size()]
+		var ahead := range(4).filter(func(side: int) -> bool: return _next(room, side) != null and not reached.has(_next(room, side)))
+		if ahead.is_empty():
+			open.erase(room)
+			continue
+		var side: int = ahead[_chance.randi() % ahead.size()]
+		_put_door(room, side, Vector2.ZERO)
+		reached[_next(room, side)] = true
+		open.append(_next(room, side))
 	for room: RoomPlan in _by_place.values():
 		for side in 2:
-			if _next(room, side) and not room.doors.has(side) and _chance.randf() < MORE_DOORS:
-				_open(room, side)
+			if _next(room, side) and _chance.randf() < MORE_DOORS:
+				_put_door(room, side, Vector2.ZERO)
 	for room: RoomPlan in _by_place.values():
-		for side in 4:
-			if room.doors.size() < 2 and _next(room, side) and not room.doors.has(side):
-				_open(room, side)
+		var first := _chance.randi() % 4
+		for more in 4:
+			var side := (first + more) % 4
+			if room.doors.size() < 2 and _next(room, side):
+				_put_door(room, side, Vector2.ZERO)
 
 
-func _open(room: RoomPlan, side: int) -> void:
-	var is_hall := _chance.randf() < HALLS
-	var along := _chance.randi_range(-1, 1) * 3.0
-	_put_door(room, side, Vector2(0.0, RoomPlan.INSIDE) if is_hall else Vector2(along, RoomPlan.DOOR))
+func _choose_hallways(entry_room: RoomPlan) -> void:
+	var left := floori(_by_place.size() * MOST_HALLWAYS)
+	for room: RoomPlan in _by_place.values():
+		if room != entry_room and left > 0 and _chance.randf() < HALLWAYS[room.doors.size() - 2]:
+			room.kind = Kind.HALLWAY
+			room.height = RoomPlan.HALLWAY_HEIGHT
+			left -= 1
+
+
+## One hallway goes on into the next without a door in between.
+func _shape_doors() -> void:
+	for room: RoomPlan in _by_place.values():
+		for side in 2:
+			if not room.doors.has(side):
+				continue
+			var next := _next(room, side)
+			if room.is_hallway() and next.is_hallway():
+				_put_door(room, side, Vector2(0.0, RoomPlan.HALLWAY))
+			elif room.is_hallway() or next.is_hallway():
+				_put_door(room, side, Vector2(0.0, RoomPlan.DOOR))
+			elif _chance.randf() < HALLS:
+				_put_door(room, side, Vector2(0.0, RoomPlan.INSIDE))
+			else:
+				_put_door(room, side, Vector2(_chance.randi_range(-1, 1) * 3.0, RoomPlan.DOOR))
 
 
 func _put_door(room: RoomPlan, side: int, door: Vector2) -> void:
@@ -257,7 +342,7 @@ func _furnish() -> void:
 			_add_posts(room)
 			room.lamp = Lamp.NONE if room.place == Vector2i(1, 1) else Lamp.FLICKERS
 		elif room != entry():
-			room.furnish(_some_kind(room), theme, _chance)
+			room.furnish(Kind.HALLWAY if room.is_hallway() else _some_kind(room), theme, _chance)
 			room.lamp = _some_lamp()
 		_carve_room(room)
 		if not _hangs_together(room):
@@ -330,19 +415,21 @@ func _carve_room(room: RoomPlan) -> void:
 
 ## Whether all doors of a room lead to each other inside of it, and nobody is shut in.
 func _hangs_together(room: RoomPlan) -> bool:
-	var ground := ground_of(room)
+	if room.is_hallway() or room.kind == Kind.EMPTY:
+		return true
+	var left: Dictionary[Vector2i, bool] = {}
+	for cell in ground_of(room):
+		left[cell] = true
 	var lane := room.lane(room.doors.keys()[0])
 	var start := cell_at(room.middle + Vector3(lane.get_center().x, 0.0, lane.get_center().y))
-	var reached: Dictionary[Vector2i, bool] = {start: true}
 	var open: Array[Vector2i] = [start]
+	left.erase(start)
 	while open:
 		var cell: Vector2i = open.pop_back()
 		for step in RoomPlan.SIDES:
-			var next := cell + step
-			if not reached.has(next) and next in ground:
-				reached[next] = true
-				open.append(next)
-	return reached.size() == ground.size()
+			if left.erase(cell + step):
+				open.append(cell + step)
+	return left.is_empty()
 
 
 # --- Who lives there, and what there is to find ---------------------------
@@ -357,13 +444,18 @@ func _add_supplies() -> void:
 		return
 	var ammo := roundi(SHOTS[number - 1] * (1.0 + SHOTS_FOR_EACH_FRIEND * (people - 1))) + help
 	var health := 1 + (people + number) / 3 + help
-	var far := rooms.filter(func(room: RoomPlan) -> bool: return room.depth > 1)
+	var far: Array[RoomPlan] = []
 	for i in ammo + health:
+		if far.is_empty():
+			far = _rooms_from(2)
 		var room: RoomPlan = far[_chance.randi() % far.size()]
 		far.erase(room)
-		if far.is_empty():
-			far = rooms.slice(1)
 		_lay(Supply.AMMO if i < ammo else Supply.HEALTH, _hidden_place(room))
+
+
+## Those that are at least so deep. Nobody waits in a hallway, and nothing lies there.
+func _rooms_from(depth: int) -> Array[RoomPlan]:
+	return rooms.filter(func(room: RoomPlan) -> bool: return room.depth >= depth and not room.is_hallway())
 
 
 func _lay(what: Supply, at: Vector3) -> void:
@@ -409,25 +501,33 @@ func _add_monsters(crowd: float) -> void:
 	share *= minf(MOST / maxf(all, 1.0), 1.0)
 	for kind: int in living:
 		var count := maxi(roundi(living[kind] * share), 1)
-		var later := roundi(count * LATER)
+		var here := count - roundi(count * LATER)
+		var pack := PACK + people / 2 if kind == MonsterKind.CRAWLER else 1
 		var room: RoomPlan = null
 		for i in count:
-			if room == null or kind != MonsterKind.CRAWLER or i % PACK == 0:
+			if i % pack == 0 or i == here:
 				room = _room_for(kind)
-			monsters.append(Spot.new(kind, _waiting_place(room), i >= count - later))
+				if i < here:
+					_groups[room] = _groups.get(room, 0) + 1
+			var spot := Spot.new(kind, _waiting_place(room), i >= here)
+			spot.roams = kind == MonsterKind.CRAWLER and i < mini(ROAMING[number - 1] * pack, here)
+			monsters.append(spot)
 
 
-## Those who are slow or need space wait further away.
+## One of those that have the least in them, so that the whole floor is lived in. Those who are
+## slow or need space wait further away.
 func _room_for(kind: int) -> RoomPlan:
-	var closest := 2 if kind in [MonsterKind.CRAWLER, MonsterKind.STATUE] else 3
-	var fitting := rooms.filter(func(room: RoomPlan) -> bool: return room.depth >= closest)
-	return fitting[_chance.randi() % fitting.size()] if fitting else rooms.back()
+	var fitting := _rooms_from(2 if kind in [MonsterKind.CRAWLER, MonsterKind.STATUE] else 4)
+	var fewest: int = fitting.map(func(room: RoomPlan) -> int: return _groups.get(room, 0)).min()
+	fitting = fitting.filter(func(room: RoomPlan) -> bool: return _groups.get(room, 0) == fewest)
+	return fitting[_chance.randi() % fitting.size()]
 
 
 func _waiting_place(room: RoomPlan) -> Vector3:
-	var ground := ground_of(room)
-	for attempt in 12:
-		var cell := ground[_chance.randi() % ground.size()]
-		if _is_flat(cell) and monsters.all(func(spot: Spot) -> bool: return cell_at(spot.at).distance_to(cell) >= 2.0):
+	var from := cell_at(room.middle) - Vector2i.ONE * 6
+	for attempt in 40:
+		var cell := from + Vector2i(_chance.randi() % 13, _chance.randi() % 13)
+		if is_ground(cell) and _is_flat(cell) and monsters.all(func(spot: Spot) -> bool: return cell_at(spot.at).distance_to(cell) >= 2.0):
 			return place_of(cell)
+	var ground := ground_of(room)
 	return place_of(ground[_chance.randi() % ground.size()])

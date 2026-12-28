@@ -20,24 +20,31 @@ signal burst(number: int, by: Fighter, at: Vector3)
 const Opponent := MatchRules.Opponent
 ## Each of them thinks once in so many ticks.
 const THINKS := 12
-## A shot wakes whoever is this close, in metres.
-const NOISE := 17.0
+## A shot wakes whoever is this close, in metres, if the noise gets there through the doors. They
+## go to where it came from and have a look.
+const NOISE := 13.0
 ## So does somebody who wakes up next to them, and so many seconds later at most.
 const PACK := 6.0
 const DAWDLES := 0.6
+## Nobody can see anything through the fog that is further away than this.
+const SIGHT := 19.0
 ## They keep this far away from each other.
 const APART := 1.3
 const PUSHES := 5.0
 ## Not more than this many of a kind go for the same one at once.
 const AT_ONCE := {MonsterKind.CRAWLER: 3, MonsterKind.STATUE: 1}
-## The last few do not wait until somebody finds them.
+## The last few know where you are, so nobody has to look for them everywhere. How many that are at
+## least, and as a share of all.
 const LAST := 3
+const LAST_SHARE := 0.12
 ## Those who come later do so in two groups: when this share of the first ones is gone, or after
-## so many seconds.
-const AMBUSHES: Array[Vector2] = [Vector2(0.35, 55.0), Vector2(0.75, 110.0)]
-## They come from somewhere out of sight, not closer than this and not much further.
-const OUT_OF_SIGHT := Vector2(12.0, 30.0)
-const TRIES := 60
+## so many seconds. For so long they know where you are.
+const AMBUSHES: Array[Vector2] = [Vector2(0.3, 80.0), Vector2(0.7, 170.0)]
+const KNOW_FOR := 10.0
+## They come from somewhere out of sight, not closer than this, in metres, and not more doors away.
+const OUT_OF_SIGHT := 12.0
+const DOORS_AWAY := 3
+const TRIES := 40
 ## Somebody sees whatever is this far beside the middle of their view, in degrees.
 const VIEW := 56.0
 ## So many of them fit into one packet. If more are awake, they take turns.
@@ -59,6 +66,8 @@ var ways: Ways
 var monsters: Dictionary[int, Monster] = {}
 ## How many times as much as usual they hurt.
 var harm := 1.0
+## All of them always know where everybody is, no matter how far away.
+var tells_all := false
 ## This game lets them think and move. If it does not, this tells the time in the pictures of the
 ## one that does.
 var decides := true
@@ -89,6 +98,8 @@ static func level_of(rules: MatchRules) -> Opponent:
 func _init(of_plan: FloorPlan, their_ways: Ways) -> void:
 	plan = of_plan
 	ways = their_ways
+	# There is only one hall, and whoever is called there comes because of you.
+	tells_all = plan.is_bottom()
 
 
 # --- Moving in ------------------------------------------------------------
@@ -109,7 +120,10 @@ func build_next() -> void:
 		_later.append(spot)
 	else:
 		_first += 1
-		bring(_next, spot.kind, spot.at)
+		var one := bring(_next, spot.kind, spot.at)
+		if spot.roams:
+			one.look_for(spot.at, false)
+			one.wake()
 	_next += 1
 
 
@@ -172,7 +186,8 @@ func lose(who: Monster, hit: Hit) -> void:
 		if is_instance_valid(who):
 			monsters.erase(who.number)
 			who.queue_free())
-	if left() <= LAST and _later.is_empty():
+	if left() <= maxi(LAST, roundi(plan.monsters.size() * LAST_SHARE)) and _later.is_empty():
+		tells_all = true
 		for one: Monster in monsters.values():
 			one.wake(randf() * DAWDLES * 2.0)
 
@@ -208,17 +223,38 @@ func _on_fired(gun: Gun, who: Fighter) -> void:
 		hear(who.position, NOISE)
 
 
+## Those who are after somebody already do not care.
 func hear(at: Vector3, how_far: float) -> void:
 	for one: Monster in monsters.values():
-		if one.state == Monster.State.ASLEEP and one.position.distance_to(at) < how_far:
+		if one.prey == null and not one.down and plan.way_of_noise(at, one.position, how_far) < INF:
+			one.look_for(at)
 			one.wake(randf() * DAWDLES)
 
 
+## Whoever sleeps next to it wakes up, and all of them know what it knows.
 func wake_pack(who: Monster) -> void:
-	who.wake()
 	for one: Monster in monsters.values():
-		if one != who and one.position.distance_to(who.position) < PACK:
-			one.wake(randf_range(0.2, 1.0) * DAWDLES)
+		if one == who or one.down or plan.way_of_noise(who.position, one.position, PACK) == INF:
+			continue
+		if who.prey and one.prey == null:
+			one.notice(who.prey)
+		elif one.state == Monster.State.ASLEEP:
+			one.look_for(who.position)
+		one.wake(randf_range(0.2, 1.0) * DAWDLES)
+
+
+## Nobody is there, so it goes on to the next room, and those of its kind around it come along.
+## The first room is the only one that they leave alone.
+func send_on(who: Monster) -> void:
+	var here := plan.room_at(who.position)
+	var ahead := plan.rooms_around(here, 1).filter(func(room: RoomPlan) -> bool: return room != plan.entry())
+	if ahead.size() > 1:
+		ahead.erase(who.came_from)
+	var next: RoomPlan = ahead.pick_random() if ahead else here
+	for one: Monster in monsters.values():
+		if one == who or one.kind == who.kind and one.state == Monster.State.SEARCH and one.position.distance_to(who.position) < PACK:
+			one.came_from = here
+			one.look_for(plan.somewhere_in(next), false)
 
 
 func can_see(one: Monster, who: Fighter) -> bool:
@@ -230,7 +266,7 @@ func is_watched(one: Monster) -> bool:
 	for who in living:
 		var way := one.middle() - who.eyes()
 		var half := atan(tan(deg_to_rad(VIEW)) / who.wanted_zoom())
-		if who.look().angle_to(way) < half and (Trace.is_clear(self, who.eyes(), one.middle()) or Trace.is_clear(self, who.eyes(), one.head())):
+		if way.length() < SIGHT and who.look().angle_to(way) < half and (Trace.is_clear(self, who.eyes(), one.middle()) or Trace.is_clear(self, who.eyes(), one.head())):
 			return true
 	return false
 
@@ -295,8 +331,10 @@ func _wait_for_ambush() -> void:
 	_ambushes += 1
 	var how_many := ceili(_later.size() * 0.5) if _ambushes < AMBUSHES.size() else _later.size()
 	for spot: FloorPlan.Spot in _later.slice(0, how_many):
-		var number := plan.monsters.find(spot)
-		bring(number, spot.kind, place_out_of_sight(spot.at)).wake(randf_range(0.4, 2.0))
+		var target: Fighter = living.pick_random()
+		var one := bring(plan.monsters.find(spot), spot.kind, place_out_of_sight(target, spot.at))
+		one.notice(target, KNOW_FOR)
+		one.wake(randf_range(0.4, 2.0))
 	_later = _later.slice(how_many)
 	ambushed.emit()
 	sprung.emit()
@@ -307,9 +345,10 @@ func _wait_for_ambush() -> void:
 func call_others(how_many: int) -> void:
 	sprung.emit()
 	refilled.emit()
-	for i in how_many if decides else 0:
+	for i in how_many if decides and living else 0:
 		_called += 1
-		bring(plan.monsters.size() + _called, MonsterKind.CRAWLER, place_out_of_sight(plan.rooms.back().middle)).wake(1.2 + i * 0.25)
+		var at := place_out_of_sight(living.pick_random(), plan.rooms.back().middle)
+		bring(plan.monsters.size() + _called, MonsterKind.CRAWLER, at).wake(1.2 + i * 0.25)
 
 
 ## Without the Giant, none of them stays on its feet.
@@ -319,23 +358,15 @@ func give_up() -> void:
 			one.die(null)
 
 
-## Somewhere behind a wall, but not far away.
-func place_out_of_sight(otherwise: Vector3) -> Vector3:
-	var best := otherwise
-	var least := INF
+## Somewhere that nobody can see, a few rooms away from somebody.
+func place_out_of_sight(target: Fighter, otherwise: Vector3) -> Vector3:
+	var here := plan.room_at(target.position)
+	var rooms := plan.rooms_around(here if here else plan.entry(), DOORS_AWAY)
 	for i in TRIES:
-		var room := plan.rooms[randi() % plan.rooms.size()]
-		var cell := FloorPlan.cell_at(room.middle + Vector3(randi_range(-6, 6), 0.0, randi_range(-6, 6)))
-		if not plan.is_ground(cell):
-			continue
-		var at := plan.place_of(cell)
-		var close := INF
-		for who in living:
-			close = minf(close, who.position.distance_to(at))
-		if close > OUT_OF_SIGHT.x and close < minf(least, OUT_OF_SIGHT.y) and not _is_seen(at + Vector3.UP):
-			least = close
-			best = at
-	return best
+		var at := plan.somewhere_in(rooms.pick_random())
+		if living.all(func(who: Fighter) -> bool: return who.position.distance_to(at) > OUT_OF_SIGHT) and not _is_seen(at + Vector3.UP):
+			return at
+	return otherwise
 
 
 func _is_seen(at: Vector3) -> bool:

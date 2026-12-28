@@ -51,6 +51,13 @@ func _hunt(delta: float) -> void:
 			turn_to(State.WARN)
 
 
+func _search(delta: float) -> void:
+	if lair.is_watched(self):
+		velocity = Vector3.ZERO
+	else:
+		super(delta)
+
+
 func _warn(delta: float) -> void:
 	velocity = Vector3.ZERO
 	if lair.is_watched(self):

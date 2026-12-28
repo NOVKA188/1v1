@@ -9,8 +9,8 @@ extends Target
 ## one looks after its own fighters, so nobody is hurt by anything that they could not see. In the
 ## same way the game of whoever shoots decides what they hit, and tells the one that decides.
 
-## What it is up to. Games send each other these numbers.
-enum State { ASLEEP, HUNT, WARN, ATTACK, REST }
+## What it is up to. Games send each other these numbers, so a new one goes to the end.
+enum State { ASLEEP, HUNT, WARN, ATTACK, REST, SEARCH }
 
 const GRAVITY := 25.0
 ## It gets up walls this fast, in m/s.
@@ -30,6 +30,19 @@ const CORNER := 0.45
 ## Whoever is this close and in sight wakes it, in metres. Whoever crouches can get closer.
 const WAKES_AT := 9.0
 const WAKES_LOW := 4.0
+## Once it is awake it sees this far through the fog, and only half as far if somebody crouches
+## whom it has not found yet. It also notices whoever is right behind a wall.
+const SEES := 17.0
+const HEARS := 3.5
+## So many seconds after that it still knows where they are.
+const REMEMBERS := 3.5
+## While it goes from room to room and looks for somebody it has only this share of its speed.
+## How long it stands somewhere, in seconds, and when it stops trying to get to a place.
+const STROLLS := 0.5
+const LOOKS_AROUND := Vector2(0.4, 2.4)
+const GIVES_UP := 14.0
+## It has arrived when it is this close, in metres.
+const ARRIVES := 1.0
 ## Between two pictures nothing goes further than this, or it was put there.
 const JUMP := 3.0
 
@@ -46,6 +59,9 @@ var on_ground := true
 var prey: Fighter
 var sees_prey := false
 var gap := INF
+## Where it looks for somebody if it is not after anybody, and the room that it came from.
+var goal := Vector3.ZERO
+var came_from: RoomPlan
 ## Metres that it has gone, for its steps.
 var gait := 0.0
 ## Counts up each time a statue stands still again.
@@ -59,11 +75,17 @@ var _way := PackedVector2Array()
 var _corner := 0
 var _way_age := INF
 var _is_straight := false
+var _knows_way := false
 var _climbs := false
 ## It ran into a wall in this step.
 var _met_wall := false
 var _tumbles := 0.0
 var _wakes_in := INF
+## Seconds since it has last noticed the one it is after.
+var _unnoticed_for := 0.0
+var _hurries := false
+var _stands_for := 0.0
+var _tries_for := 0.0
 ## Those that this attack has got already.
 var _got: Array[Fighter] = []
 var _last_push: Hit
@@ -95,28 +117,46 @@ func think() -> void:
 	if state == State.ASLEEP:
 		_listen()
 		return
-	prey = _choose_prey()
-	sees_prey = prey != null and lair.can_see(self, prey)
 	_aside = lair.keeps_apart(self)
-	if prey:
-		_is_straight = lair.ways.is_open(position, prey.position, climbs())
-		if not _is_straight and _way_age > NEW_WAY:
-			_way = lair.ways.between(position, prey.position, climbs())
-			_way_age = 0.0
-			_corner = 1
+	var found := _choose_prey()
+	if found:
+		var is_new := prey == null
+		notice(found)
+		if is_new:
+			lair.wake_pack(self)
+	elif state == State.HUNT and (prey == null or prey.down or _unnoticed_for > REMEMBERS):
+		_lose_track()
+	_find_way()
+
+
+## Straight there if nothing is in between, or from corner to corner.
+func _find_way() -> void:
+	_is_straight = lair.ways.is_open(position, _there(), climbs())
+	if not _is_straight and _way_age > (NEW_WAY if prey else GIVES_UP):
+		_way = lair.ways.between(position, _there(), climbs())
+		_way_age = 0.0
+		_corner = 1
+	_knows_way = true
+
+
+func _there() -> Vector3:
+	return prey.position if prey else goal
 
 
 func step(delta: float) -> void:
 	clock += delta
 	_way_age += delta
 	_tumbles -= delta
+	_unnoticed_for += delta
 	_wish = Vector3.ZERO
+	if not is_instance_valid(prey):
+		prey = null
 	gap = position.distance_to(prey.position) if prey else INF
 	match state:
 		State.ASLEEP:
 			_wakes_in -= delta
 			if _wakes_in <= 0.0:
-				turn_to(State.HUNT)
+				turn_to(State.HUNT if prey or lair.tells_all else State.SEARCH)
 		State.HUNT:
 			if prey:
 				_hunt(delta)
@@ -126,6 +166,8 @@ func step(delta: float) -> void:
 			_attack(delta)
 		State.REST:
 			_rest(delta)
+		State.SEARCH:
+			_search(delta)
 	_move(delta)
 
 
@@ -140,6 +182,24 @@ func step(delta: float) -> void:
 
 func _rest(_delta: float) -> void:
 	pass
+
+
+## Goes there, has a look around, and then goes on from room to room.
+func _search(delta: float) -> void:
+	_stands_for -= delta
+	if _stands_for > 0.0:
+		_face(ahead().rotated(Vector3.UP, sin(clock * 1.7 + number)), delta, 1.5)
+		return
+	if not _knows_way:
+		return
+	_tries_for += delta
+	var way := _heading()
+	if way == Vector3.ZERO or _tries_for > GIVES_UP or _flat(goal - position).length() < ARRIVES:
+		lair.send_on(self)
+		_stands_for = randf_range(LOOKS_AROUND.x, LOOKS_AROUND.y)
+		return
+	_face(way, delta)
+	_go(way, MonsterKind.SPEED[kind] * (1.0 if _hurries else STROLLS))
 
 
 ## In every game: whether it gets one of those whom this game decides about.
@@ -212,10 +272,35 @@ func is_awake() -> bool:
 	return state != State.ASLEEP and not down
 
 
-## Those who sleep next to it soon follow.
+## It gets up so many seconds later, unless something else wakes it sooner.
 func wake(after := 0.0) -> void:
 	if state == State.ASLEEP:
 		_wakes_in = minf(_wakes_in, after)
+
+
+## It knows where somebody is, and it does not forget that for some seconds longer than usual.
+func notice(who: Fighter, longer := 0.0) -> void:
+	prey = who
+	_unnoticed_for = minf(_unnoticed_for, -longer)
+	if state == State.SEARCH:
+		turn_to(State.HUNT)
+
+
+## There was a noise, or somebody was there a moment ago.
+func look_for(at: Vector3, hurries := true) -> void:
+	goal = at
+	_hurries = hurries
+	_stands_for = 0.0
+	_tries_for = 0.0
+	_way_age = INF
+	_knows_way = false
+
+
+## They are gone, so it has a look at where it has last noticed them.
+func _lose_track() -> void:
+	look_for(prey.position if prey else position)
+	prey = null
+	turn_to(State.SEARCH)
 
 
 ## Somebody who comes close and could be seen wakes it.
@@ -223,20 +308,33 @@ func _listen() -> void:
 	for who in lair.living:
 		var close := WAKES_LOW if who.state.low else WAKES_AT
 		if position.distance_to(who.position) < close and lair.can_see(self, who):
+			notice(who)
+			wake()
 			lair.wake_pack(self)
 			return
 
 
-## The closest one, but it does not change its mind for a few metres.
+## The closest one that it notices, but it does not change its mind for a few metres.
 func _choose_prey() -> Fighter:
 	var best: Fighter = null
 	var least := INF
+	sees_prey = false
 	for who in lair.living:
-		var away := position.distance_to(who.position) - (3.0 if who == prey else 0.0)
-		if away < least:
-			least = away
+		var away := position.distance_to(who.position)
+		var worth := away - (3.0 if who == prey else 0.0)
+		if worth >= least:
+			continue
+		var is_seen := _sees(who, away)
+		if is_seen or lair.tells_all or away < HEARS:
+			least = worth
 			best = who
+			sees_prey = is_seen
 	return best
+
+
+func _sees(who: Fighter, away: float) -> bool:
+	var far := SEES * (0.5 if who.state.low and who != prey else 1.0)
+	return (away < far or lair.tells_all) and lair.can_see(self, who)
 
 
 # --- Moving ---------------------------------------------------------------
@@ -245,7 +343,7 @@ func _choose_prey() -> Fighter:
 ## The way to go right now, on the flat.
 func _heading() -> Vector3:
 	if _is_straight:
-		return _flat(prey.position - position).normalized()
+		return _flat(_there() - position).normalized()
 	while _corner < _way.size() - 1 and Vector2(position.x, position.z).distance_to(_way[_corner]) < CORNER:
 		_corner += 1
 	if _corner >= _way.size():
@@ -358,7 +456,11 @@ func _softened(hit: Hit) -> float:
 	return hit.amount
 
 
-func _on_hurt(_hit: Hit) -> void:
+## It knows who did it, no matter how far away they are.
+func _on_hurt(hit: Hit) -> void:
+	if (prey == null or prey == hit.shooter) and not hit.shooter.down:
+		notice(hit.shooter)
+	wake()
 	lair.wake_pack(self)
 
 

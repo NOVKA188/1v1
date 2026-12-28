@@ -5,7 +5,7 @@ extends RefCounted
 
 const Pattern := ArenaBlock.Pattern
 
-enum Kind { EMPTY, DESKS, PILLARS, CHAMBERS, BLOCK, SHELVES, CONTAINERS, GALLERY, HOLE }
+enum Kind { EMPTY, DESKS, PILLARS, CHAMBERS, BLOCK, SHELVES, CONTAINERS, GALLERY, HOLE, HALLWAY }
 enum Lamp { NONE, STEADY, FLICKERS }
 ## The way to each neighbour, as steps from room to room: ahead, right, back, left.
 const SIDES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
@@ -18,12 +18,15 @@ const DOOR := 3.0
 const DOOR_HEIGHT := 3.0
 ## Nothing stands this close to a door.
 const LANE := 3.0
+## A hallway is this wide and high. Somebody has to get past a Brute in there.
+const HALLWAY := 5.0
+const HALLWAY_HEIGHT := 3.6
 ## Whoever stands on a gallery is this high up.
 const DECK := 2.4
 ## A hole goes down this far.
 const DEEP := 6.0
 ## In rooms of these kinds there is no space for anything else.
-const FULL: Array[Kind] = [Kind.HOLE, Kind.CHAMBERS, Kind.SHELVES]
+const FULL: Array[Kind] = [Kind.HOLE, Kind.CHAMBERS, Kind.SHELVES, Kind.HALLWAY]
 
 var place := Vector2i.ZERO
 var middle := Vector3.ZERO
@@ -47,12 +50,18 @@ func furnish(which: Kind, theme: DepthTheme, chance: RandomNumberGenerator) -> v
 	_fill(theme, chance)
 	if kind not in FULL:
 		_add_crates(theme, chance)
-	_turn(_best_turn(chance.randi() % 4))
+	# The walls of a hallway already follow its doors.
+	if not is_hallway():
+		_turn(_best_turn(chance.randi() % 4))
 	pieces = pieces.filter(_leaves_doors_free)
 	for piece in pieces:
 		piece.at += middle
 	for i in holes.size():
 		holes[i].position += Vector2(middle.x, middle.z)
+
+
+func is_hallway() -> bool:
+	return kind == Kind.HALLWAY
 
 
 ## Whether there is a wall that a deck fits along, without a door behind it or its ramp. Of
@@ -80,8 +89,13 @@ func lane(side: int) -> Rect2:
 	return Rect2(-half, along - wide * 0.5, LANE, wide)
 
 
-func holds(at: Vector3) -> bool:
-	return absf(at.x - middle.x) < PITCH * 0.5 and absf(at.z - middle.z) < PITCH * 0.5
+## Where somebody goes through that door on their way from here to there, on the floor.
+func through(side: int, from: Vector3, to: Vector3) -> Vector3:
+	var out := Vector3(SIDES[side].x, 0.0, -SIDES[side].y)
+	var along := Vector3(absf(out.z), 0.0, absf(out.x))
+	var room := maxf(doors[side].y * 0.5 - 0.5, 0.0)
+	var where := clampf(((from + to) * 0.5 - middle).dot(along), doors[side].x - room, doors[side].x + room)
+	return middle + out * PITCH * 0.5 + along * where
 
 
 # --- What stands in it, from its middle -----------------------------------
@@ -105,6 +119,8 @@ func _fill(theme: DepthTheme, chance: RandomNumberGenerator) -> void:
 			_add_gallery(theme)
 		Kind.HOLE:
 			_dig(theme)
+		Kind.HALLWAY:
+			_add_hallway(theme)
 
 
 func _add(at: Vector3, size: Vector3, color: Color) -> RoomPiece:
@@ -167,6 +183,21 @@ func _dig(theme: DepthTheme) -> void:
 		_add(Vector3(side * 3.0, -DEEP, 0.0), Vector3(1.0, DEEP - 0.5, 9.0), theme.wall)
 		_add(Vector3(0.0, -DEEP, side * 4.0), Vector3(5.0, DEEP - 0.5, 1.0), theme.wall)
 	_add(Vector3(0.0, -0.3, 0.0), Vector3(5.0, 0.3, 1.0), theme.things[0]).with_trim()
+
+
+## All of it is wall, except for the way from each door to the middle.
+func _add_hallway(theme: DepthTheme) -> void:
+	var thick := (INSIDE - HALLWAY) * 0.5
+	var out := (INSIDE - thick) * 0.5
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			_add(Vector3(x * out, 0.0, z * out), Vector3(thick, height, thick), theme.wall)
+	for side in 4:
+		if not doors.has(side):
+			var way := Vector3(SIDES[side].x, 0.0, -SIDES[side].y)
+			_add(way * out, way.abs() * thick + Vector3(absf(way.z), 0.0, absf(way.x)) * HALLWAY + Vector3.UP * height, theme.wall)
+	for piece in pieces:
+		piece.with_pattern(theme.wall_pattern, theme.wall_lines)
 
 
 ## A few that lean against the walls.

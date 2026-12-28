@@ -11,13 +11,13 @@ var _slain: Array = []
 
 
 ## An empty hall with nobody in it but one fighter, who looks ahead.
-func _hall(at := Vector3(0.0, 0.0, -12.0), which := FloorPlan.FLOORS + 1) -> void:
+func _hall(at := Vector3(0.0, 0.0, -12.0), which := FloorPlan.FLOORS + 1, luck := 3) -> void:
 	if _floor:
 		_floor.free()
 	for group: StringName in [Fighter.GROUP, ThrownHead.GROUP]:
 		for thing in tree.get_nodes_in_group(group):
 			thing.free()
-	_plan = FloorPlan.of(3, which)
+	_plan = FloorPlan.of(luck, which)
 	_plan.monsters.clear()
 	_floor = BuiltFloor.new(_plan)
 	_floor.build_all()
@@ -93,17 +93,129 @@ func test_whoever_crouches_gets_closer() -> void:
 
 func test_a_shot_wakes_everybody_around() -> void:
 	await _hall()
-	var near := _lair.bring(0, MonsterKind.CRAWLER, Vector3(8.0, 0.0, -24.0))
-	var far := _lair.bring(1, MonsterKind.CRAWLER, Vector3(14.0, 0.0, -44.0))
+	var near := _lair.bring(0, MonsterKind.CRAWLER, Vector3(6.0, 0.0, -22.0))
+	var far := _lair.bring(1, MonsterKind.CRAWLER, Vector3(8.0, 0.0, -28.0))
 	_target.fired.emit(_target.gun())
 	await _wait(0.8)
 	_check(near.is_awake(), "whoever is near")
 	_check(not far.is_awake(), "but not everybody in the building")
 
 
+## A place right behind a wall without a door, one on the other side of it, and one behind a door.
+func _around_a_wall(plan: FloorPlan) -> Array[Vector3]:
+	for room in plan.rooms:
+		for side in 4:
+			var next := plan._next(room, side)
+			if room.is_hallway() or next == null or next.is_hallway() or room.doors.has(side):
+				continue
+			var out := Vector3(RoomPlan.SIDES[side].x, 0.0, -RoomPlan.SIDES[side].y)
+			var here := _open_ground(plan, room, out * 4.0)
+			var there := _open_ground(plan, next, out * -4.0)
+			for other: int in room.doors:
+				var beyond := plan._next(room, other)
+				var behind := _open_ground(plan, beyond, Vector3.ZERO) if beyond else here
+				if beyond and plan.way_of_noise(here, behind, Lair.NOISE) < INF and plan.way_of_noise(here, there, Lair.NOISE) == INF:
+					return [here, there, behind]
+	return []
+
+
+## The open metre closest to that place, seen from the middle of the room.
+func _open_ground(plan: FloorPlan, room: RoomPlan, away: Vector3) -> Vector3:
+	var at := room.middle + away
+	var ground := plan.ground_of(room).map(func(cell: Vector2i) -> Vector3: return plan.place_of(cell))
+	return ground.reduce(func(best: Vector3, one: Vector3) -> Vector3: return one if one.distance_to(at) < best.distance_to(at) else best)
+
+
+func test_a_shot_is_heard_through_doors_but_not_through_walls() -> void:
+	var luck := 0
+	while luck < 40 and _around_a_wall(FloorPlan.of(luck, 1)).is_empty():
+		luck += 1
+	await _hall(Vector3.ZERO, 1, luck)
+	var places := _around_a_wall(_plan)
+	_check(places.size() == 3, "there is such a place")
+	_target.put_at(places[0])
+	var walled := _lair.bring(0, MonsterKind.THROWER, places[1])
+	var behind_door := _lair.bring(1, MonsterKind.THROWER, places[2])
+	_check(places[0].distance_to(places[1]) < Lair.NOISE, "%.1f m to the one behind the wall" % places[0].distance_to(places[1]))
+	_target.fired.emit(_target.gun())
+	await _wait(0.8)
+	_check(not walled.is_awake(), "that one sleeps on")
+	_check(behind_door.is_awake(), "the one behind the door does not")
+
+
+func test_they_go_where_the_noise_was() -> void:
+	await _hall()
+	_lair.tells_all = false
+	var one := _lair.bring(0, MonsterKind.CRAWLER, Vector3(0.0, 0.0, -24.0))
+	_target.fired.emit(_target.gun())
+	_target.put_at(Vector3(18.0, 0.0, -42.0))
+	await _wait(2.2)
+	_check(one.state == State.SEARCH and one.prey == null, "it does not know who made it")
+	_check(one.position.distance_to(Vector3(0.0, 0.0, -12.0)) < 4.0, "but it has a look there")
+
+
+func test_they_lose_whoever_gets_away() -> void:
+	await _hall(Vector3.ZERO, 1)
+	var room := _plan.rooms[1]
+	_target.put_at(_open_ground(_plan, room, Vector3.LEFT * 4.0))
+	var one := _awake(MonsterKind.THROWER, _open_ground(_plan, room, Vector3.RIGHT * 4.0))
+	await _wait(0.3)
+	_check(one.prey == _target, "it is after somebody")
+	_target.put_at(_open_ground(_plan, _plan.rooms.back(), Vector3.ZERO))
+	await _wait(Monster.REMEMBERS - 0.5)
+	_check(one.prey == _target, "it still knows where they went")
+	await _until(func() -> bool: return one.state == State.SEARCH, 6.0)
+	_check(one.prey == null and one.state == State.SEARCH, "but not for ever")
+	var way := one.gait
+	await _wait(6.0)
+	_check(one.gait > way + 5.0, "it goes on looking, %.1f m so far" % (one.gait - way))
+
+
+func test_they_find_whoever_they_come_across() -> void:
+	await _hall()
+	_lair.tells_all = false
+	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, -30.0))
+	one.look_for(Vector3(0.0, 0.0, -40.0))
+	one.turn_to(State.SEARCH)
+	await _wait(0.3)
+	_check(one.state == State.SEARCH, "%.1f m are too far to see through the fog" % one.position.distance_to(_target.position))
+	_target._command.slide = true
+	_target.put_at(one.position + Vector3.BACK * Monster.SEES * 0.7)
+	_target.state.low = true
+	one.think()
+	_check(one.state == State.SEARCH, "somebody low on the floor is hard to find")
+	_target.state.low = false
+	one.think()
+	_check(one.state == State.HUNT and one.prey == _target, "but not somebody who stands there")
+
+
+func test_whoever_finds_you_tells_those_around() -> void:
+	await _hall()
+	_lair.tells_all = false
+	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, -30.0))
+	var friend := _awake(MonsterKind.CRAWLER, Vector3(3.0, 0.0, -31.0))
+	var far := _awake(MonsterKind.CRAWLER, Vector3(-19.0, 0.0, -43.0))
+	for each: Monster in [one, friend, far]:
+		each.turn_to(State.SEARCH)
+		each.look_for(each.position)
+	_target.put_at(one.position + Vector3.BACK * 14.0)
+	one.think()
+	_check(one.prey == _target and friend.prey == _target, "both of them come")
+	_check(far.prey == null, "whoever is further away does not know")
+
+
+func test_nobody_sees_anybody_through_all_that_fog() -> void:
+	await _hall()
+	var one := _awake(MonsterKind.STATUE, Vector3(0.0, 0.0, -12.0 - Lair.SIGHT - 2.0))
+	_target.look_at_point(one.middle())
+	_check(not _lair.is_watched(one), "it may come as long as the fog hides it")
+	one.position.z += 4.0
+	_check(_lair.is_watched(one), "and stops where somebody can see it")
+
+
 func test_a_blade_makes_no_noise() -> void:
 	await _hall()
-	var near := _lair.bring(0, MonsterKind.CRAWLER, Vector3(8.0, 0.0, -24.0))
+	var near := _lair.bring(0, MonsterKind.CRAWLER, Vector3(6.0, 0.0, -22.0))
 	_target.fired.emit(Karambit.new())
 	await _wait(0.8)
 	_check(not near.is_awake(), "it sleeps on")
@@ -164,6 +276,7 @@ func test_a_push_into_a_hole_gets_them_all() -> void:
 
 func test_they_find_their_way_through_the_rooms() -> void:
 	await _hall(Vector3(0.0, 0.0, 0.0), 2)
+	_lair.tells_all = true
 	var last: RoomPlan = _plan.rooms.back()
 	for kind: int in [MonsterKind.CRAWLER, MonsterKind.BRUTE]:
 		var one := _awake(kind, _plan.place_of(_plan.ground_of(last)[0]))
@@ -249,13 +362,13 @@ func test_a_push_spoils_the_leap() -> void:
 
 func test_a_statue_only_moves_while_nobody_looks() -> void:
 	await _hall(Vector3(0.0, 0.0, -14.0))
-	var one := _awake(MonsterKind.STATUE, Vector3(2.0, 0.0, -34.0))
+	var one := _awake(MonsterKind.STATUE, Vector3(2.0, 0.0, -30.0))
 	_target.look_at_point(one.middle())
 	await _wait(1.0)
-	_near(one.position.distance_to(Vector3(2.0, 0.0, -34.0)), 0.0, 0.01, "it stands there")
+	_near(one.position.distance_to(Vector3(2.0, 0.0, -30.0)), 0.0, 0.01, "it stands there")
 	_target.look_at_point(Vector3(0.0, 1.6, 20.0))
 	await _wait(0.6)
-	_check(one.position.z > -31.0, "then it comes")
+	_check(one.position.z > -27.0, "then it comes")
 	_target.look_at_point(one.middle())
 	await _wait(0.1)
 	var at := one.position
@@ -506,3 +619,15 @@ func test_the_last_few_come_to_you() -> void:
 	_wound(_lair.monsters[1], 1000.0)
 	await _wait(1.5)
 	_check(_lair.left() == 3 and _lair.monsters.values().all(func(one: Monster) -> bool: return one.is_awake() or one.down), "nobody has to look for them")
+	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.prey == _target or one.down), "they know where to go")
+
+
+func test_some_of_them_never_sleep() -> void:
+	await _hall(Vector3.ZERO, 2)
+	_plan.monsters = FloorPlan.of(3, 2).monsters
+	while not _lair.is_finished():
+		_lair.build_next()
+	await _wait(0.5)
+	var awake := _lair.monsters.values().filter(func(one: Monster) -> bool: return one.is_awake())
+	_check(awake.size() == FloorPlan.PACK, "%d walk around" % awake.size())
+	_check(awake.all(func(one: Monster) -> bool: return one.state == State.SEARCH and one.prey == null), "and look for somebody")

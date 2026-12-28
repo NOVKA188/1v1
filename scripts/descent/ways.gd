@@ -54,9 +54,7 @@ func build_next() -> void:
 ## as they can get.
 func between(from: Vector3, to: Vector3, climbs: bool) -> PackedVector2Array:
 	var graph := _climbs if climbs else _walks
-	var start := graph.get_closest_point(Vector2(from.x, from.z))
-	var end := graph.get_closest_point(Vector2(to.x, to.z))
-	return graph.get_point_path(start, end, true)
+	return graph.get_point_path(_point_at(graph, from), _point_at(graph, to), true)
 
 
 ## Whether somebody can go straight there, without a wall, a hole or a high step in between.
@@ -70,6 +68,14 @@ func is_open(from: Vector3, to: Vector3, climbs: bool) -> bool:
 			return false
 		high = here
 	return true
+
+
+## To look through all of them for the closest one takes a while, and most of the time one is right
+## there.
+func _point_at(graph: AStar2D, at: Vector3) -> int:
+	var cell := FloorPlan.cell_at(at)
+	var here := _index(cell)
+	return here if _plan.area.has_point(cell) and graph.has_point(here) else graph.get_closest_point(Vector2(at.x, at.z))
 
 
 func _is_there(high: float) -> bool:
