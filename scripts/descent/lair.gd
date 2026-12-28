@@ -28,8 +28,8 @@ const DAWDLES := 0.6
 ## They keep this far away from each other.
 const APART := 1.3
 const PUSHES := 5.0
-## Not more than this many of them go for the same one at once.
-const AT_ONCE := 3
+## Not more than this many of a kind go for the same one at once.
+const AT_ONCE := {MonsterKind.CRAWLER: 3, MonsterKind.STATUE: 1}
 ## The last few do not wait until somebody finds them.
 const LAST := 3
 ## Those who come later do so in two groups: when this share of the first ones is gone, or after
@@ -241,7 +241,7 @@ func may_attack(who: Monster) -> bool:
 	for one: Monster in monsters.values():
 		if one != who and one.prey == who.prey and one.kind == who.kind and one.state in [Monster.State.WARN, Monster.State.ATTACK]:
 			others += 1
-	return others < AT_ONCE
+	return others < AT_ONCE[who.kind]
 
 
 ## Which way it should go to get away from the others, in m/s.

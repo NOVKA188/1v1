@@ -178,12 +178,25 @@ mouse_filter = 2
 theme_override_constants/separation = 4
 alignment = 2
 
-[node name="Shots" type="Label" parent="Vitals/Right"]
+[node name="Count" type="HBoxContainer" parent="Vitals/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Shots" type="Label" parent="Vitals/Right/Count"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HudCount"
 text = "100"
-horizontal_alignment = 0
+
+[node name="Reserve" type="Label" parent="Vitals/Right/Count"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"HudSmall"
+theme_override_font_sizes/font_size = 24
+text = "/ 60"
 
 [node name="ShotsBar" type="ProgressBar" parent="Vitals/Right"]
 unique_name_in_owner = true

@@ -24,6 +24,10 @@ const SHOULDER_WIDTH := 0.315
 ## Half as thick as a leg, so the round end of it stands on the floor.
 const ANKLE := 0.09
 
+## Nobody sees a part of somebody else that is closer to their eyes than this, in metres. Right
+## inside of it, they would see nothing but the line around it.
+const INSIDE := 0.4
+
 ## How quickly one pose turns into the next, per second.
 const AGILITY := 24.0
 ## A dash that goes down more steeply than this ends feet first.
@@ -584,6 +588,7 @@ func _show_parts() -> void:
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D"):
 		part.cast_shadow = shadows
+		part.visibility_range_begin = 0.0 if shadow_only else INSIDE
 		part.material_override = _skin if is_solid else _glass
 	if _gun:
 		_gun.cast_shadows(shadows)

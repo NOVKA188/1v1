@@ -64,6 +64,7 @@ static func warm_up(near: Fighter) -> void:
 	Shark.jump(near, at)
 	var corners := PackedVector3Array([Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT])
 	_show_for_a_moment(near, MeltedBody.pour(corners, 0.0, 0.0, Color.WHITE), at)
+	_show_for_a_moment(near, Rescue.new_ring(Color.WHITE), at)
 	var glass := ShaderMaterial.new()
 	glass.shader = PlayerBody.GLASS
 	var thread := ShaderMaterial.new()

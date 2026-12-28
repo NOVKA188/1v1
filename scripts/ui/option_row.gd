@@ -180,15 +180,13 @@ func _change(value: Variant) -> void:
 
 
 func _show_value() -> void:
+	visible = not _target is MatchRules or _target.matters(_name)
 	var value: Variant = _target.get(_name)
 	if _keys:
 		for place in _keys.size():
 			_keys[place].show_key(value[place] if place < value.size() else "")
 	elif _choices:
-		# Without its signal, a button does not switch the others of its group off.
-		var chosen := Settings.choice_numbers(_property).find(value)
-		for place in _choices.size():
-			_choices[place].set_pressed_no_signal(place == chosen)
+		_show_choices(value)
 	elif _switch:
 		_switch.set_pressed_no_signal(value)
 		_value.text = written(_property, value)
@@ -206,6 +204,19 @@ func _show_value() -> void:
 	var is_borrowed := Settings.is_borrowed(_target)
 	_undo.disabled = untouched or is_borrowed
 	_lock(is_borrowed)
+
+
+## Only those that there are in this mode.
+func _show_choices(value: int) -> void:
+	var numbers := Settings.choice_numbers(_property)
+	for place in _choices.size():
+		_choices[place].visible = not _target is MatchRules or _target.offers(_name, numbers[place])
+	var chosen := numbers.find(value)
+	if not _choices[chosen].visible:
+		chosen = _choices.find_custom(func(button: Button) -> bool: return button.visible)
+	# Without its signal, a button does not switch the others of its group off.
+	for place in _choices.size():
+		_choices[place].set_pressed_no_signal(place == chosen)
 
 
 ## A friend's values are only there to look at.

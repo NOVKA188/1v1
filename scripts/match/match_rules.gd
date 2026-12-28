@@ -3,9 +3,9 @@ extends Resource
 ## What a match is played by.
 
 const HELP := {
-	mode = "Three guns, one gun and two abilities, a bat and a dash against one rocket that gets faster with every hit, three guns and a card each time you die, or only bats and a single life each round",
+	mode = "Three guns, one gun and two abilities, a bat and a dash against one rocket that gets faster with every hit, three guns and a card each time you die, only bats and a single life each round, or all of you together against what lives below",
 	map = "The Octagon is the smallest. Temple Town and Coaster Park have room for five. Launch Site is made for dodgeball and Sky Pillar for sumo",
-	opponent = "A dummy stands still, a target runs away. The others shoot back",
+	opponent = "A dummy stands still, a target runs away. The others shoot back. In the descent, this is how dangerous the monsters are",
 	opponents = "How many you fight. Friends take the place of the computer",
 	kills_to_win = "Then the next match starts",
 	health = "Health everybody starts with",
@@ -72,6 +72,18 @@ func has_rounds() -> bool:
 ## Everybody is on the same side, against the computer.
 func is_together() -> bool:
 	return mode == Mode.DESCENT
+
+
+## Whether an option changes anything in this mode. Below there is no map to choose and nobody
+## to fight, and a run ends by itself.
+func matters(option: StringName) -> bool:
+	return not (is_together() and option in [&"map", &"opponents", &"kills_to_win"])
+
+
+## Whether this value of an option is one to choose from in this mode. A choice that is not
+## counts as the first one that is.
+func offers(option: StringName, value: int) -> bool:
+	return not (is_together() and option == &"opponent" and value in [Opponent.NONE, Opponent.DUMMY, Opponent.TARGET])
 
 
 ## Nobody has anything else to take along.

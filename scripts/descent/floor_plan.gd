@@ -16,15 +16,18 @@ const SIZES: Array[Vector2i] = [Vector2i(3, 2), Vector2i(3, 3), Vector2i(3, 3), 
 const FLOORS := 5
 ## Who lives on each floor if you come alone.
 const CROWDS: Array[Dictionary] = [
-	{MonsterKind.CRAWLER: 8},
-	{MonsterKind.CRAWLER: 6, MonsterKind.STATUE: 3},
-	{MonsterKind.CRAWLER: 7, MonsterKind.STATUE: 2, MonsterKind.THROWER: 3},
-	{MonsterKind.CRAWLER: 7, MonsterKind.STATUE: 2, MonsterKind.THROWER: 2, MonsterKind.BRUTE: 2},
-	{MonsterKind.CRAWLER: 8, MonsterKind.STATUE: 4, MonsterKind.THROWER: 4, MonsterKind.BRUTE: 2},
+	{MonsterKind.CRAWLER: 12},
+	{MonsterKind.CRAWLER: 11, MonsterKind.STATUE: 3},
+	{MonsterKind.CRAWLER: 12, MonsterKind.STATUE: 2, MonsterKind.THROWER: 4},
+	{MonsterKind.CRAWLER: 12, MonsterKind.STATUE: 3, MonsterKind.THROWER: 3, MonsterKind.BRUTE: 3},
+	{MonsterKind.CRAWLER: 14, MonsterKind.STATUE: 4, MonsterKind.THROWER: 4, MonsterKind.BRUTE: 3},
 	{},
 ]
+## Boxes of shots on each floor if you come alone, and so many more for each friend, as a share.
+const SHOTS: Array[int] = [2, 3, 3, 4, 4]
+const SHOTS_FOR_EACH_FRIEND := 0.75
 ## So many more for each one who comes along, as a share, but never more than this in all.
-const FOR_EACH_FRIEND := 0.6
+const FOR_EACH_FRIEND := 0.5
 const MOST := 40
 ## This share of them is not there at first.
 const LATER := 0.3
@@ -352,7 +355,7 @@ func _add_supplies() -> void:
 			_lay(Supply.HEALTH, rooms[0].middle + Vector3(side * 18.0, 0.0, -24.0))
 			_lay(Supply.AMMO, rooms[0].middle + Vector3(side * 5.0, 0.0, -32.0))
 		return
-	var ammo := 2 + mini(number, 2) + people + help
+	var ammo := roundi(SHOTS[number - 1] * (1.0 + SHOTS_FOR_EACH_FRIEND * (people - 1))) + help
 	var health := 1 + (people + number) / 3 + help
 	var far := rooms.filter(func(room: RoomPlan) -> bool: return room.depth > 1)
 	for i in ammo + health:

@@ -169,6 +169,19 @@ func test_the_second_time_it_is_over() -> void:
 	_check(_player.guns.spare[0] > 5, "with new shots")
 
 
+func test_after_a_bad_floor_there_is_more_to_find() -> void:
+	await _start_floor(1)
+	var alone := FloorPlan.of(_descent.seed_number, 2)
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(0.1)
+	_kill(_player)
+	await _wait(Rescue.ALONE + 0.3)
+	_descent.go_down_to(2, 1)
+	_check(_descent.help == 1 and _descent.plan.supplies.size() == alone.supplies.size() + 2, "some shots and some health")
+	_descent.go_down_to(3, 1)
+	_check(_descent.help == 0, "but not for ever")
+
+
 func test_a_friend_helps_you_up() -> void:
 	var friend := await _with_a_friend()
 	var place := _descent.plan.entry().middle

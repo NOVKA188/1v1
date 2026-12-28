@@ -105,6 +105,7 @@ func test_accuracy_is_how_many_shots_hit() -> void:
 		# Two of them go right into the body with all pellets, and two into the sky.
 		_player._trigger.aim = (them.middle() - _player.eyes()).normalized() if shot < 2 else Vector3.UP
 		_player._on_fired(_settings.guns[1], shot)
+		await tree.physics_frame
 	_check([yours.shots, yours.hits] == [4, 2], "a shotgun's pellets are one shot (%d, %d)" % [yours.shots, yours.hits])
 	_check(yours.accuracy() == "50 %" and _game.tally_of(them).accuracy() == "-", "two of four hit")
 	await _wait(0.1)
@@ -123,6 +124,14 @@ func test_accuracy_is_how_many_shots_hit() -> void:
 	sent_back.amount = 5.0
 	them.take(sent_back)
 	_check([yours.shots, yours.hits] == [4, 2], "nor is what they fired and you sent back")
+	await tree.physics_frame
+	for one in 3:
+		var blast := Hit.new()
+		blast.shooter = _player
+		blast.gun = _settings.guns[2]
+		blast.amount = 5.0
+		_game._on_landed_hit(them, blast)
+	_check(yours.hits == 3, "a blast that hurts three at once is one shot that hit")
 	_game.restart()
 	_check(_game.tally_of(_player).accuracy() == "-", "a new match starts over")
 	_settings.rules.health = 100.0

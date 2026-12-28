@@ -18,7 +18,8 @@ var camera: Camera3D
 ## Something can make it weaker for a while, from 1 to 0.
 var power := 1.0
 
-var _around := OmniLight3D.new()
+## Only your own light has it.
+var _around: OmniLight3D
 
 
 func _init(of: Fighter, seen_by: Camera3D = null) -> void:
@@ -34,6 +35,7 @@ func _init(of: Fighter, seen_by: Camera3D = null) -> void:
 	process_priority = 100
 	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	if camera:
+		_around = OmniLight3D.new()
 		_around.light_color = COLOR
 		_around.omni_range = NEAR
 		_around.light_specular = 0.0
@@ -45,7 +47,8 @@ func _process(_delta: float) -> void:
 		return
 	visible = not who.down
 	light_energy = STRENGTH * power
-	_around.light_energy = NEAR_STRENGTH * (0.4 + 0.6 * power)
+	if camera:
+		_around.light_energy = NEAR_STRENGTH * (0.4 + 0.6 * power)
 	if camera and not who.is_seen_from_behind():
 		global_transform = camera.global_transform.orthonormalized()
 	else:

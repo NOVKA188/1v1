@@ -13,7 +13,7 @@ const FURTHER := 0.7
 ## So many seconds nobody may look before it strikes.
 const WARNS := 0.28
 const STRIKES := 0.22
-const RESTS := 1.7
+const RESTS := 2.6
 const PUSH := Vector2(8.0, 3.0)
 
 var _is_still := true
@@ -47,7 +47,8 @@ func _hunt(delta: float) -> void:
 	_face(_flat(prey.position - position) if gap < 4.0 else _heading(), delta, 30.0)
 	if gap < REACH and sees_prey:
 		velocity = Vector3.ZERO
-		turn_to(State.WARN)
+		if lair.may_attack(self):
+			turn_to(State.WARN)
 
 
 func _warn(delta: float) -> void:

@@ -30,8 +30,10 @@ var _mark_color := Color.WHITE
 var _mark_is_hard := false
 var _kill_left := 0.0
 var _kill_is_special := false
-## The colour of whoever died.
+## The colour of whoever died, and whether the edges of the screen glow in it. On the floors
+## below that would happen all the time, and it is too bright there.
 var _their_color := Color.WHITE
+var _kill_glows := false
 var _damage := 0.0
 var _chain_left := 0.0
 ## Hits on you: where each came from, how hard it was and the time it still shows.
@@ -92,7 +94,8 @@ func _cross(middle: Vector2, out: float, length: float, width: float, color: Col
 
 ## The time runs from 0 to 1.
 func _draw_kill(middle: Vector2, time: float) -> void:
-	_glow_at_edges(Color(_their_color.lerp(Color.WHITE, 0.25), GLOW * pow(1.0 - time, 2.0)))
+	if _kill_glows:
+		_glow_at_edges(Color(_their_color.lerp(Color.WHITE, 0.25), GLOW * pow(1.0 - time, 2.0)))
 	var solid := minf((1.0 - time) * 2.5, 1.0)
 	var ring := lerpf(12.0, KILL_RING, ease(time, 0.3))
 	draw_arc(middle, ring, 0.0, TAU, 64, Color(_their_color.lerp(Color.WHITE, 0.35), pow(1.0 - time, 1.5)),
@@ -129,6 +132,7 @@ func _on_killed(target: Target, hit: Hit) -> void:
 	_kill_left = KILL_SECONDS
 	_kill_is_special = hit.is_special
 	_their_color = target.color()
+	_kill_glows = not target is Monster
 	_play($KillSpecial if hit.is_special else $Kill)
 
 
@@ -141,9 +145,10 @@ func _mark(color: Color) -> void:
 
 func _on_was_hit(hit: Hit) -> void:
 	_play($Hurt)
-	if hit.shooter != _player:
+	var is_monster := hit.monster != Hit.NOTHING
+	if hit.shooter != _player or is_monster:
 		_wounds.append({
-			from = hit.shooter.eyes(),
+			from = hit.from if is_monster else hit.shooter.eyes(),
 			strength = clampf(hit.amount / WORST_HIT, 0.0, 1.0),
 			left = HURT_SECONDS,
 		})

@@ -2,6 +2,8 @@ extends "res://tests/picture_check.gd"
 ## Lets everything happen once in real matches. The game stops for a moment whenever the
 ## graphics card has to learn to draw something, so by then it has to know all of it:
 ##   godot --rendering-driver d3d12 --fixed-fps 20 -s tests/first_times.gd -- first.jpg
+## That takes a while, so the fights against each other and the floors below can be looked at one
+## by one, or side by side: -- first.jpg above, and -- first.jpg below
 
 const Mode := MatchRules.Mode
 ## Until everything is over that comes before a fight.
@@ -11,6 +13,8 @@ const SOON := 0.3
 const PLACE := Vector3(-1.5, 0.0, -4.0)
 ## More than anybody has.
 const DEADLY := 1000.0
+## The numbers of monsters that no floor has by itself.
+const EXTRA := 900
 
 var _settings: Variant
 var _game: Variant
@@ -27,6 +31,15 @@ func _initialize() -> void:
 	root.size = SIZE
 	# With a dummy there is no killcam.
 	_settings.rules.opponent = MatchRules.Opponent.EASY
+	if not "below" in OS.get_cmdline_user_args():
+		await _fight_each_other()
+	if not "above" in OS.get_cmdline_user_args():
+		await _start(Mode.DESCENT)
+		await _go_below()
+	_close()
+
+
+func _fight_each_other() -> void:
 	await _start(Mode.GUNS)
 	await _fire_everything()
 	await _see_signs()
@@ -45,7 +58,6 @@ func _initialize() -> void:
 	await _see_cards()
 	await _start(Mode.SUMO, MatchRules.Map.SKY_PILLAR)
 	await _see_rounds()
-	_close()
 
 
 ## The way it is after an update: the menu shows the news before anybody plays.
@@ -62,6 +74,8 @@ func _start(mode: MatchRules.Mode, map := MatchRules.Map.FIGURE_EIGHT) -> void:
 	_check(_game.get_node("Menu").visible, "The menu is open")
 	_game.get_node("Menu")._set_open(false)
 	_me = _game.get_node("Player")
+	if mode == Mode.DESCENT:
+		_bring_a_friend()
 	_them = _game.others()[0]
 	# So that whatever happens to them lasts.
 	_game.get_node("Reveals").set_physics_process(false)
@@ -69,6 +83,13 @@ func _start(mode: MatchRules.Mode, map := MatchRules.Map.FIGURE_EIGHT) -> void:
 	_face_each_other()
 	await _wait(SOON)
 	_made = _made_so_far()
+
+
+## Nobody else is there on the floors below, as long as you play alone.
+func _bring_a_friend() -> void:
+	var friend: Node3D = preload("res://scenes/bot.tscn").instantiate()
+	friend.set_script(preload("res://tests/dummy.gd"))
+	_game._add(friend, 1)
 
 
 ## They only do what they are told here.
@@ -221,6 +242,66 @@ func _see_rounds() -> void:
 		_check(_me.down and _game.get_node("Killcam").is_on() == is_pushed, "You are out, and see who did it")
 		await _look("The next round", func() -> void: pass, _game.sumo.break_left + 0.2)
 		_check(not _me.down, "You are back")
+
+
+## From the first floor right to the bottom. Those who live there only stand around.
+func _go_below() -> void:
+	var descent: Descent = _game.descent
+	await _arrive(descent)
+	descent.lair.set_physics_process(false)
+	var room := descent.plan.entry().middle
+	_me.put_at(room + Vector3.BACK * 4.0)
+	_me.yaw = 0.0
+	_them.put_at(room + Vector3(-2.0, 0.0, -1.0))
+	for kind in MonsterKind.GIANT:
+		var one := descent.lair.bring(EXTRA + kind, kind, room)
+		await _look("A " + MonsterKind.NAMES[kind], one.turn_to.bind(Monster.State.HUNT))
+		await _look("It falls to pieces", one.take.bind(_hit(DEADLY, _me)))
+	await _look("A thrown head", descent.lair.throw_head.bind(room + Vector3.UP * 1.5, Vector3(3.0, 3.0, -9.0)), 0.6)
+	await _look("The lights go out", descent.go_dark)
+	await _look("A friend goes down", func() -> void: _them.take(_bite(_them)), 0.6)
+	await _look("You help them", func() -> void: _me.put_at(descent.rescue.place_of(_them)), 1.5)
+	await _look("They are up again", func() -> void: pass, Rescue.SECONDS)
+	await _look("You go down", func() -> void: _me.take(_bite(_me)), 0.6)
+	await _look("They help you", func() -> void: _them.put_at(descent.rescue.place_of(_me)), Rescue.SECONDS + 1.0)
+	_check(not _me.down, "You are up again")
+	await _look("The floor is clear", descent._find_it_clear)
+	await _look("The board below", func() -> void: _press(&"scores"))
+	await _meet_the_giant(descent)
+
+
+## A floor is built while nobody can see it. That is a good moment to learn something new, because
+## nothing else happens. So it only counts from when the gate opens.
+func _arrive(descent: Descent) -> void:
+	descent.elevator.ride_left = descent.elevator.ride_time * 0.7
+	await descent.furnished
+	await _wait(SOON)
+	print("Learned on the way to floor %d: %d" % [descent.number, _made_so_far() - _made])
+	_made = _made_so_far()
+	await _look("The gate opens", func() -> void: descent.elevator.ride_left = 0.05, BEFORE)
+
+
+func _meet_the_giant(descent: Descent) -> void:
+	descent.go_down_to(FloorPlan.FLOORS + 1, 2)
+	await _arrive(descent)
+	var giant := descent.giant()
+	_me.put_at(descent.plan.middle_of_hall() + Vector3.BACK * 11.0)
+	await _look("The Giant", giant.turn_to.bind(Monster.State.HUNT))
+	for act: Giant.Act in [Giant.Act.STOMP, Giant.Act.BEAM, Giant.Act.CALL]:
+		await _look("It does what it can", func() -> void:
+			giant.act = act
+			giant.turn_to(Monster.State.ATTACK), 0.6)
+	await _look("It falls", giant.die.bind(_hit(DEADLY, _me)), Descent.FALLS + 0.5)
+	_check(descent.is_won, "You made it out")
+
+
+func _bite(who: Fighter) -> Hit:
+	var hit := Hit.new()
+	hit.amount = DEADLY
+	hit.shooter = who
+	hit.monster = MonsterKind.CRAWLER
+	hit.from = who.position + Vector3.FORWARD
+	return hit
 
 
 func _look(title: String, what: Callable, seconds := SOON) -> void:

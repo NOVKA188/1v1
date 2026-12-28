@@ -236,7 +236,7 @@ func test_not_all_of_them_leap_at_once() -> void:
 		await tree.physics_frame
 		var busy := _lair.monsters.values().filter(func(one: Monster) -> bool: return one.state in [State.WARN, State.ATTACK]).size()
 		most = maxi(most, busy)
-	_check(most == Lair.AT_ONCE, "%d at once" % most)
+	_check(most == Lair.AT_ONCE[MonsterKind.CRAWLER], "%d at once" % most)
 
 
 func test_a_push_spoils_the_leap() -> void:
@@ -269,6 +269,16 @@ func test_a_statue_gets_whoever_never_looks() -> void:
 	_awake(MonsterKind.STATUE, Vector3(2.0, 0.0, -34.0))
 	await _until(func() -> bool: return not _hits.is_empty(), 5.0)
 	_check(_hits.size() == 1 and _hits[0].amount == MonsterKind.DAMAGE[MonsterKind.STATUE], "it strikes hard")
+
+
+func test_statues_take_turns() -> void:
+	await _hall(Vector3(0.0, 0.0, -14.0))
+	_target.look_at_point(Vector3(0.0, 1.6, 20.0))
+	for x: float in [-3.0, 0.0, 3.0]:
+		_awake(MonsterKind.STATUE, Vector3(x, 0.0, -28.0))
+	await _until(func() -> bool: return not _hits.is_empty(), 5.0)
+	await _wait(0.4)
+	_check(_hits.size() == 1, "the others wait a moment (%d)" % _hits.size())
 
 
 func test_a_look_in_the_last_moment_stops_the_strike() -> void:

@@ -109,7 +109,9 @@ func _on_died(hit: Hit) -> void:
 		DeadlyPlace.Kind.SHARKS:
 			_play($Eaten)
 		_:
-			_play($FallApart)
+			# On the floors below nobody is lost yet, and it sounds like that.
+			if not _fighter.rules.is_together():
+				_play($FallApart)
 
 
 func _on_happened(event: Event, amount: float) -> void:

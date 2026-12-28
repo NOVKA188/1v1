@@ -86,6 +86,11 @@ func helper_of(who: Fighter) -> Fighter:
 	return case.helper if case and who.down else null
 
 
+## Whether they are close enough to somebody who is down. There may be more than one.
+func helps(helper: Fighter, who: Fighter) -> bool:
+	return who.down and not helper.down and _is_next_to(place_of(who), helper)
+
+
 ## They will get up without any help.
 func is_strong(who: Fighter, everybody: Array[Fighter]) -> bool:
 	var case := _case_of(who)
@@ -116,12 +121,12 @@ func _watch(who: Fighter, case: Case) -> void:
 
 func _help(who: Fighter, case: Case, everybody: Array[Fighter], delta: float) -> void:
 	if case.ring == null:
-		case.ring = _new_ring(who.color())
+		case.ring = new_ring(who.color())
 		add_child(case.ring)
 		case.ring.global_position = case.stood + Vector3.UP * HEIGHT
 		went_down.emit(who)
 	var alone := is_strong(who, everybody)
-	var helpers := everybody.filter(func(other: Fighter) -> bool: return not other.down and _is_next_to(case.stood, other))
+	var helpers := everybody.filter(func(other: Fighter) -> bool: return helps(other, who))
 	case.helper = helpers[0] if helpers else null
 	if helpers:
 		case.last_helper = helpers[0]
@@ -141,7 +146,7 @@ func _is_next_to(place: Vector3, who: Fighter) -> bool:
 	return Vector2(gap.x, gap.z).length() < REACH and absf(gap.y) < 2.0
 
 
-func _new_ring(color: Color) -> MeshInstance3D:
+static func new_ring(color: Color) -> MeshInstance3D:
 	var ring := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = REACH

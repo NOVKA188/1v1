@@ -16,6 +16,8 @@ var assists := 0
 ## Shots you fired, and those that hurt somebody else. Blades do not count.
 var shots := 0
 var hits := 0
+## The tick in which the last one hit.
+var _hit_at := -1
 
 
 func counts() -> Array[int]:
@@ -27,6 +29,13 @@ func take_counts(from: Array) -> void:
 	kills = from[1]
 	deaths = from[2]
 	assists = from[3]
+
+
+## One blast can hurt several at once, but it is still only one shot that hit.
+func add_hit() -> void:
+	if _hit_at != Engine.get_physics_frames():
+		_hit_at = Engine.get_physics_frames()
+		hits += 1
 
 
 ## How many of a hundred shots hit, or nothing before the first one.

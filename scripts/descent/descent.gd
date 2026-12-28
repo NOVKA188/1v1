@@ -34,6 +34,8 @@ const FALLS := 4.0
 const BOXES := 2
 ## On the way down everybody gets back to this share of their health, if they had less.
 const RESTED := 0.5
+## How often somebody can go down on one floor and still find more for it on the next.
+const MOST_HELP := 2
 ## One part of the next floor comes in so many ticks.
 const BUILDS := 3
 ## Seconds for which the lamps are out when some more of them come, and how weak the light that
@@ -58,7 +60,7 @@ var phase := Phase.OFF
 var number := 0
 var seed_number := 0
 var people := 1
-## How much more than usual there is to find, from 0 to 2, because things went badly.
+## How much more than usual there is to find on this floor, because things went badly on the last.
 var help := 0
 var is_won := false
 ## Seconds since the first ride began, until it is over.
@@ -69,6 +71,7 @@ var ways: Ways
 var lair: Lair
 var elevator: Elevator
 var rescue := Rescue.new()
+var hush := Hush.new()
 ## Tells the time in the pictures that come from the host.
 var their_clock := Callable()
 
@@ -79,6 +82,8 @@ var _torches: Dictionary[int, Torch] = {}
 var _ready_for := 0.0
 var _hopeless_for := 0.0
 var _dark_left := 0.0
+## How often somebody went down on this floor.
+var _downs := 0
 ## Monsters that are gone from this floor, and boxes that are empty, by their numbers.
 var _gone: Dictionary[int, bool] = {}
 var _taken := PackedInt32Array()
@@ -88,6 +93,12 @@ var _host_phase := Phase.OFF
 
 func _ready() -> void:
 	add_child(rescue)
+	add_child(hush)
+	rescue.went_down.connect(func(who: Fighter) -> void:
+		_downs += 1
+		Effects.sound(self, rescue.place_of(who), preload("res://audio/went_down.wav")))
+	rescue.got_up.connect(func(who: Fighter, _helper: Fighter) -> void:
+		Effects.sound(self, who.position, preload("res://audio/got_up.wav")))
 
 
 func is_on() -> bool:
@@ -99,6 +110,7 @@ func begin(is_descent: bool, decides: bool) -> void:
 	_leave_floor()
 	rescue.stop()
 	_decides = decides
+	_downs = 0
 	number = 0
 	time = 0.0
 	is_won = false
@@ -106,7 +118,9 @@ func begin(is_descent: bool, decides: bool) -> void:
 	if elevator == null:
 		_turn_to(Phase.OFF)
 		_put_torches_away()
+		hush.stop()
 		return
+	hush.begin()
 	for who in everybody():
 		if who.decides_hits():
 			who.ration(BOXES)
@@ -138,10 +152,18 @@ func what_comes(who: Fighter) -> String:
 func what_to_do() -> String:
 	match phase:
 		Phase.HUNT:
-			return "%d left" % left()
+			return "The Giant" if plan.is_bottom() else "%d left" % left()
 		Phase.CLEAR:
 			return "" if plan.is_bottom() else "Go back to the elevator"
 	return ""
+
+
+## Null if there is none on this floor.
+func giant() -> Giant:
+	for one: Monster in lair.monsters.values() if lair and plan.is_bottom() else []:
+		if one is Giant:
+			return one
+	return null
 
 
 ## Monsters that are still somewhere on this floor.
@@ -197,6 +219,9 @@ func _leave() -> void:
 func go_down_to(next: int, how_many: int) -> void:
 	number = next
 	people = how_many
+	if _decides:
+		help = mini(_downs, MOST_HELP)
+	_downs = 0
 	_gone = {}
 	_taken.clear()
 	_host_phase = Phase.RIDE

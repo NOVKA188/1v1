@@ -424,7 +424,7 @@ func _on_landed_hit(target: Target, hit: Hit) -> void:
 		note_wound(target, target.life, hit.shooter)
 	# Somebody else has fired what they sent back.
 	if hit.gun and not hit.is_sent_back() and _counts_for_accuracy(hit.shooter, hit.gun):
-		tally_of(hit.shooter).hits += 1
+		tally_of(hit.shooter).add_hit()
 
 
 ## Somebody hurt them in that life, so it may be an assist.

@@ -4,8 +4,9 @@ A fast 1v1 first-person shooter, made with Godot 4.8. It has quick movement, eig
 guns, four melee weapons, eight abilities and eight maps. Play a duel with guns, with
 abilities or with cards that make whoever dies a bit stronger, dodgeball with bats and a
 single rocket, sumo on a pillar above the clouds, or a free for all, with up to four others:
-friends online, the computer, or both. Draw on your figure and your weapons for them to see,
-and watch your matches again afterwards.
+friends online, the computer, or both. Or take an elevator down into the dark together, and
+clear one floor after the other. Draw on your figure and your weapons for them to see, and
+watch your matches again afterwards.
 
 ## Play
 
@@ -272,6 +273,39 @@ off, and you are back as usual.
 
 Sumo brings a [map](#maps) of its own, too, Sky Pillar. You can play it on every other one as
 well. There nothing breaks off.
+
+## Descent
+
+Set **Mode** on the Match page to **Descent**. Here all of you are on the same side, up to five,
+and you can also go alone. An elevator takes you down into the dark, floor by floor, and at the
+bottom waits the Giant. Everybody carries three guns, a melee weapon and a flashlight. The
+floors are different in each run, and the map you chose does not matter.
+
+- Get rid of everything that lives on a floor. The top of the screen tells how many are left.
+  Then a sign shows the way back to the elevator, which leaves as soon as everybody who can
+  stand is on board. On the way down you get back to half of your health.
+- Shots run out, except while you slide. You begin with two more boxes for each gun, and can
+  carry three. Golden bullets are one more box for each of your guns, and a white cross is 50
+  health. They lie in the rooms, and each is there only once. After a floor on which somebody
+  went down, there is a bit more of both.
+- Whoever is down is not lost. Stand in their ring for three seconds, and they get up with half
+  of their health. If nobody is left on two feet, the run is over. Alone, you get up by yourself
+  once on each floor.
+- They sleep until somebody comes closer than nine metres, or four if you crouch. A shot wakes
+  everything within 17 metres, but a melee weapon does not.
+- Now and then the lights go out. Then some more of them come from behind.
+
+| Who | First on floor | What it does |
+| --- | --- | --- |
+| Crawler | 1 | Small, quick and never alone. It gets up walls, and screeches before it leaps. |
+| Statue | 2 | Only moves while nobody looks at it, and then it is fast. Shots in its front do a quarter. So one of you keeps an eye on it while the other gets behind it. |
+| Thrower | 3 | Keeps its distance and throws its own shining head, which bursts. A baseball bat sends it back. |
+| Brute | 4 | Roars and runs straight ahead. If it hits a wall, it is dizzy for two seconds. |
+| Giant | The bottom | Stomps, and you jump over the wave. Turns its light on you, and only the posts of the hall stop it. Hits with its arm whoever stands at its feet. Its back is soft. Three times it calls for crawlers, and the lights go out. |
+
+**Opponent** on the same page says how many there are and how much they hurt. For each friend
+who comes along there are half as many more, and more to find as well. The screen shows no
+speed there, unlike everywhere else.
 
 ## Painting
 
@@ -618,6 +652,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
+| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, and `BuiltFloor` builds it. `Lair` looks after the monsters, and each kind of them has a file of its own. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |
@@ -647,7 +682,7 @@ on `Update` finds it. Only the same versions can play each other online.
 
 The tests only use a pretend network. After changing how games talk to each other, let
 two real ones, or up to five, fight on this PC for a minute and compare what they saw.
-They can also use abilities, pick cards, or play dodgeball or sumo:
+They can also use abilities, pick cards, play dodgeball or sumo, or go down together:
 
 ```
 godot --headless -s tests/real_games.gd
@@ -656,6 +691,7 @@ godot --headless -s tests/real_games.gd -- 2 abilities
 godot --headless -s tests/real_games.gd -- 2 cards
 godot --headless -s tests/real_games.gd -- 2 dodgeball
 godot --headless -s tests/real_games.gd -- 2 sumo
+godot --headless -s tests/real_games.gd -- 2 descent
 ```
 
 The tests have no pictures either. After changing how paint is drawn, compare real ones:
@@ -680,6 +716,9 @@ everything happen once in real matches, and tells what was still new to the card
 ```
 godot --fixed-fps 20 -s tests/first_times.gd -- first.jpg
 ```
+
+With `above` behind it only the matches against each other take their turn, and with `below`
+only the floors of the descent.
 
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player

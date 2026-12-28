@@ -4,6 +4,7 @@ extends PanelContainer
 ## kill until the next match starts.
 
 const NOTE := "A: they died of something else after you had hurt them. Accuracy: how many shots hit, without melee weapons"
+const NOTE_BELOW := "Saves: how often they helped somebody up. Accuracy: how many shots hit, without melee weapons"
 const ALONE := "Nobody to fight. Press Esc and choose an opponent on the page Match"
 const NUMBER_WIDTHS: Array[float] = [72.0, 72.0, 72.0, 116.0]
 const EDGE := 14
@@ -86,11 +87,15 @@ func _process(_delta: float) -> void:
 
 
 func _show() -> void:
-	var is_alone := _game.others().is_empty()
-	%Note.text = ALONE if is_alone else NOTE
+	var is_below := _game.is_descent()
+	var is_alone := _game.others().is_empty() and not is_below
+	%Note.text = ALONE if is_alone else NOTE_BELOW if is_below else NOTE
 	_head.visible = not is_alone
-	_head.fill("First to %d" % Settings.rules.kills_to_win, ["K", "D", "A", "Accuracy"])
-	var order := [_player, _game.rival()] if _game.is_duel() else [] if is_alone else _game.ranking()
+	if is_below:
+		_head.fill("Floor %d" % _game.descent.number, ["Kills", "Downs", "Saves", "Accuracy"])
+	else:
+		_head.fill("First to %d" % Settings.rules.kills_to_win, ["K", "D", "A", "Accuracy"])
+	var order := [_player, _game.rival()] if _game.is_duel() and not is_below else [] if is_alone else _game.ranking()
 	for i in _lines.size():
 		_lines[i].visible = i < order.size()
 		if i < order.size():

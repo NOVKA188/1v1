@@ -21,6 +21,7 @@ func _ready() -> void:
 	%Cards.who = _player
 	# Your own abilities have signs that also tell when they are ready.
 	%Cards.with_abilities = not _player is Player
+	%Reserve.visible = false
 	_player.healed.connect(func(_amount: float) -> void: _glow = 1.0)
 
 
@@ -45,10 +46,15 @@ func _process(delta: float) -> void:
 	%ShotsBar.max_value = gun.shots
 	%ShotsBar.value = _player.guns.filled(gun) * gun.shots
 	%ShotsBar.modulate = gun.color
-	%GunName.text = "Loading" if _player.guns.is_loading else "Free shots" if is_free else gun.title
+	var spare := _player.guns.spare[_player.guns.current]
+	var is_empty := loaded == 0 and spare == 0
+	%GunName.text = "Loading" if _player.guns.is_loading else "Free shots" if is_free else "Nothing left" if is_empty else gun.title
 	# A blade never runs out.
 	var counts := not gun is Blade
 	if not counts:
 		%GunName.text = gun.title
+	%Reserve.visible = counts and spare != GunState.ENDLESS and _player is Player
+	%Reserve.text = "/ %d" % spare
+	%Reserve.modulate = LOW_COLOR if spare == 0 else Color.WHITE
 	%Shots.self_modulate.a = 1.0 if counts else 0.0
 	%ShotsBar.self_modulate.a = 1.0 if counts else 0.0

@@ -1,0 +1,246 @@
+extends "res://tests/fight_case.gd"
+## What the screen, the board and the menu show on the floors below, and what there is to hear.
+
+const Phase := Descent.Phase
+
+var _game: Variant
+var _player: Variant
+var _settings: Variant
+var _descent: Descent
+
+
+func prepare() -> void:
+	await super()
+	_settings = tree.root.get_node("Settings")
+	_settings.rules.mode = MatchRules.Mode.DESCENT
+	_game = load("res://scenes/main.tscn").instantiate()
+	stage.add_child(_game)
+	_player = _game.get_node("Player")
+	_descent = _game.descent
+	await _wait(0.1)
+
+
+func test_the_name_of_a_floor_is_there_for_a_moment() -> void:
+	await _start_floor(2)
+	_check(_banner().visible and _banner_says() == ["Floor 2", "Storage"], "when the gate opens (%s)" % [_banner_says()])
+	await _wait(3.5)
+	_check(not _banner().visible, "and then nothing is in the way")
+	_check(_goal().begins_with("Floor 2\n") and _goal().ends_with(" left"), "at the top it says what is left to do (%s)" % _goal())
+
+
+func test_you_see_all_the_shots_that_you_have() -> void:
+	await _start_floor(1)
+	_player.guns.current = RIFLE
+	await _wait(0.1)
+	var shots: Label = _game.get_node("Hud").find_child("Shots", true, false)
+	var reserve: Label = _game.get_node("Hud").find_child("Reserve", true, false)
+	_check(shots.text == "30" and reserve.visible and reserve.text == "/ 60", "in the gun and with you (%s, %s)" % [shots.text, reserve.text])
+	var rows: Array = _game.get_node("Hud/Screen/Guns/List")._rows
+	_check(rows[_player.carried.find(RIFLE)][2].text == "90", "and all of them in the list")
+	_player.guns.loaded[RIFLE] = 0
+	_player.guns.spare[RIFLE] = 0
+	await _wait(0.1)
+	var gun_name: Label = _game.get_node("Hud").find_child("GunName", true, false)
+	_check(gun_name.text == "Nothing left", "until there is nothing left (%s)" % gun_name.text)
+	_player.guns.current = _player.carried.back()
+	await _wait(0.1)
+	_check(not reserve.visible, "a blade has no shots")
+
+
+func test_shots_do_not_run_out_in_other_modes() -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_player.guns.current = RIFLE
+	await _wait(0.1)
+	_check(not _game.get_node("Hud").find_child("Reserve", true, false).visible, "so there is nothing to show")
+	_check(_game.get_node("Hud/Screen/Guns/List")._rows[_player.carried.find(RIFLE)][2].text == "30", "but what is in the gun")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+
+
+func test_you_see_where_your_friends_are_and_who_needs_you() -> void:
+	var friend := await _with_a_friend()
+	friend.put_at(Vector3(0.0, 0.0, -9.0))
+	_player.put_at(Vector3(0.0, 0.0, 1.0))
+	await _wait(0.1)
+	var ways: Variant = _ways()
+	_check(ways.spots.size() == 1 and ways.spots[0].who == friend and not ways.spots[0].is_urgent, "one sign for each of them")
+	_kill(friend)
+	await _wait(0.2)
+	_check(ways.spots[0].is_urgent and ways.spots[0].words.text == "%s 10 m" % _game.name_of(friend), "how far it is if they are down (%s)" % ways.spots[0].words.text)
+	_check(_goal().ends_with("Help %s up" % _game.name_of(friend)), "and that comes first now")
+	_player.put_at(_descent.rescue.place_of(friend))
+	await _wait(Rescue.SECONDS * 0.5)
+	_between(ways.spots[0].share, 0.4, 0.6, "of the way up")
+	_check(ways.spots[0].words.text == "Helping %s up" % _game.name_of(friend) and ways.spots[0].is_in_view, "right in front of you")
+	_game._remove(friend)
+	await _wait(0.1)
+	_check(ways.spots.is_empty(), "nobody is there any more")
+
+
+func test_you_see_the_way_back_to_the_elevator() -> void:
+	await _start_floor(1)
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(0.1)
+	_check(_ways().spots.is_empty(), "not while there is something to do")
+	_descent._find_it_clear()
+	await _wait(0.1)
+	_check(_ways().spots.size() == 1 and _ways().spots[0].who == null, "but as soon as all of them are gone")
+	_player.put_at(Vector3(0.0, 0.1, 0.0))
+	await _wait(0.1)
+	_check(_ways().spots.is_empty(), "until you are on board")
+
+
+func test_the_giant_has_a_bar() -> void:
+	await _start_floor(1)
+	var bar: ProgressBar = _game.get_node("Hud").find_child("GiantHealth", true, false)
+	_check(not bar.visible, "nobody else has one")
+	await _start_floor(FloorPlan.FLOORS + 1)
+	var giant: Monster = _descent.lair.monsters[0]
+	_check(not bar.visible, "nor does it while it sleeps")
+	giant.turn_to(Monster.State.HUNT)
+	giant.health = giant.most_health() * 0.25
+	await _wait(0.1)
+	_check(bar.visible and is_equal_approx(bar.value, 0.25), "a quarter is left")
+	_check(_goal() == "Floor 6\nThe Giant", "with its name above it (%s)" % _goal())
+	giant.die(null)
+	await _wait(0.1)
+	_check(not bar.visible, "then it is gone")
+
+
+func test_what_a_monster_does_to_you_comes_from_where_it_is() -> void:
+	await _start_floor(1)
+	var marks: Control = _game.get_node("Hud/Screen/Sight/HitMarks")
+	_player.take(_bite(_player, 10.0))
+	_check(marks._wounds.size() == 1 and marks._wounds[0].from == _player.position + Vector3.FORWARD, "an arc points there")
+
+
+func test_the_feed_tells_which_monster_it_was() -> void:
+	var friend := await _with_a_friend()
+	var feed: Control = _game.get_node("Hud/Screen/KillFeed")
+	feed.clear()
+	_kill(friend)
+	await _wait(0.1)
+	_check(feed.lines.size() == 1, "one line")
+	var row: Node = feed.lines[0].get_child(0)
+	_check(row.get_child_count() == 2 and not row.get_child(0) is Label and row.get_child(1).text == _game.name_of(friend), "a picture and whom it got")
+	_descent.lair.monsters[0].die(null)
+	await _wait(0.1)
+	_check(feed.lines.size() == 1, "but nothing about monsters")
+	_game._remove(friend)
+
+
+func test_the_board_counts_who_helped_whom() -> void:
+	await _start_floor(3)
+	var board: Control = _game.get_node("Hud").find_child("Board", true, false)
+	board._show()
+	_check(board._head.title.text == "Floor 3" and _words(board._head) == ["Kills", "Downs", "Saves", "Accuracy"], "other words (%s)" % [_words(board._head)])
+	_check(board._lines[0].visible and not board._lines[1].visible, "also if you are alone")
+
+
+func test_the_menu_only_offers_what_matters() -> void:
+	var rows: Array = _game.get_node("Menu").find_child("Match", true, false).find_children("*", "HBoxContainer", true, false)\
+			.filter(func(row: Node) -> bool: return row.get("_name") != null)
+	var shown := func() -> Array: return rows.filter(func(row: Control) -> bool: return row.visible).map(func(row: Control) -> String: return row._name)
+	_check(shown.call() == ["mode", "opponent"], "how dangerous it is (%s)" % [shown.call()])
+	var opponent: Variant = rows[rows.find_custom(func(row: Control) -> bool: return row._name == "opponent")]
+	var offered := func() -> Array: return opponent._choices.filter(func(button: Button) -> bool: return button.visible)\
+			.map(func(button: Button) -> String: return button.text)
+	_check(offered.call() == ["Easy", "Medium", "Hard", "Extra Hard"], "and nobody who does nothing (%s)" % [offered.call()])
+	_settings.change(_settings.rules, &"opponent", MatchRules.Opponent.NONE)
+	_check(opponent._choices.map(func(button: Button) -> bool: return button.button_pressed).count(true) == 1
+			and opponent._choices[3].button_pressed, "without a fighter to choose from it is easy")
+	_settings.change(_settings.rules, &"opponent", MatchRules.Opponent.EASY)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	_check("map" in shown.call() and "opponents" in shown.call() and "kills_to_win" in shown.call(), "elsewhere there is more (%s)" % [shown.call()])
+	_check(offered.call().size() == MatchRules.Opponent.size(), "and everybody to choose from")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+
+
+func test_nobody_is_given_away_for_keeping_quiet() -> void:
+	var friend := await _with_a_friend()
+	_settings.rules.reveal_after = 0.2
+	await _wait(0.6)
+	_check(not _player.is_revealed and not friend.is_revealed, "it is good to be quiet down there")
+	_settings.rules.reveal_after = 10.0
+	_game._remove(friend)
+
+
+func test_there_is_something_to_hear_down_there() -> void:
+	await _start_floor(1)
+	_check(_descent.hush.is_playing(), "a hum all the time")
+	_descent.hush._wait = 0.0
+	var before := _sounds()
+	await _wait(0.1)
+	_check(_sounds() > before, "and something far away now and then")
+	before = _sounds()
+	_kill(_player)
+	await _wait(0.1)
+	_check(_sounds() > before, "a sound for going down")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_check(not _descent.hush.is_playing(), "nothing of that anywhere else")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+
+
+# --- Helpers --------------------------------------------------------------
+
+
+func _start_floor(number: int) -> void:
+	_game.restart()
+	if number > 1:
+		_descent.go_down_to(number, 1)
+	_descent.elevator.ride(0.05)
+	while _descent.phase == Phase.RIDE:
+		await _physics_ticks(1)
+	await _physics_ticks(2)
+	# Nobody who lives there gets in the way.
+	_descent.lair._is_open = false
+
+
+func _with_a_friend() -> Fighter:
+	var friend: Node3D = preload("res://scenes/bot.tscn").instantiate()
+	friend.set_script(Dummy)
+	_game._add(friend, 1)
+	await _start_floor(1)
+	return friend
+
+
+func _kill(who: Fighter) -> void:
+	who.take(_bite(who, 1000.0))
+
+
+func _bite(who: Fighter, amount: float) -> Hit:
+	var hit := Hit.new()
+	hit.shooter = who
+	hit.amount = amount
+	hit.from = who.position + Vector3.FORWARD
+	hit.monster = MonsterKind.CRAWLER
+	return hit
+
+
+func _ways() -> Variant:
+	return _game.get_node("Hud/Screen/Ways")
+
+
+func _banner() -> Control:
+	return _game.get_node("Hud").find_child("Banner", true, false)
+
+
+func _banner_says() -> Array:
+	return _banner().get_children().map(func(label: Label) -> String: return label.text)
+
+
+func _goal() -> String:
+	return _game.get_node("Hud").find_child("Goal", true, false).text
+
+
+func _words(line: Variant) -> Array:
+	return line.words.map(func(label: Label) -> String: return label.text)
+
+
+## How many sounds are in the world right now.
+func _sounds() -> int:
+	return _game.find_children("*", "AudioStreamPlayer3D", true, false).size()

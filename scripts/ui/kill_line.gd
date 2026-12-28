@@ -6,9 +6,14 @@ const GOLD := Color("ffc53d")
 const MARK := Vector2(22.0, 24.0)
 const SCOPE := Vector2(26.0, 26.0)
 const PLACE := Vector2(26.0, 26.0)
+const MONSTER := Vector2(30.0, 28.0)
 const ROCKET := Vector2(46.0, 18.0)
 const LAVA := Color("ff7a2e")
 const WATER := Color("6cc7e4")
+
+
+## By their kinds. What glows on them has its own colour here, too.
+static var MONSTERS: Array[Callable] = [_draw_crawler, _draw_statue, _draw_thrower, _draw_brute, _draw_giant]
 
 
 ## Nobody did it if they blew themselves up or fell somewhere. Then there is only the one name.
@@ -36,6 +41,8 @@ func _init(killer: String, killer_color: Color, picture: GunPicture, hit: Hit, v
 		_add_picture(PLACE, _draw_lava)
 	elif hit.place == DeadlyPlace.Kind.SHARKS:
 		_add_picture(PLACE, _draw_shark)
+	if hit.monster != Hit.NOTHING:
+		_add_picture(MONSTER, MONSTERS[hit.monster])
 	_add_words(victim, Seat.text_color(victim_color))
 
 
@@ -119,3 +126,57 @@ static func _draw_waves(on: Control, color: Color) -> void:
 		for i in 25:
 			wave.append(Vector2(1.0 + i, height + sin(i * TAU / 12.0) * 1.8))
 		on.draw_polyline(wave, color, 2.8, true)
+
+
+## Low, on all fours.
+static func _draw_crawler(on: Control) -> void:
+	for leg: Array in [[7.0, 1.0, 3.0], [11.0, 7.5, 9.0], [17.0, 20.0, 18.5], [21.0, 27.0, 25.0]]:
+		on.draw_polyline(PackedVector2Array([Vector2(leg[0], 16.0), Vector2(leg[1], 11.0), Vector2(leg[2], 26.0)]), FAINT, 2.6, true)
+	on.draw_line(Vector2(7.0, 15.5), Vector2(20.0, 14.5), FAINT, 7.0, true)
+	on.draw_circle(Vector2(24.5, 13.0), 4.3, FAINT, true, -1.0, true)
+	_draw_glow(on, Vector2(26.0, 12.5), MonsterKind.CRAWLER)
+
+
+## Stiff, with one arm out.
+static func _draw_statue(on: Control) -> void:
+	_draw_figure(on, 13.0, 4.0, 8.0)
+	on.draw_line(Vector2(15.0, 11.5), Vector2(26.5, 9.0), FAINT, 3.0, true)
+
+
+## Its head is in its hand.
+static func _draw_thrower(on: Control) -> void:
+	_draw_figure(on, 11.0, 0.0, 8.0)
+	on.draw_line(Vector2(13.0, 11.5), Vector2(22.5, 7.0), FAINT, 3.0, true)
+	on.draw_circle(Vector2(24.0, 5.0), 4.6, MonsterKind.LIGHTS[MonsterKind.THROWER], true, -1.0, true)
+
+
+## Broader than it is high.
+static func _draw_brute(on: Control) -> void:
+	on.draw_colored_polygon(PackedVector2Array([Vector2(2.0, 9.0), Vector2(28.0, 9.0), Vector2(22.5, 19.0), Vector2(7.5, 19.0)]), FAINT)
+	for side: float in [-1.0, 1.0]:
+		on.draw_line(Vector2(15.0 + side * 11.5, 10.0), Vector2(15.0 + side * 12.5, 22.0), FAINT, 4.0, true)
+		on.draw_line(Vector2(15.0 + side * 4.5, 18.0), Vector2(15.0 + side * 4.5, 27.0), FAINT, 5.0, true)
+	on.draw_circle(Vector2(15.0, 5.5), 4.0, FAINT, true, -1.0, true)
+	_draw_glow(on, Vector2(15.0, 5.5), MonsterKind.BRUTE)
+
+
+## Its head is a lamp that looks down on somebody.
+static func _draw_giant(on: Control) -> void:
+	_draw_figure(on, 10.0, 0.0, 6.0)
+	on.draw_colored_polygon(PackedVector2Array([Vector2(12.0, 3.0), Vector2(30.0, 17.0), Vector2(20.0, 27.0)]),
+			Color(MonsterKind.LIGHTS[MonsterKind.GIANT], 0.45))
+	on.draw_circle(Vector2(10.5, 3.5), 3.5, MonsterKind.LIGHTS[MonsterKind.GIANT], true, -1.0, true)
+
+
+## The figure on a restroom door, without a head if that has no size.
+static func _draw_figure(on: Control, x: float, head: float, shoulders: float) -> void:
+	if head > 0.0:
+		on.draw_circle(Vector2(x, 4.5), head, FAINT, true, -1.0, true)
+	on.draw_line(Vector2(x, shoulders + 2.5), Vector2(x, 18.0), FAINT, 7.0, true)
+	for side: float in [-1.0, 1.0]:
+		on.draw_line(Vector2(x + side * 2.0, 17.0), Vector2(x + side * 2.3, 27.5), FAINT, 3.0, true)
+		on.draw_line(Vector2(x + side * 4.8, shoulders + 1.0), Vector2(x + side * 5.0, 18.0), FAINT, 2.2, true)
+
+
+static func _draw_glow(on: Control, at: Vector2, kind: int) -> void:
+	on.draw_circle(at, 1.9, MonsterKind.LIGHTS[kind], true, -1.0, true)

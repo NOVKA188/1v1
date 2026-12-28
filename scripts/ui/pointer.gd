@@ -41,7 +41,8 @@ func find(there: Vector3, on: Control) -> void:
 		var turned := absf(atan2(seen.x, -seen.z)) / PI
 		if turned < 0.96:
 			_side = signf(seen.x)
-		var steep := -seen.y / Vector2(seen.x, seen.z).length()
+		# Right above or below you, there is no way to turn to.
+		var steep := -seen.y / maxf(Vector2(seen.x, seen.z).length(), 0.001)
 		points = Vector2(_side, steep + (turned * 2.0 - 1.0) * LOWER).normalized()
 	var inside := room(on).grow(-further_in)
 	var across := (inside.end.x - middle.x if points.x > 0.0 else middle.x - inside.position.x) / maxf(absf(points.x), 0.001)

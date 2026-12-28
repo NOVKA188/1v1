@@ -123,7 +123,8 @@ func test_each_floor_brings_somebody_new_until_the_bottom() -> void:
 		for spot: FloorPlan.Spot in fresh:
 			if spot.kind not in known:
 				known.append(spot.kind)
-	_check(FloorPlan.of(1, FloorPlan.FLOORS + 1).monsters.is_empty(), "at the bottom only one waits, and it comes by itself")
+	var last := FloorPlan.of(1, FloorPlan.FLOORS + 1).monsters
+	_check(last.size() == 1 and last[0].kind == MonsterKind.GIANT, "at the bottom only one waits")
 
 
 func test_there_are_never_too_many_of_them() -> void:

@@ -52,6 +52,15 @@ func test_the_free_hand_stays_on_its_own_side() -> void:
 	_at_most("left hand behind", 0.35)
 
 
+func test_nobody_sees_somebody_else_from_inside() -> void:
+	await _go_through_everything()
+	for part: MeshInstance3D in [_body.get_node("Head"), _body.get_node("Torso/Shoulders"), _body.get_node("Torso/Trunk")]:
+		_check(part.visibility_range_begin >= part.get_aabb().get_longest_axis_size() * 0.5, "%s is gone right in front of the eyes" % part.name)
+	_body.shadow_only = true
+	_check(_body.get_node("Head").visibility_range_begin == 0.0, "your own shadow keeps its head")
+	_body.shadow_only = false
+
+
 func test_elbows_never_bend_the_wrong_way() -> void:
 	await _go_through_everything()
 	_at_most("left elbow inwards", 0.2)

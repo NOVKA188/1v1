@@ -8,8 +8,12 @@ const PLACES := {
 	DeadlyPlace.Kind.VOID: "into the void", DeadlyPlace.Kind.LAVA: "into the lava", DeadlyPlace.Kind.SHARKS: "in with the sharks",
 }
 
+## How long the name of a floor stays there.
+const FLOOR_SECONDS := 3.0
+
 ## The middle of the screen shows what you wait for, not what happened.
 var _is_waiting := false
+var _floor_left := 0.0
 
 @onready var _game: Match = owner.game
 @onready var _player: Player = owner.player
@@ -18,12 +22,13 @@ var _is_waiting := false
 func _ready() -> void:
 	_game.scored.connect(_show_score)
 	_game.ended.connect(_on_ended)
+	_game.descent.turned.connect(_on_run_turned)
 	_player.died.connect(_on_died)
 	_player.spawned.connect(func() -> void: %Banner.visible = false)
 	%Banner.visible = false
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	%Banner.modulate.a = 0.0 if owner.gives_way else 1.0
 	%YourAim.text = _aim_of(_player)
 	%TheirAim.text = _aim_of(_game.rival())
@@ -43,12 +48,27 @@ func _process(_delta: float) -> void:
 	elif _game.sumo.is_break() and not %Banner.visible:
 		_announce("", _game.sumo.what_comes())
 	elif _game.is_descent():
-		if _player.down and not _game.is_over():
-			%BannerNote.text = _game.descent.what_comes(_player)
+		_show_run(delta)
 	elif _game.sumo.is_break() or (_player.down and not _player.may_be_back()):
 		%BannerNote.text = _game.sumo.what_comes()
 	elif _player.down and not _game.is_over():
 		%BannerNote.text = "Back in %.1f" % maxf(_player.down_left, 0.0)
+
+
+## The name of a floor goes away again. Whoever is down sees what they wait for.
+func _show_run(delta: float) -> void:
+	if _player.down and not _game.is_over():
+		%BannerNote.text = _game.descent.what_comes(_player)
+	elif _floor_left > 0.0:
+		_floor_left -= delta
+		%Banner.visible = _floor_left > 0.0
+
+
+func _on_run_turned(to: Descent.Phase) -> void:
+	_floor_left = 0.0
+	if to == Descent.Phase.HUNT:
+		_announce("Floor %d" % _game.descent.number, _game.descent.plan.theme.title)
+		_floor_left = FLOOR_SECONDS
 
 
 func _show_score() -> void:
@@ -64,13 +84,29 @@ func _show_score() -> void:
 
 ## Below it stands how fast the rocket of a dodgeball match is by now.
 func _show_goal() -> void:
+	_show_giant()
 	if _game.is_descent():
-		%Goal.text = "Floor %d\n%s" % [_game.descent.number, _game.descent.what_to_do()]
+		%Goal.text = "Floor %d\n%s" % [_game.descent.number, _what_to_do()]
 		return
 	%Goal.text = "First to %d" % Settings.rules.kills_to_win
 	var rocket := _game.dodgeball.rocket
 	if is_instance_valid(rocket):
 		%Goal.text += "\n%d m/s" % roundi(rocket.velocity.length())
+
+
+## A friend who is down comes first.
+func _what_to_do() -> String:
+	for who in _game.others():
+		if who.down and not (_player.down or _game.is_over()):
+			return "Help %s up" % _game.name_of(who)
+	return _game.descent.what_to_do()
+
+
+func _show_giant() -> void:
+	var giant := _game.descent.giant()
+	%GiantHealth.visible = giant != null and giant.is_awake()
+	if giant:
+		%GiantHealth.value = giant.health / giant.most_health()
 
 
 func _show_points(who: Fighter, label: Label) -> void:
