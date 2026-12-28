@@ -99,6 +99,8 @@ var _ready_for := 0.0
 var _waited_for := 0.0
 var _hopeless_for := 0.0
 var _dark_left := 0.0
+## Seconds since the last thing was done on this floor.
+var _alarm_for := 0.0
 ## How often somebody went down on this floor.
 var _downs := 0
 ## Monsters that are gone from this floor, and boxes that are empty, by their numbers.
@@ -230,6 +232,7 @@ func _physics_process(delta: float) -> void:
 			_wait_for_everybody(delta)
 	if phase in [Phase.HUNT, Phase.CLEAR]:
 		time += delta
+		built.doorman.step(everybody(), lair.monsters.values(), delta)
 		_look_around()
 		_look_for_hope(delta)
 
@@ -349,6 +352,7 @@ func _change_floor() -> void:
 	errand.stepped.connect(_on_stepped)
 	built.add_child(errand)
 	lair = Lair.new(plan, ways)
+	lair.doorman = built.doorman
 	lair.harm = Lair.HARM[Lair.level_of(everybody()[0].rules)]
 	lair.decides = _decides
 	lair.their_clock = their_clock
@@ -508,8 +512,9 @@ func go_dark() -> void:
 func _shine(delta: float) -> void:
 	_dark_left -= delta
 	var power := 0.0 if _dark_left > 0.0 else 1.0
+	_alarm_for = _alarm_for + delta if phase == Phase.CLEAR and not plan.is_bottom() else 0.0
 	if built:
-		built.shine(power, errand, phase == Phase.CLEAR and not plan.is_bottom())
+		built.shine(power, errand, _alarm_for)
 	for torch: Torch in _torches.values():
 		torch.power = move_toward(torch.power, WEAK if _dark_left > 0.0 else 1.0, delta * 4.0)
 

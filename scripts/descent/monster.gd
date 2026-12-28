@@ -385,7 +385,10 @@ func _move(delta: float) -> void:
 		var probe := at
 		probe[axis] += far + signf(far) * room
 		var high := lair.plan.height_of(FloorPlan.cell_at(probe))
-		if high < GONE and on_ground and _tumbles <= 0.0:
+		var door := lair.shut_door_at(probe)
+		if door and not _gets_through(door):
+			velocity[axis] = 0.0
+		elif high < GONE and on_ground and _tumbles <= 0.0:
 			velocity[axis] = 0.0
 		elif high <= at.y + Ways.STEP:
 			at[axis] += far
@@ -409,6 +412,11 @@ func _move(delta: float) -> void:
 	position = at
 	if at.y < GONE:
 		_fall_in()
+
+
+## It has to lift a door first, like everybody else.
+func _gets_through(_door: HeavyDoor) -> bool:
+	return false
 
 
 ## Whoever pushed it in here gets it.

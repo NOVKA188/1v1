@@ -3,7 +3,8 @@ extends Node3D
 ## The cabin that takes everybody down. It never moves itself: while its gate is shut, the wall
 ## of a shaft goes by in front of it, and behind that wall one floor is swapped for the next.
 ##
-## Down there it has no power. Once it gets some, it takes a while until it can go on.
+## Down there it has no power. Once it gets some, it takes a while until it can go on. Its siren
+## tells everybody where to run.
 
 ## It has arrived, and the gate begins to open.
 signal arrived
@@ -24,6 +25,9 @@ const CALLS := Color("3ee08a")
 const HOLDS := Color("e8604c")
 ## The light in the cabin with power, and a red one that is left without.
 const BRIGHT := 0.9
+## The siren gets louder and quieter once in so many seconds, and it is heard on the whole floor.
+const SIREN_TURN := 4.0
+const SIREN_REACH := 26.0
 const EMERGENCY := Color("ff3a28")
 const EMERGENCY_GLOW := 0.5
 ## How quickly the light goes and comes, per second.
@@ -52,6 +56,7 @@ var _call_light := StandardMaterial3D.new()
 var _hum := AudioStreamPlayer3D.new()
 var _gate_sound := AudioStreamPlayer3D.new()
 var _bell := AudioStreamPlayer3D.new()
+var _siren := PlainShapes.voice(self, preload("res://audio/siren_loop.wav"), -5.0, SIREN_REACH)
 var _time := 0.0
 
 
@@ -84,6 +89,7 @@ func _ready() -> void:
 		sound[0].unit_size = 12.0
 		sound[0].position = Vector3(0.0, 2.0, -2.0)
 		add_child(sound[0])
+	_siren.position = Vector3(0.0, HEIGHT, -4.0)
 
 
 ## The number of the floor that it goes to, or stands at.
@@ -95,6 +101,7 @@ func show_floor(number: int) -> void:
 func ride(seconds: float) -> void:
 	has_power = true
 	start_left = 0.0
+	_siren.stop()
 	_wants_open = false
 	if gate_open > 0.0:
 		_gate_sound.play()
@@ -125,13 +132,19 @@ func lose_power() -> void:
 	Effects.sound(self, Vector3(0.0, 2.0, -1.0), preload("res://audio/lights_out.wav"), 0.0)
 
 
-## There is power again. It takes so many seconds until it can go on.
+## There is power again. It takes so many seconds until it can go on, or no time worth waiting for.
 func start_up(seconds: float) -> void:
 	has_power = true
-	start_time = seconds
-	start_left = seconds
+	start_time = maxf(seconds, 0.01)
+	start_left = start_time
 	_hum.pitch_scale = 0.4
 	_hum.play()
+	_siren.play()
+
+
+## How loud the siren is after so many seconds, from 0 to 1.
+static func swell(seconds: float) -> float:
+	return 0.5 - 0.5 * cos(TAU * seconds / SIREN_TURN)
 
 
 func is_starting() -> bool:

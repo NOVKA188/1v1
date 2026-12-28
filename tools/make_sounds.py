@@ -1939,6 +1939,30 @@ def air_foundations():
     return out
 
 
+def door_lifts():
+    """A heavy door goes up, one tooth after the other."""
+    seconds = 1.15
+    share = times(seconds) / seconds
+    scrape = band_noise(seconds, 260, 2100) * flutter(seconds, 38.0, 0.7) * np.interp(share, [0.0, 0.12, 0.8, 1.0], [0.0, 1.0, 0.8, 0.0])
+    turn = np.cumsum(np.interp(share, [0.0, 0.25, 1.0], [150.0, 205.0, 265.0])) / RATE
+    groan = np.tanh((np.sin(2.0 * np.pi * turn) + 0.6 * np.sin(2.0 * np.pi * turn * 2.41)) * 2.2) * swell(seconds, 0.4)
+    teeth = [later(0.02 + 0.115 * number, mix(ring(0.12, 640.0 + 25.0 * number, 0.02), crack(0.05, 900, 5000, 0.008)) * 0.55) for number in range(10)]
+    return mix(scrape * 0.7, groan * 0.42, punch(0.35, 140, 60, 0.05) * 0.9, *teeth)
+
+
+def door_drops():
+    """And falls shut again."""
+    rattle = band_noise(0.3, 300, 2600) * flutter(0.3, 46.0, 0.7) * np.linspace(0.2, 0.9, int(0.3 * RATE))
+    slam = mix(punch(0.9, 190, 52, 0.09) * 1.1, crack(0.4, 220, 3600, 0.05) * 2.4, ring(1.0, 233.0, 0.2) * 0.8, ring(0.7, 517.0, 0.1) * 0.6)
+    return pressed(mix(rattle * 0.35, later(0.28, slam)), 1.8)
+
+
+def door_slides():
+    """There is power, so it does that by itself."""
+    motor = np.tanh(np.sin(2.0 * np.pi * np.cumsum(np.interp(times(0.34) / 0.34, [0.0, 0.5, 1.0], [180.0, 420.0, 300.0])) / RATE) * 2.5) * swell(0.34, 0.4)
+    return mix(whoosh(0.4, 700, 2600, 1500, width=0.7) * envelope(0.4, 0.02, 0.14), motor * 0.35, later(0.3, mix(punch(0.3, 160, 70, 0.04), crack(0.1, 400, 3000, 0.012)) * 0.9))
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1987,6 +2011,7 @@ if __name__ == "__main__":
         far_phone, far_chains, far_splash, far_steam, far_voices, dread_loop, heartbeat, sting,
         cabin_jolts, roof_steps, lamp_bursts, lamp_loop,
         air_offices, air_storage, air_baths, air_boilers, air_foundations,
+        door_lifts, door_drops, door_slides,
     ]):
         if make:
             save_changed(make, seed)

@@ -18,7 +18,7 @@ shader_parameter/color = Color(0.72, 0.42, 0.24, 1)
 [sub_resource type="CylinderMesh" id="tube"]
 top_radius = 0.034
 bottom_radius = 0.034
-height = 0.15
+height = 0.13
 radial_segments = 20
 rings = 1
 
@@ -32,7 +32,7 @@ rings = 1
 [sub_resource type="CylinderMesh" id="tip"]
 top_radius = 0.018
 bottom_radius = 0.018
-height = 0.035
+height = 0.03
 radial_segments = 14
 rings = 1
 
@@ -47,22 +47,22 @@ material_override = SubResource("glass")
 mesh = SubResource("tube")
 
 [node name="CapRight" type="MeshInstance3D" parent="Held"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0975, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0875, 0)
 material_override = SubResource("steel")
 mesh = SubResource("cap")
 
 [node name="CapLeft" type="MeshInstance3D" parent="Held"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0975, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0875, 0)
 material_override = SubResource("steel")
 mesh = SubResource("cap")
 
 [node name="TipRight" type="MeshInstance3D" parent="Held"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1325, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 material_override = SubResource("copper")
 mesh = SubResource("tip")
 
 [node name="TipLeft" type="MeshInstance3D" parent="Held"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1325, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
 material_override = SubResource("copper")
 mesh = SubResource("tip")
 

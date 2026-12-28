@@ -39,8 +39,10 @@ const KNOW_FOR := 10.0
 const DAWDLED := 80.0
 const STRAGGLERS := 2
 const ENOUGH := 10
-## Once all of it is done, everybody wakes up within so many seconds.
+## Once all of it is done, everybody wakes up within so many seconds. The bigger they are, the later
+## they come, so that you are not in a hallway any more when you meet them.
 const ROUSED := 5.0
+const LATER := {MonsterKind.THROWER: 3.0, MonsterKind.STATUE: 5.0, MonsterKind.BRUTE: 8.0}
 ## Whoever is in the elevator when its gate shuts finds themselves in front of it.
 const BARS := -3.9
 const BESIDE := 3.0
@@ -65,6 +67,7 @@ const KINDS := {
 
 var plan: FloorPlan
 var ways: Ways
+var doorman: Doorman
 ## By their numbers.
 var monsters: Dictionary[int, Monster] = {}
 ## How many times as much as usual they hurt.
@@ -280,6 +283,11 @@ func send_on(who: Monster) -> void:
 			one.look_for(plan.somewhere_in(next), false)
 
 
+## The door that somebody would run into there, or null.
+func shut_door_at(at: Vector3) -> HeavyDoor:
+	return doorman.shut_at(at) if doorman else null
+
+
 func can_see(one: Monster, who: Fighter) -> bool:
 	return Trace.is_clear(self, one.eyes(), who.eyes()) or Trace.is_clear(self, one.eyes(), who.middle())
 
@@ -358,10 +366,14 @@ func send(wave: int) -> void:
 
 ## Those who have not come yet do, everybody wakes up, and all of them know where you are.
 func rouse() -> void:
-	send(plan.errand.jobs.size() + 1)
 	tells_all = true
+	send(plan.errand.jobs.size() + 1)
 	for one: Monster in monsters.values():
-		one.wake(randf() * ROUSED)
+		one.wake(_gets_up_in(one.kind))
+
+
+func _gets_up_in(kind: int) -> float:
+	return randf() * ROUSED + LATER.get(kind, 0.0) if tells_all else randf_range(0.4, 2.0)
 
 
 func _come_after_somebody(number: int, kind: int, otherwise: Vector3) -> void:
@@ -369,7 +381,7 @@ func _come_after_somebody(number: int, kind: int, otherwise: Vector3) -> void:
 	var one := bring(number, kind, place_out_of_sight(target, otherwise) if target else otherwise)
 	if target:
 		one.notice(target, KNOW_FOR)
-	one.wake(randf_range(0.4, 2.0))
+	one.wake(_gets_up_in(kind))
 
 
 ## Nobody can sit down here and wait.

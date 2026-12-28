@@ -1,9 +1,8 @@
 class_name FloorMap
 extends Control
 ## The rooms of a floor below that any of you have been in, seen from above, with what still lies
-## in them. A bright end is a door that nobody has gone through yet. Where there is something to do
-## is marked from the start, but not how to get there. It is drawn in metres, and the way ahead of
-## the elevator is up.
+## in them and what there is to do there. A bright end is a door that nobody has gone through yet. It
+## is drawn in metres, and the way ahead of the elevator is up.
 
 ## Pixels for each metre.
 const SCALE := 3.0
@@ -43,9 +42,11 @@ func spot_of(at: Vector3) -> Vector2:
 	return _corner() + _flat(at) * SCALE
 
 
-## What there is to do somewhere on this floor, or was. Nobody needs to know where a fuse was.
+## Whatever there is to do that somebody has found, also once it is done. Nobody needs to know where
+## a fuse was.
 func marks() -> Array[Chore]:
-	return _descent.errand.chores.filter(func(chore: Chore) -> bool: return not (chore is Fuse and chore.is_done()))
+	return _descent.errand.chores.filter(func(chore: Chore) -> bool:
+		return _descent.seen.has(_descent.plan.room_at(chore.position)) and not (chore is Fuse and chore.is_done()))
 
 
 ## Where the middle of the elevator would be if it were drawn there.

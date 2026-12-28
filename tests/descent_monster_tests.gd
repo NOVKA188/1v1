@@ -49,14 +49,6 @@ func _awake(kind: int, at: Vector3) -> Monster:
 	return one
 
 
-func _until(what: Callable, longest: float) -> float:
-	var ticks := 0
-	while not what.call() and ticks < longest * 120.0:
-		await tree.physics_frame
-		ticks += 1
-	return ticks / 120.0
-
-
 func _wound(at: Monster, amount: float, push := Vector3.ZERO, from := Vector3.INF) -> void:
 	var hit := Hit.new()
 	hit.shooter = _target
@@ -164,7 +156,7 @@ func test_they_lose_whoever_gets_away() -> void:
 	_target.put_at(_open_ground(_plan, _plan.rooms.back(), Vector3.ZERO))
 	await _wait(Monster.REMEMBERS - 0.5)
 	_check(one.prey == _target, "it still knows where they went")
-	await _until(func() -> bool: return one.state == State.SEARCH, 6.0)
+	await _wait_for(func() -> bool: return one.state == State.SEARCH, 6.0)
 	_check(one.prey == null and one.state == State.SEARCH, "but not for ever")
 	var way := one.gait
 	await _wait(6.0)
@@ -177,7 +169,7 @@ func test_whoever_looks_into_the_elevator_goes_on_from_there() -> void:
 	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, 1.0))
 	one.look_for(Vector3.ZERO)
 	one.turn_to(State.SEARCH)
-	await _until(func() -> bool: return one.position.z < -8.0, 8.0)
+	await _wait_for(func() -> bool: return one.position.z < -8.0, 8.0)
 	_check(one.position.z < -8.0, "it is at %v" % one.position)
 	_check(_plan.room_at(one.goal) != _plan.entry(), "the first room is none that they look for you in")
 
@@ -308,7 +300,7 @@ func test_a_push_into_a_hole_gets_them_all() -> void:
 		var one := _awake(MonsterKind.CRAWLER, Vector3(hole.position.x - 0.4, 0.0, middle.y + 2.0))
 		one.prey = null
 		_wound(one, 1.0, Vector3(8.0, 3.0, 0.0))
-		await _until(func() -> bool: return _slain.size() == 1, 3.0)
+		await _wait_for(func() -> bool: return _slain.size() == 1, 3.0)
 		_check(_slain.size() == 1 and _slain[0][1] == _target, "whoever pushed it gets it")
 		return
 
@@ -319,7 +311,7 @@ func test_they_find_their_way_through_the_rooms() -> void:
 	var last: RoomPlan = _plan.rooms.back()
 	for kind: int in [MonsterKind.CRAWLER, MonsterKind.BRUTE]:
 		var one := _awake(kind, _plan.place_of(_plan.ground_of(last)[0]))
-		var took := await _until(func() -> bool: return one.position.distance_to(_target.position) < 5.0, 40.0)
+		var took := await _wait_for(func() -> bool: return one.position.distance_to(_target.position) < 5.0, 40.0)
 		_check(took < 39.0, "a %s gets from the last room to the elevator" % MonsterKind.NAMES[kind])
 		_check(absf(one.position.y - _plan.ground_at(one.position)) < 1.5, "and is never inside of anything")
 		one.down = true
@@ -346,7 +338,7 @@ func test_crawlers_get_up_to_you() -> void:
 		var box: RoomPiece = containers[0].pieces[0]
 		_target.put_at(box.at + Vector3.UP * (box.size.y + 0.1))
 		var one := _awake(MonsterKind.CRAWLER, _plan.place_of(_plan.ground_of(containers[0])[0]))
-		await _until(func() -> bool: return not _hits.is_empty(), 12.0)
+		await _wait_for(func() -> bool: return not _hits.is_empty(), 12.0)
 		_check(not _hits.is_empty(), "nobody is safe on top of a container")
 		_check(one.position.y > 1.0, "it is up there")
 		return
@@ -358,11 +350,11 @@ func test_crawlers_get_up_to_you() -> void:
 func test_a_crawler_warns_before_it_leaps() -> void:
 	await _hall(Vector3(0.0, 0.0, -30.0))
 	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, -18.0))
-	var took := await _until(func() -> bool: return one.state == State.WARN, 5.0)
+	var took := await _wait_for(func() -> bool: return one.state == State.WARN, 5.0)
 	_check(took < 3.0 and _hits.is_empty(), "it comes and crouches")
-	took = await _until(func() -> bool: return one.state == State.ATTACK, 5.0)
+	took = await _wait_for(func() -> bool: return one.state == State.ATTACK, 5.0)
 	_near(took, Crawler.WARNS, 0.03, "seconds to get out of its way")
-	await _until(func() -> bool: return one.state == State.REST, 2.0)
+	await _wait_for(func() -> bool: return one.state == State.REST, 2.0)
 	_check(_hits.size() == 1 and _hits[0].monster == MonsterKind.CRAWLER, "it gets whoever stands still, once")
 	_near(_target.health, 100.0 - MonsterKind.DAMAGE[MonsterKind.CRAWLER], 0.1, "health left")
 
@@ -370,10 +362,10 @@ func test_a_crawler_warns_before_it_leaps() -> void:
 func test_whoever_steps_aside_is_not_hit() -> void:
 	await _hall(Vector3(0.0, 0.0, -30.0))
 	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, -18.0))
-	await _until(func() -> bool: return one.state == State.ATTACK, 5.0)
+	await _wait_for(func() -> bool: return one.state == State.ATTACK, 5.0)
 	_target.walk(Vector2(1.0, 0.0))
 	_target.jump()
-	await _until(func() -> bool: return one.state == State.REST, 2.0)
+	await _wait_for(func() -> bool: return one.state == State.REST, 2.0)
 	_check(_hits.is_empty(), "it flies past")
 
 
@@ -394,7 +386,7 @@ func test_not_all_of_them_leap_at_once() -> void:
 func test_a_push_spoils_the_leap() -> void:
 	await _hall(Vector3(0.0, 0.0, -30.0))
 	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, -18.0))
-	await _until(func() -> bool: return one.state == State.WARN, 5.0)
+	await _wait_for(func() -> bool: return one.state == State.WARN, 5.0)
 	_wound(one, 5.0, Vector3(0.0, 5.0, 8.0))
 	_check(one.state == State.REST, "it has to get up first")
 
@@ -419,7 +411,7 @@ func test_a_statue_gets_whoever_never_looks() -> void:
 	await _hall(Vector3(0.0, 0.0, -14.0))
 	_target.look_at_point(Vector3(0.0, 1.6, 20.0))
 	_awake(MonsterKind.STATUE, Vector3(2.0, 0.0, -34.0))
-	await _until(func() -> bool: return not _hits.is_empty(), 5.0)
+	await _wait_for(func() -> bool: return not _hits.is_empty(), 5.0)
 	_check(_hits.size() == 1 and _hits[0].amount == MonsterKind.DAMAGE[MonsterKind.STATUE], "it strikes hard")
 
 
@@ -428,7 +420,7 @@ func test_statues_take_turns() -> void:
 	_target.look_at_point(Vector3(0.0, 1.6, 20.0))
 	for x: float in [-3.0, 0.0, 3.0]:
 		_awake(MonsterKind.STATUE, Vector3(x, 0.0, -28.0))
-	await _until(func() -> bool: return not _hits.is_empty(), 5.0)
+	await _wait_for(func() -> bool: return not _hits.is_empty(), 5.0)
 	await _wait(0.4)
 	_check(_hits.size() == 1, "the others wait a moment (%d)" % _hits.size())
 
@@ -437,7 +429,7 @@ func test_a_look_in_the_last_moment_stops_the_strike() -> void:
 	await _hall(Vector3(0.0, 0.0, -14.0))
 	_target.look_at_point(Vector3(0.0, 1.6, 20.0))
 	var one := _awake(MonsterKind.STATUE, Vector3(2.0, 0.0, -34.0))
-	await _until(func() -> bool: return one.state == State.WARN, 5.0)
+	await _wait_for(func() -> bool: return one.state == State.WARN, 5.0)
 	_target.look_at_point(one.middle())
 	await _wait(1.0)
 	_check(_hits.is_empty() and one.state == State.WARN, "it stands right in front of you")
@@ -456,13 +448,13 @@ func test_a_statue_is_hard_in_front_and_soft_behind() -> void:
 func test_a_thrower_throws_its_head_and_waits_for_a_new_one() -> void:
 	await _hall(Vector3(0.0, 0.0, -14.0))
 	var one := _awake(MonsterKind.THROWER, Vector3(0.0, 0.0, -26.0))
-	await _until(func() -> bool: return one.state == State.WARN, 5.0)
-	await _until(func() -> bool: return one.state == State.ATTACK, 5.0)
+	await _wait_for(func() -> bool: return one.state == State.WARN, 5.0)
+	await _wait_for(func() -> bool: return one.state == State.ATTACK, 5.0)
 	_check(tree.get_nodes_in_group(ThrownHead.GROUP).size() == 1, "it flies")
-	await _until(func() -> bool: return not _hits.is_empty(), 3.0)
+	await _wait_for(func() -> bool: return not _hits.is_empty(), 3.0)
 	_check(_hits.size() == 1 and _hits[0].monster == MonsterKind.THROWER, "and gets whoever stands still")
 	_near(_target.health, 100.0 - MonsterKind.DAMAGE[MonsterKind.THROWER], 0.1, "health left")
-	var waited := await _until(func() -> bool: return one.state == State.ATTACK, 8.0)
+	var waited := await _wait_for(func() -> bool: return one.state == State.ATTACK, 8.0)
 	_check(waited > Thrower.RESTS, "the next one takes a while")
 
 
@@ -472,14 +464,14 @@ func test_a_bat_sends_the_head_back() -> void:
 	_target.carry([0, bat] as Array[int])
 	_target.take_out(bat)
 	var one := _awake(MonsterKind.THROWER, Vector3(0.0, 0.0, -26.0))
-	await _until(func() -> bool: return not tree.get_nodes_in_group(ThrownHead.GROUP).is_empty(), 5.0)
+	await _wait_for(func() -> bool: return not tree.get_nodes_in_group(ThrownHead.GROUP).is_empty(), 5.0)
 	var head: ThrownHead = tree.get_nodes_in_group(ThrownHead.GROUP)[0]
-	await _until(func() -> bool: return head.position.distance_to(_target.eyes()) < 3.2, 3.0)
+	await _wait_for(func() -> bool: return head.position.distance_to(_target.eyes()) < 3.2, 3.0)
 	_target.look_at_point(one.middle())
 	_target.hold_fire()
-	await _until(func() -> bool: return head.turned_by != null, 0.5)
+	await _wait_for(func() -> bool: return head.turned_by != null, 0.5)
 	_check(head.turned_by == _target, "it is theirs now")
-	await _until(func() -> bool: return _slain.size() > 0, 2.0)
+	await _wait_for(func() -> bool: return _slain.size() > 0, 2.0)
 	_check(_hits.is_empty(), "nobody is hurt")
 	_check(_slain.size() == 1 and _slain[0][0] == one, "and it gets whoever threw it")
 
@@ -487,19 +479,19 @@ func test_a_bat_sends_the_head_back() -> void:
 func test_a_brute_runs_into_walls() -> void:
 	await _hall(Vector3(-3.0, 0.0, -38.0))
 	var one := _awake(MonsterKind.BRUTE, Vector3(-3.0, 0.0, -28.0))
-	await _until(func() -> bool: return one.state == State.ATTACK, 5.0)
+	await _wait_for(func() -> bool: return one.state == State.ATTACK, 5.0)
 	_target.put_at(Vector3(6.0, 0.0, -20.0))
-	await _until(func() -> bool: return one.state == State.REST, 3.0)
+	await _wait_for(func() -> bool: return one.state == State.REST, 3.0)
 	_check(_hits.is_empty(), "nobody was in its way")
 	_check(one._rests_for == Brute.DIZZY and one.position.z < -40.0, "but the wall was")
-	var waited := await _until(func() -> bool: return one.state == State.HUNT, 5.0)
+	var waited := await _wait_for(func() -> bool: return one.state == State.HUNT, 5.0)
 	_near(waited, Brute.DIZZY, 0.05, "seconds in which it does nothing")
 
 
 func test_a_brute_runs_over_whoever_stays() -> void:
 	await _hall(Vector3(-3.0, 0.0, -31.0))
 	_awake(MonsterKind.BRUTE, Vector3(-3.0, 0.0, -21.0))
-	await _until(func() -> bool: return not _hits.is_empty(), 5.0)
+	await _wait_for(func() -> bool: return not _hits.is_empty(), 5.0)
 	_check(_hits.size() == 1 and _hits[0].amount == MonsterKind.DAMAGE[MonsterKind.BRUTE], "it hurts")
 	_check(_target.state.velocity.length() > 8.0, "and throws them")
 	await _wait(1.0)
@@ -529,13 +521,13 @@ func test_the_giant_sleeps_until_somebody_comes_close() -> void:
 func test_somebody_in_the_air_gets_over_the_wave() -> void:
 	var giant := await _giant()
 	giant.turn_to(State.HUNT)
-	await _until(func() -> bool: return giant.state == State.ATTACK, 8.0)
+	await _wait_for(func() -> bool: return giant.state == State.ATTACK, 8.0)
 	_check(giant.act == Giant.Act.STOMP, "first it stomps")
-	await _until(func() -> bool: return not _hits.is_empty(), 3.0)
+	await _wait_for(func() -> bool: return not _hits.is_empty(), 3.0)
 	_check(_hits.size() == 1 and _hits[0].monster == MonsterKind.GIANT, "whoever just stands there gets it")
 	giant = await _giant()
 	giant.turn_to(State.HUNT)
-	await _until(func() -> bool: return giant.state == State.ATTACK, 8.0)
+	await _wait_for(func() -> bool: return giant.state == State.ATTACK, 8.0)
 	var away := _target.position.distance_to(giant.position)
 	await _wait((away - 1.5) / StompWave.PACE - 0.35)
 	_target.jump()
@@ -548,14 +540,14 @@ func test_the_beam_follows_and_ends_at_a_post() -> void:
 	giant.turn_to(State.HUNT)
 	giant.yaw = PI
 	giant._begin(Giant.Act.BEAM)
-	await _until(func() -> bool: return giant.state == State.ATTACK, 3.0)
-	await _until(func() -> bool: return giant.state == State.REST, 6.0)
+	await _wait_for(func() -> bool: return giant.state == State.ATTACK, 3.0)
+	await _wait_for(func() -> bool: return giant.state == State.REST, 6.0)
 	_check(_hits.size() > 8, "it burns whoever stands in it, %d times" % _hits.size())
 	giant = await _giant(Vector3(12.0, 0.0, -12.0))
 	giant.turn_to(State.HUNT)
 	giant.yaw = PI
 	giant._begin(Giant.Act.BEAM)
-	await _until(func() -> bool: return giant.state == State.REST, 8.0)
+	await _wait_for(func() -> bool: return giant.state == State.REST, 8.0)
 	_check(_hits.is_empty(), "nobody is hurt behind a post")
 
 
@@ -577,7 +569,7 @@ func test_a_strike_in_its_back_spoils_the_beam_and_then_it_spins() -> void:
 	_wound(giant, Blade.DEADLY)
 	_near(giant.health, giant.most_health() - Giant.BACKSTAB, 0.1, "it does not kill it")
 	_check(giant.act == Giant.Act.SPIN and not giant._is_beaming(), "no beam any more")
-	await _until(func() -> bool: return not _hits.is_empty(), 2.0)
+	await _wait_for(func() -> bool: return not _hits.is_empty(), 2.0)
 	_check(_hits.size() == 1, "whoever stays gets its arms")
 	_check(_target.state.velocity.length() > 8.0, "and flies")
 
@@ -601,7 +593,7 @@ func test_it_calls_the_small_ones_and_brings_new_supplies() -> void:
 	_lair.refilled.connect(_floor.refill)
 	_wound(giant, 1.0)
 	giant.health = giant.most_health() * 0.7
-	await _until(func() -> bool: return giant.act == Giant.Act.CALL and giant.state == State.ATTACK, 12.0)
+	await _wait_for(func() -> bool: return giant.act == Giant.Act.CALL and giant.state == State.ATTACK, 12.0)
 	await _physics_ticks(2)
 	_check(_lair.monsters.size() == 1 + Giant.CALLED, "%d are there" % _lair.monsters.size())
 	_check(_lair.left() == 1, "but only the big one counts")
@@ -656,7 +648,10 @@ func test_at_the_end_all_of_them_know_where_you_are() -> void:
 	await _physics_ticks(3)
 	_lair.rouse()
 	_check(_lair.monsters.size() == _plan.monsters.size(), "nobody is missing")
-	await _wait(Lair.ROUSED + 0.3)
+	await _wait(0.1)
+	var small := _lair.monsters.values().filter(func(one: Monster) -> bool: return one.kind == MonsterKind.CRAWLER)
+	_check(small.all(func(one: Monster) -> bool: return one.is_awake() or one._wakes_in < Lair.ROUSED), "the small ones come first")
+	await _wait(Lair.ROUSED + Lair.LATER.values().max())
 	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.is_awake() or one.down), "nobody sleeps through it")
 	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.prey == _target or one.down), "and nobody has to look for you")
 

@@ -156,9 +156,12 @@ func test_the_board_has_a_map_of_the_rooms_that_you_have_been_in() -> void:
 	_check(cabin_spot.y > entry_spot.y and absf(cabin_spot.x - entry_spot.x) < 0.1, "the elevator is below the first room")
 	for room in _descent.plan.rooms:
 		_check(Rect2(Vector2.ZERO, board._map.get_combined_minimum_size()).has_point(board._map.spot_of(room.middle)), "all of them fit on it")
-	_check(board._map.marks().size() == _descent.errand.chores.size(), "where there is something to do is marked from the start")
+	_check(board._map.marks().is_empty(), "nobody knows yet where there is something to do")
+	var found := _descent.errand.chores[0]
+	_descent.seen[found.job.room] = true
+	_check(board._map.marks() == [found], "but as soon as somebody has been there")
 	_finish_errand()
-	_check(board._map.marks().all(func(chore: Chore) -> bool: return not chore is Fuse), "and a fuse that is in its box is not")
+	_check(board._map.marks().is_empty() == (found is Fuse), "and a fuse that is in its box needs no mark any more")
 	_descent.go_down_to(2, 1)
 	_check(_descent.seen.is_empty(), "the next floor is a new one")
 	await _start_floor(FloorPlan.FLOORS + 1)

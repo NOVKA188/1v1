@@ -67,14 +67,7 @@ func _floor_with_fuses(seed_number: int) -> int:
 ## The ride is over at once.
 func _arrive() -> void:
 	_descent.elevator.ride_left = 0.05
-	await _until(func() -> bool: return _descent.phase != Phase.RIDE, 1.0)
-
-
-func _until(what: Callable, longest: float) -> void:
-	for i in roundi(longest * 120.0):
-		if what.call():
-			return
-		await tree.physics_frame
+	await _wait_for(func() -> bool: return _descent.phase != Phase.RIDE, 1.0)
 
 
 func _bring(kind: int, at: Vector3, state := State.HUNT) -> Monster:
@@ -277,7 +270,7 @@ func test_a_guest_does_what_there_is_to_do_along_with_the_host() -> void:
 	_tell_errand(0, -1, number)
 	await _wait(0.1)
 	_check(fuse.is_done() and _player.burden == null, "now it is where it belongs")
-	_check(_descent.what_to_do() == "Fuses 1 / %d" % _descent.plan.errand.jobs.size(), _descent.what_to_do())
+	_check(_descent.what_to_do().contains("Fuses 1 / %d" % _descent.plan.errand.count_of(ErrandPlan.Kind.FUSE)), _descent.what_to_do())
 	_tell_word(Phase.CLEAR, number, false, 40.0, 12.0)
 	await _wait(0.1)
 	_check(_descent.what_to_do() == "The elevator starts in 12", "the host also says how long that takes (%s)" % _descent.what_to_do())
@@ -380,7 +373,7 @@ func test_what_a_monster_does_to_you_only_your_game_knows() -> void:
 	await _wait(0.3)
 	_check(not _player.down, "it only warns")
 	states[0] = State.ATTACK
-	await _until(func() -> bool: return _player.down, 2.0)
+	await _wait_for(func() -> bool: return _player.down, 2.0)
 	await _wait(0.1)
 	_check(_player.down, "a statue got you")
 	var death: Array = _told(_say.DEATH)[-1]

@@ -28,7 +28,7 @@ class News:
 const Kind := ErrandPlan.Kind
 const NAMES := {Kind.FUSE: "Fuses", Kind.GENERATOR: "Generators", Kind.BREAKER: "Breakers"}
 const ORDERS := {
-	Kind.FUSE: "Bring %d fuses to the elevator", Kind.GENERATOR: "Start %d generators",
+	Kind.FUSE: "Find %d fuses and bring them here", Kind.GENERATOR: "Find and start %d generators",
 	Kind.BREAKER: "Throw %d breakers in one go",
 }
 ## Nobody picks anything up in the middle of a fight, so many seconds after a shot or a strike.
@@ -46,6 +46,10 @@ const FALL_NOISE := 20.0
 const HURRY := 6.0
 const CABLE := 0.1
 const CABLE_HIGH := 0.025
+## One cable comes all the way from the elevator, so everybody knows where to begin. All others come
+## out of the ground this many metres before the thing that they lead to, and have to be found.
+const CABLE_SHOWS := 24.0
+const SOCKET := Vector3(0.5, 0.09, 0.5)
 const DEAD_CABLE := Color("5f4416")
 const LIVE_CABLE := Color("38a862")
 
@@ -111,11 +115,15 @@ static func _make(job: ErrandPlan.Job) -> Chore:
 	return Fuse.new(job)
 
 
-## A line on the ground from the elevator to it, so nobody has to look for it everywhere.
+## A line on the ground that leads to it. Whoever comes across one does not have to look everywhere.
 func _lay_cable(job: ErrandPlan.Job) -> MeshInstance3D:
 	var way := _ways.between(Switchboard.STANDS, job.stand(), false)
-	way.insert(0, Vector2(Switchboard.AT.x, Switchboard.AT.z))
 	way.append(Vector2(job.at.x, job.at.z))
+	if job == plan.errand.nearest():
+		way.insert(0, Vector2(Switchboard.AT.x, Switchboard.AT.z))
+	else:
+		way = _end_of(way, CABLE_SHOWS)
+		PlainShapes.box(self, SOCKET, Vector3(way[0].x, SOCKET.y * 0.5, way[0].y), PlainShapes.painted(Chore.DARK))
 	var corners := PackedVector3Array()
 	for at in way:
 		var place := Vector3(at.x, 0.0, at.y)
@@ -129,6 +137,18 @@ func _lay_cable(job: ErrandPlan.Job) -> MeshInstance3D:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return PlainShapes.shape(self, mesh, Vector3.ZERO, PlainShapes.shining(DEAD_CABLE))
+
+
+## Only so many metres of it are left, up to where it leads.
+static func _end_of(way: PackedVector2Array, metres: float) -> PackedVector2Array:
+	var kept := PackedVector2Array([way[-1]])
+	for i in range(way.size() - 2, -1, -1):
+		var gap := kept[0].distance_to(way[i])
+		kept.insert(0, way[i] if gap < metres else kept[0].move_toward(way[i], metres))
+		metres -= gap
+		if metres <= 0.0:
+			break
+	return kept
 
 
 ## Flat on the ground from corner to corner. Each piece is a little longer than it has to be, so
@@ -230,8 +250,9 @@ func _on_let_go(who: Fighter) -> void:
 		asked.emit(who)
 
 
-## They put down what they carry.
+## They put down what they carry, because they need their hands for something else.
 func let_go(who: Fighter) -> void:
+	_fired_at[who.get_instance_id()] = _clock
 	for chore in chores:
 		if chore is Fuse and chore.state == Chore.State.HELD and chore.holder == who:
 			chore.put_down(self)

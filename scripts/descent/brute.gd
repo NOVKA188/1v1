@@ -50,6 +50,13 @@ func _attack(delta: float) -> void:
 		turn_to(State.REST)
 
 
+## Nothing stops it while it runs, least of all a door.
+func _gets_through(door: HeavyDoor) -> bool:
+	if state == State.ATTACK:
+		door.burst_open()
+	return state == State.ATTACK
+
+
 func _rest(_delta: float) -> void:
 	if clock >= _rests_for:
 		turn_to(State.HUNT)

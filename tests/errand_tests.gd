@@ -9,19 +9,38 @@ const SEED := 4711
 var _errand: Errand
 
 
-## Right to the first floor that is about this. Returns everything that there is to do there.
+## Right to the first floor that has this. Returns all things of that kind there.
 func _start_errand(kind: Kind) -> Array[Chore]:
-	for number in range(1, 4):
-		if FloorPlan.of(SEED, number).errand.count_of(kind):
-			await _start_floor(number, SEED)
+	var floors := range(1, 4).filter(func(number: int) -> bool: return FloorPlan.of(SEED, number).errand.count_of(kind) > 0)
+	await _start_floor(floors[0], SEED)
 	_errand = _descent.errand
-	return _errand.chores
+	return _errand.chores.filter(func(chore: Chore) -> bool: return chore.job.kind == kind)
 
 
 ## Right where somebody does it, and a moment later.
 func _go_to(who: Fighter, chore: Chore) -> void:
 	who.put_at(chore.job.stand())
 	await _wait(0.1)
+
+
+## Its place on the box next to the elevator.
+func _socket_of(chore: Chore) -> MeshInstance3D:
+	return _errand.board._signs[_errand.chores.find(chore)]
+
+
+## What the top of the screen says about these.
+func _line_of(things: String) -> String:
+	for line in _descent.what_to_do().split("\n"):
+		if line.begins_with(things):
+			return line
+	return ""
+
+
+## Everything else on this floor is done already.
+func _leave_only(kind: Kind) -> void:
+	for chore in _errand.chores:
+		if chore.job.kind != kind:
+			_errand.turn(chore, State.DONE, null, chore.position)
 
 
 # --- Fuses ----------------------------------------------------------------
@@ -68,14 +87,43 @@ func test_whoever_put_it_down_has_to_step_away_first() -> void:
 	_check(fuse.state == State.WAITS, "it stays there while they stand on it")
 	_player.put_at(fuse.position)
 	await _wait(0.1)
-	_check(fuse.holder == _player, "somebody else can take it")
+	_check(fuse.holder == _player, "somebody else can take it by now")
 	_errand.let_go(_player)
 	friend.put_at(_descent.plan.entry().middle)
 	_player.put_at(_descent.plan.entry().middle)
-	await _wait(0.1)
+	await _wait(Fuse.LIES)
 	await _go_to(friend, fuse)
 	_check(fuse.holder == friend, "and so can they once they were somewhere else")
 	_game._remove(friend)
+
+
+func test_two_people_who_fight_next_to_it_do_not_hand_it_back_and_forth() -> void:
+	var friends: Array[Fighter] = [_join(1), _join(2)]
+	var fuse: Fuse = (await _start_errand(Kind.FUSE))[0]
+	var let_go := [0]
+	for friend in friends:
+		friend.let_go.connect(func() -> void: let_go[0] += 1)
+		friend.put_at(fuse.job.stand())
+	await _wait(0.1)
+	_check(fuse.state == State.HELD, "one of them has it")
+	for friend in friends:
+		friend.hold_fire()
+	await _wait(3.0)
+	_check(let_go[0] == 1 and fuse.state == State.WAITS, "it is put down once (%d times)" % let_go[0])
+	_check(friends.all(func(friend: Fighter) -> bool: return _descent.errand._fired_at[friend.get_instance_id()] > _descent.errand._clock - 1.0), "and both of them fire")
+	for friend in friends:
+		friend.hold_fire(false)
+		_game._remove(friend)
+
+
+func test_whoever_stays_with_it_after_a_fight_takes_it_again() -> void:
+	var fuse: Fuse = (await _start_errand(Kind.FUSE))[0]
+	await _go_to(_player, fuse)
+	_errand.let_go(_player)
+	await _wait(Fuse.STAYS - 0.2)
+	_check(_player.burden == null, "not right away")
+	await _wait(0.3)
+	_check(fuse.holder == _player, "but nobody has to walk away first")
 
 
 func test_the_key_of_a_gun_puts_it_down_too() -> void:
@@ -107,13 +155,13 @@ func test_nobody_picks_anything_up_in_the_middle_of_a_fight() -> void:
 
 func test_a_fuse_belongs_into_the_box_next_to_the_elevator() -> void:
 	var chores := await _start_errand(Kind.FUSE)
-	_check(not _errand.board._signs[0].visible, "its socket is empty")
+	_check(not _socket_of(chores[0]).visible, "its socket is empty")
 	await _go_to(_player, chores[0])
 	_player.put_at(Switchboard.STANDS)
 	await _wait(0.1)
 	_check(chores[0].is_done() and _player.burden == null, "there it goes in by itself")
-	_check(_errand.board._signs[0].visible and not _errand.board._signs[1].visible, "and everybody sees how many are missing")
-	_check(_descent.what_to_do() == "Fuses 1 / %d" % chores.size(), "(%s)" % _descent.what_to_do())
+	_check(_socket_of(chores[0]).visible and not _socket_of(chores[1]).visible, "and everybody sees how many are missing")
+	_check(_line_of("Fuses") == "Fuses 1 / %d" % chores.size(), "(%s)" % _descent.what_to_do())
 
 
 func test_a_fuse_falls_where_its_carrier_goes_down() -> void:
@@ -152,7 +200,7 @@ func test_a_generator_takes_a_while_to_start() -> void:
 	_check(not chores[0].is_done(), "you have to stay next to it")
 	_between(chores[0].progress, 0.9, 0.99, "of the way")
 	await _wait(0.5)
-	_check(chores[0].is_done() and _descent.what_to_do() == "Generators 1 / %d" % chores.size(), "then it runs (%s)" % _descent.what_to_do())
+	_check(chores[0].is_done() and _line_of("Generators") == "Generators 1 / %d" % chores.size(), "then it runs (%s)" % _descent.what_to_do())
 	_player.put_at(_descent.plan.entry().middle)
 	await _wait(1.0)
 	_check(chores[0].is_done(), "and goes on by itself")
@@ -197,7 +245,7 @@ func test_breakers_fall_back_if_nobody_is_fast_enough() -> void:
 	var chores := await _start_errand(Kind.BREAKER)
 	await _go_to(_player, chores[0])
 	_check(chores[0].is_done() and _errand.time_left > Errand.EXTRA, "%.1f s for the others" % _errand.time_left)
-	_check(_descent.what_to_do() == "Breakers 1 / %d, %d s" % [chores.size(), ceili(_errand.time_left)], "you see how long (%s)" % _descent.what_to_do())
+	_check(_line_of("Breakers") == "Breakers 1 / %d, %d s" % [chores.size(), ceili(_errand.time_left)], "you see how long (%s)" % _descent.what_to_do())
 	_player.put_at(_descent.plan.entry().middle)
 	await _wait(_errand.time_left + 0.1)
 	_check(_errand.count_done() == 0 and _errand.time_left == 0.0, "then it was for nothing")
@@ -209,6 +257,7 @@ func test_breakers_fall_back_if_nobody_is_fast_enough() -> void:
 
 func test_all_of_them_in_time_hold_for_good() -> void:
 	var chores := await _start_errand(Kind.BREAKER)
+	_leave_only(Kind.BREAKER)
 	for chore in chores:
 		await _go_to(_player, chore)
 	_check(_errand.is_done() and _errand.time_left == 0.0, "nothing ticks any more")
@@ -240,14 +289,37 @@ func test_there_is_time_to_run_from_one_to_the_next() -> void:
 
 
 func test_whoever_gets_there_reads_what_there_is_to_do() -> void:
-	var said := {Kind.FUSE: "Bring %d fuses to the elevator", Kind.GENERATOR: "Start %d generators", Kind.BREAKER: "Throw %d breakers in one go"}
+	var said := {Kind.FUSE: "Find %d fuses and bring them here", Kind.GENERATOR: "Find and start %d generators", Kind.BREAKER: "Throw %d breakers in one go"}
 	for kind: Kind in said:
 		var chores := await _start_errand(kind)
-		_check(_descent.orders() == said[kind] % chores.size(), _descent.orders())
+		_check(said[kind] % chores.size() in _descent.orders().split("\n"), _descent.orders())
 	await _start_floor(FloorPlan.FLOORS, SEED)
-	_check(_descent.orders().count("\n") == 1 and _descent.what_to_do().count("\n") == 1, "one line for each kind (%s)" % _descent.orders())
+	_check(_descent.orders().count("\n") == 2 and _descent.what_to_do().count("\n") == 2, "one line for each kind (%s)" % _descent.orders())
 	await _start_floor(FloorPlan.FLOORS + 1)
 	_check(_descent.orders() == "Kill the Giant" and _descent.what_to_do() == "The Giant", "at the bottom")
+
+
+func test_one_cable_shows_the_way_from_the_start_and_the_others_have_to_be_found() -> void:
+	await _start_floor(FloorPlan.FLOORS, SEED)
+	var errand := _descent.errand
+	var from_here := 0
+	for i in errand.chores.size():
+		if errand._cables[i] == null:
+			_check(errand.chores[i] is Fuse, "only a fuse has none")
+			continue
+		var box := errand._cables[i].get_aabb()
+		var starts_here := box.grow(0.2).has_point(Vector3(Switchboard.AT.x, Errand.CABLE_HIGH, Switchboard.AT.z))
+		from_here += int(starts_here)
+		_check(box.grow(0.2).has_point(Vector3(errand.chores[i].job.at.x, Errand.CABLE_HIGH, errand.chores[i].job.at.z)), "it gets there")
+		_check(starts_here == (errand.chores[i].job == _descent.plan.errand.nearest()), "only the closest thing is easy to find")
+	_check(from_here == 1, "%d come from the elevator" % from_here)
+
+
+func test_the_end_of_a_cable_is_as_long_as_it_should_be() -> void:
+	var way := PackedVector2Array([Vector2.ZERO, Vector2(10.0, 0.0), Vector2(10.0, 5.0)])
+	_check(Errand._end_of(way, 8.0) == PackedVector2Array([Vector2(7.0, 0.0), Vector2(10.0, 0.0), Vector2(10.0, 5.0)]), "from somewhere in between")
+	_check(Errand._end_of(way, 4.0) == PackedVector2Array([Vector2(10.0, 1.0), Vector2(10.0, 5.0)]), "around no corner")
+	_check(Errand._end_of(way, 40.0) == way, "or all of it if there is no more")
 
 
 func test_each_thing_brings_the_light_of_some_rooms_back() -> void:
@@ -255,12 +327,13 @@ func test_each_thing_brings_the_light_of_some_rooms_back() -> void:
 	var lamps := _descent.built.lamps
 	var rooms := lamps.keys()
 	_check(rooms.all(func(room: RoomPlan) -> bool: return lamps[room].power == (1.0 if room.part == RoomPlan.ALONE else 0.0)), "only a few lamps work")
+	var part := _errand.chores.find(chores[0])
 	_errand.turn(chores[0], State.DONE, null, chores[0].position)
 	await _wait(0.1)
 	_check(rooms.all(func(room: RoomPlan) -> bool: return lamps[room].power == 0.0), "for a moment all of them go out")
 	await _wait(Descent.DARK)
-	_check(rooms.any(func(room: RoomPlan) -> bool: return room.part == 0), "some hang on this one")
-	_check(rooms.all(func(room: RoomPlan) -> bool: return lamps[room].power == (1.0 if room.part in [0, RoomPlan.ALONE] else 0.0)), "and only those are back")
+	_check(rooms.any(func(room: RoomPlan) -> bool: return room.part == part), "some hang on this one")
+	_check(rooms.all(func(room: RoomPlan) -> bool: return lamps[room].power == (1.0 if room.part in [part, RoomPlan.ALONE] else 0.0)), "and only those are back")
 
 
 func test_each_thing_brings_more_of_them_out_of_the_dark() -> void:
@@ -331,9 +404,27 @@ func test_at_the_end_all_of_them_come() -> void:
 	await _wait(0.1)
 	_check(lair.monsters.size() == _descent.plan.monsters.size(), "nobody is missing")
 	_player.rules.mode = MatchRules.Mode.DESCENT
-	await _wait(Lair.ROUSED + 0.2)
+	await _wait(Lair.ROUSED + Lair.LATER.values().max())
 	_check(lair.monsters.values().all(func(one: Monster) -> bool: return one.down or one.is_awake()), "nobody sleeps")
 	_check(_descent.built.lamps.values().all(func(lamp: DepthLamp) -> bool: return lamp.is_alarm), "and every lamp is red")
+
+
+func test_in_an_alarm_the_siren_calls_and_everything_turns_red() -> void:
+	await _start_errand(Kind.FUSE)
+	var murk := _descent.murk
+	await _wait(2.0)
+	_check(not _descent.elevator._siren.playing and murk._red < 0.01, "not before")
+	_finish_errand()
+	await _wait(Elevator.SIREN_TURN * 0.5)
+	_check(_descent.elevator._siren.playing, "you hear where to run")
+	_check(_descent.built.swell > 0.95, "as loud as it gets")
+	_check(murk._red > Murk.REDDENS * 0.9 and murk._air.ambient_light_color.is_equal_approx(Murk.FAINT.lerp(DepthLamp.ALARM, murk._red / Murk.REDDENS)), "and see it")
+	await _wait(Elevator.SIREN_TURN * 0.5)
+	_check(_descent.built.swell < 0.05, "it swells up and down")
+	_player.put_at(Vector3(0.0, 0.1, 0.0))
+	_descent.elevator.start_left = 0.01
+	await _wait(Descent.WAITS + 0.2)
+	_check(not _descent.elevator._siren.playing, "on the way down it is quiet")
 
 
 func test_the_gate_shuts_in_front_of_them() -> void:
@@ -355,14 +446,17 @@ func test_the_gate_shuts_in_front_of_them() -> void:
 
 
 func test_a_floor_takes_no_kills() -> void:
-	for kind: Kind in Kind.values():
-		var chores := await _start_errand(kind)
-		var number := _descent.number
-		for chore in chores:
+	for number in range(1, 4):
+		await _start_floor(number, SEED)
+		_errand = _descent.errand
+		# Nothing else may come between two breakers.
+		var chores := _errand.chores.duplicate()
+		chores.sort_custom(func(a: Chore, b: Chore) -> bool: return a.job.kind < b.job.kind)
+		for chore: Chore in chores:
 			await _go_to(_player, chore)
-			if kind == Kind.FUSE:
+			if chore is Fuse:
 				_player.put_at(Switchboard.STANDS)
-			elif kind == Kind.GENERATOR:
+			elif chore is Generator:
 				await _wait(Generator.SECONDS)
 			await _wait(0.1)
 		_player.put_at(Vector3(0.0, 0.1, 0.0))

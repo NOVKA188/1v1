@@ -8,9 +8,8 @@ extends RefCounted
 ## A new one goes to the end, because the order of the floors is made from these numbers.
 enum Kind { FUSE, GENERATOR, BREAKER }
 
-## How many things there are to do on each floor, and how many kinds of them.
-const COUNTS: Array[int] = [2, 3, 3, 4, 5]
-const KINDS: Array[int] = [1, 1, 1, 2, 2]
+## How many things there are to do on each floor.
+const COUNTS: Array[int] = [3, 4, 5, 6, 7]
 ## With so many people there is one more.
 const ONE_MORE := 3
 ## Nothing is less deep than this share of the deepest room, or this many rooms.
@@ -59,12 +58,22 @@ static func of(plan: FloorPlan, seed_number: int, chance: RandomNumberGenerator)
 	return errand
 
 
+## The one with a cable that is the fewest doors away from the elevator, or null if there are only
+## fuses.
+func nearest() -> Job:
+	var nearest_job: Job = null
+	for job in jobs:
+		if job.kind != Kind.FUSE and (nearest_job == null or job.room.depth < nearest_job.room.depth):
+			nearest_job = job
+	return nearest_job
+
+
 func count_of(kind: Kind) -> int:
 	return jobs.filter(func(job: Job) -> bool: return job.kind == kind).size()
 
 
-## The first floors bring one after the other, in another order in each run, but nobody has to
-## hurry on the very first. Further down there are two of them at once.
+## Each of the first floors brings a new one along with the one from the floor before, in another
+## order in each run, but nobody has to hurry on the very first. Further down there are all of them.
 static func _kinds_for(seed_number: int, number: int) -> Array[Kind]:
 	var chance := RandomNumberGenerator.new()
 	chance.seed = hash([seed_number, "kinds"])
@@ -72,11 +81,12 @@ static func _kinds_for(seed_number: int, number: int) -> Array[Kind]:
 	if chance.randf() < 0.5:
 		order.reverse()
 	order.insert(1 + chance.randi() % 2, Kind.BREAKER)
-	if KINDS[number - 1] == 1:
-		return [order[number - 1]]
-	chance.seed = hash([seed_number, "kinds", number])
-	order.remove_at(chance.randi() % order.size())
-	return order
+	if number > order.size():
+		return order
+	var kinds: Array[Kind] = [order[number - 1]]
+	if number > 1:
+		kinds.append(order[number - 2])
+	return kinds
 
 
 # --- Where it is ----------------------------------------------------------

@@ -14,10 +14,16 @@ const ASIDE := Vector3(3.6, 0.0, 3.6)
 ## How far below the floor somebody dies in a hole. There have to be clouds above that.
 const BOTTOM := {DeadlyPlace.Kind.VOID: 3.6, DeadlyPlace.Kind.LAVA: 2.6, DeadlyPlace.Kind.SHARKS: 2.2}
 const DARK_CLOUDS := [Color(0.16, 0.17, 0.2), Color(0.05, 0.05, 0.07)]
+## In an alarm, so much of its light gets into rooms without a lamp.
+const LEAKS := 0.45
 
 var plan: FloorPlan
 var lamps: Dictionary[RoomPlan, DepthLamp] = {}
 var supplies: Array[SupplyBox] = []
+var doorman := Doorman.new()
+var is_alarm := false
+## How loud the siren is, from 0 to 1.
+var swell := 0.0
 
 var _next := 0
 var _posts: Dictionary[Vector3, bool] = {}
@@ -25,6 +31,7 @@ var _posts: Dictionary[Vector3, bool] = {}
 
 func _init(of_plan: FloorPlan) -> void:
 	plan = of_plan
+	add_child(doorman)
 
 
 func is_finished() -> bool:
@@ -57,12 +64,19 @@ func build_all() -> void:
 		build_next()
 
 
-## All lamps get this share of their light, but only those that have power. In an alarm, every one
-## of them glows red instead.
-func shine(share: float, errand: Errand, is_alarm: bool) -> void:
+## All lamps get this share of their light, but only those that have power. So do the doors. In an
+## alarm, every lamp glows red instead, and it is as old as that, in seconds.
+func shine(share: float, errand: Errand, alarm := 0.0) -> void:
+	is_alarm = alarm > 0.0
+	swell = Elevator.swell(alarm)
+	doorman.is_alarm = is_alarm
+	for door in doorman.doors:
+		door.has_power = is_alarm or door.rooms.any(func(room: RoomPlan) -> bool:
+			return room.part != RoomPlan.ALONE and errand.is_lit(room.part))
 	for room in lamps:
 		lamps[room].power = share if is_alarm or errand.is_lit(room.part) else 0.0
 		lamps[room].is_alarm = is_alarm
+		lamps[room].swell = swell
 
 
 ## How bright it is there because of a lamp, from 0 to 1. The elevator has one of its own.
@@ -70,7 +84,9 @@ func light_at(at: Vector3) -> float:
 	var room := plan.room_at(at)
 	if room == null:
 		return 1.0
-	return lamps[room].glow if lamps.has(room) else 0.0
+	if lamps.has(room):
+		return lamps[room].glow
+	return LEAKS * swell if is_alarm else 0.0
 
 
 func refill() -> void:
@@ -112,6 +128,8 @@ func _add_walls(painter: Node3D, room: RoomPlan) -> void:
 		var has_next := plan.neighbour(room, side) != null
 		if side < 2 or not has_next:
 			_add_wall(painter, room, side)
+		if side < 2 and has_next and room.doors.get(side, Vector2.ZERO).y == RoomPlan.DOOR:
+			doorman.add(plan, room, side)
 	for corner: Vector3 in [Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(-1, 0, 1)]:
 		var at := room.middle + corner * RoomPlan.PITCH * 0.5
 		if not _posts.has(at):

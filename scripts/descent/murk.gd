@@ -1,9 +1,9 @@
 class_name Murk
 extends Node3D
 ## The fog on the floors below. It hides what is further away, takes on the light of the lamp in
-## the room that you are in, and glows where you point your light. It is the plainest kind of fog
-## there is, so it costs next to nothing. Nothing behind it is drawn at all, which makes up for
-## how big the floors are.
+## the room that you are in, and glows where you point your light. In an alarm it is red, and so is
+## everything else. It is the plainest kind of fog there is, so it costs next to nothing. Nothing
+## behind it is drawn at all, which makes up for how big the floors are.
 
 ## Where it begins and where it hides everything, in metres, and how quickly it gets thick.
 const FROM := 1.0
@@ -20,6 +20,12 @@ const HIDES := 16.0
 ## How much of its colour there is without a lamp and right below one.
 const DARK := 0.035
 const LIT := 0.3
+## How far it turns red in an alarm.
+const REDDENS := 0.85
+## The faint light that is everywhere, and how bright it gets in an alarm while the siren is loud.
+const FAINT := Color(0.5, 0.6, 0.85)
+const FAINTLY := 0.09
+const ALARMING := 0.6
 ## How much of the light that you carry comes back from it.
 const GLOW := 0.09
 ## How quickly it follows the light, per second.
@@ -44,6 +50,7 @@ var _air: Environment
 var _camera: Camera3D
 var _saw_as_far := 0.0
 var _light := 0.0
+var _red := 0.0
 ## Shines at the camera from ahead and on nothing else. That is what the fog glows from.
 var _halo := DirectionalLight3D.new()
 ## Where nothing is left to see, there still has to be fog.
@@ -94,10 +101,14 @@ func _process(delta: float) -> void:
 	if lifts:
 		_air.fog_depth_end = move_toward(_air.fog_depth_end, LIFTS_TO, (LIFTS_TO - TO_BELOW) / LIFTS_FOR * delta)
 	_backdrop.scale = Vector3.ONE * (_air.fog_depth_end + BEYOND * 0.5)
-	_light = lerpf(_light, built.light_at(global_position), 1.0 - exp(-PACE * delta))
-	var color := built.plan.theme.fog * lerpf(DARK, LIT, _light)
+	var share := 1.0 - exp(-PACE * delta)
+	_light = lerpf(_light, built.light_at(global_position), share)
+	_red = lerpf(_red, REDDENS if built.is_alarm else 0.0, share)
+	var color := built.plan.theme.fog.lerp(DepthLamp.ALARM, _red) * lerpf(DARK, LIT, _light)
 	_air.fog_light_color = color
 	_air.background_color = color
+	_air.ambient_light_color = FAINT.lerp(DepthLamp.ALARM, _red / REDDENS)
+	_air.ambient_light_energy = lerpf(FAINTLY, ALARMING * built.swell, _red / REDDENS)
 	_glow_from(camera)
 
 

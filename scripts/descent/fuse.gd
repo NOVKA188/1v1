@@ -4,10 +4,13 @@ extends Chore
 ## and it belongs into the box next to the elevator. It glows and beeps, so it can be found in the
 ## dark.
 
-## How close somebody has to come, in metres, and how far whoever put it down has to go before
-## they take it again.
+## How close somebody has to come, in metres. Whoever put it down has to go that far before they
+## take it again, or stay there for so many seconds. Nobody else takes it right away either, because
+## it is put down when there is something to shoot at.
 const TAKES := 1.1
 const LEAVES := 1.7
+const STAYS := 3.0
+const LIES := 1.0
 const HIGH := 0.12
 ## On the ground it is so many times as big as in your hands, or nobody would see it.
 const BIGGER := 1.9
@@ -24,8 +27,9 @@ var _beep: AudioStreamPlayer3D
 var _wait := 0.0
 ## Where whoever carries it last stood on solid ground.
 var _ground := Vector3.ZERO
-## Whoever has just put it down.
+## Whoever has put it down last, and how many seconds ago.
 var _tired: Fighter
+var _down_for := INF
 
 
 func _init(what: ErrandPlan.Job) -> void:
@@ -41,12 +45,13 @@ func _init(what: ErrandPlan.Job) -> void:
 	_beep = PlainShapes.voice(self, preload("res://audio/fuse_beep.wav"), -4.0, 6.0)
 
 
-func step(errand: Errand, living: Array[Fighter], _delta: float) -> void:
-	if not is_instance_valid(_tired) or not is_close(_tired, position, LEAVES):
+func step(errand: Errand, living: Array[Fighter], delta: float) -> void:
+	_down_for += delta
+	if not is_instance_valid(_tired) or _down_for > STAYS or not is_close(_tired, position, LEAVES):
 		_tired = null
 	if state == State.HELD:
 		_go_along(errand)
-	elif state == State.WAITS and errand.decides:
+	elif state == State.WAITS and errand.decides and _down_for > LIES:
 		for who in living:
 			if who != _tired and is_close(who, position, TAKES) and errand.is_free(who):
 				errand.turn(self, State.HELD, who, position)
@@ -70,6 +75,7 @@ func _go_along(errand: Errand) -> void:
 ## They have had enough of it.
 func put_down(errand: Errand) -> void:
 	_tired = holder
+	_down_for = 0.0
 	errand.turn(self, State.WAITS, null, _ground)
 
 

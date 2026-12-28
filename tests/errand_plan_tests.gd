@@ -38,25 +38,27 @@ func test_with_more_people_there_is_more_to_do() -> void:
 		_check(plan.errand.jobs.size() == ErrandPlan.COUNTS[plan.number - 1] + 1, "one more on floor %d" % plan.number)
 
 
-func test_the_first_three_floors_each_bring_something_else() -> void:
+func test_each_of_the_first_three_floors_brings_something_new() -> void:
 	var first := {}
 	for seed_number in 40:
 		var seen := []
 		for number in range(1, 4):
 			var kinds := _kinds_on(FloorPlan.of(seed_number, number))
-			_check(kinds.size() == 1 and kinds[0] not in seen, "floor %d is about one new thing" % number)
-			seen.append_array(kinds)
+			_check(kinds.size() == mini(number, 2), "%d kinds on floor %d" % [kinds.size(), number])
+			_check(kinds.filter(func(kind: Kind) -> bool: return kind not in seen).size() == 1, "one of them is new")
+			for kind: Kind in kinds:
+				if kind not in seen:
+					seen.append(kind)
 		first[seen[0]] = true
 	_check(first.keys().size() == 2 and not first.has(Kind.BREAKER), "nobody has to hurry on the first one, but it is not always the same")
 
 
-func test_further_down_there_are_two_kinds_of_things_to_do() -> void:
+func test_further_down_there_is_everything_to_do() -> void:
 	for plan in _all_plans():
-		if plan.number > 3:
-			var kinds := _kinds_on(plan)
-			_check(kinds.size() == 2, "%d kinds on floor %d" % [kinds.size(), plan.number])
-			for kind: Kind in kinds:
-				_check(plan.errand.count_of(kind) >= 2, "and at least two of each")
+		var kinds := _kinds_on(plan)
+		_check(plan.number <= 3 or kinds.size() == 3, "%d kinds on floor %d" % [kinds.size(), plan.number])
+		for kind: Kind in kinds:
+			_check(plan.errand.count_of(kind) >= 2, "and at least two of each")
 
 
 func test_nothing_is_right_next_to_the_elevator_or_to_something_else() -> void:
@@ -67,6 +69,22 @@ func test_nothing_is_right_next_to_the_elevator_or_to_something_else() -> void:
 				_check(job.room.depth >= ErrandPlan.LEAST_DEPTH, "%d doors away on floor %d" % [job.room.depth, plan.number])
 				_check(job.room not in rooms and plan.room_at(job.stand()) == job.room, "each one has a room to itself")
 				rooms.append(job.room)
+
+
+func test_nobody_finds_supplies_right_next_to_something_to_do() -> void:
+	for plan in _all_plans(4):
+		var rooms := plan.errand.jobs.map(func(job: ErrandPlan.Job) -> RoomPlan: return job.room)
+		_check(plan.supplies.all(func(spot: FloorPlan.Spot) -> bool: return plan.room_at(spot.at) not in rooms), "they lie elsewhere on floor %d" % plan.number)
+
+
+func test_the_first_cable_leads_to_the_closest_thing() -> void:
+	for plan in _all_plans():
+		var first := plan.errand.nearest()
+		var others := plan.errand.jobs.filter(func(job: ErrandPlan.Job) -> bool: return job.kind != Kind.FUSE)
+		if others.is_empty():
+			_check(first == null, "nothing leads to a fuse")
+		else:
+			_check(first in others and others.all(func(job: ErrandPlan.Job) -> bool: return job.room.depth >= first.room.depth), "%d doors away" % first.room.depth)
 
 
 func test_somebody_can_walk_up_to_all_of_it() -> void:
@@ -124,5 +142,6 @@ func test_somebody_else_comes_with_each_thing_that_is_done() -> void:
 				waves[spot.wave] = waves.get(spot.wave, 0) + 1
 			_check(waves.keys().max() == last, "some come at the very end on floor %d" % plan.number)
 			_check(waves[0] >= plan.monsters.size() * 0.45 and waves[0] <= plan.monsters.size() * 0.7, "%d of %d are there at first" % [waves[0], plan.monsters.size()])
-			for wave in range(1, last + 1):
+			for wave in range(1, last - 1):
 				_check(waves.get(wave, 0) > 0, "somebody comes with number %d on floor %d" % [wave, plan.number])
+			_check(not waves.has(last - 1), "nobody comes with the last thing alone, because everybody does")

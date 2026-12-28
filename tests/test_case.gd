@@ -105,6 +105,15 @@ func _wait(seconds: float) -> void:
 	await _physics_ticks(ceili(seconds * Engine.physics_ticks_per_second))
 
 
+## Until that is true, but no longer than so many seconds. Returns how many it took.
+func _wait_for(what: Callable, longest: float) -> float:
+	var ticks := 0
+	while not what.call() and ticks < longest * 120.0:
+		await tree.physics_frame
+		ticks += 1
+	return ticks / 120.0
+
+
 ## How many times this sound has begun somewhere in there, except for those that already
 ## played before.
 func _sounds_in(place: Node, file: String, before: Array[Node] = []) -> int:

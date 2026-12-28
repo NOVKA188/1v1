@@ -12,11 +12,9 @@ const PACE := 26.0
 ## Seconds that one flicker takes on average, and how long it stays on in between.
 const FLICKER := 0.09
 const REST := 2.6
-## In an alarm, they swell up and down like this: how bright that is at most, and how quickly it
-## goes, in radians per second.
+## In an alarm, they swell up and down between these two along with the siren.
 const ALARM := Color("ff2d1f")
-const ALARM_GLOW := 0.55
-const ALARM_PACE := PI * 0.5
+const ALARM_GLOW := Vector2(0.06, 1.0)
 
 var color := Color.WHITE
 var flickers := false
@@ -25,6 +23,8 @@ var height := 5.0
 ## Something else turns all of them down, from 1 to 0.
 var power := 1.0
 var is_alarm := false
+## How loud the siren is right now, from 0 to 1.
+var swell := 0.0
 ## How bright it is right now, from 0 to 1.
 var glow := 0.0
 
@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 			_wait = randf_range(0.3, 1.8) * FLICKER if goes_out or randf() < 0.6 else randf_range(0.2, 1.8) * REST
 	var wanted := _wanted
 	if is_alarm:
-		wanted = ALARM_GLOW * (0.55 - 0.45 * cos(Time.get_ticks_msec() * 0.001 * ALARM_PACE))
+		wanted = lerpf(ALARM_GLOW.x, ALARM_GLOW.y, swell)
 	glow = lerpf(glow, wanted * power, 1.0 - exp(-PACE * delta))
 	if _light == null:
 		return

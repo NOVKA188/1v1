@@ -48,10 +48,10 @@ func _with_a_friend() -> Fighter:
 
 
 ## Somebody who only stands where a test puts them.
-func _join() -> Fighter:
+func _join(seat := 1) -> Fighter:
 	var friend: Node3D = preload("res://scenes/bot.tscn").instantiate()
 	friend.set_script(Dummy)
-	_game._add(friend, 1)
+	_game._add(friend, seat)
 	return friend
 
 
