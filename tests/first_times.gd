@@ -290,8 +290,10 @@ func _go_below() -> void:
 		has_burst = has_burst or await _let_a_lamp_burst(descent.built)
 		if number == Director.FOLLOWS_FROM:
 			await _meet_the_stalker(descent)
+			await _ride_past_it(descent.elevator)
 		await _do_something_new(descent, seen)
 	_check(seen.size() == ErrandPlan.Kind.size(), "You have done everything that there is to do")
+	await _let_it_go_by(descent)
 	_check(has_burst, "You have been below a lamp that bursts")
 	await _meet_the_giant(descent)
 
@@ -349,6 +351,32 @@ func _see_the_shaft(elevator: Elevator) -> void:
 	await _look("Somebody in the shaft", elevator.shaft.show_stranger)
 	_check(not elevator.is_covered() and elevator.is_riding(), "The floor is still the old one")
 	elevator.shaft.stranger.hide()
+
+
+## Once more on a floor that is already there, so nothing else is new.
+func _ride_past_it(elevator: Elevator) -> void:
+	_me.put_at(Vector3(0.0, 0.0, 1.0))
+	_me.yaw = 0.0
+	elevator.ride(4.0, Elevator.Ride.PAST_IT)
+	await _look("The shaft has no wall any more", func() -> void: pass, elevator.ride_time * 0.3)
+	_check(elevator.beyond.visible, "Something is there")
+	await _look("It looks in", func() -> void: pass, elevator.ride_time * 0.35)
+	_check(elevator.beyond.open == 1.0, "It is awake")
+	await _look("The gate opens again", func() -> void: elevator.ride_left = 0.05, BEFORE)
+
+
+## On the last floor before the bottom, because that is where most of it can be seen.
+func _let_it_go_by(descent: Descent) -> void:
+	var room := descent.plan.entry().middle
+	_me.put_at(room)
+	_me.pitch = -0.8
+	await _look("Something goes by below", descent.lair.go_by_below.bind(_me, room + Vector3.FORWARD * 8.0), 1.5)
+	var beneath := descent.lair.beneath
+	_check(beneath.state == Beneath.State.STAYS, "It has found you")
+	await _look("It looks up", func() -> void: pass, 1.5)
+	await _look("It goes on", beneath.leave, 1.0)
+	beneath.queue_free()
+	_me.pitch = 0.0
 
 
 ## It follows you, comes for you, and is gone again.
@@ -445,8 +473,12 @@ func _meet_the_giant(descent: Descent) -> void:
 		await _look("It does what it can", func() -> void:
 			giant.act = act
 			giant.turn_to(Monster.State.ATTACK), 0.6)
-	await _look("It falls", giant.die.bind(_hit(DEADLY, _me)), Descent.FALLS + 0.5)
-	_check(descent.is_won, "You made it out")
+	await _look("It falls", giant.die.bind(_hit(DEADLY, _me)), 1.0)
+	_me.pitch = -0.4
+	for moment: Array in [["All light goes out", Awakening.GOES_DARK], ["The ground shines", Awakening.OPENS],
+			["It opens", Awakening.BLACK - 1.0], ["Everything is black", Awakening.ENDS]]:
+		await _look(moment[0], func() -> void: pass, moment[1] - descent.awakening.time + SOON)
+	_check(descent.is_won, "And that was all of it")
 
 
 func _bite(who: Fighter) -> Hit:

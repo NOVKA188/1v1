@@ -198,10 +198,11 @@ func test_the_first_ride_is_calm_and_no_run_has_the_same_scare_twice() -> void:
 	var firsts := {}
 	for seed_number in SEEDS:
 		_check(Elevator.ride_to(1, seed_number) == Ride.CALM, "nothing happens at first")
-		var rides := range(2, FloorPlan.FLOORS + 1).map(func(number: int) -> Ride: return Elevator.ride_to(number, seed_number))
+		var rides := range(2, FloorPlan.FLOORS + 2).map(func(number: int) -> Ride: return Elevator.ride_to(number, seed_number))
 		for ride: Ride in Ride.values():
 			_check(rides.count(ride) == 1, "each of them once")
-		_check(rides == range(2, FloorPlan.FLOORS + 1).map(func(number: int) -> Ride: return Elevator.ride_to(number, seed_number)), "and every game has the same")
+		_between(rides.find(Ride.PAST_IT) + 2, Elevator.GOES_PAST_IT.x, Elevator.GOES_PAST_IT.y, "is the floor to which the wall ends")
+		_check(rides == range(2, FloorPlan.FLOORS + 2).map(func(number: int) -> Ride: return Elevator.ride_to(number, seed_number)), "and every game has the same")
 		firsts[rides[0]] = true
 	_check(firsts.size() > 2, "nobody knows which one is next")
 
@@ -213,6 +214,7 @@ func test_whatever_happens_the_shaft_hides_the_floor() -> void:
 		while elevator.is_riding():
 			var low := elevator.shaft.position.y
 			missed += int(elevator.is_covered() and (low > 0.0 or low + Shaft.WAY < RoomPlan.DOOR_HEIGHT))
+			missed += int(elevator.shaft.is_open() and not elevator.beyond.visible)
 			await _physics_ticks(1)
 		_check(missed == 0, "%s: %d ticks in which somebody could see it" % [Ride.find_key(ride), missed])
 		await _arrive()
@@ -272,6 +274,32 @@ func test_somebody_stands_in_the_shaft_and_is_gone() -> void:
 	elevator.ride(0.5, Ride.STUCK)
 	await _ride_until(Elevator.SEEN.x + 0.03)
 	_check(not elevator.shaft.stranger.visible, "nobody comes on any other ride")
+	await _arrive()
+
+
+func test_the_wall_of_the_shaft_ends_and_something_is_there() -> void:
+	var elevator := await _begin_ride(Ride.PAST_IT)
+	var beyond := elevator.beyond
+	_check(not beyond.visible, "at first there is a wall")
+	await _ride_until(0.3)
+	_check(beyond.visible and beyond._sound.playing and beyond.open == 0.0, "then there is none, and it is shut")
+	_check(beyond.eye_at().y < Beyond.EYE.y - 1.0, "its eye is still further down")
+	await _ride_until(Elevator.WAKES_IT - 0.01)
+	_check(elevator.is_dark() and not elevator._hum.playing and beyond.open == 0.0, "it stops there, in the dark")
+	_near(beyond.eye_at().y, Beyond.EYE.y, 0.05, "right in front of it")
+	await _wait(Beyond.LIDS + 0.2)
+	_check(beyond.open == 1.0 and beyond._light.light_energy > 1.0, "and then it looks in")
+	var before := beyond.looks.x
+	_player.put_at(_player.position + Vector3.RIGHT * 1.5)
+	await _wait(0.8)
+	_check(beyond.looks.x > before + 0.1, "at you (%.2f instead of %.2f)" % [beyond.looks.x, before])
+	await _ride_until(0.95)
+	_check(not beyond.visible and not beyond._sound.playing, "until there is a wall again")
+	await _arrive()
+	_check(_player.health == _player.most_health(), "and nobody was hurt")
+	elevator.ride(0.5, Ride.CALM)
+	await _ride_until(0.5)
+	_check(not beyond.visible and not elevator.shaft.is_open(), "it only happens on that ride")
 	await _arrive()
 
 

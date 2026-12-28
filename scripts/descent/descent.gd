@@ -3,7 +3,7 @@ extends Node3D
 ## Runs a match on the floors below, in which all of you are on the same side. An elevator takes
 ## you from one floor to the next. Each one is dark and full of monsters, and takes the elevator
 ## its power. Once somebody brings it back, the floor falls away behind you, and all of you have to
-## run. At the bottom waits the biggest of all.
+## run. At the bottom waits the biggest of all, or so it seems.
 ##
 ## In an online match the host decides what happens to the elevator, to the errand and to the
 ## monsters. Every game builds the same floors by itself, because all that it takes is a few
@@ -34,8 +34,6 @@ const GOES_DARK := 1.6
 const WAITS := 0.8
 ## Nobody could help any more for that long.
 const GIVES_UP := 1.5
-## How long you see the biggest of them fall before the run is over.
-const FALLS := 4.0
 ## Everybody starts with so many boxes of shots for each gun, besides what is in it.
 const BOXES := 2
 ## On the way down everybody gets back to this share of their health, if they had less.
@@ -84,6 +82,7 @@ var ways: Ways
 var errand: Errand
 var lair: Lair
 var collapse: Collapse
+var awakening: Awakening
 var elevator: Elevator
 var rescue := Rescue.new()
 var hush := Hush.new()
@@ -270,7 +269,7 @@ func _pull_out_whoever_is_down() -> void:
 func _wait_for_everybody(delta: float) -> void:
 	var is_ready := plan.is_bottom() or collapse.is_over() and _living() or _is_everybody_on_board()
 	_ready_for = _ready_for + delta if is_ready else 0.0
-	if _decides and _ready_for >= (FALLS if plan.is_bottom() else WAITS):
+	if _decides and _ready_for >= (Awakening.ENDS if plan.is_bottom() else WAITS):
 		_leave()
 
 
@@ -345,6 +344,8 @@ func _go_on_with_ride() -> void:
 func _find_it_clear(already_fallen := 0) -> void:
 	if plan.is_bottom():
 		murk.lifts = true
+		awakening = Awakening.new(plan.middle_of_hall(), FloorPlan.HALL_HEIGHT, murk)
+		built.add_child(awakening)
 	else:
 		elevator.start_up()
 		lair.rouse()
@@ -417,6 +418,7 @@ func _leave_floor() -> void:
 		errand = null
 		lair = null
 		collapse = null
+		awakening = null
 		murk.built = null
 		hush.built = null
 		hush.lair = null
@@ -555,12 +557,23 @@ func _shine(delta: float) -> void:
 	if built:
 		built.shine(power, errand, _alarm_for)
 		built.cabin_light = elevator.light()
+	var beneath := lair.beneath if lair else null
 	for room in built.lamps if stalker else []:
 		built.lamps[room].power *= stalker.light_left(room.middle)
+	for room in built.lamps if beneath else []:
+		built.lamps[room].power *= beneath.light_left(room.middle)
+	for room in built.lamps if awakening else []:
+		built.lamps[room].power *= awakening.light_left()
+	if awakening and awakening.light_left() == 0.0:
+		hush.hold_breath()
 	for torch: Torch in _torches.values():
 		torch.spared = 0.0 if _blink_left > 0.0 else 1.0
 		if stalker and is_instance_valid(torch.who):
 			torch.spared *= stalker.light_left(torch.who.position)
+		if beneath and is_instance_valid(torch.who):
+			torch.spared *= beneath.torch_left(torch.who.position)
+		if awakening:
+			torch.spared *= awakening.torch_left()
 		if elevator.is_dark():
 			torch.power = move_toward(torch.power, 0.0, delta * QUICKLY)
 		else:

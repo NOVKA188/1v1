@@ -78,7 +78,8 @@ static func warm_up(near: Fighter) -> void:
 	for sample: Array in [
 		[CapsuleMesh.new(), DeadBody.new_skin()], [CapsuleMesh.new(), glass],
 		[CapsuleMesh.new(), PlayerBody.SEEN_THROUGH], [BoxMesh.new(), thread], [SphereMesh.new(), thread],
-		[QuadMesh.new(), GreatEye.new_look()], [WayOut.shape_of(corners, PackedVector2Array([Vector2.ONE, Vector2.ONE, Vector2.ONE])), WayOut.new_look()],
+		[QuadMesh.new(), GreatEye.new_look()], [QuadMesh.new(), Beyond.new_look()],
+		[WayOut.shape_of(corners, PackedVector2Array([Vector2.ONE, Vector2.ONE, Vector2.ONE])), WayOut.new_look()],
 	]:
 		var look := MeshInstance3D.new()
 		look.mesh = sample[0]

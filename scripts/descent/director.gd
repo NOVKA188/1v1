@@ -7,7 +7,8 @@ extends RefCounted
 
 enum Mood { BUILDS, FADES, RESTS }
 
-## So much health lost at once is as bad as it gets, and so is the Stalker coming for somebody.
+## So much health lost at once is as bad as it gets. So is the Stalker coming for somebody, or
+## something going by below.
 const WOUND := 60.0
 ## Whoever is awake this close to somebody, in metres, makes it so much worse.
 const CLOSE := 9.0
@@ -31,6 +32,11 @@ const HURT := Vector2(65.0, 95.0)
 const SOONER := 12.0
 ## The first floor on which it follows you.
 const FOLLOWS_FROM := 2
+## Seconds until something goes by below for the first time on a floor, and until it does so again.
+## How often that happens on each floor, because nobody is afraid of what they know.
+const STIRS := Vector2(30.0, 60.0)
+const STIRS_AGAIN := Vector2(80.0, 130.0)
+const OFTEN: Array[int] = [1, 1, 1, 2, 2]
 
 var mood := Mood.BUILDS
 ## How bad it is right now, from 0 to 1.
@@ -38,6 +44,7 @@ var strain := 0.0
 ## Seconds since something has last been done here, and until the Stalker comes.
 var dawdled := 0.0
 var comes_in := randf_range(FIRST.x, FIRST.y)
+var stirs_in := randf_range(STIRS.x, STIRS.y)
 
 ## Seconds until it lets something new begin again.
 var _rests_for := 0.0
@@ -45,6 +52,7 @@ var _rests_for := 0.0
 var _health: Dictionary[int, float] = {}
 var _wounds: Dictionary[int, float] = {}
 var _has_shown_itself := false
+var _stirred := 0
 var _is_through := false
 var _lair: Lair
 
@@ -60,7 +68,9 @@ func think(seconds: float) -> void:
 	strain = _worst(seconds)
 	_change_mood(seconds)
 	dawdled += seconds
-	if mood == Mood.BUILDS and _lair.stalker() == null:
+	if _may_come():
+		_stir(seconds)
+	if _may_come():
 		_follow(seconds)
 	if dawdled >= DAWDLED and _may_come():
 		dawdled = 0.0
@@ -85,7 +95,7 @@ func raise_alarm() -> void:
 func _worst(seconds: float) -> float:
 	var is_hunted := _lair.stalker() != null and _lair.stalker().is_after_somebody()
 	var is_short := Nearby.all(Fighter.GROUP, _lair).size() > _lair.living.size()
-	var worst := 1.0 if is_hunted else SOMEBODY_DOWN if is_short else 0.0
+	var worst := 1.0 if is_hunted or _lair.beneath else SOMEBODY_DOWN if is_short else 0.0
 	for who in _lair.living:
 		var id := who.get_instance_id()
 		var lost := maxf(_health.get(id, who.health) - who.health, 0.0)
@@ -115,7 +125,17 @@ func _change_mood(seconds: float) -> void:
 
 ## One thing after the other.
 func _may_come() -> bool:
-	return mood == Mood.BUILDS and _lair.stalker() == null
+	return mood == Mood.BUILDS and _lair.stalker() == null and _lair.beneath == null
+
+
+## Only while nothing else goes on, or nobody would notice.
+func _stir(seconds: float) -> void:
+	stirs_in -= seconds
+	if stirs_in <= 0.0 and strain < LITTLE and _stirred < OFTEN[_lair.plan.number - 1]:
+		_lair.stir()
+	if _lair.beneath:
+		_stirred += 1
+		stirs_in = randf_range(STIRS_AGAIN.x, STIRS_AGAIN.y)
 
 
 # --- The Stalker ----------------------------------------------------------

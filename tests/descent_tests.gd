@@ -169,6 +169,37 @@ func test_the_fog_lifts_once_the_giant_is_dead() -> void:
 	_check(_descent.phase == Phase.CLEAR and air.fog_depth_end > Murk.TO_BELOW + 1.0, "bit by bit")
 
 
+func test_the_giant_only_stood_on_it() -> void:
+	await _start_floor(FloorPlan.FLOORS + 1)
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(0.2)
+	var air := _descent.get_world_3d().environment
+	_descent.lair.monsters[0].die(null)
+	await _wait(Awakening.GOES_DARK - 0.3)
+	var end := _descent.awakening
+	_check(end != null and end.light_left() == 1.0, "for a moment all is well")
+	await _wait(0.8)
+	_check(_descent.built.lamps.values().all(func(lamp: DepthLamp) -> bool: return lamp.power == 0.0), "then all lamps go out")
+	_check(_torch_power() < 0.5, "even your own gets weak (%.2f)" % _torch_power())
+	_check(not _descent.is_won and _descent.phase == Phase.CLEAR, "it is not over yet")
+	var felt: Array[float] = []
+	_player.shaken.connect(func(strength: float) -> void: felt.append(strength))
+	await _wait(Awakening.BLACK - end.time - 0.2)
+	_check(end._voice.playing and air.tonemap_exposure == 1.0, "it has a voice")
+	_check(felt.size() > 10 and felt[-1] > felt[0] * 2.0, "and all of you are shaken more and more (%s)" % [felt.slice(0, 3) + felt.slice(-2)])
+	await _wait(0.4)
+	_check(air.tonemap_exposure == 0.0 and not end._voice.playing, "then there is nothing left to see or to hear")
+	await _wait(Awakening.ENDS - end.time + 0.1)
+	_check(_descent.phase == Phase.OVER and _descent.is_won, "and that was it")
+	_check(_player.health == _player.most_health(), "nobody was hurt")
+	await _start_floor(1)
+	_check(_descent.awakening == null and air.tonemap_exposure == 1.0, "the next run begins with light")
+
+
+func _torch_power() -> float:
+	return _descent._torches[_player.get_instance_id()].shines
+
+
 func test_no_errand_makes_the_fog_any_thinner() -> void:
 	await _start_floor(1)
 	var air := _descent.get_world_3d().environment

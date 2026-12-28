@@ -8,8 +8,8 @@ extends Node
 ## the second, in metres.
 const HUNTED := 0.7
 const HUNTS := Vector2(24.0, 5.0)
-## So do somebody who sleeps closer than this, the dark, nobody around you, wounds, full hands, and
-## an alarm.
+## So do somebody who sleeps closer than this, the dark, nobody around you, wounds, full hands, an
+## alarm, and what goes by below you.
 const SLEEPS := 9.0
 const SLEEPER := 0.2
 const IN_THE_DARK := 0.12
@@ -17,6 +17,7 @@ const BY_YOURSELF := 0.1
 const WOUNDS := 0.25
 const FULL_HANDS := 0.12
 const ALARM := 0.45
+const FAR_TOO_BIG := 0.85
 ## Between these two, wounds count more and more.
 const HEALTH := Vector2(60.0, 20.0)
 ## Seconds that it takes to grow from nothing to everything, and to go away again.
@@ -110,6 +111,8 @@ func _add_up(who: Fighter, living: Array[Fighter], built: BuiltFloor, lair: Lair
 		sum += FULL_HANDS
 	if built.is_alarm:
 		sum += ALARM
+	if lair.beneath:
+		sum += FAR_TOO_BIG * lair.beneath.closeness(who.position)
 	sum += WOUNDS * clampf(inverse_lerp(HEALTH.x, HEALTH.y, who.health), 0.0, 1.0)
 	return minf(sum, 1.0)
 

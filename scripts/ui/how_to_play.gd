@@ -100,6 +100,7 @@ const CHAPTERS := {
 		["The map", "It shows the rooms that any of you have been in, with what lies there and what there is to do. Light rooms have power. Below it stands the name of the room that you are in. {scores} shows a bigger one"],
 		["Groans far away", "They come from where the closest one is. What you hear close by may not be there at all"],
 		["Lights out", "Something is done, and somebody else is on their way. If nothing gets done for 80 seconds, a few of them find you, too"],
+		["Everything is silent", "Then even the monsters do not dare to move for a while. A shot is not a good idea"],
 		["Crawler", "Small, quick and never alone. It screeches before it leaps, so step aside or hit it then"],
 		["Statue", "It only moves while nobody looks at it, and shots in its front do little. One of you keeps an eye on it while the other gets behind it. Many are only made of stone"],
 		["Thrower", "Throws its own shining head, which bursts. A baseball bat sends it back"],

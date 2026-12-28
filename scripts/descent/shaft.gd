@@ -3,6 +3,9 @@ extends Node3D
 ## What goes by in front of the elevator's gate on its way down: a long wall with lamps, and the
 ## doors of floors where it does not stop. In the last of them somebody may stand. It hides that
 ## behind it one floor is swapped for the next.
+##
+## On one ride there is another wall, which has no doors but ends, and goes on again far below. What
+## is in between only the rails go through. See Beyond.
 
 ## Metres that the wall goes up on the way.
 const WAY := 34.0
@@ -28,18 +31,29 @@ const GLOOM := Color("8fb0c4")
 const GLOOM_REACH := 2.8
 const GLOOM_STRENGTH := 0.8
 
+## Where the other wall is gone, from and to, how far its ends are torn, and how wide each piece of
+## them is.
+const GONE := Vector2(5.0, 27.0)
+const TORN := 1.5
+const PIECE := 0.625
+const RAILS := 1.28
+const BRACKETS := 2.5
+
 ## Somebody who stands in the last door, and all that can be seen of them is what they are in
 ## front of.
 var stranger := Node3D.new()
 
 var _figure: StillFigure
+var _wall := ArenaPainter.new()
+var _torn_wall := ArenaPainter.new()
 
 
 func _init() -> void:
-	var painter := ArenaPainter.new()
-	for part in _parts():
-		painter.add_child(part.to_block())
-	add_child(painter)
+	for wall: Array in [[_wall, _parts()], [_torn_wall, _torn_parts()]]:
+		for part: RoomPiece in wall[1]:
+			wall[0].add_child(part.to_block())
+		add_child(wall[0])
+	tear(false)
 	var figure := Dressing.Figure.new()
 	figure.pose = Dressing.Pose.LOOMS
 	figure.yaw = PI
@@ -58,9 +72,24 @@ static func share_until(door: int) -> float:
 	return (WAY - DOORS[door]) / (WAY + HIGH)
 
 
-## So much of the way is over, from 0 to 1.
+## Where it is once so much of the way is over, from 0 to 1.
+static func height_at(share: float) -> float:
+	return -WAY + share * (WAY + HIGH)
+
+
 func go_to(share: float) -> void:
-	position.y = -WAY + share * (WAY + HIGH)
+	position.y = height_at(share)
+
+
+## Whether it is the wall that ends.
+func tear(is_torn: bool) -> void:
+	_wall.visible = not is_torn
+	_torn_wall.visible = is_torn
+
+
+## Whether some of the door has no wall in front of it because of that.
+func is_open() -> bool:
+	return _torn_wall.visible and position.y + GONE.y + TORN > 0.0 and position.y + GONE.x - TORN < HIGH
 
 
 func show_stranger() -> void:
@@ -84,6 +113,28 @@ func _parts() -> Array[RoomPiece]:
 		if DOORS.all(func(door: float) -> bool: return y < door - 0.3 or y > door + DOOR.y + 0.1):
 			parts.append(RoomPiece.new(Vector3(0.0, y, 0.12), Vector3(DOOR.x, 0.16, 0.06), LAMP).as_light(0.9))
 		y += 2.5
+	return parts
+
+
+func _torn_parts() -> Array[RoomPiece]:
+	var parts: Array[RoomPiece] = []
+	_add_wall(parts, 0.0, GONE.x - TORN, 0.0, WIDE)
+	_add_wall(parts, GONE.y + TORN, WAY, 0.0, WIDE)
+	var chance := RandomNumberGenerator.new()
+	chance.seed = 5
+	for i in roundi(WIDE / PIECE):
+		var x := (i + 0.5) * PIECE - WIDE * 0.5
+		_add_wall(parts, GONE.x - TORN, GONE.x - chance.randf() * TORN, x, PIECE)
+		_add_wall(parts, GONE.y + chance.randf() * TORN, GONE.y + TORN, x, PIECE)
+		# What held it together sticks out.
+		for y: float in [GONE.x - TORN, GONE.y - TORN * 0.4]:
+			parts.append(_look(Vector3(x + chance.randf_range(-0.2, 0.2), y, 0.0), Vector3(0.03, TORN * chance.randf_range(1.0, 1.5), 0.03), LINES))
+	for side: float in [-RAILS, RAILS]:
+		parts.append(_look(Vector3(side, 0.0, 0.16), Vector3(0.07, WAY, 0.07), FRAME))
+	var y := 1.0
+	while y < WAY:
+		parts.append(_look(Vector3(0.0, y, 0.18), Vector3(RAILS * 2.0 + 0.4, 0.05, 0.05), FRAME.darkened(0.4)))
+		y += BRACKETS
 	return parts
 
 

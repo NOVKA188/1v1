@@ -6,11 +6,14 @@ const Mood := Director.Mood
 var _director: Director
 
 
-## An empty hall on that floor. The director only looks at it when a test says so.
-func _begin(which := 3) -> void:
+## An empty hall on that floor. The director only looks at it when a test says so, and nothing goes by
+## below unless a test is about that.
+func _begin(which := 3, is_calm_below := true) -> void:
 	await _hall(Vector3(0.0, 0.0, -12.0), which)
 	_lair.set_physics_process(false)
 	_director = _lair.director
+	if is_calm_below:
+		_director.stirs_in = INF
 
 
 ## So many seconds go by, and nothing happens in them.
@@ -175,3 +178,61 @@ func test_whoever_follows_you_lets_go_once_you_have_to_run() -> void:
 	_check(not one.is_here, "but not any longer")
 	_pass(Director.AGAIN.y + 1.0)
 	_check(_lair.stalker() == null or not _lair.stalker().is_here, "and it does not come again")
+
+
+# --- What goes by below ---------------------------------------------------
+
+
+func test_something_goes_by_below_while_nothing_else_happens() -> void:
+	await _begin(1, false)
+	_pass(Director.STIRS.x - 1.0)
+	_check(_lair.beneath == null, "nobody gets a fright right after they have come in")
+	_pass(Director.STIRS.y - Director.STIRS.x + 1.5)
+	_check(_lair.beneath != null and _lair.beneath.who == _target, "then it comes for one of you")
+	_check(_director.mood != Mood.BUILDS, "and that is enough for a while")
+
+
+func test_it_waits_for_a_quiet_moment() -> void:
+	await _begin(1)
+	_director.stirs_in = 0.0
+	for i in 3:
+		_awake(MonsterKind.CRAWLER, _target.position + Vector3(3.0, 0.0, i))
+	_pass(1.0)
+	_check(_lair.beneath == null, "nobody would notice it now")
+
+
+func test_it_does_not_come_too_often() -> void:
+	for which: int in [1, FloorPlan.FLOORS]:
+		await _begin(which, false)
+		_director.comes_in = INF
+		var often := 0
+		for i in 600:
+			_director.dawdled = 0.0
+			_pass(1.0)
+			if _lair.beneath:
+				often += 1
+				_lair.beneath.free()
+		_check(often == Director.OFTEN[which - 1], "%d times in ten minutes on floor %d" % [often, which])
+
+
+func test_it_does_not_come_while_everybody_is_still_in_the_elevator() -> void:
+	await _begin(1)
+	_target.put_at(Vector3.ZERO)
+	await _physics_ticks(1)
+	_director.stirs_in = 0.0
+	_pass(1.0)
+	_check(_lair.beneath == null, "it cannot get there")
+	_target.put_at(Vector3(0.0, 0.0, -12.0))
+	await _physics_ticks(1)
+	_pass(0.2)
+	_check(_lair.beneath != null, "but it has not forgotten")
+
+
+## Something else would be too much at the same time.
+func test_the_stalker_stays_away_from_it() -> void:
+	await _begin()
+	_lair.stir()
+	_director.comes_in = 0.0
+	_director.mood = Mood.BUILDS
+	_pass(0.1)
+	_check(_lair.stalker() == null, "one after the other")

@@ -38,9 +38,10 @@ const OTHERS := {
 	"sumo": [MatchRules.Mode.SUMO, MatchRules.Map.SKY_PILLAR],
 	"descent": [MatchRules.Mode.DESCENT, MatchRules.Map.FIGURE_EIGHT],
 }
-## Below, they would not get far in a minute. So after so many seconds, the Stalker comes for them,
-## much sooner than it would by itself, and then everything on the first floor is done, and they have
-## to run. A while later the elevator goes right to the bottom.
+## Below, they would not get far in a minute. So something goes by below as soon as one of them is
+## out of the elevator, and after so many seconds, the Stalker comes for them, both much sooner than
+## they would by themselves. Then everything on the first floor is done, and they have to run. A while
+## later the elevator goes right to the bottom.
 const FOLLOWED := 10.0
 const FIRST_FLOOR := 22.0
 const TO_THE_BOTTOM := 45.0
@@ -75,6 +76,7 @@ var _slain := 0
 ## What has been done on the floors below, who has carried what, and which floors have fallen away
 ## behind them, as far as this game knows.
 var _done := {}
+var _has_stirred := false
 var _is_followed := false
 var _game: Variant
 var _player: Variant
@@ -364,6 +366,9 @@ func _hurry(seconds: float) -> void:
 		for chore in descent.errand.chores:
 			if not chore.is_done():
 				descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
+	elif not _has_stirred:
+		descent.lair.stir()
+		_has_stirred = descent.lair.beneath != null
 	elif seconds > FOLLOWED and not _is_followed:
 		_is_followed = true
 		descent.lair.send_stalker()._come_for(_player)
@@ -373,6 +378,8 @@ func _watch_what_happens() -> void:
 	var descent: Descent = _game.descent
 	if descent.lair and descent.lair.stalker() and descent.lair.stalker().is_here:
 		_done["somebody who follows them on floor %d" % descent.number] = true
+	if descent.lair and descent.lair.beneath:
+		_done["something below floor %d" % descent.number] = true
 	if descent.collapse and descent.collapse.is_over():
 		_done["nothing left of floor %d" % descent.collapse._plan.number] = true
 	for chore: Chore in descent.errand.chores if descent.errand else []:
@@ -539,6 +546,8 @@ func _compare_below(all: Array) -> Array[String]:
 		problems.append("Not one monster fell")
 	if truth.done.size() < 2:
 		problems.append("Nothing got done, or nobody followed them")
+	if "something below floor 1" not in truth.done:
+		problems.append("Nothing went by below them")
 	if "nothing left of floor 1" not in truth.done:
 		problems.append("They did not get back to the elevator")
 	if off > 0.1:

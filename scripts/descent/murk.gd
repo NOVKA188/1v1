@@ -52,12 +52,17 @@ var built: BuiltFloor:
 var torch: Torch
 ## There is nobody left to be afraid of.
 var lifts := false
-## How bright all of it is on the screen, which is up to whoever plays.
+## How bright all of it is on the screen, which is up to whoever plays, and what is left of that at the
+## very end.
 var brightness := 1.0:
 	set(share):
 		brightness = share
 		if _air:
-			_air.tonemap_exposure = share
+			_air.tonemap_exposure = brightness * dims
+var dims := 1.0:
+	set(share):
+		dims = share
+		brightness = brightness
 ## What the skins of all guns and figures take on right now.
 var shade := Color.WHITE
 
@@ -96,7 +101,7 @@ func _ready() -> void:
 
 func begin() -> void:
 	_air = get_world_3d().environment
-	brightness = brightness
+	dims = 1.0
 	visible = true
 	set_process(_air != null)
 

@@ -226,6 +226,31 @@ func test_the_lights_go_out_in_both_games() -> void:
 	await _come_back()
 
 
+func test_something_goes_by_below_in_both_games() -> void:
+	await _go_below(true)
+	await _arrive()
+	_player.put_at(Vector3(0.0, 0.0, -10.0))
+	await _wait(0.1)
+	_descent.lair.stir()
+	var one := _descent.lair.beneath
+	await _wait(0.1)
+	var told := _told_below(Tell.BENEATH)
+	_check(told.size() == 1 and told[0][0] == one.who.seat, "they hear whom it comes for (%s)" % [told])
+	_check(told[0][1].distance_to(one.who.position) > Beneath.FAR - 2.0, "and from where")
+	await _come_back()
+	await _go_below(false)
+	_tell_word(Phase.HUNT, 2, false, 1.0)
+	await _wait(0.1)
+	await _arrive()
+	_tell_below(Tell.BENEATH, [_here, Vector3(20.0, 0.0, -30.0)], 2)
+	await _wait(0.1)
+	_check(_descent.lair.beneath != null and _descent.lair.beneath.who == _player, "or that it comes for you")
+	_tell_below(Tell.BENEATH, [9, Vector3(20.0, 0.0, -30.0)], 2)
+	await _wait(0.1)
+	_check(_descent.lair.beneath != null, "and nobody has to know who sits nowhere")
+	await _come_back()
+
+
 func test_you_help_a_friend_up() -> void:
 	await _go_below(true)
 	await _arrive()
@@ -294,7 +319,13 @@ func test_a_guest_goes_where_the_host_goes() -> void:
 	_tell_word(Phase.RIDE, 2)
 	await _wait(0.1)
 	_check(_descent.number == 2, "to the next one")
-	_tell_word(Phase.OVER, 2, true)
+	_tell_word(Phase.RIDE, FloorPlan.FLOORS + 1)
+	await _wait(0.1)
+	await _arrive()
+	_tell_word(Phase.CLEAR, FloorPlan.FLOORS + 1)
+	await _wait(0.1)
+	_check(_descent.awakening != null, "and what comes after the Giant comes for everybody")
+	_tell_word(Phase.OVER, FloorPlan.FLOORS + 1, true)
 	_tell_score([3, 3, 0, 0], [4, 4, 0, 0], true)
 	await _wait(0.1)
 	_check(_descent.phase == Phase.OVER and _descent.is_won and _game.is_over(), "and how it ended")

@@ -67,7 +67,7 @@ func hold_breath() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_playing():
 		return
-	_breath = move_toward(_breath, 1.0, delta / RETURNS)
+	_breath = move_toward(_breath, _air_left(), delta / RETURNS)
 	_hum.volume_db = HUM_DB + linear_to_db(maxf(_breath, 0.0001))
 	_air.volume_db = _hum.volume_db + AIR_DB - HUM_DB
 	_wait -= delta
@@ -76,6 +76,11 @@ func _physics_process(delta: float) -> void:
 		_groan()
 	if built and is_instance_valid(who):
 		_listen(delta)
+
+
+## While something goes by below, everything else falls silent.
+func _air_left() -> float:
+	return 1.0 - lair.beneath.closeness(who.position) if lair and lair.beneath and is_instance_valid(who) else 1.0
 
 
 func _listen(delta: float) -> void:
@@ -89,7 +94,7 @@ func _listen(delta: float) -> void:
 		return
 	_listen_to_one()
 	dread.step(who, lair.living, built, lair, delta)
-	if not built.is_alarm:
+	if not built.is_alarm and lair.beneath == null:
 		unseen.step(who, lair.living, built, lair, delta)
 
 

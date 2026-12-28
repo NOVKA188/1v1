@@ -10,7 +10,7 @@ extends Target
 ## same way the game of whoever shoots decides what they hit, and tells the one that decides.
 
 ## What it is up to. Games send each other these numbers, so a new one goes to the end.
-enum State { ASLEEP, HUNT, WARN, ATTACK, REST, SEARCH, LURK, SCREAM, FLEE }
+enum State { ASLEEP, HUNT, WARN, ATTACK, REST, SEARCH, LURK, SCREAM, FLEE, COWER }
 
 const GRAVITY := 25.0
 ## It gets up walls this fast, in m/s.
@@ -89,6 +89,7 @@ var _climbs := false
 var _met_wall := false
 var _tumbles := 0.0
 var _wakes_in := INF
+var _cowers_for := 0.0
 ## Seconds since it has last noticed the one it is after.
 var _unnoticed_for := 0.0
 var _hurries := false
@@ -124,6 +125,8 @@ func _ready() -> void:
 func think() -> void:
 	if state == State.ASLEEP:
 		_listen()
+		return
+	if state == State.COWER:
 		return
 	_aside = lair.keeps_apart(self)
 	var found := _choose_prey()
@@ -176,6 +179,10 @@ func step(delta: float) -> void:
 			_rest(delta)
 		State.SEARCH:
 			_search(delta)
+		State.COWER:
+			_cowers_for -= delta
+			if _cowers_for <= 0.0:
+				turn_to(State.HUNT if prey else State.SEARCH)
 		_:
 			_haunt(delta)
 	_move(delta)
@@ -281,6 +288,9 @@ func turn_to(next: State) -> void:
 	state = next
 	clock = 0.0
 	_got.clear()
+	if state == State.COWER:
+		for sound: AudioStreamPlayer3D in _sounds():
+			sound.stop()
 	_show_change()
 
 
@@ -301,6 +311,15 @@ func is_awake() -> bool:
 func wake(after := 0.0) -> void:
 	if state == State.ASLEEP:
 		_wakes_in = minf(_wakes_in, after)
+
+
+## There is something that even they are afraid of. For so many seconds it makes itself small and does
+## not look for anybody, so it may lose them. It only finishes what it has begun.
+func cower(seconds: float) -> void:
+	if state in [State.HUNT, State.REST, State.SEARCH, State.COWER]:
+		_cowers_for = seconds
+		if state != State.COWER:
+			turn_to(State.COWER)
 
 
 ## It knows where somebody is, and it does not forget that for some seconds longer than usual.

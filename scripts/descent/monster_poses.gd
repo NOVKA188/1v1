@@ -29,6 +29,11 @@ static func _bump(share: float) -> float:
 	return sin(clampf(share, 0.0, 1.0) * PI)
 
 
+## How far whoever is afraid shakes to one side, in metres.
+static func _tremble(who: Monster) -> float:
+	return sin(who.clock * 52.0 + who.number) * 0.011
+
+
 ## Points on both sides, the left one first.
 static func _both(x: float, y: float, z: float) -> Array[Vector3]:
 	return [Vector3(-x, y, z), Vector3(x, y, z)]
@@ -67,6 +72,13 @@ static func _crawl(shape: MonsterShape, who: Monster) -> void:
 			hips.y = 0.36
 			neck.y = 0.3
 			eyes = 0.6
+		State.COWER:
+			# As flat as it gets, with its hands over its head.
+			hips = Vector3(_tremble(who), 0.2, 0.24)
+			neck = Vector3(-_tremble(who), 0.13, -0.12)
+			hands = _both(0.1, 0.33, -0.42)
+			feet = _both(0.32, 0.04, 0.16)
+			eyes = 0.2
 		_:
 			for i in 4:
 				# The left hand goes with the right foot.
@@ -94,6 +106,11 @@ static func _crawl(shape: MonsterShape, who: Monster) -> void:
 ## It never moves while somebody can see it, but each time it stands there in another way. The
 ## closer it is, the further it reaches out.
 static func _freeze(shape: MonsterShape, who: Monster) -> void:
+	if who.state == State.COWER:
+		# The only thing that it ever does while somebody looks.
+		_stand(shape, Vector3(0.0, 0.42, 0.12), Vector3(0.0, 0.86, -0.12), _both(0.07, 1.06, -0.32),
+				[Vector3(-0.13, 0.07, -0.22), Vector3(0.13, 0.07, 0.2)], 0.0, Vector3(0.0, 0.22, -0.14))
+		return
 	var reach := 1.0 - clampf((who.gap - 1.5) / 4.5, 0.0, 1.0) if who.state != State.ASLEEP else 0.0
 	if who.state in [State.WARN, State.ATTACK]:
 		reach = 1.0
@@ -177,6 +194,14 @@ static func _throw(shape: MonsterShape, who: Monster) -> void:
 		State.REST:
 			size = smoothstep(0.45, 0.95, who.clock / Thrower.RESTS)
 			hands = [Vector3(-0.2, 1.75, -0.12), Vector3(0.2, 1.75, -0.12)]
+		State.COWER:
+			# It holds its hands over its light.
+			hips = Vector3(_tremble(who), 0.42, 0.2)
+			neck = Vector3(-_tremble(who), 0.92, -0.08)
+			head = neck + Vector3(0.0, 0.18, -0.16)
+			hands = _both(0.1, 1.12, -0.42)
+			feet = _both(0.18, 0.06, -0.12)
+			glow = 0.08
 	shape.ball(Part.HEAD, head, 0.2 * size, glow)
 	shape.tube(Part.TRUNK, hips, neck, 0.1, 0.13)
 	shape.tube(Part.SHOULDERS, neck + Vector3(-0.2, -0.02, 0.0), neck + Vector3(0.2, -0.02, 0.0), 0.07)
@@ -231,6 +256,12 @@ static func _charge(shape: MonsterShape, who: Monster) -> void:
 			hands = _both(0.55, 0.14, -0.5)
 			feet = [Vector3(-0.3, 0.1, 0.65), Vector3(0.3, 0.1, -0.3)]
 			eyes = 0.35
+		State.COWER:
+			hips = Vector3(_tremble(who), 0.5, 0.25)
+			neck = Vector3(-_tremble(who), 0.98, -0.22)
+			hands = _both(0.2, 1.3, -0.55)
+			feet = _both(0.36, 0.1, -0.35)
+			eyes = 0.15
 	var head := neck + Vector3(0.0, 0.2, -0.24)
 	shape.ball(Part.HEAD, head, 0.17)
 	shape.tube(Part.TRUNK, hips, neck, 0.27, 0.36)

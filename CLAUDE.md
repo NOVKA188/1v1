@@ -76,6 +76,12 @@ tools/test.sh gun_tests  # one file
   hurts anybody, and what sounds far away is always where the closest monster is. It is in the one
   shape of its room or can only be heard, so it costs next to nothing. The news and the README do
   not say what exactly happens, so nobody knows it before.
+- What sleeps below is only ever seen in parts, and it is always the same: an eye with three slits,
+  far too big, that shines in the one colour of `GreatEye` and makes everything else go dark and
+  silent. It never does anything but look. `Beneath` goes by under a floor, `Beyond` is outside of
+  the elevator, and `Awakening` is the end after the Giant. The ground of every arena can show it
+  (`arena_painter.gdshader`, the global numbers `beneath` and `beneath_eye`), which costs nothing
+  while it is not there. Even the monsters fear it (`Monster.State.COWER`).
 - Whoever comes out of the dark there without anybody having done something asks the `Director`
   first. It adds up how bad it is for whoever has it worst, and nobody gets a fright without
   a rest before it. The Stalker cannot be killed and has to stay that way: light, looking away,

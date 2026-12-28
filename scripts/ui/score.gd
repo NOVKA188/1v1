@@ -140,7 +140,7 @@ func _on_died(hit: Hit) -> void:
 
 func _on_ended(winner: Fighter) -> void:
 	if _game.is_descent():
-		_announce("You made it out" if _game.descent.is_won else "You got to floor %d" % _game.descent.number, _story_of_run())
+		_announce("The Giant is dead" if _game.descent.is_won else "You got to floor %d" % _game.descent.number, _story_of_run())
 		return
 	_announce("You win" if winner == _player else "%s wins" % _game.name_of(winner),
 			"%d to %d. Next match in a moment" % [_game.tally_of(_player).points, _game.tally_of(_game.rival()).points])

@@ -2113,6 +2113,42 @@ def it_stirs():
     return far_echo(np.tanh((voice * 0.45 + breath) * shape * 1.5), 0.55, 260.0, 0.6)
 
 
+def it_passes_loop():
+    """It goes by below the ground, and it takes a while, because there is so much of it. More of a
+    weight than a sound, that grinds along the stone and lets the pipes groan. Repeats without a seam."""
+    seconds = 8.0
+    t = times(seconds)
+    weight = sum(np.sin(2.0 * np.pi * pitch * t + pitch) * loud for pitch, loud in
+        [(36.75, 1.0), (55.0, 0.8), (73.5, 0.7), (77.75, 0.6), (110.25, 0.35)])
+    grinds = band_noise(seconds, 70, 260) * (0.55 + 0.45 * np.sin(2.0 * np.pi * 0.25 * t)) * flutter(seconds, 7.0, 0.35)
+    out = weight * 0.13 * flutter(seconds, 0.75, 0.5) + grinds * 1.5
+    for at, pitches, loud in [(0.9, [92.0, 71.0, 84.0], 0.5), (3.7, [126.0, 98.0, 88.0], 0.35), (6.1, [81.0, 88.0, 62.0], 0.55)]:
+        length = 2.2
+        bend = np.interp(times(length) / length, np.linspace(0.0, 1.0, 3), pitches) * (1.0 + 0.015 * np.sin(2.0 * np.pi * 4.3 * times(length)))
+        turn = np.cumsum(bend) / RATE
+        steel = sum(np.sin(2.0 * np.pi * turn * part) * high for part, high in [(1.0, 1.0), (2.41, 0.6), (3.93, 0.3)])
+        out += around(seconds, steel * swell(length, 1.4) * loud * 0.5, at)
+    return muffled(out, 420.0)
+
+
+def it_wakes():
+    """All of it, at last. It begins below everything that can be heard, and it does not stop where a
+    voice would."""
+    seconds = 7.5
+    t = times(seconds)
+    share = t / seconds
+    grows = np.interp(share, [0.0, 0.12, 0.45, 0.78, 1.0], [0.0, 0.25, 0.6, 1.0, 0.0])
+    slides = np.interp(share, [0.0, 0.3, 0.62, 1.0], [1.0, 0.94, 1.26, 1.19])
+    choir = np.zeros(len(t))
+    for pitch, loud in [(41.2, 1.0), (61.7, 0.8), (82.4, 0.8), (87.3, 0.6), (123.5, 0.55), (130.8, 0.4), (174.6, 0.3), (246.9, 0.16)]:
+        wavers = 1.0 + 0.012 * np.sin(2.0 * np.pi * rng.uniform(2.2, 4.6) * t + rng.uniform(0.0, 6.0))
+        turn = 2.0 * np.pi * np.cumsum(pitch * slides * wavers) / RATE
+        choir += np.tanh(np.sin(turn) * (1.0 + 2.2 * grows)) * loud
+    air = whoosh(seconds, 90, 300, 700, 420, width=1.1) * grows ** 2 * 1.1
+    stone = band_noise(seconds, 34, 180) * flutter(seconds, 9.0, 0.5) * grows * 2.2
+    return muffled(choir * 0.3 * grows + air + stone, 1500.0)
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -2164,6 +2200,7 @@ if __name__ == "__main__":
         door_lifts, door_drops, door_slides,
         stalker_loop, stalker_screams, stalker_step, stalker_strikes, stalker_flees, stalker_leaves,
         switch_loop, switch_thrown, room_cracks, room_falls, all_falls, it_stirs,
+        it_passes_loop, it_wakes,
     ]):
         if make:
             save_changed(make, seed)

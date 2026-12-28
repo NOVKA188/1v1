@@ -12,7 +12,7 @@ signal said(floor_number: int, what: Tell, rest: Array)
 signal done(who: Fighter, floor_number: int, what: Tell, rest: Array)
 
 ## Games send each other these numbers, so a new one goes to the end.
-enum Tell { WORD, SO_FAR, SLAIN, DARK, HEAD, WOUND, BURST, TURN, ERRAND, LET_GO, LIES, RIFT }
+enum Tell { WORD, SO_FAR, SLAIN, DARK, HEAD, WOUND, BURST, TURN, ERRAND, LET_GO, LIES, RIFT, BENEATH }
 
 const FROM_THE_HOST := {
 	# What all floors are made from, for how many people, how much help they get, what the host is
@@ -34,6 +34,8 @@ const FROM_THE_HOST := {
 			TYPE_FLOAT],
 	# So many rooms of the way out crack or are gone, and so many are gone.
 	Tell.RIFT: [TYPE_INT, TYPE_INT],
+	# The seat of whoever something comes for below the floor, and from where.
+	Tell.BENEATH: [TYPE_INT, TYPE_VECTOR3],
 }
 const ABOUT_A_FIGHTER := {
 	# Which monster they hit, with what, damage, whether it was a special hit, push, from where.
@@ -126,6 +128,7 @@ func _on_dug(lair: Lair) -> void:
 	if _is_host:
 		_descent.errand.changed.connect(func() -> void: said.emit(_descent.number, Tell.ERRAND, _errand()))
 		_descent.collapse.went_on.connect(func(cracked: int, fallen: int) -> void: said.emit(_descent.number, Tell.RIFT, [cracked, fallen]))
+		lair.stirred.connect(func(who: Fighter, from: Vector3) -> void: said.emit(_descent.number, Tell.BENEATH, [who.seat, from]))
 		lair.ambushed.connect(func() -> void: said.emit(_descent.number, Tell.DARK, []))
 		lair.threw.connect(func(number: int, from: Vector3, velocity: Vector3) -> void:
 			said.emit(_descent.number, Tell.HEAD, [number, from, velocity]))
@@ -179,6 +182,10 @@ func hear_host(floor_number: int, what: int, rest: Array) -> void:
 			_descent.hear_errand(_news(rest))
 		Tell.RIFT:
 			_descent.hear_of_rift(rest[0], rest[1])
+		Tell.BENEATH when _descent.phase == Descent.Phase.HUNT:
+			var target: Fighter = _fighter_at.call(rest[0])
+			if target:
+				_descent.lair.go_by_below(target, rest[1])
 
 
 ## One number of each kind for everything that there is to do.

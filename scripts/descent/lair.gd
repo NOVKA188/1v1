@@ -17,6 +17,8 @@ signal refilled
 signal threw(number: int, from: Vector3, velocity: Vector3)
 ## All light goes out for a blink, and somebody who was there is not there any more.
 signal blinked
+## Something goes by below, because of one of you. Only the game that decides says so.
+signal stirred(who: Fighter, from: Vector3)
 ## A thrown head has met somebody whom this game decides about, or whom they have sent it to.
 signal burst(number: int, by: Fighter, at: Vector3)
 
@@ -47,6 +49,8 @@ const BESIDE := 3.0
 const OUT_OF_SIGHT := 12.0
 const DOORS_AWAY := 3
 const TRIES := 40
+## So many seconds after that has gone they dare to move again.
+const COWERS := 1.3
 ## Somebody sees whatever is this far beside the middle of their view, in degrees, and looks right
 ## at whatever is this close to it.
 const VIEW := 56.0
@@ -91,6 +95,8 @@ var time := 0.0
 var gone: Dictionary[int, bool] = {}
 ## When to bring somebody else, in the game that decides.
 var director: Director
+## What goes by below this floor right now, or null.
+var beneath: Beneath
 
 var _is_open := false
 var _next := 0
@@ -182,6 +188,23 @@ func stalker() -> Stalker:
 	return monsters.get(Stalker.NUMBER)
 
 
+## It goes by below one of you, in every game. It cannot get at whoever is still in the elevator.
+func stir() -> void:
+	var outside := living.filter(func(who: Fighter) -> bool: return not Elevator.holds(who.position))
+	if outside:
+		var who: Fighter = outside.pick_random()
+		var from := who.position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * Beneath.FAR
+		go_by_below(who, from)
+		stirred.emit(who, from)
+
+
+func go_by_below(who: Fighter, from: Vector3) -> void:
+	if beneath == null:
+		beneath = Beneath.new(plan, who, from)
+		beneath.tree_exited.connect(func() -> void: beneath = null)
+		add_child(beneath)
+
+
 ## Null if nobody is here any more, or nobody who is awake.
 func closest_to(at: Vector3, is_up := false) -> Monster:
 	var closest: Monster = null
@@ -207,6 +230,7 @@ func _physics_process(delta: float) -> void:
 		var turn := Engine.get_physics_frames() % THINKS
 		if turn == 0:
 			director.think(delta * THINKS)
+			_let_them_cower()
 		for one: Monster in monsters.values():
 			if one.down:
 				continue
@@ -225,6 +249,12 @@ func _physics_process(delta: float) -> void:
 			one.harm()
 		elif one.position.z > BARS and absf(one.position.x) < BESIDE:
 			one.position.z = BARS
+
+
+func _let_them_cower() -> void:
+	for one: Monster in monsters.values() if beneath else []:
+		if not one is Stalker and beneath.distance_to(one.position) < Beneath.FEARED:
+			one.cower(COWERS)
 
 
 func lose(who: Monster, hit: Hit) -> void:
@@ -410,6 +440,8 @@ func send(wave: int) -> void:
 ## get up when you come past. Every game does that by itself, because nobody tells of those who sleep.
 func rouse() -> void:
 	director.raise_alarm()
+	if beneath:
+		beneath.leave()
 	for i in plan.monsters.size():
 		var spot := plan.monsters[i]
 		if spot in _later and spot.wave > plan.errand.jobs.size() and not gone.has(i):

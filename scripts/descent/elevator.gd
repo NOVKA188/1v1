@@ -14,8 +14,8 @@ signal arrived
 signal jolted(strength: float)
 
 ## What happens on the way: nothing, it hangs in the dark while something is at the gate, something
-## runs over its roof, or it hangs right in front of somebody.
-enum Ride { CALM, STUCK, STEPS, SOMEBODY }
+## runs over its roof, it hangs right in front of somebody, or the wall of the shaft ends.
+enum Ride { CALM, STUCK, STEPS, SOMEBODY, PAST_IT }
 
 const GROUP := &"elevators"
 const GATE_TIME := 0.7
@@ -50,6 +50,13 @@ const AT_GATE := Vector3(0.0, 1.6, -2.9)
 const GOES_QUICKLY := 26.0
 ## The light is back a little before it goes on.
 const LIGHT_AGAIN := 0.05
+## The same where the wall ends: when it hangs there, and how many seconds longer the ride takes. When
+## that wakes what is there, and the floors that such a ride can go to, because nobody should expect it
+## at once or have to wait for it.
+const HANGS_THERE := Vector2(0.38, 0.75)
+const HANGS_THERE_FOR := 5.5
+const WAKES_IT := 0.47
+const GOES_PAST_IT := Vector2i(3, 5)
 ## When something runs over the roof, and for how many seconds. With its last step it is gone.
 const RUNS_AT := 0.32
 const RUNS := 1.95
@@ -59,6 +66,8 @@ const AT_THE_GATE := Unseen.SCRATCHES
 
 ## How bright its own light is while its gate is shut and it does not move yet, from 0 to 1.
 const HOLDS_STILL := 0.06
+## Where it hangs if there is no door, as a share of its way.
+const HALFWAY := 0.5
 
 ## From 0 while it is shut to 1.
 var gate_open := 0.0
@@ -69,6 +78,7 @@ var ride_left := 0.0
 var wait_left := 0.0
 var has_power := true
 var shaft := Shaft.new()
+var beyond := Beyond.new(shaft, Shaft.height_at(HALFWAY))
 
 var _what := Ride.CALM
 var _progress_before := 0.0
@@ -95,6 +105,7 @@ func _ready() -> void:
 	shaft.position.z = -3.3
 	shaft.hide()
 	add_child(shaft)
+	add_child(beyond)
 	_light.light_color = CABIN_LIGHT
 	_light.omni_range = 7.0
 	_light.light_specular = 0.0
@@ -127,17 +138,18 @@ func show_floor(number: int) -> void:
 	_label.text = "-%d" % number if number > 0 else ""
 
 
-## The first one is always calm. After that each of them comes once before one comes again, and
-## every run has another order.
+## The first one is always calm. After that each of them comes once, and every run has another order.
 static func ride_to(number: int, seed_number: int) -> Ride:
 	if number == 1:
 		return Ride.CALM
 	var chance := RandomNumberGenerator.new()
 	chance.seed = hash([seed_number, "rides"])
 	var rides: Array = Ride.values()
+	rides.erase(Ride.PAST_IT)
 	var order: Array[Ride] = []
 	while rides:
 		order.append(rides.pop_at(chance.randi() % rides.size()))
+	order.insert(chance.randi_range(GOES_PAST_IT.x, GOES_PAST_IT.y) - 2, Ride.PAST_IT)
 	return order[(number - 2) % order.size()]
 
 
@@ -148,12 +160,14 @@ func ride(seconds: float, what := Ride.CALM, waits := 0.0) -> void:
 	wait_left = waits
 	_progress_before = 0.0
 	shaft.stranger.hide()
+	shaft.tear(what == Ride.PAST_IT)
+	beyond.vanish()
 	has_power = true
 	_siren.stop()
 	_wants_open = false
 	if gate_open > 0.0:
 		_gate_sound.play()
-	ride_time = seconds + (HANGS_FOR if _stops() else 0.0)
+	ride_time = seconds + (HANGS_THERE_FOR if what == Ride.PAST_IT else HANGS_FOR if _stops() else 0.0)
 	ride_left = ride_time
 	_hum.pitch_scale = 1.0
 	_hum.play()
@@ -180,16 +194,21 @@ func is_covered() -> bool:
 
 
 func hangs() -> bool:
-	return is_riding() and _stops() and progress() > HANGS.x and progress() < HANGS.y
+	return is_riding() and _stops() and progress() > _hangs().x and progress() < _hangs().y
+
+
+## For which part of the ride, from and to.
+func _hangs() -> Vector2:
+	return HANGS_THERE if _what == Ride.PAST_IT else HANGS
 
 
 func _stops() -> bool:
-	return _what in [Ride.STUCK, Ride.SOMEBODY]
+	return _what in [Ride.STUCK, Ride.SOMEBODY, Ride.PAST_IT]
 
 
 ## Not even the light that you carry works.
 func is_dark() -> bool:
-	return hangs() and progress() < HANGS.y - LIGHT_AGAIN
+	return hangs() and progress() < _hangs().y - LIGHT_AGAIN
 
 
 ## Something takes the last of its power away.
@@ -260,19 +279,32 @@ func _physics_process(delta: float) -> void:
 	shaft.visible = is_riding() and not holds_still()
 	if shaft.visible:
 		shaft.go_to(_share_of_way())
+	_look_beyond()
 	_shine(delta)
 
 
 ## It starts and stops softly, unless something stops it: then it hangs in front of the last door
-## that it comes by.
+## that it comes by. Where the wall ends, it is as if something held it.
 func _share_of_way() -> float:
 	var at := progress()
 	if not _stops():
 		return smoothstep(0.02, 0.98, at)
-	var stop := Shaft.share_until(Shaft.DOORS.size() - 1) if _what == Ride.SOMEBODY else 0.5
-	if at < HANGS.x:
-		return pow(at / HANGS.x, 1.5) * stop
-	return lerpf(stop, 1.0, smoothstep(HANGS.y, 0.98, at))
+	var stop := Shaft.share_until(Shaft.DOORS.size() - 1) if _what == Ride.SOMEBODY else HALFWAY
+	var hangs_at := _hangs()
+	if at < hangs_at.x:
+		return stop * (smoothstep(0.0, hangs_at.x, at) if _what == Ride.PAST_IT else pow(at / hangs_at.x, 1.5))
+	return lerpf(stop, 1.0, smoothstep(hangs_at.y, 0.98, at))
+
+
+func _look_beyond() -> void:
+	var is_there := shaft.visible and shaft.is_open()
+	if is_there != beyond.visible:
+		if is_there:
+			beyond.appear()
+		else:
+			beyond.vanish()
+	beyond.lamp = light()
+	beyond.torch = 0.0 if is_dark() else 1.0
 
 
 ## Whatever begins at a certain point of the ride.
@@ -297,6 +329,16 @@ func _let_it_happen() -> void:
 				_run_over_roof()
 			elif _passes(RUNS_AT + LAST_STEP / ride_time):
 				jolted.emit(0.3)
+		Ride.PAST_IT:
+			if _passes(HANGS_THERE.x):
+				_hum.stop()
+				_jolt(0.35, -9.0)
+			elif _passes(WAKES_IT):
+				beyond.wake()
+				jolted.emit(0.5)
+			elif _passes(HANGS_THERE.y):
+				_hum.play()
+				_jolt(0.6, -4.0)
 	_progress_before = progress()
 
 
