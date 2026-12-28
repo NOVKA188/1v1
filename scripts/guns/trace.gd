@@ -62,8 +62,13 @@ static func is_clear(near: Node3D, from: Vector3, to: Vector3) -> bool:
 	return near.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
-## Stops the line at somebody if it passes through them.
+## Stops the line at somebody if it passes through them. Most of the time it comes nowhere near
+## them, and that is quick to tell.
 func _meet(who: Target, from: Vector3, width: float) -> void:
+	var middle := who.middle()
+	var room := who.reach() + width
+	if Geometry3D.get_closest_point_to_segment(middle, from, point).distance_squared_to(middle) > room * room:
+		return
 	var spine := who.spine()
 	var body := _enter(from, spine[0], spine[1], who.thickness() + width)
 	var skull := who.head()

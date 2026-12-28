@@ -73,6 +73,15 @@ func test_a_ride_gives_you_some_of_your_health_back() -> void:
 	_check(_player.health == 80.0, "but no more than that")
 
 
+func test_only_here_nobody_sees_how_fast_they_are() -> void:
+	var meter: Control = _game.get_node("Hud/Screen/Meter")
+	_check(not meter.is_visible_in_tree(), "no speed in the dark")
+	for mode: MatchRules.Mode in MatchRules.Mode.values():
+		_settings.change(_settings.rules, &"mode", mode)
+		_check(meter.visible == (mode != MatchRules.Mode.DESCENT), "every other mode shows it")
+	await _wait(0.1)
+
+
 # --- What is scarce -------------------------------------------------------
 
 

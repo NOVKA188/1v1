@@ -53,6 +53,11 @@ func head_size() -> float:
 	return Fighter.HEAD_RADIUS
 
 
+## Nothing of the body or the head is further from the middle than this.
+func reach() -> float:
+	return 1.7
+
+
 func nearest_point(to: Vector3) -> Vector3:
 	var line := spine()
 	var inside := Geometry3D.get_closest_point_to_segment(to, line[0], line[1])

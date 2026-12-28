@@ -10,8 +10,10 @@ extends Node3D
 enum Phase { OFF, RIDE, HUNT, CLEAR, OVER }
 
 signal turned(to: Phase)
-## All of the next floor is there.
+## All of the next floor is there, with everybody who lives on it.
 signal furnished
+## A monster is gone, and perhaps somebody did it.
+signal slain(who: Monster, by: Fighter)
 ## All of you are down, or the biggest of them is.
 signal ended(is_won: bool)
 
@@ -28,6 +30,12 @@ const BOTTOM := FloorPlan.FLOORS + 1
 const BOXES := 2
 ## On the way down everybody gets back to this share of their health, if they had less.
 const RESTED := 0.5
+## One part of the next floor comes in so many ticks.
+const BUILDS := 3
+## Seconds for which the lamps are out when some more of them come, and how weak the light that
+## you carry is then.
+const DARK := 1.3
+const WEAK := 0.25
 
 var phase := Phase.OFF
 ## Which floor it is, counted down from the top.
@@ -39,6 +47,8 @@ var is_won := false
 var time := 0.0
 var plan: FloorPlan
 var built: BuiltFloor
+var ways: Ways
+var lair: Lair
 var elevator: Elevator
 var rescue := Rescue.new()
 
@@ -47,6 +57,7 @@ var _decides := false
 var _torches: Dictionary[int, Torch] = {}
 var _aboard_for := 0.0
 var _hopeless_for := 0.0
+var _dark_left := 0.0
 
 
 func _ready() -> void:
@@ -107,7 +118,7 @@ func what_to_do() -> String:
 
 ## Monsters that are still somewhere on this floor.
 func left() -> int:
-	return 0
+	return lair.left() if lair else 0
 
 
 func everybody() -> Array[Fighter]:
@@ -127,6 +138,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on():
 		return
 	_hand_out_torches()
+	_shine(delta)
 	rescue.step(everybody(), delta)
 	match phase:
 		Phase.RIDE:
@@ -151,7 +163,7 @@ func _physics_process(delta: float) -> void:
 func go_down_to(next: int, how_many: int) -> void:
 	number = next
 	people = how_many
-	plan = FloorPlan.of(seed_number, number, people)
+	plan = FloorPlan.of(seed_number, number, people, Lair.CROWD[Lair.level_of(everybody()[0].rules)])
 	elevator.call_back(false)
 	elevator.show_floor(number)
 	elevator.ride(FIRST_RIDE if number == 1 else RIDE)
@@ -173,17 +185,19 @@ func _take_along(who: Fighter) -> void:
 	who.heal(maxf(who.most_health() * RESTED - who.health, 0.0))
 
 
-## While nobody can see it, the old floor goes and the next one comes, one room at a time.
+## While nobody can see it, the old floor goes and the next one comes, one part at a time: its
+## rooms, the ways through them, and then whoever lives there.
 func _go_on_with_ride() -> void:
 	if elevator.is_covered() and not _is_right_floor():
 		_change_floor()
-	elif _is_right_floor() and not built.is_finished() and Engine.get_physics_frames() % 3 == 0:
+	elif _is_right_floor() and not _is_furnished() and Engine.get_physics_frames() % BUILDS == 0:
 		_build_next()
 	if not elevator.is_riding():
 		if not _is_right_floor():
 			_change_floor()
-		while not built.is_finished():
+		while not _is_furnished():
 			_build_next()
+		lair.open()
 		_turn_to(Phase.HUNT)
 
 
@@ -191,15 +205,31 @@ func _is_right_floor() -> bool:
 	return built != null and built.plan == plan
 
 
+func _is_furnished() -> bool:
+	return built.is_finished() and ways.is_finished() and lair.is_finished()
+
+
 func _change_floor() -> void:
 	_leave_floor()
 	built = BuiltFloor.new(plan)
 	add_child(built)
+	ways = Ways.new(plan)
+	lair = Lair.new(plan, ways)
+	lair.harm = Lair.HARM[Lair.level_of(everybody()[0].rules)]
+	lair.decides = _decides
+	lair.lost.connect(slain.emit)
+	lair.sprung.connect(func() -> void: _go_dark())
+	built.add_child(lair)
 
 
 func _build_next() -> void:
-	built.build_next()
-	if built.is_finished():
+	if not built.is_finished():
+		built.build_next()
+	elif not ways.is_finished():
+		ways.build_next()
+	else:
+		lair.build_next()
+	if _is_furnished():
 		furnished.emit()
 
 
@@ -207,10 +237,11 @@ func _leave_floor() -> void:
 	if built:
 		built.free()
 		built = null
+		lair = null
 
 
 func _is_clear() -> bool:
-	return false
+	return lair.left() == 0
 
 
 func _are_all_aboard() -> bool:
@@ -232,6 +263,21 @@ func _finish(won: bool) -> void:
 
 
 # --- Light ----------------------------------------------------------------
+
+
+func _go_dark() -> void:
+	_dark_left = DARK
+	Effects.sound(self, Vector3.UP * 2.0, preload("res://audio/lights_out.wav"), 2.0)
+
+
+## All lamps go out for a moment, and even the light that you carry gets weak.
+func _shine(delta: float) -> void:
+	_dark_left -= delta
+	var power := 0.0 if _dark_left > 0.0 else 1.0
+	if built:
+		built.dim(power)
+	for torch: Torch in _torches.values():
+		torch.power = move_toward(torch.power, WEAK if _dark_left > 0.0 else 1.0, delta * 4.0)
 
 
 func _hand_out_torches() -> void:

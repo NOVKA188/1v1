@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Shows how fast you are and how far you jump.
+## Shows how fast you are and how far you jump, but not on the floors below. There it would only
+## take your eyes off the dark.
 
 const Event := PlayerMover.Event
 
@@ -56,8 +57,9 @@ func give_way(to_replay: bool) -> void:
 ## Whoever chooses a card is down, and does not need any of this either.
 func _make_room() -> void:
 	var is_there: bool = not gives_way and not $Screen/Choice.visible
-	for part: Control in [%Sight, $Screen/Reveal, $Screen/Rocket, $Screen/Guns, $Screen/Abilities, $Screen/Meter]:
+	for part: Control in [%Sight, $Screen/Reveal, $Screen/Rocket, $Screen/Guns, $Screen/Abilities]:
 		part.visible = is_there
+	$Screen/Meter.visible = is_there and not Settings.rules.is_together()
 
 
 func _on_happened(event: Event, _amount: float) -> void:
@@ -83,3 +85,4 @@ func _on_settings_changed() -> void:
 	_bar.max_value = Settings.tuning.soft_cap * player.perks.haste
 	%RunMark.anchor_left = Settings.tuning.run_speed / Settings.tuning.soft_cap
 	%RunMark.anchor_right = %RunMark.anchor_left
+	_make_room()

@@ -41,6 +41,8 @@ signal ready_again(number: int)
 ## They turn a shot around, which is theirs from now on: its new number, where it starts
 ## again and how fast. Right now it is still where it was, and has its old number.
 signal shot_turned(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3)
+## The same with a head that a monster has thrown, which flies there from where they are.
+signal head_turned(head: ThrownHead, from: Vector3, way: Vector3)
 ## They have one more card, which counts from now on.
 signal picked(card: int)
 ## Their figure or their weapons have other colours now.

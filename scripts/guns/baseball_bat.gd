@@ -62,9 +62,13 @@ func throw(shooter: Fighter, target: Target, aim: Vector3) -> Vector3:
 
 
 ## For as long as somebody swings: every shot within reach flies to where they aim, and is
-## theirs from now on.
+## theirs from now on. So do the heads that are thrown on the floors below.
 func send_back(who: Fighter, aim: Vector3) -> void:
 	var is_heavy := who.guns.is_heavy
+	for head: ThrownHead in Nearby.all(ThrownHead.GROUP, who):
+		if head.turned_by == null and _reaches(who, head.position, aim, heavy_width if is_heavy else width):
+			who.head_turned.emit(head, who.eyes(), aim)
+			head.turn(who, who.eyes(), aim)
 	for shot: Projectile in Nearby.all(Projectile.GROUP, who):
 		if not _meets(who, shot, aim, heavy_width if is_heavy else width):
 			continue
@@ -93,6 +97,9 @@ func early_for(speed: float) -> float:
 func _meets(who: Fighter, shot: Projectile, aim: Vector3, how_wide: float) -> bool:
 	if not shot.can_be_batted_by(who):
 		return false
-	var way := shot.global_position - who.eyes()
-	return (way.length() < reach and aim.angle_to(way) < deg_to_rad(how_wide)
-			and Trace.is_clear(who, who.eyes(), shot.global_position))
+	return _reaches(who, shot.global_position, aim, how_wide)
+
+
+func _reaches(who: Fighter, at: Vector3, aim: Vector3, how_wide: float) -> bool:
+	var way := at - who.eyes()
+	return way.length() < reach and aim.angle_to(way) < deg_to_rad(how_wide) and Trace.is_clear(who, who.eyes(), at)

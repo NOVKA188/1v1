@@ -1,0 +1,224 @@
+class_name MonsterPoses
+extends RefCounted
+## How monsters hold themselves, one function for each kind. All of them follow from what a
+## monster is up to and for how long, how far it has come, and a number of its own, so that every
+## game shows the same without being told.
+
+const State := Monster.State
+const Part := MonsterShape.Part
+
+
+static func pose(shape: MonsterShape, who: Monster) -> void:
+	match who.kind:
+		MonsterKind.CRAWLER:
+			_crawl(shape, who)
+		MonsterKind.STATUE:
+			_freeze(shape, who)
+		MonsterKind.THROWER:
+			_throw(shape, who)
+		MonsterKind.BRUTE:
+			_stomp(shape, who)
+
+
+## Up and down again between 0 and 1.
+static func _bump(share: float) -> float:
+	return sin(clampf(share, 0.0, 1.0) * PI)
+
+
+## Points on both sides, the left one first.
+static func _both(x: float, y: float, z: float) -> Array[Vector3]:
+	return [Vector3(-x, y, z), Vector3(x, y, z)]
+
+
+# --- Crawler --------------------------------------------------------------
+
+
+## On all fours, with knees and elbows high above the back.
+static func _crawl(shape: MonsterShape, who: Monster) -> void:
+	var hips := Vector3(0.0, 0.5, 0.3)
+	var neck := Vector3(0.0, 0.52, -0.25)
+	var hands := _both(0.46, 0.04, -0.62)
+	var feet := _both(0.42, 0.04, 0.62)
+	var eyes := 1.0
+	match who.state:
+		State.ASLEEP:
+			hips = Vector3(0.0, 0.24, 0.2)
+			neck = Vector3(0.0, 0.2, -0.16)
+			hands = _both(0.26, 0.04, -0.3)
+			feet = _both(0.3, 0.04, 0.12)
+			eyes = 0.0
+		State.WARN:
+			var shake := sin(who.clock * 70.0) * 0.025
+			hips = Vector3(shake, 0.62, 0.42)
+			neck = Vector3(-shake, 0.26, -0.1)
+			hands = _both(0.56, 0.04, -0.3)
+			eyes = 1.8
+		State.ATTACK:
+			hips = Vector3(0.0, 0.5, 0.35)
+			neck = Vector3(0.0, 0.62, -0.25)
+			hands = _both(0.28, 0.62, -0.98)
+			feet = _both(0.24, 0.3, 1.05)
+			eyes = 1.8
+		State.REST:
+			hips.y = 0.36
+			neck.y = 0.3
+			eyes = 0.6
+		_:
+			for i in 4:
+				# The left hand goes with the right foot.
+				var phase := who.gait * 3.4 + (0.0 if i in [0, 3] else PI)
+				var step := Vector3(0.0, maxf(sin(phase), 0.0) * 0.2, cos(phase) * 0.3)
+				if i < 2:
+					hands[i] += step
+				else:
+					feet[i - 2] += step
+			hips.x += sin(who.gait * 3.4) * 0.05
+	var head := neck + Vector3(0.0, 0.1, -0.27)
+	shape.ball(Part.HEAD, head, 0.17)
+	shape.tube(Part.TRUNK, hips, neck, 0.12, 0.17)
+	shape.tube(Part.SHOULDERS, neck + Vector3(-0.17, 0.0, 0.0), neck + Vector3(0.17, 0.0, 0.0), 0.09)
+	for side in 2:
+		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
+		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.17, hands[side], Vector2(0.44, 0.5), out + Vector3.UP * 1.6, Vector3(0.075, 0.055, 0.04))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.1, feet[side], Vector2(0.46, 0.52), out + Vector3.UP * 1.8, Vector3(0.085, 0.06, 0.04))
+		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.07, 0.04, -0.14), 0.032, eyes)
+
+
+# --- Statue ---------------------------------------------------------------
+
+
+## It never moves while somebody can see it, but each time it stands there in another way. The
+## closer it is, the further it reaches out.
+static func _freeze(shape: MonsterShape, who: Monster) -> void:
+	var hands := _both(0.32, 0.86, -0.02)
+	var lean := 0.0
+	var reach := 1.0 - clampf((who.gap - 1.5) / 4.5, 0.0, 1.0) if who.state != State.ASLEEP else 0.0
+	match who.variant % 4:
+		0:
+			# It covers its face.
+			hands = _both(0.07, 1.62, -0.2)
+		1:
+			hands = [Vector3(-0.3, 0.86, 0.0), Vector3(0.24, 1.35, -0.5)]
+		2:
+			hands = [Vector3(-0.42, 1.78, -0.2), Vector3(0.3, 0.86, 0.02)]
+	if who.state in [State.WARN, State.ATTACK]:
+		reach = 1.0
+	if reach > 0.0:
+		lean = reach * 0.16
+		for side in 2:
+			hands[side] = hands[side].lerp(Vector3(side * 0.44 - 0.22, 1.5, -0.62), reach)
+	if who.state == State.ATTACK:
+		hands[1] = Vector3(0.1, 1.1, -0.7)
+	var step := 0.16 if who.variant % 2 else -0.16
+	var feet: Array[Vector3] = [Vector3(-0.1, 0.07, -step), Vector3(0.1, 0.07, step)]
+	_stand(shape, Vector3(0.0, 0.93, 0.0), Vector3(0.0, 1.42, -lean), hands, feet, 0.0)
+
+
+## Somebody on two legs, with the same measures as you.
+static func _stand(shape: MonsterShape, hips: Vector3, neck: Vector3, hands: Array[Vector3], feet: Array[Vector3], eyes: float) -> void:
+	var head := neck + Vector3(0.0, 0.27, -0.02)
+	shape.ball(Part.HEAD, head, 0.165)
+	shape.tube(Part.TRUNK, hips, neck, 0.15, 0.17)
+	shape.tube(Part.SHOULDERS, neck + Vector3(-0.23, 0.0, 0.0), neck + Vector3(0.23, 0.0, 0.0), 0.085)
+	for side in 2:
+		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
+		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.27, hands[side], Vector2(0.31, 0.31), out * 0.6 + Vector3(0.0, -1.0, 0.3), Vector3(0.075, 0.07, 0.065))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.1, feet[side], Vector2(0.44, 0.44), Vector3.FORWARD, Vector3(0.1, 0.09, 0.08))
+		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.065, 0.02, -0.135), 0.036, eyes)
+
+
+# --- Thrower --------------------------------------------------------------
+
+
+## Thin, tall and slow, with arms down to its knees. Its head is a lamp that it takes off.
+static func _throw(shape: MonsterShape, who: Monster) -> void:
+	var sway := sin(who.gait * 2.2) * 0.05
+	var hips := Vector3(sway, 1.05, 0.0)
+	var neck := Vector3(-sway, 1.62, -0.06)
+	var swing := sin(who.gait * 2.2) * 0.3
+	var hands: Array[Vector3] = [Vector3(-0.32, 0.72, swing * 0.6), Vector3(0.32, 0.72, -swing * 0.6)]
+	var feet: Array[Vector3] = [Vector3(-0.12, 0.06 + maxf(cos(who.gait * 2.2), 0.0) * 0.08, -swing),
+			Vector3(0.12, 0.06 + maxf(-cos(who.gait * 2.2), 0.0) * 0.08, swing)]
+	var head := neck + Vector3(0.0, 0.32, 0.0)
+	var size := 1.0
+	var glow := 1.0
+	match who.state:
+		State.ASLEEP:
+			neck = Vector3(0.0, 1.5, -0.24)
+			head = neck + Vector3(0.0, 0.2, -0.2)
+			glow = 0.12
+		State.WARN:
+			var up := smoothstep(0.25, 0.8, who.clock / Thrower.WARNS)
+			hands[1] = head.lerp(Vector3(0.45, 2.15, 0.35), up)
+			head = hands[1] + Vector3(0.0, 0.1, 0.0)
+			glow = 1.0 + 1.2 * up
+		State.ATTACK:
+			hands[1] = Vector3(0.12, 1.35, -0.75)
+			neck.z -= 0.18
+			size = 0.0
+		State.REST:
+			size = smoothstep(0.45, 0.95, who.clock / Thrower.RESTS)
+			hands = [Vector3(-0.2, 1.75, -0.12), Vector3(0.2, 1.75, -0.12)]
+	shape.ball(Part.HEAD, head, 0.2 * size, glow)
+	shape.tube(Part.TRUNK, hips, neck, 0.1, 0.13)
+	shape.tube(Part.SHOULDERS, neck + Vector3(-0.2, -0.02, 0.0), neck + Vector3(0.2, -0.02, 0.0), 0.07)
+	for side in 2:
+		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
+		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.23, hands[side], Vector2(0.46, 0.5), out * 0.7 + Vector3(0.0, -0.6, 0.5), Vector3(0.06, 0.05, 0.045))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.08, feet[side], Vector2(0.52, 0.52), Vector3.FORWARD, Vector3(0.075, 0.065, 0.055))
+		# Two dark holes in the light.
+		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.08, 0.02, -0.165) * size, 0.045 * size)
+
+
+# --- Brute ----------------------------------------------------------------
+
+
+## As wide as a door, with a small head between its shoulders.
+static func _stomp(shape: MonsterShape, who: Monster) -> void:
+	var phase := who.gait * 1.7
+	var hips := Vector3(sin(phase) * 0.08, 1.0 + absf(cos(phase)) * 0.05, 0.05)
+	var neck := Vector3(-sin(phase) * 0.08, 1.78, -0.2)
+	var hands: Array[Vector3] = [Vector3(-0.72, 0.72, -0.12 + sin(phase) * 0.4), Vector3(0.72, 0.72, -0.12 - sin(phase) * 0.4)]
+	var feet: Array[Vector3] = [Vector3(-0.27, 0.1 + maxf(cos(phase), 0.0) * 0.16, -sin(phase) * 0.45),
+			Vector3(0.27, 0.1 + maxf(-cos(phase), 0.0) * 0.16, sin(phase) * 0.45)]
+	var eyes := 1.0
+	match who.state:
+		State.ASLEEP:
+			hips = Vector3(0.0, 0.5, 0.2)
+			neck = Vector3(0.0, 1.15, -0.2)
+			hands = _both(0.5, 0.16, -0.4)
+			feet = _both(0.36, 0.1, -0.45)
+			eyes = 0.0
+		State.WARN:
+			# First it draws itself up, and then it bends down to run.
+			var share := who.clock / Brute.WARNS
+			var up := _bump(share * 1.4)
+			hips.x = 0.0
+			neck = Vector3(sin(who.clock * 60.0) * 0.02, 1.72 + up * 0.2, -0.45 + up * 0.55)
+			hands = _both(0.75 + up * 0.35, 0.95 + up * 0.75, -0.2)
+			feet = _both(0.36, 0.1, 0.1)
+			eyes = 2.0
+		State.ATTACK:
+			hips = Vector3(0.0, 0.95, 0.3)
+			neck = Vector3(0.0, 1.38, -0.5)
+			var stride := who.gait * 1.3
+			hands = [Vector3(-0.62, 0.75, 0.25 + sin(stride) * 0.35), Vector3(0.62, 0.75, 0.25 - sin(stride) * 0.35)]
+			feet = [Vector3(-0.25, 0.1 + maxf(cos(stride), 0.0) * 0.2, 0.2 - sin(stride) * 0.6),
+					Vector3(0.25, 0.1 + maxf(-cos(stride), 0.0) * 0.2, 0.2 + sin(stride) * 0.6)]
+			eyes = 2.0
+		State.REST:
+			var reel := sin(who.clock * 5.0) * 0.12
+			hips = Vector3(0.0, 0.62, 0.2)
+			neck = Vector3(reel, 1.3, -0.12)
+			hands = _both(0.55, 0.14, -0.5)
+			feet = [Vector3(-0.3, 0.1, 0.65), Vector3(0.3, 0.1, -0.3)]
+			eyes = 0.35
+	var head := neck + Vector3(0.0, 0.2, -0.24)
+	shape.ball(Part.HEAD, head, 0.17)
+	shape.tube(Part.TRUNK, hips, neck, 0.27, 0.36)
+	shape.tube(Part.SHOULDERS, neck + Vector3(-0.38, -0.02, 0.0), neck + Vector3(0.38, -0.02, 0.0), 0.23)
+	for side in 2:
+		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
+		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.5 + Vector3(0.0, -0.06, 0.0), hands[side], Vector2(0.55, 0.58), out + Vector3(0.0, -0.2, 0.6), Vector3(0.17, 0.14, 0.19))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.2, feet[side], Vector2(0.52, 0.52), Vector3.FORWARD, Vector3(0.2, 0.16, 0.13))
+		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.07, 0.03, -0.14), 0.036, eyes)

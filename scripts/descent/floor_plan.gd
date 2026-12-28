@@ -120,6 +120,20 @@ func height_of(cell: Vector2i) -> float:
 	return _heights[_index(cell)] if area.has_point(cell) else WALL
 
 
+## How high it is right at that point. Ramps go up bit by bit, and all the rest has edges.
+func ground_at(at: Vector3) -> float:
+	var cell := cell_at(at)
+	var here := height_of(cell)
+	var aside := Vector2(at.x - cell.x, at.z - cell.y)
+	return here + _rise(cell + Vector2i(1 if aside.x > 0.0 else -1, 0), here) * absf(aside.x)\
+			+ _rise(cell + Vector2i(0, 1 if aside.y > 0.0 else -1), here) * absf(aside.y)
+
+
+func _rise(next: Vector2i, here: float) -> float:
+	var more := height_of(next) - here
+	return more if absf(more) <= Ways.STEP else 0.0
+
+
 func is_ground(cell: Vector2i) -> bool:
 	return absf(height_of(cell)) < 0.1
 

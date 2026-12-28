@@ -10,6 +10,11 @@ const NAMES: Array[String] = ["Crawler", "Statue", "Thrower", "Brute", "Giant"]
 const HEALTH: Array[float] = [40.0, 150.0, 70.0, 400.0, 2200.0]
 const DAMAGE: Array[float] = [14.0, 40.0, 22.0, 45.0, 30.0]
 const SPEED: Array[float] = [8.5, 12.0, 4.0, 5.0, 3.0]
+## How high it stands, in metres.
+const HEIGHT: Array[float] = [0.95, 1.86, 2.1, 2.15, 6.2]
+## Its skin, and whatever shines on it.
+const COLORS: Array[Color] = [Color("2a2622"), Color("b9b4a8"), Color("33323a"), Color("3a2624"), Color("17181c")]
+const LIGHTS: Array[Color] = [Color("ff5a2a"), Color("cfd6e0"), Color("ffb23e"), Color("ff3024"), Color("fff0c4")]
 ## How far the body reaches from its spine, in metres, and how big its head is.
 const THICKNESS: Array[float] = [0.42, 0.4, 0.4, 0.75, 1.1]
 const HEAD: Array[float] = [0.24, 0.22, 0.3, 0.32, 0.9]
