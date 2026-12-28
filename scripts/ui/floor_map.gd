@@ -4,9 +4,9 @@ extends Control
 ## in them and what there is to do there. A bright end is a door that nobody has gone through yet. It
 ## is drawn in metres, and the way ahead of the elevator is up.
 
-## Pixels for each metre.
-const SCALE := 3.0
-const ROOM := Color("5f6b83")
+const ROOM := Color("566179")
+## One whose lamp keeps the dark away.
+const LIT := Color("93907f")
 const UNSEEN := Color("c3cbdb")
 const SHADE := Pointer.SHADE
 ## How far the wall between two rooms reaches from the middle of one, and what is behind it.
@@ -24,6 +24,8 @@ const EDGE := 0.9
 
 var _descent: Descent
 var _you: Fighter
+## Pixels for each metre.
+var _scale := 3.0
 
 
 func _process(_delta: float) -> void:
@@ -34,12 +36,12 @@ func _process(_delta: float) -> void:
 func show_floor(descent: Descent, you: Fighter) -> void:
 	_descent = descent
 	_you = you
-	custom_minimum_size = Vector2(_descent.plan.area.size) * SCALE
+	custom_minimum_size = Vector2(_descent.plan.area.size) * _scale
 
 
 ## Where that is on the map, in pixels.
 func spot_of(at: Vector3) -> Vector2:
-	return _corner() + _flat(at) * SCALE
+	return _corner() + _flat(at) * _scale
 
 
 ## Whatever there is to do that somebody has found, also once it is done. Nobody needs to know where
@@ -52,7 +54,7 @@ func marks() -> Array[Chore]:
 ## Where the middle of the elevator would be if it were drawn there.
 func _corner() -> Vector2:
 	var aside := maxf(size.x - custom_minimum_size.x, 0.0) * 0.5
-	return Vector2(aside, 0.0) - Vector2(_descent.plan.area.position) * SCALE
+	return Vector2(aside, 0.0) - Vector2(_descent.plan.area.position) * _scale
 
 
 static func _flat(at: Vector3) -> Vector2:
@@ -63,7 +65,7 @@ static func _flat(at: Vector3) -> Vector2:
 
 
 func _draw() -> void:
-	draw_set_transform(_corner(), 0.0, Vector2.ONE * SCALE)
+	draw_set_transform(_corner(), 0.0, Vector2.ONE * _scale)
 	for room: RoomPlan in _descent.seen:
 		_draw_room(room)
 	_draw_square(Vector2.ZERO, Vector2.ONE * FloorPlan.CABIN, WaySigns.LIFT)
@@ -82,14 +84,15 @@ func _draw() -> void:
 ## A hallway only has its ways to the doors.
 func _draw_room(room: RoomPlan) -> void:
 	var middle := _flat(room.middle)
-	_draw_square(middle, Vector2.ONE * (RoomPlan.HALLWAY if room.is_hallway() else RoomPlan.INSIDE), ROOM)
+	var color := LIT if _descent.built.is_lit(room.middle) else ROOM
+	_draw_square(middle, Vector2.ONE * (RoomPlan.HALLWAY if room.is_hallway() else RoomPlan.INSIDE), color)
 	for side: int in room.doors:
 		var next := _descent.plan.neighbour(room, side)
 		if next and not _descent.seen.has(next):
 			_draw_way(room, side, WALL.x, BEHIND, room.doors[side].y, UNSEEN)
 		if room.is_hallway():
-			_draw_way(room, side, 0.0, WALL.x, RoomPlan.HALLWAY, ROOM)
-		_draw_way(room, side, WALL.x, WALL.y, room.doors[side].y, ROOM)
+			_draw_way(room, side, 0.0, WALL.x, RoomPlan.HALLWAY, color)
+		_draw_way(room, side, WALL.x, WALL.y, room.doors[side].y, color)
 
 
 ## Out through a door, from so far to so far away from the middle of the room.

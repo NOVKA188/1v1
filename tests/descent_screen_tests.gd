@@ -169,6 +169,43 @@ func test_the_board_has_a_map_of_the_rooms_that_you_have_been_in() -> void:
 	_check(not board._map.visible, "at the bottom there is only one hall")
 
 
+func test_a_small_map_stays_in_the_corner() -> void:
+	await _start_floor(1)
+	var map: Control = _game.get_node("Hud/Screen/Map")
+	var screen: Control = _game.get_node("Hud/Screen")
+	await _wait(0.1)
+	_check(map.visible, "it is there without any key")
+	for number in range(1, FloorPlan.FLOORS + 1):
+		await _start_floor(number)
+		await _wait(0.1)
+		_check(screen.get_global_rect().encloses(map.get_global_rect()), "all of floor %d fits on the screen" % number)
+		_between(map.size.x / screen.size.x, 0.05, 0.15, "of the width of the screen on floor %d" % number)
+		for room in _descent.plan.rooms:
+			_check(Rect2(Vector2.ZERO, map.size).has_point(map.spot_of(room.middle)), "every room fits on it")
+
+
+func test_the_small_map_is_gone_when_nobody_needs_it() -> void:
+	await _start_floor(1)
+	var map: Control = _game.get_node("Hud/Screen/Map")
+	Input.action_press("scores")
+	await _wait(0.1)
+	_check(not map.visible, "not next to the big one")
+	Input.action_release("scores")
+	await _wait(0.1)
+	_check(map.visible, "but after it")
+	_descent.go_down_to(2, 1)
+	await _wait(0.1)
+	_check(_descent.phase == Phase.RIDE and not map.visible, "not in the elevator")
+	await _start_floor(FloorPlan.FLOORS + 1)
+	await _wait(0.1)
+	_check(not map.visible, "not at the bottom, where there is only one hall")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_check(not map.visible, "and not anywhere else")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+
+
 func test_the_board_counts_who_helped_whom() -> void:
 	await _start_floor(3)
 	var board: Control = _game.get_node("Hud").find_child("Board", true, false)
@@ -204,6 +241,36 @@ func test_nobody_is_given_away_for_keeping_quiet() -> void:
 	_check(not _player.is_revealed and not friend.is_revealed, "it is good to be quiet down there")
 	_settings.rules.reveal_after = 10.0
 	_game._remove(friend)
+
+
+func test_nobody_hears_you_move_but_for_your_steps() -> void:
+	await _start_floor(1)
+	var sounds: Node = _player.get_node("Sounds")
+	for event: PlayerMover.Event in [PlayerMover.Event.JUMP, PlayerMover.Event.SLIDE, PlayerMover.Event.DASH, PlayerMover.Event.DIVE, PlayerMover.Event.KICK, PlayerMover.Event.LAND]:
+		_player.happened.emit(event, 25.0)
+	_player.state.velocity = Vector3.FORWARD * 25.0
+	_player.state.mode = MoveState.Mode.SLIDE
+	await _wait(0.05)
+	for sound: AudioStreamPlayer3D in sounds.find_children("*", "AudioStreamPlayer3D", true, false):
+		_check(not sound.playing or sound.volume_linear < 0.01 or sound.name == &"Step", "%s cannot be heard" % sound.name)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_player.happened.emit(PlayerMover.Event.JUMP, 0.0)
+	_check(sounds.get_node("Jump").playing, "but everywhere else it can")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+
+
+func test_a_dead_monster_makes_no_sound_of_yours() -> void:
+	await _start_floor(1)
+	var marks: Control = _game.get_node("Hud/Screen/Sight/HitMarks")
+	var hit := Hit.new()
+	hit.shooter = _player
+	marks.get_node("Kill").stop()
+	_player.killed.emit(_descent.lair.monsters[0], hit)
+	_check(marks._kill_left > 0.0 and not marks.get_node("Kill").playing, "you only see it")
+	_player.killed.emit(_join(), hit)
+	_check(marks.get_node("Kill").playing, "in a fight between people you hear it")
 
 
 func test_there_is_something_to_hear_down_there() -> void:

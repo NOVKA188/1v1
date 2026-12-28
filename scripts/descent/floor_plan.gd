@@ -599,7 +599,7 @@ func _add_monsters(crowd: float) -> void:
 				spot.wave = errand.jobs.size() + 1
 			elif i >= here:
 				# Along with the last thing come all of them anyway.
-				spot.wave = with_steps % (errand.jobs.size() - 1) + 1
+				spot.wave = with_steps % maxi(errand.jobs.size() - 1, 1) + 1
 				with_steps += 1
 			monsters.append(spot)
 

@@ -1643,9 +1643,12 @@ def far_echo(sound, after, high, loud):
 
 
 def fuse_beep():
-    """Two short notes that do not quite fit together, and hang in the air."""
-    dry = mix(tone(0.4, 1174.7, 1174.7) * envelope(0.4, 0.003, 0.05), later(0.1, tone(0.6, 880.0, 872.0, 0.2) * envelope(0.6, 0.003, 0.09)))
-    return mix(dry, later(0.19, muffled(dry, 1500.0) * 0.3), later(0.41, muffled(dry, 900.0) * 0.18))
+    """A soft, low note that hangs in the air and hums a little. It comes again and again, so nobody
+    should mind it."""
+    seconds = 1.5
+    t = times(seconds)
+    note = sum(np.sin(2.0 * np.pi * pitch * t) * loud for pitch, loud in [(493.9, 1.0), (496.9, 0.75), (740.8, 0.16)])
+    return note * envelope(seconds, 0.07, 0.27)
 
 
 def fuse_up():
@@ -1723,7 +1726,7 @@ def breaker_off():
 
 def breaker_tick():
     """Time that runs out."""
-    tick = mix(ping(0.2, 1046.5, 0.02), crack(0.02, 2000, 9000, 0.002) * 0.6)
+    tick = mix(ping(0.2, 784.0, 0.022), punch(0.05, 420, 260, 0.008, 1.2) * 0.4)
     return far_echo(tick, 0.07, 900.0, 0.4)
 
 
@@ -1777,11 +1780,11 @@ def unseen_door():
     """A door opens slowly, and falls shut."""
     seconds = 1.6
     share = times(seconds) / seconds
-    turn = np.cumsum(np.interp(share, [0.0, 0.35, 0.6, 1.0], [310.0, 460.0, 390.0, 640.0])) / RATE
-    sticks = (1.0 - (np.cumsum(np.interp(share, [0.0, 0.5, 1.0], [26.0, 17.0, 44.0])) / RATE) % 1.0) ** 2.5
-    creak = np.tanh((np.sin(2.0 * np.pi * turn) + 0.6 * np.sin(2.0 * np.pi * turn * 2.63)) * 2.0) * sticks * swell(seconds, 0.5)
-    slam = mix(punch(0.7, 150, 46, 0.1) * 1.3, crack(0.2, 150, 1800, 0.04), echoes(1.4, 0.4) * 0.6)
-    return muffled(mix(creak * 0.5, later(1.75, slam)), 1900.0)
+    turn = np.cumsum(np.interp(share, [0.0, 0.35, 0.6, 1.0], [205.0, 300.0, 255.0, 390.0])) / RATE
+    sticks = (1.0 - (np.cumsum(np.interp(share, [0.0, 0.5, 1.0], [26.0, 17.0, 44.0])) / RATE) % 1.0) ** 1.5
+    creak = np.tanh((np.sin(2.0 * np.pi * turn) + 0.6 * np.sin(2.0 * np.pi * turn * 2.63)) * 1.2) * sticks * swell(seconds, 0.7)
+    slam = mix(punch(0.7, 120, 46, 0.1, 2.0) * 1.1, echoes(1.4, 0.4) * 0.5)
+    return muffled(mix(creak * 0.32, later(1.75, slam)), 1000.0)
 
 
 def unseen_breath():
@@ -1939,27 +1942,27 @@ def air_foundations():
 
 
 def door_lifts():
-    """A heavy door goes up, one tooth after the other."""
-    seconds = 1.15
-    share = times(seconds) / seconds
-    scrape = band_noise(seconds, 260, 2100) * flutter(seconds, 38.0, 0.7) * np.interp(share, [0.0, 0.12, 0.8, 1.0], [0.0, 1.0, 0.8, 0.0])
-    turn = np.cumsum(np.interp(share, [0.0, 0.25, 1.0], [150.0, 205.0, 265.0])) / RATE
-    groan = np.tanh((np.sin(2.0 * np.pi * turn) + 0.6 * np.sin(2.0 * np.pi * turn * 2.41)) * 2.2) * swell(seconds, 0.4)
-    teeth = [later(0.02 + 0.115 * number, mix(ring(0.12, 640.0 + 25.0 * number, 0.02), crack(0.05, 900, 5000, 0.008)) * 0.55) for number in range(10)]
-    return mix(scrape * 0.7, groan * 0.42, punch(0.35, 140, 60, 0.05) * 0.9, *teeth)
+    """A heavy door goes up. That happens all the time, so it is a low, soft scrape, and nothing in it
+    rattles or rings."""
+    seconds = 1.2
+    moves = np.interp(times(seconds) / seconds, [0.0, 0.16, 0.8, 1.0], [0.0, 1.0, 0.75, 0.0])
+    turn = np.cumsum(np.interp(times(seconds) / seconds, [0.0, 1.0], [82.0, 110.0])) / RATE
+    hums = (np.sin(2.0 * np.pi * turn) + 0.4 * np.sin(4.0 * np.pi * turn)) * 0.13
+    scrapes = band_noise(seconds, 120, 520) * flutter(seconds, 8.0, 0.5)
+    stops = later(1.02, punch(0.18, 130, 75, 0.03, 1.4) * 0.22)
+    return muffled(mix((scrapes + hums) * moves, punch(0.2, 120, 65, 0.035, 1.4) * 0.26, stops), 650.0)
 
 
 def door_drops():
-    """And falls shut again."""
-    rattle = band_noise(0.3, 300, 2600) * flutter(0.3, 46.0, 0.7) * np.linspace(0.2, 0.9, int(0.3 * RATE))
-    slam = mix(punch(0.9, 190, 52, 0.09) * 1.1, crack(0.4, 220, 3600, 0.05) * 2.4, ring(1.0, 233.0, 0.2) * 0.8, ring(0.7, 517.0, 0.1) * 0.6)
-    return pressed(mix(rattle * 0.35, later(0.28, slam)), 1.8)
+    """And settles again, with a thud that is more felt than heard."""
+    falls = band_noise(0.36, 110, 480) * np.linspace(0.1, 0.55, int(0.36 * RATE))
+    thud = mix(punch(0.5, 105, 46, 0.075, 1.6) * 0.9, band_noise(0.3, 90, 520) * envelope(0.3, 0.004, 0.05) * 1.6)
+    return muffled(mix(falls, later(0.33, thud)), 560.0)
 
 
 def door_slides():
-    """There is power, so it does that by itself."""
-    motor = np.tanh(np.sin(2.0 * np.pi * np.cumsum(np.interp(times(0.34) / 0.34, [0.0, 0.5, 1.0], [180.0, 420.0, 300.0])) / RATE) * 2.5) * swell(0.34, 0.4)
-    return mix(whoosh(0.4, 700, 2600, 1500, width=0.7) * envelope(0.4, 0.02, 0.14), motor * 0.35, later(0.3, mix(punch(0.3, 160, 70, 0.04), crack(0.1, 400, 3000, 0.012)) * 0.9))
+    """There is power, so it only takes a breath."""
+    return muffled(whoosh(0.42, 240, 760, 380, width=0.8) * envelope(0.42, 0.08, 0.13), 900.0)
 
 
 def stalker_loop():

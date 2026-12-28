@@ -86,7 +86,7 @@ const CHAPTERS := {
 	"Descent": [
 		["Match, Mode", "With descent all of you are on the same side, or you go alone. An elevator takes you down into the dark, and on each of five floors you bring its power back. At the bottom waits the Giant"],
 		["Top of the screen", "What there is to do on this floor. Nobody has to die for it. Each thing that is done brings some light back, and somebody else who is after you"],
-		["Fuses", "They beep. Walk over one, and you carry it in both hands. It belongs into the box next to the elevator. A click puts it down, so you have your gun again"],
+		["Fuses", "They hum softly until you see them. Walk over one, and you carry it in both hands. It belongs into the box next to the elevator. A click puts it down, so you have your gun again"],
 		["Generators", "Stay next to one for 8 seconds until it runs. Together you are faster, but everybody around hears it"],
 		["Breakers", "Walk up to one to throw it. All of them have to be thrown before the clock stops ticking, or they fall back"],
 		["Cables", "One leads from the elevator to the closest thing to do. All others only begin a few rooms before it"],
@@ -96,7 +96,7 @@ const CHAPTERS := {
 		["Somebody is down", "Stand in their ring for 3 seconds, and they get up with half of their health. If nobody is left on two feet, the run is over. Alone, you get up by yourself once on each floor"],
 		["Keeping quiet", "They sleep until somebody comes close. Hold {slide} to crouch, and you get closer. A shot wakes whoever hears it through the doors, and they come and have a look. A melee weapon makes no noise"],
 		["The fog", "You only see what is close, but the eyes of whoever comes for you shine through it. Get out of sight for a few seconds, and they lose you"],
-		["{all scores}", "Hold it for a map of the rooms that any of you have been in, with what lies there and what there is to do"],
+		["The map", "It shows the rooms that any of you have been in, with what lies there and what there is to do. Light rooms have power. {scores} shows a bigger one"],
 		["Groans far away", "They come from where the closest one is. What you hear close by may not be there at all"],
 		["Lights out", "Something is done, and somebody else is on their way. If nothing gets done for 80 seconds, a few of them find you, too"],
 		["Crawler", "Small, quick and never alone. It screeches before it leaps, so step aside or hit it then"],

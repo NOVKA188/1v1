@@ -1,7 +1,8 @@
 extends Control
 ## Tells you that you hit somebody, and that somebody hit you: a mark around the
 ## crosshair, the damage you just did, and arcs that point at whoever shot you. A kill
-## has a bigger mark, a ring in their colour, and a glow at the edges of the screen.
+## has a bigger mark, a ring in their colour, a glow at the edges of the screen and a sound, but a
+## monster only has the first two. There are too many of them, and the dark should stay quiet.
 
 const SPECIAL_COLOR := Color("ffc53d")
 const KILL_COLOR := Color("ff5a45")
@@ -30,8 +31,7 @@ var _mark_color := Color.WHITE
 var _mark_is_hard := false
 var _kill_left := 0.0
 var _kill_is_special := false
-## The colour of whoever died, and whether the edges of the screen glow in it. On the floors
-## below that would happen all the time, and it is too bright there.
+## The colour of whoever died, and whether the edges of the screen glow in it.
 var _their_color := Color.WHITE
 var _kill_glows := false
 var _damage := 0.0
@@ -133,7 +133,8 @@ func _on_killed(target: Target, hit: Hit) -> void:
 	_kill_is_special = hit.is_special
 	_their_color = target.color()
 	_kill_glows = not target is Monster
-	_play($KillSpecial if hit.is_special else $Kill)
+	if _kill_glows:
+		_play($KillSpecial if hit.is_special else $Kill)
 
 
 func _mark(color: Color) -> void:

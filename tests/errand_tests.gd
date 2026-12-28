@@ -60,6 +60,20 @@ func test_whoever_walks_over_a_fuse_carries_it() -> void:
 	_check(chores[1].state == State.WAITS and _player.burden != null, "nobody can carry two")
 
 
+func test_a_fuse_only_beeps_for_those_who_do_not_see_it() -> void:
+	var fuse: Fuse = (await _start_errand(Kind.FUSE))[0]
+	var way := (_descent.plan.room_at(fuse.position).middle - fuse.position) * Vector3(1.0, 0.0, 1.0)
+	_player.put_at(fuse.position + (way.normalized() if way.length() > 0.5 else Vector3.FORWARD) * 2.0)
+	await _wait(0.1)
+	fuse._beep.stop()
+	await _wait(Fuse.BEEPS + 0.1)
+	_check(fuse.state == State.WAITS and not fuse._beep.playing, "you have found it")
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(Fuse.BEEPS + 0.1)
+	_check(fuse._beep.playing, "it calls you when it is out of sight")
+	_between(fuse._beep.max_distance, RoomPlan.PITCH, RoomPlan.PITCH * 2.0, "metres until nobody hears it")
+
+
 func test_a_click_puts_it_down_and_the_gun_is_back() -> void:
 	var friend: Variant = _join()
 	var fuse: Fuse = (await _start_errand(Kind.FUSE))[0]

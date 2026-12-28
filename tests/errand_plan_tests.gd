@@ -33,6 +33,15 @@ func test_there_is_something_to_do_on_every_floor_but_the_last() -> void:
 	_check(FloorPlan.of(1, FloorPlan.FLOORS + 1).errand.jobs.is_empty(), "at the bottom only the Giant matters")
 
 
+## Not even where all walls far away from the elevator are taken. That is one floor in 200.
+func test_no_floor_has_less_to_do_than_the_others() -> void:
+	for seed_number in range(1000, 1200):
+		var plan := FloorPlan.of(seed_number, 1)
+		if plan.errand.jobs.size() != ErrandPlan.COUNTS[0]:
+			_check(false, "%d things in floor 1 of %d" % [plan.errand.jobs.size(), seed_number])
+	_check(true, "all of them have been counted")
+
+
 func test_with_more_people_there_is_more_to_do() -> void:
 	for plan in _all_plans(4):
 		_check(plan.errand.jobs.size() == ErrandPlan.COUNTS[plan.number - 1] + 1, "one more on floor %d" % plan.number)

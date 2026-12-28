@@ -30,7 +30,7 @@ const CABIN_LIGHT := Color("ffe2b8")
 const CALLS := Color("3ee08a")
 const HOLDS := Color("e8604c")
 ## The light in the cabin with power, and a red one that is left without.
-const BRIGHT := 0.9
+const BRIGHT := 0.65
 ## The siren gets louder and quieter once in so many seconds, and it is heard on the whole floor.
 const SIREN_TURN := 4.0
 const SIREN_REACH := 26.0

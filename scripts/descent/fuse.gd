@@ -15,8 +15,13 @@ const HIGH := 0.12
 ## On the ground it is so many times as big as in your hands, or nobody would see it.
 const BIGGER := 1.9
 const CARRIED_AT := 1.1
-## Seconds between two beeps.
-const BEEPS := 2.4
+## Seconds between two beeps, how loud they are, in dB, how far they are heard as if it was right
+## there, and from where on nobody hears them, in metres. They only have to tell that there is one in
+## the next room, and nobody should get tired of them.
+const BEEPS := 4.0
+const LOUD := -17.0
+const NEAR := 7.0
+const FAR := 26.0
 
 ## The same for everybody who carries one.
 static var _in_hand := Burden.new()
@@ -42,7 +47,8 @@ func _init(what: ErrandPlan.Job) -> void:
 	rotation.y = what.at.x + what.at.z
 	add_child(_model)
 	_light = PlainShapes.lamp(self, TO_DO, 5.0, 1.1, Vector3.UP * 0.6)
-	_beep = PlainShapes.voice(self, preload("res://audio/fuse_beep.wav"), -4.0, 6.0)
+	_beep = PlainShapes.voice(self, preload("res://audio/fuse_beep.wav"), LOUD, NEAR)
+	_beep.max_distance = FAR
 
 
 func step(errand: Errand, living: Array[Fighter], delta: float) -> void:
@@ -110,6 +116,14 @@ func _process(delta: float) -> void:
 	_wait -= delta
 	if state == State.WAITS and _wait <= 0.0:
 		_wait = BEEPS
-		_beep.play()
+		if not _is_seen():
+			_beep.play()
 	# It shines up along with each beep.
-	_light.light_energy = 0.7 + 0.9 * maxf(1.0 - (BEEPS - _wait) * 3.0, 0.0)
+	_light.light_energy = 0.7 + 0.9 * maxf(1.0 - (BEEPS - _wait) * 1.6, 0.0)
+
+
+## Whoever sees it glow does not need to hear it, too.
+func _is_seen() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	var top := global_position + Vector3.UP * 0.5
+	return camera != null and camera.global_position.distance_to(top) < Murk.HIDES and Trace.is_clear(self, camera.global_position, top)

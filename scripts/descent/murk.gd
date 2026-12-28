@@ -31,9 +31,9 @@ const GLOW := 0.05
 ## Whatever shines by itself so that it can be told apart in any light, such as your gun, is only
 ## this bright in the dark. So much more it gets from a lamp, from a wall right in front of you,
 ## and from a shot.
-const DIM := 0.2
+const DIM := 0.14
 const BY_LAMP := 0.55
-const BY_WALL := 0.25
+const BY_WALL := 0.2
 const BY_SHOT := 0.8
 ## How quickly it follows the light, per second.
 const PACE := 8.0
@@ -52,6 +52,12 @@ var built: BuiltFloor:
 var torch: Torch
 ## There is nobody left to be afraid of.
 var lifts := false
+## How bright all of it is on the screen, which is up to whoever plays.
+var brightness := 1.0:
+	set(share):
+		brightness = share
+		if _air:
+			_air.tonemap_exposure = share
 ## What the skins of all guns and figures take on right now.
 var shade := Color.WHITE
 
@@ -90,6 +96,7 @@ func _ready() -> void:
 
 func begin() -> void:
 	_air = get_world_3d().environment
+	brightness = brightness
 	visible = true
 	set_process(_air != null)
 
@@ -98,6 +105,8 @@ func stop() -> void:
 	visible = false
 	set_process(false)
 	_look_through(null)
+	if _air:
+		_air.tonemap_exposure = 1.0
 	_air = null
 	_light_up(Color.WHITE)
 

@@ -130,6 +130,23 @@ func test_nobody_draws_what_the_fog_hides() -> void:
 	await _wait(0.1)
 
 
+func test_you_say_how_bright_the_floors_are() -> void:
+	await _start_floor(1)
+	var air := _descent.get_world_3d().environment
+	_check(air.tonemap_exposure == 1.0, "as they were made")
+	_settings.change(_settings.options, &"dark_floors", 70.0)
+	_near(air.tonemap_exposure, 0.7, 0.001, "how bright they are at once")
+	_descent.go_down_to(2, 1)
+	await _wait(0.1)
+	_near(_descent.get_world_3d().environment.tonemap_exposure, 0.7, 0.001, "how bright the next one is")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_check(air.tonemap_exposure == 1.0 and _descent.get_world_3d().environment.tonemap_exposure == 1.0, "everywhere else it changes nothing")
+	_settings.change(_settings.options, &"dark_floors", 100.0)
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+
+
 func test_the_fog_lifts_once_the_giant_is_dead() -> void:
 	await _start_floor(FloorPlan.FLOORS + 1)
 	_player.put_at(_descent.plan.entry().middle)

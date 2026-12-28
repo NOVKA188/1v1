@@ -99,6 +99,7 @@ func _ready() -> void:
 	_bring_bots()
 	restart()
 	_use_health_packs()
+	_use_brightness()
 	_warm_up()
 
 
@@ -394,6 +395,10 @@ func _use_health_packs() -> void:
 		pack.visible = Settings.rules.health_packs or is_descent()
 
 
+func _use_brightness() -> void:
+	descent.murk.brightness = Settings.options.dark_floors / 100.0
+
+
 func _on_settings_changed() -> void:
 	var is_new_map := _place != _wanted_place()
 	var is_new_mode := Settings.rules.mode != _mode
@@ -409,6 +414,7 @@ func _on_settings_changed() -> void:
 		elif are_new:
 			_begin_round_anew()
 	_use_health_packs()
+	_use_brightness()
 	if Settings.options.smooth_edges != _edges:
 		_warm_up()
 	scored.emit()

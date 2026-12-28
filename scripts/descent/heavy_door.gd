@@ -19,10 +19,18 @@ const REACH := 2.0
 const SENSES := 4.5
 ## Those who live here do not get through before it is open this far, from 0 to 1.
 const FREE := 0.6
+## Whoever only comes past lifts it less than this, and nobody hears it.
+const CREAKS := 0.08
 const PAINT := Color("3b3f49")
 const RIBS := Color("2a2d35")
-## So far away its sounds are as loud as right next to it, in metres.
-const HEARD := 7.0
+## How loud it is, in dB: lifted by hand, when it has fallen all the way, and with power. Somebody
+## goes through one all the time, so it is a little louder than steps and no louder than a shot.
+const LIFTING := -12.0
+const FALLING := -10.0
+const SLIDING := -18.0
+## So far away it is as loud as right next to it, and from here on nobody hears it, in metres.
+const NEAR := 4.0
+const FAR := 22.0
 
 ## The two rooms that it is between.
 var rooms: Array[RoomPlan] = []
@@ -35,6 +43,8 @@ var has_power := false:
 var open := 0.0
 
 var _idle := INF
+## How far it was open before it began to fall.
+var _highest := 0.0
 var _sign: MeshInstance3D
 
 
@@ -75,10 +85,13 @@ func step(hands: int, delta: float) -> void:
 	if open == was:
 		return
 	position.y = open * SIZE.y
-	if was == 0.0:
-		_sound(preload("res://audio/door_slides.wav") if has_power else preload("res://audio/door_lifts.wav"))
+	_highest = maxf(_highest, open)
+	if was <= CREAKS and open > CREAKS:
+		_sound(preload("res://audio/door_slides.wav") if has_power else preload("res://audio/door_lifts.wav"), SLIDING if has_power else LIFTING)
 	elif open == 0.0:
-		_sound(preload("res://audio/door_drops.wav"))
+		if _highest > CREAKS and not has_power:
+			_sound(preload("res://audio/door_drops.wav"), FALLING + linear_to_db(_highest))
+		_highest = 0.0
 
 
 ## Somebody does not wait until it is up.
@@ -86,9 +99,16 @@ func burst_open() -> void:
 	_idle = 0.0
 	open = 1.0
 	position.y = SIZE.y
-	_sound(preload("res://audio/brute_crash.wav"))
+	_highest = 1.0
+	Effects.sound(get_parent(), _middle(), preload("res://audio/brute_crash.wav"), -2.0)
 
 
-func _sound(what: AudioStream) -> void:
-	var at := Vector3(position.x, 1.2, position.z)
-	Effects.sound(get_parent(), at, what, -2.0, randf_range(0.93, 1.07)).unit_size = HEARD
+func _sound(what: AudioStream, volume_db: float) -> void:
+	var sound := Effects.sound(get_parent(), _middle(), what, volume_db)
+	sound.unit_size = NEAR
+	sound.max_distance = FAR
+
+
+## It may be up in the wall by now.
+func _middle() -> Vector3:
+	return Vector3(position.x, 1.2, position.z)

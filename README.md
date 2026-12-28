@@ -304,8 +304,11 @@ and hallways, the fifth 42, and nowhere is a dead end.
 - Somebody has been there before you. They left warnings on the walls, and some of them are still
   there, each with a box beside them. The statues of the second floor and below are often only made
   of stone. Those never move, but nobody can tell by looking.
-- Hold Tab for a map of all rooms that any of you have been in, with what lies there and what
-  there is to do. A bright end is a door that nobody has gone through yet.
+- A small map in the corner shows all rooms that any of you have been in, with what lies there and
+  what there is to do. Light rooms have power. A bright end is a door that nobody has gone through
+  yet. Hold Tab for a bigger one.
+- If the floors are too dark or too bright on your screen, change **Dark floors** on the page
+  Graphics.
 - Shots run out, except while you slide. You begin with two more boxes for each gun, and can
   carry three. Golden bullets are one more box for each of your guns, and a white cross is 50
   health. They lie in the rooms, and each is there only once. After a floor on which somebody
@@ -320,6 +323,8 @@ and hallways, the fifth 42, and nowhere is a dead end.
 - Whoever has not seen you for three and a half seconds has lost you. They search the place where
   they last saw you, and then the rooms around it. Only the last few of a floor always know where
   you are, so you do not have to look for them.
+- Jumps, slides, dashes and kills make no sound down there, so you hear your steps and whatever else
+  is around.
 - What groans, bangs or rings far away is where the closest one is. Whoever is dead makes no sound
   any more. What you hear close by may not be there at all, and your friends have not heard it.
 - The floors echo, each in its own way. Your heart beats louder the worse it gets: while something
@@ -335,7 +340,7 @@ and hallways, the fifth 42, and nowhere is a dead end.
 
 | What to do | How |
 | --- | --- |
-| Fuses | They beep and lie somewhere. Walk over one, and you carry it in both hands, without a gun. Take it to the box next to the elevator, and a sign shows the way. A click puts it down. |
+| Fuses | They lie somewhere and hum softly until you see them. Walk over one, and you carry it in both hands, without a gun. Take it to the box next to the elevator, and a sign shows the way. A click puts it down. |
 | Generators | Stay next to one for 8 seconds until it runs. Every friend who helps adds half of that pace. Everybody within 20 metres hears it. |
 | Breakers | Walk up to one to throw it. Then a clock ticks, and all of them have to be thrown before it is over, or they fall back. It is enough for one person who knows the way, so find them first or share them out. |
 

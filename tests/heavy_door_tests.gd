@@ -131,16 +131,87 @@ func test_two_people_lift_it_faster() -> void:
 	_game._remove(friend)
 
 
-func test_with_power_it_opens_before_you_are_there() -> void:
-	await _start_at_a_door(6.0)
+func _give_power() -> void:
 	for i in _descent.errand.chores.size():
 		if _door.rooms.any(func(room: RoomPlan) -> bool: return room.part == i):
 			_descent.errand.turn(_descent.errand.chores[i], Chore.State.DONE, null, _descent.errand.chores[i].position)
 	await _wait(0.1)
 	_check(_door.has_power, "it has power now")
-	_player.put_at(_place(4.2))
+
+
+func test_with_power_it_opens_before_you_are_there() -> void:
+	await _start_at_a_door(6.0)
+	await _give_power()
+	Input.action_press("move_forward")
+	await _wait_for(func() -> bool: return _side(_player.position) < 1.5, 2.0)
+	_check(_door.open == 1.0, "it is open by the time you get there (%.2f)" % _door.open)
+	await _wait(0.5)
+	Input.action_release("move_forward")
+	_check(_side(_player.position) < -1.0, "and you do not have to slow down (%.1f m)" % _side(_player.position))
+
+
+func test_with_power_it_only_opens_for_those_who_come() -> void:
+	await _start_at_a_door(6.0)
+	await _give_power()
+	_player.put_at(_place(3.4))
+	await _wait(0.5)
+	_check(_door.open == 0.0, "not while you only stand around")
+	_player.yaw += PI
+	Input.action_press("move_forward")
+	await _wait(0.12)
+	Input.action_release("move_forward")
+	_check(_door.open == 0.0, "and not when you go away from it")
+
+
+# --- What can be heard of them --------------------------------------------
+
+
+func _sounds(before: Array[Node]) -> Dictionary:
+	var heard := {}
+	for file: String in ["door_lifts.wav", "door_drops.wav", "door_slides.wav"]:
+		heard[file] = _sounds_in(_descent.built, file, before)
+	return heard
+
+
+func _all_sounds() -> Array[Node]:
+	return _descent.built.find_children("*", "AudioStreamPlayer3D", true, false)
+
+
+func test_a_door_that_you_only_touch_makes_no_sound() -> void:
+	await _start_at_a_door()
+	var before := _all_sounds()
+	_player.put_at(_place(1.5))
+	await _wait(HeavyDoor.LIFTS * HeavyDoor.CREAKS * 0.7)
+	_player.put_at(_place(4.0))
+	await _wait(HeavyDoor.WAITS + 0.3)
+	_check(_door.open == 0.0 and _sounds(before).values().max() == 0, "nobody hears that you came past (%s)" % _sounds(before))
+	_player.put_at(_place(1.0))
+	await _wait(HeavyDoor.LIFTS + 0.1)
+	_check(_sounds(before)["door_lifts.wav"] == 1, "but they do hear you lift it")
+	_player.put_at(_place(4.0))
+	await _wait(HeavyDoor.WAITS + HeavyDoor.FALLS + 0.1)
+	_check(_sounds(before)["door_drops.wav"] == 1, "and how it falls shut")
+
+
+func test_with_power_it_shuts_without_a_sound() -> void:
+	await _start_at_a_door(1.0)
+	await _give_power()
 	await _wait(HeavyDoor.SLIDES + 0.1)
-	_check(_door.open == 1.0, "it is open from far away (%.2f)" % _door.open)
+	_check(_door.open == 1.0, "it is open")
+	var before := _all_sounds()
+	_player.put_at(_place(5.5))
+	await _wait(HeavyDoor.WAITS + HeavyDoor.FALLS + 0.2)
+	_check(_door.open == 0.0 and _sounds(before).values().max() == 0, "and shut again (%s)" % _sounds(before))
+
+
+func test_nobody_hears_the_doors_at_the_other_end_of_the_floor() -> void:
+	await _start_at_a_door()
+	var before := _all_sounds()
+	_player.put_at(_place(1.0))
+	await _wait(HeavyDoor.LIFTS + 0.1)
+	for sound: AudioStreamPlayer3D in _all_sounds():
+		if sound not in before:
+			_between(sound.max_distance, RoomPlan.PITCH, RoomPlan.PITCH * 2.0, "metres until nobody hears it")
 
 
 func test_in_an_alarm_all_of_them_are_open() -> void:

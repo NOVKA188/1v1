@@ -4,6 +4,9 @@ extends Node3D
 ## who live there goes through one that is shut. Every game works it out by itself from where
 ## everybody is, so nobody has to tell anybody about it.
 
+## Somebody comes to a door if they go no further aside than this, as a cosine.
+const COMES := 0.7
+
 ## In an alarm all of them stay open.
 var is_alarm := false
 var doors: Array[HeavyDoor] = []
@@ -39,18 +42,25 @@ func shut_at(at: Vector3) -> HeavyDoor:
 func step(people: Array[Fighter], monsters: Array[Monster], delta: float) -> void:
 	var hands: Dictionary[HeavyDoor, int] = {}
 	for who in people:
-		_count(who.position, hands)
+		_count(who.position, who.state.velocity, hands)
 	for one in monsters:
 		if one.is_awake():
-			_count(one.position, hands)
+			_count(one.position, one.velocity, hands)
 	for door in doors:
 		var lifting: int = 1 if is_alarm else hands.get(door, 0)
 		if lifting > 0 or door.open > 0.0:
 			door.step(lifting, delta)
 
 
-func _count(at: Vector3, hands: Dictionary[HeavyDoor, int]) -> void:
+func _count(at: Vector3, velocity: Vector3, hands: Dictionary[HeavyDoor, int]) -> void:
 	for near: Array in _around.get(FloorPlan.cell_at(at), []):
 		var door: HeavyDoor = near[0]
-		if near[1] <= (HeavyDoor.SENSES if door.has_power else HeavyDoor.REACH):
+		if near[1] <= HeavyDoor.REACH or door.has_power and _comes_to(door, at, velocity):
 			hands[door] = hands.get(door, 0) + 1
+
+
+## Whoever only stands in the same room, or walks past, does not make them go up and down.
+func _comes_to(door: HeavyDoor, at: Vector3, velocity: Vector3) -> bool:
+	var way := Vector2(door.position.x - at.x, door.position.z - at.z)
+	var speed := Vector2(velocity.x, velocity.z)
+	return speed.dot(way) > COMES * speed.length() * way.length()

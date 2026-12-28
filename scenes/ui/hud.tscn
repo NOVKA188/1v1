@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/reveal.gd" id="reveal"]
 [ext_resource type="Script" path="res://scripts/ui/rocket_sign.gd" id="rocket_sign"]
 [ext_resource type="Script" path="res://scripts/ui/way_signs.gd" id="way_signs"]
+[ext_resource type="Script" path="res://scripts/ui/corner_map.gd" id="corner_map"]
 [ext_resource type="Script" path="res://scripts/ui/gun_list.gd" id="gun_list"]
 [ext_resource type="Script" path="res://scripts/ui/ability_signs.gd" id="ability_signs"]
 [ext_resource type="Script" path="res://scripts/ui/card_choice.gd" id="card_choice"]
@@ -96,6 +97,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("way_signs")
+
+[node name="Map" type="Control" parent="Screen"]
+visible = false
+layout_mode = 0
+offset_left = 28.0
+offset_top = 28.0
+mouse_filter = 2
+script = ExtResource("corner_map")
 
 [node name="KillFeed" type="Control" parent="Screen"]
 layout_mode = 1

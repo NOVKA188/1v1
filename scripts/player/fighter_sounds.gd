@@ -1,6 +1,7 @@
 extends Node3D
 ## A sound for every move and every shot, plus slide and wind noise that follow
-## the fighter's speed. Whatever others can hear of it starts Fighter.quiet_for again.
+## the fighter's speed. Whatever others can hear of it starts Fighter.quiet_for again. On the
+## floors below there are only steps and shots, so that you hear what else is there.
 
 const Event := PlayerMover.Event
 
@@ -75,8 +76,9 @@ func _process(delta: float) -> void:
 	var s := _fighter.state
 	var speed := s.velocity.length()
 
+	var is_calm := _fighter.rules.is_together()
 	var scrape := 0.0
-	if s.mode == MoveState.Mode.SLIDE:
+	if s.mode == MoveState.Mode.SLIDE and not is_calm:
 		scrape = clampf(speed / 14.0, 0.2, 1.0)
 		$SlideLoop.pitch_scale = remap(clampf(speed, 4.0, 22.0), 4.0, 22.0, 0.8, 1.25)
 	_fade($SlideLoop, scrape * _loudest_scrape, delta * 8.0 * _loudest_scrape)
@@ -86,7 +88,7 @@ func _process(delta: float) -> void:
 		$RailLoop.pitch_scale = remap(clampf(speed, 4.0, 22.0), 4.0, 22.0, 0.65, 1.2)
 	_fade($RailLoop, ride * _loudest_ride, delta * 12.0 * _loudest_ride)
 
-	var wind := clampf(inverse_lerp(WIND_STARTS, WIND_FULL, speed), 0.0, 1.0)
+	var wind := 0.0 if is_calm else clampf(inverse_lerp(WIND_STARTS, WIND_FULL, speed), 0.0, 1.0)
 	$Wind.pitch_scale = lerpf(0.9, 1.3, wind)
 	_fade($Wind, wind * _loudest_wind, delta * 3.0 * _loudest_wind)
 	if scrape > 0.0 or wind > 0.0 or ride > 0.0:
@@ -115,6 +117,8 @@ func _on_died(hit: Hit) -> void:
 
 
 func _on_happened(event: Event, amount: float) -> void:
+	if _fighter.rules.is_together():
+		return
 	match event:
 		Event.JUMP:
 			_play($Jump)

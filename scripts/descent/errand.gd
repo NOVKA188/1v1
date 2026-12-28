@@ -324,7 +324,7 @@ func _tick(delta: float) -> void:
 		return
 	_tick_wait = 1.0 if time_left > HURRY else 0.5 if time_left > HURRY * 0.4 else 0.25
 	for i in _open_breakers():
-		var sound := Effects.sound(self, chores[i].position + Vector3.UP * Breaker.HIGH, preload("res://audio/breaker_tick.wav"), -2.0)
+		var sound := Effects.sound(self, chores[i].position + Vector3.UP * Breaker.HIGH, preload("res://audio/breaker_tick.wav"), -8.0)
 		sound.unit_size = 22.0
 
 

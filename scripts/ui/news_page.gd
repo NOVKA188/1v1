@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.32.1": [
+		["Quiet doors", "Doors in the descent no longer rattle and ring. You hear a soft scrape in your own room and the next one, and nothing when you only brush past"],
+		["Calm fuses", "A fuse hums softly instead of beeping, less often, and only until you see it"],
+		["Silent moves", "Down there, jumps, slides and dashes make no sound any more, and neither does a kill. You hear your steps, and whatever else is there"],
+		["Darker", "All floors are darker now, the first three most of all. Brighter or darker still: Dark floors on the page Graphics"],
+		["A map in the corner", "It is always there and fills in as you explore. Light rooms have power, a bright end is a door that nobody has gone through yet, and {scores} still shows the big one"],
+	],
 	"0.32.0": [
 		["You are being followed", "From the second floor of the descent on, somebody tall stands in the dark and watches whoever is most alone. When your light flickers, it is close"],
 		["Do not stare", "Look away again, and it is gone for a while. Stare at it or shoot at it, and it comes for you"],

@@ -115,7 +115,7 @@ func _slam(who: Fighter, _living: Array[Fighter], built: BuiltFloor) -> bool:
 	var there := built.doorman.doors.filter(func(door: HeavyDoor) -> bool:
 		var gap := door.position.distance_to(who.position)
 		return gap > SLAMS.x and gap < SLAMS.y)
-	return not there.is_empty() and _play(DOOR, there.pick_random().position + Vector3.UP, 7.0)
+	return not there.is_empty() and _play(DOOR, there.pick_random().position + Vector3.UP, 1.0)
 
 
 ## Only for somebody who is alone in the dark.

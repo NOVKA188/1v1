@@ -92,19 +92,23 @@ static func _kinds_for(seed_number: int, number: int) -> Array[Kind]:
 # --- Where it is ----------------------------------------------------------
 
 
+## Far away if there is space, else closer to the elevator. And a fuse needs no wall at all.
 func _add(kind: Kind) -> void:
-	for room in _rooms_by_worth():
-		var job := _fit(kind, room)
-		if job:
-			jobs.append(job)
-			return
+	var deepest: int = _plan.rooms.back().depth
+	for depth: int in [maxi(roundi(deepest * DEEP), LEAST_DEPTH), LEAST_DEPTH - 1]:
+		for room in _rooms_by_worth(depth):
+			var job := _fit(kind, room)
+			if job:
+				jobs.append(job)
+				return
+	if kind != Kind.FUSE:
+		_add(Kind.FUSE)
 
 
 ## The best ones come first: those that are far from the elevator and from everything else that is
 ## there to do.
-func _rooms_by_worth() -> Array[RoomPlan]:
-	var deepest: int = _plan.rooms.back().depth
-	var free := _plan.rooms_from(maxi(roundi(deepest * DEEP), LEAST_DEPTH)).filter(func(room: RoomPlan) -> bool:
+func _rooms_by_worth(depth: int) -> Array[RoomPlan]:
+	var free := _plan.rooms_from(depth).filter(func(room: RoomPlan) -> bool:
 		return jobs.all(func(job: Job) -> bool: return job.room != room))
 	free.sort_custom(func(a: RoomPlan, b: RoomPlan) -> bool: return _away(a) > _away(b))
 	var picks := ceili(free.size() * PICKS)
