@@ -13,8 +13,9 @@ var ground := Color.WHITE
 var lines := Color.BLACK
 ## Things that stand around, in several colours.
 var things: Array[Color] = []
-## The light of its lamps.
+## The light of its lamps, and the fog in that light.
 var lamp := Color.WHITE
+var fog := Color.GRAY
 ## What is at the bottom of its holes.
 var holes := DeadlyPlace.Kind.VOID
 ## The more often one of these is in here, the more often there is such a room.
@@ -36,6 +37,7 @@ static func _offices() -> DepthTheme:
 	theme.lines = Color("565e6e")
 	theme.things = [Color("a97c50"), Color("7d8aa5"), Color("5f6b84")]
 	theme.lamp = Color("dfe9ff")
+	theme.fog = Color("8d9bb8")
 	theme.wall_pattern = ArenaBlock.Pattern.BEAMS
 	theme.wall_lines = Color("6f788b")
 	theme.rooms = [Kind.DESKS, Kind.DESKS, Kind.PILLARS, Kind.CHAMBERS, Kind.BLOCK]
@@ -50,6 +52,7 @@ static func _storage() -> DepthTheme:
 	theme.lines = Color("524e48")
 	theme.things = [Color("c9682f"), Color("2f8189"), Color("b2413d"), Color("a38a4f")]
 	theme.lamp = Color("ffdca8")
+	theme.fog = Color("a8957a")
 	theme.wall_pattern = ArenaBlock.Pattern.TILES
 	theme.wall_lines = Color("6d655a")
 	theme.rooms = [Kind.SHELVES, Kind.SHELVES, Kind.CONTAINERS, Kind.CONTAINERS, Kind.GALLERY]
@@ -64,6 +67,7 @@ static func _baths() -> DepthTheme:
 	theme.lines = Color("5d8688")
 	theme.things = [Color("cfe3df"), Color("5b8f95"), Color("d8c9a8")]
 	theme.lamp = Color("bff5ea")
+	theme.fog = Color("8fbdb8")
 	theme.wall_pattern = ArenaBlock.Pattern.SLABS
 	theme.wall_lines = Color("6f9596")
 	theme.holes = DeadlyPlace.Kind.SHARKS
@@ -79,6 +83,7 @@ static func _boilers() -> DepthTheme:
 	theme.lines = Color("43322e")
 	theme.things = [Color("a4502f"), Color("555b66"), Color("8c6a3a")]
 	theme.lamp = Color("ffb27a")
+	theme.fog = Color("b57a5c")
 	theme.wall_pattern = ArenaBlock.Pattern.BEAMS
 	theme.wall_lines = Color("513730")
 	theme.holes = DeadlyPlace.Kind.LAVA
@@ -94,6 +99,7 @@ static func _foundations() -> DepthTheme:
 	theme.lines = Color("393b44")
 	theme.things = [Color("7a7c88"), Color("8d2f2f"), Color("5a5c68")]
 	theme.lamp = Color("ff8a7a")
+	theme.fog = Color("96747c")
 	theme.rooms = [Kind.HOLE, Kind.CHAMBERS, Kind.PILLARS, Kind.SHELVES, Kind.BLOCK, Kind.GALLERY]
 	return theme
 

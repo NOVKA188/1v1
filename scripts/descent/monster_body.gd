@@ -5,9 +5,10 @@ extends MultiMeshInstance3D
 
 const Part := MonsterShape.Part
 const SKIN := preload("res://scripts/descent/monster_skin.gdshader")
-## New poses per second, and how many of those far away get. Who is behind you needs none.
+## New poses per second, and how many of those far away get. Who is behind you or deep in the fog
+## needs none.
 const POSES := 15.0
-const FAR := 22.0
+const FAR := 13.0
 const FAR_POSES := 6.0
 const FLASH := 0.09
 ## How long the pieces lie there, and then shrink away.
@@ -41,6 +42,12 @@ static func skin_of(kind: int) -> ShaderMaterial:
 		skin.set_shader_parameter(&"light", MonsterKind.LIGHTS[kind])
 		_skins[kind] = skin
 	return _skins[kind]
+
+
+## Their eyes shine through this much of it.
+static func set_fog(from: float, to: float, curve: float) -> void:
+	for kind in MonsterKind.LIGHTS.size():
+		skin_of(kind).set_shader_parameter(&"fog", Vector3(from, to, curve))
 
 
 func _init(of: Monster) -> void:
@@ -86,7 +93,10 @@ func _poses_now() -> float:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or camera.is_position_behind(who.position + camera.global_basis.z * -2.5):
 		return 1.0
-	return FAR_POSES if camera.global_position.distance_to(who.position) > FAR else POSES
+	var away := camera.global_position.distance_to(who.position)
+	if away > camera.far:
+		return 1.0
+	return FAR_POSES if away > FAR else POSES
 
 
 func _strike_pose() -> void:

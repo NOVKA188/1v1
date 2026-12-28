@@ -94,7 +94,8 @@ func test_a_friend_hears_which_floor_it_is() -> void:
 		_descent.lair.monsters[id].die(null)
 	for i in _descent.plan.monsters.size():
 		_descent._gone[i] = true
-	await _wait(0.2)
+	# News of so many deaths at once does not fit into one packet.
+	await _until(func() -> bool: return _told_below(Tell.WORD)[-1][3] == Phase.CLEAR, 1.0)
 	_check(_descent.phase == Phase.CLEAR and _told_below(Tell.WORD)[-1][3] == Phase.CLEAR, "they hear that it is clear")
 	_look.position = Vector3(0.0, 0.0, -9.0)
 	await _wait(Descent.WAITS + 0.5)
@@ -239,7 +240,12 @@ func test_monsters_go_where_the_host_sees_them() -> void:
 	_check(lair.monsters.has(90) and lair.monsters[90].state == State.WARN, "and one more came out of the dark")
 	var shown: float = _game.online.clock_of(_game.rival())
 	_near(lair.monsters[0].position.distance_to(from + Vector3.RIGHT * shown * 2.0), 0.0, 0.03, "metres from where it was over there")
-	_near(lair.monsters[0].velocity.x, 2.0, 0.2, "and it moves like that")
+	# A single tick may still have to make up for a picture that came late.
+	var pace := 0.0
+	for i in 24:
+		await tree.physics_frame
+		pace += lair.monsters[0].velocity.x / 24.0
+	_near(pace, 2.0, 0.2, "and it moves like that")
 	_tell_below(Tell.SLAIN, [90, -1, -1, Vector3.ZERO, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(lair.monsters[90].down, "it falls when the host says so")

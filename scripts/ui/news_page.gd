@@ -4,6 +4,15 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.29.0": [
+		["Much bigger floors", "A floor of the descent now has three times as many rooms, with hallways in between, and the way winds around"],
+		["Fog", "You no longer see from one end to the other. First there are only eyes, or a head that shines. Once nobody is left, the fog lifts, so you find the way back"],
+		["Not all of them at once", "Noise only gets through doors now, so a shot wakes those close by and nobody else. They go to where it came from and have a look"],
+		["They can lose you", "Get out of sight, and they search the last place where they saw you. From floor 2 on, some never sleep and walk around"],
+		["A map", "Hold {scores} to see the rooms that any of you have been in, and what still lies there"],
+		["Listen", "What groans far away is where the closest of them is"],
+		["More to find", "There are more boxes on each floor, and a hit takes a little less from you"],
+	],
 	"0.28.1": [
 		["The elevator", "In a descent it no longer waits for ever for somebody who is away. With half of you on board it leaves after 30 seconds, and nobody stays behind"],
 		["The Giant", "The picture no longer stops for a moment when it stomps for the first time"],

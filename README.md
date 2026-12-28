@@ -279,12 +279,18 @@ well. There nothing breaks off.
 Set **Mode** on the Match page to **Descent**. Here all of you are on the same side, up to five,
 and you can also go alone. An elevator takes you down into the dark, floor by floor, and at the
 bottom waits the Giant. Everybody carries three guns, a melee weapon and a flashlight. The
-floors are different in each run, and the map you chose does not matter.
+floors are different in each run, and the map you chose does not matter. The first has 20 rooms
+and hallways, the fifth 42, and nowhere is a dead end.
 
 - Get rid of everything that lives on a floor. The top of the screen tells how many are left.
   Then a sign shows the way back to the elevator, which leaves as soon as everybody who can
   stand is on board, or half a minute after half of you are. On the way down you get back to
   half of your health.
+- Fog hides whatever is more than about 16 metres away. What shines gets through it first: their
+  eyes, and the head of a Thrower. The fog takes on the light of the lamp in the room that you
+  are in, and it lifts once the floor is clear.
+- Hold Tab for a map of all rooms that any of you have been in, with what still lies there. A
+  bright end is a door that nobody has gone through yet.
 - Shots run out, except while you slide. You begin with two more boxes for each gun, and can
   carry three. Golden bullets are one more box for each of your guns, and a white cross is 50
   health. They lie in the rooms, and each is there only once. After a floor on which somebody
@@ -292,9 +298,15 @@ floors are different in each run, and the map you chose does not matter.
 - Whoever is down is not lost. Stand in their ring for three seconds, and they get up with half
   of their health. If nobody is left on two feet, the run is over. Alone, you get up by yourself
   once on each floor.
-- They sleep until somebody comes closer than nine metres, or four if you crouch. A shot wakes
-  everything within 17 metres, but a melee weapon does not.
-- Now and then the lights go out. Then some more of them come from behind.
+- They sleep until somebody comes closer than nine metres, or four if you crouch. From the second
+  floor on, one or two groups never sleep and go from room to room.
+- A shot wakes whoever hears it within 13 metres, and noise only gets through doors, not through
+  walls. They go to where it came from and have a look. A melee weapon makes no noise.
+- Whoever has not seen you for three and a half seconds has lost you. They search the place where
+  they last saw you, and then the rooms around it. Only the last few of a floor always know where
+  you are, so you do not have to look for them.
+- What groans or bangs far away is where the closest one is.
+- Now and then the lights go out. Then some more of them come, and they know where you are.
 
 | Who | First on floor | What it does |
 | --- | --- | --- |
@@ -654,7 +666,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
-| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, and `BuiltFloor` builds it. `Lair` looks after the monsters, and each kind of them has a file of its own. |
+| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |

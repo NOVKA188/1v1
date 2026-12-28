@@ -28,13 +28,18 @@ func _initialize() -> void:
 	_descent = _game.descent
 	for number in range(1, FloorPlan.FLOORS + 1):
 		await _arrive(number)
-		await _stand(_descent.plan.rooms[number].middle + Vector3(4.5, 0.0, 5.0), 0.6)
+		await _stand(_first_room().middle + Vector3(4.5, 0.0, 5.0), 0.6)
 		_pictures.append(await _picture())
 		var colours := _colours(_pictures[-1])
 		_check(colours > COLOURS, "%s: %d colours" % [_descent.plan.theme.title, colours])
 	await _look_at_them()
 	await _look_at_the_giant()
 	_close()
+
+
+## The one in front of the elevator is always empty, and hallways are, too.
+func _first_room() -> RoomPlan:
+	return _descent.plan.rooms.filter(func(room: RoomPlan) -> bool: return room.depth > 1 and not room.is_hallway())[0]
 
 
 ## Nobody who lives there gets in the way.

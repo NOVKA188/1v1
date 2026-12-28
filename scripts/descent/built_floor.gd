@@ -16,7 +16,7 @@ const BOTTOM := {DeadlyPlace.Kind.VOID: 3.6, DeadlyPlace.Kind.LAVA: 2.6, DeadlyP
 const DARK_CLOUDS := [Color(0.16, 0.17, 0.2), Color(0.05, 0.05, 0.07)]
 
 var plan: FloorPlan
-var lamps: Array[DepthLamp] = []
+var lamps: Dictionary[RoomPlan, DepthLamp] = {}
 var supplies: Array[SupplyBox] = []
 
 var _next := 0
@@ -59,8 +59,16 @@ func build_all() -> void:
 
 ## Turns all lamps down to this share of their light.
 func dim(power: float) -> void:
-	for lamp in lamps:
+	for lamp: DepthLamp in lamps.values():
 		lamp.power = power
+
+
+## How bright it is there because of a lamp, from 0 to 1. The elevator has one of its own.
+func light_at(at: Vector3) -> float:
+	var room := plan.room_at(at)
+	if room == null:
+		return 1.0
+	return lamps[room].glow if lamps.has(room) else 0.0
 
 
 func refill() -> void:
@@ -99,7 +107,7 @@ func _add_floor(painter: Node3D, room: RoomPlan) -> void:
 ## Two rooms share the wall between them, and the one that comes first in their row builds it.
 func _add_walls(painter: Node3D, room: RoomPlan) -> void:
 	for side in 4:
-		var has_next := plan._next(room, side) != null
+		var has_next := plan.neighbour(room, side) != null
 		if side < 2 or not has_next:
 			_add_wall(painter, room, side)
 	for corner: Vector3 in [Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(-1, 0, 1)]:
@@ -113,7 +121,7 @@ func _add_walls(painter: Node3D, room: RoomPlan) -> void:
 func _add_wall(painter: Node3D, room: RoomPlan, side: int) -> void:
 	var half := RoomPlan.INSIDE * 0.5
 	var door := room.doors.get(side, Vector2(half, 0.0)) as Vector2
-	var next := plan._next(room, side)
+	var next := plan.neighbour(room, side)
 	var high := maxf(room.height, next.height) if next else room.height
 	for ends: Vector2 in [Vector2(-half, door.x - door.y * 0.5), Vector2(door.x + door.y * 0.5, half)]:
 		if ends.y - ends.x > 0.1:
@@ -141,7 +149,7 @@ static func _way(side: int) -> Vector3:
 
 ## Hangs on the side from which it leads back, on the wall or from the ceiling of a hallway.
 func _add_sign(painter: Node3D, room: RoomPlan, side: int, door: Vector2) -> void:
-	var next := plan._next(room, side)
+	var next := plan.neighbour(room, side)
 	var seen_from := 0.0
 	if next == null:
 		# Only the door of the elevator has nothing behind it.
@@ -172,7 +180,7 @@ func _add_lamp(room: RoomPlan) -> void:
 	lamp.height = room.height
 	var aside := ASIDE if room.kind in [RoomPlan.Kind.BLOCK, RoomPlan.Kind.CHAMBERS] else Vector3.ZERO
 	lamp.position = room.middle + aside + Vector3.UP * (room.height - DepthLamp.SIZE.y * 0.5)
-	lamps.append(lamp)
+	lamps[room] = lamp
 	add_child(lamp)
 
 

@@ -40,7 +40,7 @@ const RESTED := 0.5
 ## How often somebody can go down on one floor and still find more for it on the next.
 const MOST_HELP := 2
 ## One part of the next floor comes in so many ticks.
-const BUILDS := 3
+const BUILDS := 2
 ## Seconds for which the lamps are out when some more of them come, and how weak the light that
 ## you carry is then.
 const DARK := 1.3
@@ -69,12 +69,15 @@ var is_won := false
 ## Seconds since the first ride began, until it is over.
 var time := 0.0
 var plan: FloorPlan
+## The rooms of this floor that any of you have been in.
+var seen: Dictionary[RoomPlan, bool] = {}
 var built: BuiltFloor
 var ways: Ways
 var lair: Lair
 var elevator: Elevator
 var rescue := Rescue.new()
 var hush := Hush.new()
+var murk := Murk.new()
 ## Tells the time in the pictures that come from the host.
 var their_clock := Callable()
 
@@ -99,6 +102,7 @@ var _host_phase := Phase.OFF
 func _ready() -> void:
 	add_child(rescue)
 	add_child(hush)
+	add_child(murk)
 	rescue.went_down.connect(func(who: Fighter) -> void:
 		_downs += 1
 		Effects.sound(self, rescue.place_of(who), preload("res://audio/went_down.wav")))
@@ -124,8 +128,10 @@ func begin(is_descent: bool, decides: bool) -> void:
 		_turn_to(Phase.OFF)
 		_put_torches_away()
 		hush.stop()
+		murk.stop()
 		return
 	hush.begin()
+	murk.begin()
 	for who in everybody():
 		if who.decides_hits():
 			who.ration(BOXES)
@@ -212,6 +218,7 @@ func _physics_process(delta: float) -> void:
 				_leave()
 	if phase in [Phase.HUNT, Phase.CLEAR]:
 		time += delta
+		_look_around()
 		_look_for_hope(delta)
 
 
@@ -235,6 +242,7 @@ func go_down_to(next: int, how_many: int) -> void:
 	_gone = {}
 	_taken.clear()
 	_host_phase = Phase.RIDE
+	seen.clear()
 	plan = FloorPlan.of(seed_number, number, people, Lair.CROWD[Lair.level_of(everybody()[0].rules)], help)
 	elevator.call_back(false)
 	elevator.show_floor(number)
@@ -277,6 +285,7 @@ func _go_on_with_ride() -> void:
 
 func _find_it_clear() -> void:
 	_turn_to(Phase.CLEAR)
+	murk.lifts = true
 	elevator.call_back(not plan.is_bottom())
 
 
@@ -292,6 +301,7 @@ func _change_floor() -> void:
 	_leave_floor()
 	built = BuiltFloor.new(plan)
 	add_child(built)
+	murk.built = built
 	ways = Ways.new(plan)
 	lair = Lair.new(plan, ways)
 	lair.harm = Lair.HARM[Lair.level_of(everybody()[0].rules)]
@@ -302,6 +312,7 @@ func _change_floor() -> void:
 	lair.sprung.connect(go_dark)
 	lair.refilled.connect(built.refill)
 	built.add_child(lair)
+	hush.lair = lair
 	dug.emit(lair)
 
 
@@ -323,6 +334,15 @@ func _leave_floor() -> void:
 		built.free()
 		built = null
 		lair = null
+		murk.built = null
+		hush.lair = null
+
+
+func _look_around() -> void:
+	for who in everybody():
+		var room := plan.room_at(who.position)
+		if room:
+			seen[room] = true
 
 
 ## Of those who can stand.
@@ -434,6 +454,8 @@ func _hand_out_torches() -> void:
 		if not _torches.has(id):
 			_torches[id] = Torch.new(who, who.own_camera())
 			add_child(_torches[id])
+			if who.own_camera():
+				murk.torch = _torches[id]
 
 
 func _put_torches_away() -> void:

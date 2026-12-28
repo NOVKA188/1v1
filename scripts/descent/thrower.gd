@@ -4,7 +4,7 @@ extends Monster
 ## it has to wait until it has grown a new one. Whoever has a bat can send the head back.
 
 ## It wants to be this far away, from and to.
-const LIKES := Vector2(8.0, 16.0)
+const LIKES := Vector2(7.0, 12.0)
 ## Seconds between two throws, besides those that it needs for them.
 const AIMS := 0.7
 const WARNS := 0.65

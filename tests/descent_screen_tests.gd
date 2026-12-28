@@ -130,6 +130,28 @@ func test_the_feed_tells_which_monster_it_was() -> void:
 	_game._remove(friend)
 
 
+func test_the_board_has_a_map_of_the_rooms_that_you_have_been_in() -> void:
+	await _start_floor(1)
+	var board: Control = _game.get_node("Hud").find_child("Board", true, false)
+	board._show()
+	_check(board._map.is_visible_in_tree() == board.is_visible_in_tree() and board._map.visible, "it is on the board")
+	_check(_descent.seen.is_empty(), "nobody has been anywhere yet")
+	for room: RoomPlan in _descent.plan.rooms.slice(0, 3):
+		_player.put_at(_descent.plan.place_of(_descent.plan.ground_of(room)[0]))
+		await _wait(0.1)
+	_check(_descent.seen.size() == 3, "only rooms that somebody was in, %d of them" % _descent.seen.size())
+	var entry_spot: Vector2 = board._map.spot_of(_descent.plan.entry().middle)
+	var cabin_spot: Vector2 = board._map.spot_of(Vector3.ZERO)
+	_check(cabin_spot.y > entry_spot.y and absf(cabin_spot.x - entry_spot.x) < 0.1, "the elevator is below the first room")
+	for room in _descent.plan.rooms:
+		_check(Rect2(Vector2.ZERO, board._map.get_combined_minimum_size()).has_point(board._map.spot_of(room.middle)), "all of them fit on it")
+	_descent.go_down_to(2, 1)
+	_check(_descent.seen.is_empty(), "the next floor is a new one")
+	await _start_floor(FloorPlan.FLOORS + 1)
+	board._show()
+	_check(not board._map.visible, "at the bottom there is only one hall")
+
+
 func test_the_board_counts_who_helped_whom() -> void:
 	await _start_floor(3)
 	var board: Control = _game.get_node("Hud").find_child("Board", true, false)
@@ -183,6 +205,21 @@ func test_there_is_something_to_hear_down_there() -> void:
 	_check(not _descent.hush.is_playing(), "nothing of that anywhere else")
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
 	await _wait(0.1)
+
+
+func test_what_groans_far_away_is_where_the_closest_one_is() -> void:
+	await _start_floor(1)
+	var ears := Vector3(0.0, 1.6, -4.0)
+	var closest: Monster = null
+	for one: Monster in _descent.lair.monsters.values():
+		if closest == null or one.position.distance_to(ears) < closest.position.distance_to(ears):
+			closest = one
+	_check(_descent.hush._way_from(ears).is_equal_approx(ears.direction_to(closest.middle())), "so whoever listens knows where to look")
+	closest.down = true
+	_check(not _descent.hush._way_from(ears).is_equal_approx(ears.direction_to(closest.middle())), "and nobody who is dead groans")
+	for one: Monster in _descent.lair.monsters.values():
+		one.down = true
+	_check(is_equal_approx(_descent.hush._way_from(ears).length(), 1.0), "it goes on when nobody is left")
 
 
 # --- Helpers --------------------------------------------------------------

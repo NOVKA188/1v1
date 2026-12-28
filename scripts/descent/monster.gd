@@ -32,7 +32,7 @@ const WAKES_AT := 9.0
 const WAKES_LOW := 4.0
 ## Once it is awake it sees this far through the fog, and only half as far if somebody crouches
 ## whom it has not found yet. It also notices whoever is right behind a wall.
-const SEES := 17.0
+const SEES := 15.0
 const HEARS := 3.5
 ## So many seconds after that it still knows where they are.
 const REMEMBERS := 3.5

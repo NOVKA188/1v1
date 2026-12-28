@@ -16,15 +16,15 @@ const SIZES: Array[Vector2i] = [Vector2i(5, 4), Vector2i(5, 5), Vector2i(6, 5), 
 const FLOORS := 5
 ## Who lives on each floor if you come alone.
 const CROWDS: Array[Dictionary] = [
-	{MonsterKind.CRAWLER: 18},
-	{MonsterKind.CRAWLER: 18, MonsterKind.STATUE: 4},
-	{MonsterKind.CRAWLER: 18, MonsterKind.STATUE: 3, MonsterKind.THROWER: 6},
-	{MonsterKind.CRAWLER: 18, MonsterKind.STATUE: 4, MonsterKind.THROWER: 5, MonsterKind.BRUTE: 4},
-	{MonsterKind.CRAWLER: 21, MonsterKind.STATUE: 5, MonsterKind.THROWER: 6, MonsterKind.BRUTE: 5},
+	{MonsterKind.CRAWLER: 21},
+	{MonsterKind.CRAWLER: 21, MonsterKind.STATUE: 5},
+	{MonsterKind.CRAWLER: 21, MonsterKind.STATUE: 4, MonsterKind.THROWER: 6},
+	{MonsterKind.CRAWLER: 21, MonsterKind.STATUE: 4, MonsterKind.THROWER: 5, MonsterKind.BRUTE: 3},
+	{MonsterKind.CRAWLER: 24, MonsterKind.STATUE: 5, MonsterKind.THROWER: 6, MonsterKind.BRUTE: 4},
 	{},
 ]
 ## Boxes of shots on each floor if you come alone, and so many more for each friend, as a share.
-const SHOTS: Array[int] = [2, 3, 3, 4, 4]
+const SHOTS: Array[int] = [3, 4, 4, 5, 5]
 const SHOTS_FOR_EACH_FRIEND := 0.75
 ## So many more for each one who comes along, as a share, but never more than this in all.
 const FOR_EACH_FRIEND := 0.5
@@ -131,12 +131,16 @@ func room_at(at: Vector3) -> RoomPlan:
 	return _by_place.get(Vector2i(roundi(at.x / RoomPlan.PITCH) + _first, roundi((-FIRST_ROOM - at.z) / RoomPlan.PITCH)))
 
 
+## Whoever is in the elevator is as good as in the first room.
+func room_near(at: Vector3) -> RoomPlan:
+	var room := room_at(at)
+	return room if room else entry()
+
+
 ## Metres that a noise goes to get there. It does not get through walls, only through doors. INF
 ## if that is too far.
 func way_of_noise(from: Vector3, to: Vector3, most: float) -> float:
-	var there := room_at(to)
-	# In front of the first room there is only the elevator.
-	return _way_through(room_at(from) if room_at(from) else entry(), from, there if there else entry(), to, most, null)
+	return _way_through(room_near(from), from, room_near(to), to, most, null)
 
 
 func _way_through(room: RoomPlan, from: Vector3, last: RoomPlan, to: Vector3, most: float, before: RoomPlan) -> float:
@@ -147,7 +151,7 @@ func _way_through(room: RoomPlan, from: Vector3, last: RoomPlan, to: Vector3, mo
 		return straight
 	var least := INF
 	for side: int in room.doors:
-		var next := _next(room, side)
+		var next := neighbour(room, side)
 		if next == null or next == before:
 			continue
 		var door := room.through(side, from, to)
@@ -195,7 +199,7 @@ func rooms_around(room: RoomPlan, doors: int) -> Array[RoomPlan]:
 		for i in range(from, found.size()):
 			from += 1
 			for side: int in found[i].doors:
-				var next := _next(found[i], side)
+				var next := neighbour(found[i], side)
 				if next and next not in found:
 					found.append(next)
 	return found.slice(1)
@@ -244,7 +248,8 @@ func _lay_out() -> void:
 	entry_room.doors[2] = Vector2(0.0, RoomPlan.DOOR)
 
 
-func _next(room: RoomPlan, side: int) -> RoomPlan:
+## Whatever is next to it on that side, with or without a door in between. Null at the edge.
+func neighbour(room: RoomPlan, side: int) -> RoomPlan:
 	return _by_place.get(room.place + RoomPlan.SIDES[side])
 
 
@@ -256,23 +261,23 @@ func _connect(from: RoomPlan) -> void:
 	var open: Array[RoomPlan] = [from]
 	while open:
 		var room: RoomPlan = open.back() if _chance.randf() < WINDS else open[_chance.randi() % open.size()]
-		var ahead := range(4).filter(func(side: int) -> bool: return _next(room, side) != null and not reached.has(_next(room, side)))
+		var ahead := range(4).filter(func(side: int) -> bool: return neighbour(room, side) != null and not reached.has(neighbour(room, side)))
 		if ahead.is_empty():
 			open.erase(room)
 			continue
 		var side: int = ahead[_chance.randi() % ahead.size()]
 		_put_door(room, side, Vector2.ZERO)
-		reached[_next(room, side)] = true
-		open.append(_next(room, side))
+		reached[neighbour(room, side)] = true
+		open.append(neighbour(room, side))
 	for room: RoomPlan in _by_place.values():
 		for side in 2:
-			if _next(room, side) and _chance.randf() < MORE_DOORS:
+			if neighbour(room, side) and _chance.randf() < MORE_DOORS:
 				_put_door(room, side, Vector2.ZERO)
 	for room: RoomPlan in _by_place.values():
 		var first := _chance.randi() % 4
 		for more in 4:
 			var side := (first + more) % 4
-			if room.doors.size() < 2 and _next(room, side):
+			if room.doors.size() < 2 and neighbour(room, side):
 				_put_door(room, side, Vector2.ZERO)
 
 
@@ -291,7 +296,7 @@ func _shape_doors() -> void:
 		for side in 2:
 			if not room.doors.has(side):
 				continue
-			var next := _next(room, side)
+			var next := neighbour(room, side)
 			if room.is_hallway() and next.is_hallway():
 				_put_door(room, side, Vector2(0.0, RoomPlan.HALLWAY))
 			elif room.is_hallway() or next.is_hallway():
@@ -304,14 +309,14 @@ func _shape_doors() -> void:
 
 func _put_door(room: RoomPlan, side: int, door: Vector2) -> void:
 	room.doors[side] = door
-	_next(room, side).doors[(side + 2) % 4] = door
+	neighbour(room, side).doors[(side + 2) % 4] = door
 
 
 ## The bottom is one big hall.
 func _open_everything() -> void:
 	for room: RoomPlan in _by_place.values():
 		for side in 2:
-			if _next(room, side):
+			if neighbour(room, side):
 				_put_door(room, side, Vector2(0.0, RoomPlan.INSIDE))
 
 
@@ -322,7 +327,7 @@ func _measure_depth(from: RoomPlan) -> void:
 	var i := 0
 	while i < rooms.size():
 		for side: int in rooms[i].doors:
-			var next := _next(rooms[i], side)
+			var next := neighbour(rooms[i], side)
 			if next.depth == 0:
 				next.depth = rooms[i].depth + 1
 				rooms.append(next)
@@ -361,9 +366,9 @@ func _some_kind(room: RoomPlan) -> Kind:
 ## It gets darker the further down it is.
 func _some_lamp() -> Lamp:
 	var luck := _chance.randf()
-	if luck < 0.42 - number * 0.05:
+	if luck < 0.18 - number * 0.02:
 		return Lamp.STEADY
-	return Lamp.FLICKERS if luck < 0.7 - number * 0.06 else Lamp.NONE
+	return Lamp.FLICKERS if luck < 0.5 - number * 0.05 else Lamp.NONE
 
 
 ## Thick ones carry the hall at the bottom, where four of its rooms meet. Whoever stands
@@ -443,7 +448,7 @@ func _add_supplies() -> void:
 			_lay(Supply.AMMO, rooms[0].middle + Vector3(side * 5.0, 0.0, -32.0))
 		return
 	var ammo := roundi(SHOTS[number - 1] * (1.0 + SHOTS_FOR_EACH_FRIEND * (people - 1))) + help
-	var health := 1 + (people + number) / 3 + help
+	var health := 2 + (people + number) / 4 + help
 	var far: Array[RoomPlan] = []
 	for i in ammo + health:
 		if far.is_empty():

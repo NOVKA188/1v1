@@ -5,8 +5,8 @@ extends Node3D
 ## something is about to happen.
 
 const SIZE := Vector3(1.6, 0.12, 0.35)
-const ANGLE := 62.0
-const STRENGTH := 5.0
+const ANGLE := 50.0
+const STRENGTH := 2.3
 ## How quickly it follows what it should be, per second.
 const PACE := 26.0
 ## Seconds that one flicker takes on average, and how long it stays on in between.
@@ -19,10 +19,11 @@ var flickers := false
 var height := 5.0
 ## Something else turns all of them down, from 1 to 0.
 var power := 1.0
+## How bright it is right now, from 0 to 1.
+var glow := 1.0
 
 var _light: SpotLight3D
 var _look := StandardMaterial3D.new()
-var _glow := 1.0
 var _wanted := 1.0
 var _wait := 0.0
 
@@ -57,7 +58,7 @@ func _process(delta: float) -> void:
 			var goes_out := _wanted > 0.5
 			_wanted = randf_range(0.0, 0.35) if goes_out else randf_range(0.7, 1.0)
 			_wait = randf_range(0.3, 1.8) * FLICKER if goes_out or randf() < 0.6 else randf_range(0.2, 1.8) * REST
-	_glow = lerpf(_glow, _wanted * power, 1.0 - exp(-PACE * delta))
-	_light.visible = _glow > 0.02
-	_light.light_energy = STRENGTH * _glow
-	_look.albedo_color = color * (0.12 + 0.88 * _glow)
+	glow = lerpf(glow, _wanted * power, 1.0 - exp(-PACE * delta))
+	_light.visible = glow > 0.02
+	_light.light_energy = STRENGTH * glow
+	_look.albedo_color = color * (0.12 + 0.88 * glow)

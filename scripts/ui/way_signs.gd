@@ -1,3 +1,4 @@
+class_name WaySigns
 extends Control
 ## On the floors below you see where your friends are, also behind walls. If one of them is down,
 ## a ring shows the way there and how far they are on their way up. While you help them, it is

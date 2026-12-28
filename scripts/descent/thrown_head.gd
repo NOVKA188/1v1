@@ -49,6 +49,8 @@ func _ready() -> void:
 	look.material_override = StandardMaterial3D.new()
 	look.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.material_override.albedo_color = MonsterKind.LIGHTS[MonsterKind.THROWER]
+	# Everybody sees it come, no matter how thick the fog is.
+	look.material_override.disable_fog = true
 	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(look)
 	var light := OmniLight3D.new()

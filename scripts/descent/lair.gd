@@ -26,8 +26,6 @@ const NOISE := 13.0
 ## So does somebody who wakes up next to them, and so many seconds later at most.
 const PACK := 6.0
 const DAWDLES := 0.6
-## Nobody can see anything through the fog that is further away than this.
-const SIGHT := 19.0
 ## They keep this far away from each other.
 const APART := 1.3
 const PUSHES := 5.0
@@ -51,7 +49,7 @@ const VIEW := 56.0
 const PICTURES := 16
 ## How many more or fewer there are on each level, and how much they hurt.
 const CROWD := {Opponent.EASY: 0.8, Opponent.MEDIUM: 1.0, Opponent.HARD: 1.15, Opponent.EXTRA_HARD: 1.35}
-const HARM := {Opponent.EASY: 0.6, Opponent.MEDIUM: 0.8, Opponent.HARD: 1.0, Opponent.EXTRA_HARD: 1.3}
+const HARM := {Opponent.EASY: 0.5, Opponent.MEDIUM: 0.7, Opponent.HARD: 0.9, Opponent.EXTRA_HARD: 1.2}
 const KINDS := {
 	MonsterKind.CRAWLER: preload("res://scripts/descent/crawler.gd"),
 	MonsterKind.STATUE: preload("res://scripts/descent/statue.gd"),
@@ -151,6 +149,15 @@ func left() -> int:
 	return count
 
 
+## Null if nobody is here any more.
+func closest_to(at: Vector3) -> Monster:
+	var closest: Monster = null
+	for one: Monster in monsters.values():
+		if not one.down and (closest == null or one.position.distance_to(at) < closest.position.distance_to(at)):
+			closest = one
+	return closest
+
+
 # --- Every tick -----------------------------------------------------------
 
 
@@ -246,7 +253,7 @@ func wake_pack(who: Monster) -> void:
 ## Nobody is there, so it goes on to the next room, and those of its kind around it come along.
 ## The first room is the only one that they leave alone.
 func send_on(who: Monster) -> void:
-	var here := plan.room_at(who.position)
+	var here := plan.room_near(who.position)
 	var ahead := plan.rooms_around(here, 1).filter(func(room: RoomPlan) -> bool: return room != plan.entry())
 	if ahead.size() > 1:
 		ahead.erase(who.came_from)
@@ -266,7 +273,7 @@ func is_watched(one: Monster) -> bool:
 	for who in living:
 		var way := one.middle() - who.eyes()
 		var half := atan(tan(deg_to_rad(VIEW)) / who.wanted_zoom())
-		if way.length() < SIGHT and who.look().angle_to(way) < half and (Trace.is_clear(self, who.eyes(), one.middle()) or Trace.is_clear(self, who.eyes(), one.head())):
+		if way.length() < Murk.HIDES and who.look().angle_to(way) < half and (Trace.is_clear(self, who.eyes(), one.middle()) or Trace.is_clear(self, who.eyes(), one.head())):
 			return true
 	return false
 
@@ -360,8 +367,7 @@ func give_up() -> void:
 
 ## Somewhere that nobody can see, a few rooms away from somebody.
 func place_out_of_sight(target: Fighter, otherwise: Vector3) -> Vector3:
-	var here := plan.room_at(target.position)
-	var rooms := plan.rooms_around(here if here else plan.entry(), DOORS_AWAY)
+	var rooms := plan.rooms_around(plan.room_near(target.position), DOORS_AWAY)
 	for i in TRIES:
 		var at := plan.somewhere_in(rooms.pick_random())
 		if living.all(func(who: Fighter) -> bool: return who.position.distance_to(at) > OUT_OF_SIGHT) and not _is_seen(at + Vector3.UP):

@@ -5,9 +5,9 @@ extends SpotLight3D
 
 const BESIDE := Vector3(0.2, -0.14, 0.0)
 const COLOR := Color("fff1d6")
-const REACH := 34.0
-const ANGLE := 44.0
-const STRENGTH := 10.0
+const REACH := 22.0
+const ANGLE := 37.0
+const STRENGTH := 3.6
 ## A faint glow around you, so you do not run into what is next to you.
 const NEAR := 6.0
 const NEAR_STRENGTH := 0.35
@@ -29,7 +29,7 @@ func _init(of: Fighter, seen_by: Camera3D = null) -> void:
 	light_specular = 0.1
 	spot_range = REACH
 	spot_angle = ANGLE
-	spot_attenuation = 0.9
+	spot_attenuation = 0.6
 	spot_angle_attenuation = 1.5
 	# After the camera has found its place.
 	process_priority = 100

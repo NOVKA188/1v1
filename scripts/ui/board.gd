@@ -1,7 +1,7 @@
 extends PanelContainer
 ## Kills, deaths, assists and accuracy of everybody, and which cards they have. In a duel you
-## come first, and otherwise the best one. It shows while you hold its key, and after the last
-## kill until the next match starts.
+## come first, and otherwise the best one. On the floors below there is a map as well. It shows
+## while you hold its key, and after the last kill until the next match starts.
 
 const NOTE := "A: they died of something else after you had hurt them. Accuracy: how many shots hit, without melee weapons"
 const NOTE_BELOW := "Saves: how often they helped somebody up. Accuracy: how many shots hit, without melee weapons"
@@ -65,6 +65,7 @@ class Line extends PanelContainer:
 var _head: Line
 ## As many as there can be players. The rest of them are hidden.
 var _lines: Array[Line] = []
+var _map := FloorMap.new()
 
 @onready var _game: Match = owner.game
 @onready var _player: Player = owner.player
@@ -76,6 +77,7 @@ func _ready() -> void:
 	for seat in Seat.MOST:
 		_lines.append(Line.new(&"HudLine"))
 		$Layout.add_child(_lines[seat])
+	$Layout.add_child(_map)
 	%Note.move_to_front()
 
 
@@ -95,6 +97,10 @@ func _show() -> void:
 		_head.fill("Floor %d" % _game.descent.number, ["Kills", "Downs", "Saves", "Accuracy"])
 	else:
 		_head.fill("First to %d" % Settings.rules.kills_to_win, ["K", "D", "A", "Accuracy"])
+	_map.visible = is_below and _game.descent.built != null and not _game.descent.plan.is_bottom()
+	if _map.visible:
+		_map.show_floor(_game.descent, _player)
+	grow_vertical = GROW_DIRECTION_BOTH if is_below else GROW_DIRECTION_END
 	var order := [_player, _game.rival()] if _game.is_duel() and not is_below else [] if is_alone else _game.ranking()
 	for i in _lines.size():
 		_lines[i].visible = i < order.size()

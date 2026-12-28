@@ -105,14 +105,14 @@ func test_a_shot_wakes_everybody_around() -> void:
 func _around_a_wall(plan: FloorPlan) -> Array[Vector3]:
 	for room in plan.rooms:
 		for side in 4:
-			var next := plan._next(room, side)
+			var next := plan.neighbour(room, side)
 			if room.is_hallway() or next == null or next.is_hallway() or room.doors.has(side):
 				continue
 			var out := Vector3(RoomPlan.SIDES[side].x, 0.0, -RoomPlan.SIDES[side].y)
 			var here := _open_ground(plan, room, out * 4.0)
 			var there := _open_ground(plan, next, out * -4.0)
 			for other: int in room.doors:
-				var beyond := plan._next(room, other)
+				var beyond := plan.neighbour(room, other)
 				var behind := _open_ground(plan, beyond, Vector3.ZERO) if beyond else here
 				if beyond and plan.way_of_noise(here, behind, Lair.NOISE) < INF and plan.way_of_noise(here, there, Lair.NOISE) == INF:
 					return [here, there, behind]
@@ -171,6 +171,17 @@ func test_they_lose_whoever_gets_away() -> void:
 	_check(one.gait > way + 5.0, "it goes on looking, %.1f m so far" % (one.gait - way))
 
 
+func test_whoever_looks_into_the_elevator_goes_on_from_there() -> void:
+	await _hall(Vector3.ZERO, 1)
+	_target.put_at(_open_ground(_plan, _plan.rooms.back(), Vector3.ZERO))
+	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, 1.0))
+	one.look_for(Vector3.ZERO)
+	one.turn_to(State.SEARCH)
+	await _until(func() -> bool: return one.position.z < -8.0, 8.0)
+	_check(one.position.z < -8.0, "it is at %v" % one.position)
+	_check(_plan.room_at(one.goal) != _plan.entry(), "the first room is none that they look for you in")
+
+
 func test_they_find_whoever_they_come_across() -> void:
 	await _hall()
 	_lair.tells_all = false
@@ -206,7 +217,7 @@ func test_whoever_finds_you_tells_those_around() -> void:
 
 func test_nobody_sees_anybody_through_all_that_fog() -> void:
 	await _hall()
-	var one := _awake(MonsterKind.STATUE, Vector3(0.0, 0.0, -12.0 - Lair.SIGHT - 2.0))
+	var one := _awake(MonsterKind.STATUE, Vector3(0.0, 0.0, -12.0 - Murk.HIDES - 2.0))
 	_target.look_at_point(one.middle())
 	_check(not _lair.is_watched(one), "it may come as long as the fog hides it")
 	one.position.z += 4.0
@@ -362,13 +373,13 @@ func test_a_push_spoils_the_leap() -> void:
 
 func test_a_statue_only_moves_while_nobody_looks() -> void:
 	await _hall(Vector3(0.0, 0.0, -14.0))
-	var one := _awake(MonsterKind.STATUE, Vector3(2.0, 0.0, -30.0))
+	var one := _awake(MonsterKind.STATUE, Vector3(2.0, 0.0, -26.0))
 	_target.look_at_point(one.middle())
 	await _wait(1.0)
-	_near(one.position.distance_to(Vector3(2.0, 0.0, -30.0)), 0.0, 0.01, "it stands there")
+	_near(one.position.distance_to(Vector3(2.0, 0.0, -26.0)), 0.0, 0.01, "it stands there")
 	_target.look_at_point(Vector3(0.0, 1.6, 20.0))
 	await _wait(0.6)
-	_check(one.position.z > -27.0, "then it comes")
+	_check(one.position.z > -23.0, "then it comes")
 	_target.look_at_point(one.middle())
 	await _wait(0.1)
 	var at := one.position

@@ -3,8 +3,8 @@ extends Monster
 ## As wide as a door. It roars, and then it runs straight ahead until something is in its way.
 ## Get out of there in time, and it runs into a wall and does not know where it is for a while.
 
-const RUNS_FROM := 14.0
-const WARNS := 0.95
+const RUNS_FROM := 11.0
+const WARNS := 1.0
 const RUNS := 13.0
 const LONGEST := 1.45
 ## It can turn a little while it runs, in radians per second.

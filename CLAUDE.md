@@ -51,8 +51,9 @@ tools/test.sh gun_tests  # one file
   computer has to know what it does to it.
 - A new monster needs a shape and motions that tell what it is about to do (`scripts/descent`),
   sounds, a picture in the kill feed, a row in the README, and a turn in `tests/first_times.gd`.
-  Whatever it does leaves time to get out of the way. The floors are dark, but whoever has a
-  flashlight can see everything that matters.
+  Whatever it does leaves time to get out of the way. The floors are dark and full of fog, but
+  whoever has a flashlight can see everything close by, and what comes for you has eyes that
+  shine through the fog.
 - Maps are built the way people build them for one against one: ways in circles, no dead
   ends, both sides equal. Those for a free for all have a theme and something to ride,
   fall into or go through.

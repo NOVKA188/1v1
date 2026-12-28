@@ -93,7 +93,7 @@ func test_a_noise_has_to_get_through_the_doors() -> void:
 		for room in plan.rooms:
 			_near(plan.way_of_noise(room.middle, room.middle + Vector3(3.0, 0.0, 4.0), 20.0), 5.0, 0.01, "metres in the same room")
 			for side in 4:
-				var next := plan._next(room, side)
+				var next := plan.neighbour(room, side)
 				if next == null:
 					continue
 				var way := plan.way_of_noise(room.middle, next.middle, 17.0)
@@ -110,7 +110,7 @@ func test_no_room_is_a_dead_end() -> void:
 		for room in plan.rooms:
 			_check(room.doors.size() >= 2, "floor %d has a room with %d doors" % [plan.number, room.doors.size()])
 			for side: int in room.doors:
-				var next := plan._next(room, side)
+				var next := plan.neighbour(room, side)
 				if room == plan.entry() and side == 2:
 					continue
 				_check(next != null and next.doors[(side + 2) % 4] == room.doors[side], "a door leads into a wall")

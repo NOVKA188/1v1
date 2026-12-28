@@ -50,6 +50,15 @@ func test_nobody_sees_one_floor_go_and_the_next_one_come() -> void:
 	_check(_descent.built.plan.number == 2 and _descent.number == 2, "and the next one is there")
 
 
+func test_even_the_biggest_floor_is_there_in_time() -> void:
+	for number in range(1, FloorPlan.FLOORS + 1):
+		var plan := FloorPlan.of(4711, number, Seat.MOST, Lair.CROWD[Lair.Opponent.EXTRA_HARD])
+		var parts := plan.rooms.size() + plan.area.size.y + 1 + plan.monsters.size()
+		var ride := Descent.FIRST_RIDE if number == 1 else Descent.RIDE
+		var covered := (Elevator.COVERED.y - Elevator.COVERED.x) * ride * Engine.physics_ticks_per_second
+		_check(parts * Descent.BUILDS <= covered, "floor %d takes %d of %d ticks" % [number, parts * Descent.BUILDS, covered])
+
+
 func test_everybody_has_to_be_on_board() -> void:
 	await _start_floor(1)
 	_descent._turn_to(Phase.CLEAR)
@@ -97,6 +106,65 @@ func test_only_here_nobody_sees_how_fast_they_are() -> void:
 		_settings.change(_settings.rules, &"mode", mode)
 		_check(meter.visible == (mode != MatchRules.Mode.DESCENT), "every other mode shows it")
 	await _wait(0.1)
+
+
+# --- The fog --------------------------------------------------------------
+
+
+func test_nobody_draws_what_the_fog_hides() -> void:
+	var camera: Camera3D = _player.own_camera()
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	var far := camera.far
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _start_floor(2)
+	await _wait(0.1)
+	var air := _descent.get_world_3d().environment
+	_check(air.fog_enabled and air.fog_depth_end == Murk.TO, "there is fog")
+	_check(camera.far > Murk.TO and camera.far < Murk.TO + 2.0, "you see no further than that")
+	_check(air.background_color == air.fog_light_color, "and there is nothing but fog behind it")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_check(camera.far == far, "everywhere else you see as far as before")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+
+
+func test_the_fog_lifts_once_nobody_is_left() -> void:
+	await _start_floor(1)
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(0.2)
+	var air := _descent.get_world_3d().environment
+	_descent._find_it_clear()
+	await _wait(1.0)
+	_check(air.fog_depth_end > Murk.TO + 1.0 and air.fog_depth_end < Murk.LIFTS_TO, "bit by bit")
+	await _wait(Murk.LIFTS_FOR)
+	_check(air.fog_depth_end == Murk.LIFTS_TO, "until you can see the way back")
+	_descent.go_down_to(2, 1)
+	await _arrive()
+	_check(air.fog_depth_end == Murk.TO, "on the next floor it is as thick as ever")
+
+
+func test_the_fog_takes_on_the_light_of_the_room() -> void:
+	await _start_floor(1)
+	var air := _descent.get_world_3d().environment
+	var seen := {}
+	for lamp: RoomPlan.Lamp in [RoomPlan.Lamp.NONE, RoomPlan.Lamp.STEADY]:
+		var room: RoomPlan = _descent.plan.rooms.filter(func(one: RoomPlan) -> bool: return one.lamp == lamp)[0]
+		_player.put_at(_descent.plan.place_of(_descent.plan.ground_of(room)[0]))
+		await _wait(1.0)
+		seen[lamp] = air.fog_light_color.get_luminance()
+	_check(seen[RoomPlan.Lamp.STEADY] > seen[RoomPlan.Lamp.NONE] * 3.0, "%.3f below a lamp and %.3f without one" % [seen[RoomPlan.Lamp.STEADY], seen[RoomPlan.Lamp.NONE]])
+
+
+func test_you_can_see_the_eyes_of_whoever_sees_you() -> void:
+	_check(Monster.SEES < Murk.HIDES and Murk.HIDES < Murk.TO, "they shine through more fog than they see through")
+	await _start_floor(1)
+	var fog: Vector3 = MonsterBody.skin_of(MonsterKind.CRAWLER).get_shader_parameter(&"fog")
+	_near(fog.y, Murk.TO, 0.001, "their skin knows how thick it is up here")
+	await _start_floor(FloorPlan.FLOORS + 1)
+	fog = MonsterBody.skin_of(MonsterKind.CRAWLER).get_shader_parameter(&"fog")
+	_near(fog.y, Murk.TO_BELOW, 0.001, "and at the bottom")
 
 
 # --- What is scarce -------------------------------------------------------
