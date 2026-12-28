@@ -7,7 +7,7 @@ extends Node3D
 ## Somebody comes to a door if they go no further aside than this, as a cosine.
 const COMES := 0.7
 
-## In an alarm all of them stay open.
+## In an alarm all of them stay open, but for those that jam.
 var is_alarm := false
 var doors: Array[HeavyDoor] = []
 
@@ -33,6 +33,33 @@ func add(plan: FloorPlan, from: RoomPlan, side: int) -> void:
 	add_child(door)
 
 
+## From now on nobody gets through any door that would make the way out shorter.
+func jam(escape: EscapePlan) -> void:
+	for door in doors:
+		door.is_jammed = _jams(door, escape)
+
+
+## The whole metres on which those stand.
+func cells_that_jam(escape: EscapePlan) -> Array[Vector2i]:
+	return _on.keys().filter(func(cell: Vector2i) -> bool: return _jams(_on[cell], escape))
+
+
+func _jams(door: HeavyDoor, escape: EscapePlan) -> bool:
+	return escape.jams(door.rooms[0], door.rooms[1])
+
+
+## The doors of a room that is not there any more, which nobody has to look after from now on.
+func let_go(room: RoomPlan) -> Array[HeavyDoor]:
+	var its_own := doors.filter(func(door: HeavyDoor) -> bool: return room in door.rooms)
+	for door in its_own:
+		door.collision_layer = 0
+	doors = doors.filter(func(door: HeavyDoor) -> bool: return door not in its_own)
+	for cell: Vector2i in _on.keys():
+		if _on[cell] in its_own:
+			_on.erase(cell)
+	return its_own
+
+
 ## Null if somebody can walk on there.
 func shut_at(at: Vector3) -> HeavyDoor:
 	var door: HeavyDoor = _on.get(FloorPlan.cell_at(at))
@@ -47,7 +74,12 @@ func step(people: Array[Fighter], monsters: Array[Monster], delta: float) -> voi
 		if one.is_awake():
 			_count(one.position, one.velocity, hands)
 	for door in doors:
-		var lifting: int = 1 if is_alarm else hands.get(door, 0)
+		var lifting: int = hands.get(door, 0)
+		if door.is_jammed:
+			# It does not fall on anybody who is right below it.
+			lifting = lifting if door.open > 0.0 else 0
+		elif is_alarm:
+			lifting = 1
 		if lifting > 0 or door.open > 0.0:
 			door.step(lifting, delta)
 

@@ -276,11 +276,13 @@ func _go_below() -> void:
 	await _lift_a_door(descent)
 	var seen: Array[ErrandPlan.Kind] = []
 	await _do_something_new(descent, seen)
-	await _look("Everything is done", descent._find_it_clear, Elevator.SIREN_TURN * 0.5)
+	await _throw_the_main_switch(descent, seen)
+	await _run_for_it(descent)
 	var has_burst := false
 	for number in range(2, FloorPlan.FLOORS + 1):
-		descent.go_down_to(number, 2)
-		if number == 2:
+		if number > 2:
+			descent.go_down_to(number, 2)
+		else:
 			await _see_the_shaft(descent.elevator)
 		await _arrive(descent)
 		descent.lair.set_physics_process(false)
@@ -292,6 +294,51 @@ func _go_below() -> void:
 	_check(seen.size() == ErrandPlan.Kind.size(), "You have done everything that there is to do")
 	_check(has_burst, "You have been below a lamp that bursts")
 	await _meet_the_giant(descent)
+
+
+## That is only something to do once all the rest is done.
+func _throw_the_main_switch(descent: Descent, seen: Array[ErrandPlan.Kind]) -> void:
+	var lever := descent.errand.main_switch()
+	seen.append(lever.job.kind)
+	await _look("It is all that is left to do", func() -> void:
+		for chore in descent.errand.chores:
+			if chore != lever and not chore.is_done():
+				descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
+		_me.put_at(lever.job.stand() + lever.job.into)
+		_me.yaw = atan2(lever.job.into.x, lever.job.into.z))
+	await _look("You pull at it together", func() -> void:
+		lever.progress = 0.7
+		_them.put_at(lever.job.stand())
+		_me.put_at(lever.job.stand()))
+	await _look("The floor wakes up", func() -> void: pass, Elevator.SIREN_TURN * 0.5)
+	_check(descent.is_run(), "You have to run")
+
+
+## One room goes behind you, and all the others once you are on board. This game lets them fall when
+## it is time for a picture of it.
+func _run_for_it(descent: Descent) -> void:
+	var collapse := descent.collapse
+	collapse.decides = false
+	var route := descent.plan.escape.route
+	var door := route[0].door_at(descent.plan.escape.exit_of(route[0]))
+	var way := (route[1].middle - route[0].middle).normalized()
+	await _look("You look back", func() -> void:
+		_them.put_at(route[-1].middle)
+		_me.put_at(door * Vector3(1.0, 0.0, 1.0) + way * 1.5)
+		_me.yaw = atan2(way.x, way.z)
+		_me.pitch = -0.7)
+	await _look("A room cracks", collapse.hear.bind(1, 0))
+	await _look("It falls", collapse.hear.bind(1, 1), 0.6)
+	await _look("Nothing is left of it", func() -> void: pass, Collapse.OUT_OF_SIGHT)
+	await _look("The elevator leaves", func() -> void:
+		_me.pitch = 0.0
+		_me.yaw = 0.0
+		for who: Fighter in [_me, _them]:
+			who.put_at(Vector3(float(who == _me), 0.0, 1.0)), Descent.WAITS + 0.4)
+	_check(descent.phase == Descent.Phase.RIDE and collapse.is_over() == false, "All that is left falls")
+	await _look("It hangs there", func() -> void: pass, 1.5)
+	_check(collapse.eye.goal == collapse.eye.place, "Somebody looks in")
+	await _look("It goes down", func() -> void: descent.elevator.wait_left = 0.01)
 
 
 ## On the way down, before one floor is swapped for the next.

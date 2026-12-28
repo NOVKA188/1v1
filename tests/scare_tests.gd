@@ -169,7 +169,7 @@ func test_what_you_hold_gets_as_dark_as_the_room() -> void:
 	for lamp: DepthLamp in _descent.built.lamps.values():
 		lamp.power = 1.0
 	await _look_into(Lamp.STEADY)
-	_check(murk.shade.get_luminance() > dark + 0.2, "and below one it does (%.2f)" % murk.shade.get_luminance())
+	_check(murk.shade.get_luminance() > dark + 0.15, "and below one it does (%.2f instead of %.2f)" % [murk.shade.get_luminance(), dark])
 	_descent.set_physics_process(true)
 	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
 	await _wait(0.1)

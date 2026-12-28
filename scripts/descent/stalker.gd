@@ -5,8 +5,7 @@ extends Monster
 ## At first it only stands there, always in the dark and where nobody looks, and each time a little
 ## closer. Whoever sees it only has to look away, and it is gone for a while. But if somebody stares
 ## at it, shoots at it, or never notices it at all, it screams and comes. It does not go where a lamp
-## has power, except in an alarm, in which none of them helps. Once it has struck somebody, or has
-## been hurt enough, it runs off into the dark.
+## has power. Once it has struck somebody, or has been hurt enough, it runs off into the dark.
 
 ## It is gone from this floor for now, and maybe somebody had to hurt it for that.
 signal left(was_hurt: bool)
@@ -41,10 +40,9 @@ const AHEAD := 40.0
 const WAITS := 1.5
 ## The very first time it only shows itself. So many seconds after somebody has seen it, it is gone.
 const SHOWS := 0.9
-## Seconds for which it screams, and then comes for somebody. In an alarm it takes longer to give up.
+## Seconds for which it screams, and then comes for somebody.
 const SCREAMS := 0.95
 const HUNTS := 7.0
-const HUNTS_IN_ALARM := 13.0
 ## How close it has to get, how much further its arm goes, how far to its sides, in degrees, and how
 ## far up.
 const REACH := 1.9
@@ -92,9 +90,8 @@ var is_here := true:
 		if not on:
 			for sound: AudioStreamPlayer3D in _sounds():
 				sound.stop()
-## It only lets somebody see it, and that is all, or it comes without any of that.
+## It only lets somebody see it, and that is all.
 var only_shows := false
-var comes_at_once := false
 
 var _step := 0
 var _looks := 0
@@ -144,15 +141,6 @@ func is_safe() -> bool:
 func begin() -> void:
 	is_here = false
 	state = State.LURK
-
-
-## It does not hide any longer.
-func hurry() -> void:
-	if is_here and state == State.LURK and prey:
-		_come_for(prey)
-	else:
-		comes_at_once = true
-		_away_for = 0.0
 
 
 ## Something else is bad enough already. It only stays if it is after somebody.
@@ -208,10 +196,6 @@ func step(delta: float) -> void:
 func _look_for_a_place() -> void:
 	_away_for -= THINKS
 	if _away_for > 0.0:
-		return
-	if comes_at_once:
-		_stand(lair.place_out_of_sight(prey, position))
-		_come_for(prey)
 		return
 	for i in TRIES:
 		var turn := randf() * TAU if i % 2 or _step > 0 else prey.yaw + randf_range(-1.0, 1.0) * deg_to_rad(AHEAD)
@@ -299,7 +283,7 @@ func _come_closer() -> void:
 
 func _come_for(who: Fighter) -> void:
 	prey = who
-	_hunts_for = SCREAMS + (HUNTS_IN_ALARM if lair.is_alarm() else HUNTS)
+	_hunts_for = SCREAMS + HUNTS
 	_way_age = INF
 	turn_to(State.SCREAM)
 
@@ -364,7 +348,7 @@ func _there() -> Vector3:
 	return goal if state == State.FLEE else super()
 
 
-## The light keeps it back, but not in an alarm and not once it runs off.
+## The light keeps it back, but not once it runs off.
 func _dares(at: Vector3) -> bool:
 	var dares := state == State.FLEE or not lair.is_lit(at)
 	_is_kept_back = _is_kept_back or not dares
@@ -373,7 +357,7 @@ func _dares(at: Vector3) -> bool:
 
 func _move(delta: float) -> void:
 	super(delta)
-	if state == State.HUNT and not lair.is_alarm():
+	if state == State.HUNT:
 		_balked_for = _balked_for + delta if _is_kept_back else 0.0
 
 

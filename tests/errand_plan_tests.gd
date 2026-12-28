@@ -19,17 +19,20 @@ func _all_plans(people := 1) -> Array[FloorPlan]:
 	return _plans[people]
 
 
+## Besides the main switch, which is on every floor.
 func _kinds_on(plan: FloorPlan) -> Array:
 	var found := []
 	for job in plan.errand.jobs:
-		if job.kind not in found:
+		if job.kind not in found and job.kind != Kind.SWITCH:
 			found.append(job.kind)
 	return found
 
 
 func test_there_is_something_to_do_on_every_floor_but_the_last() -> void:
 	for plan in _all_plans():
-		_check(plan.errand.jobs.size() == ErrandPlan.COUNTS[plan.number - 1], "%d things on floor %d" % [plan.errand.jobs.size(), plan.number])
+		var jobs := plan.errand.jobs
+		_check(jobs.size() == ErrandPlan.COUNTS[plan.number - 1] + 1, "%d things on floor %d" % [jobs.size(), plan.number])
+		_check(plan.errand.count_of(Kind.SWITCH) == 1 and jobs[-1].kind == Kind.SWITCH, "the main switch comes last")
 	_check(FloorPlan.of(1, FloorPlan.FLOORS + 1).errand.jobs.is_empty(), "at the bottom only the Giant matters")
 
 
@@ -37,14 +40,14 @@ func test_there_is_something_to_do_on_every_floor_but_the_last() -> void:
 func test_no_floor_has_less_to_do_than_the_others() -> void:
 	for seed_number in range(1000, 1200):
 		var plan := FloorPlan.of(seed_number, 1)
-		if plan.errand.jobs.size() != ErrandPlan.COUNTS[0]:
+		if plan.errand.jobs.size() != ErrandPlan.COUNTS[0] + 1:
 			_check(false, "%d things in floor 1 of %d" % [plan.errand.jobs.size(), seed_number])
 	_check(true, "all of them have been counted")
 
 
 func test_with_more_people_there_is_more_to_do() -> void:
 	for plan in _all_plans(4):
-		_check(plan.errand.jobs.size() == ErrandPlan.COUNTS[plan.number - 1] + 1, "one more on floor %d" % plan.number)
+		_check(plan.errand.jobs.size() == ErrandPlan.COUNTS[plan.number - 1] + 2, "one more on floor %d" % plan.number)
 
 
 func test_each_of_the_first_three_floors_brings_something_new() -> void:
@@ -89,9 +92,9 @@ func test_nobody_finds_supplies_right_next_to_something_to_do() -> void:
 func test_the_first_cable_leads_to_the_closest_thing() -> void:
 	for plan in _all_plans():
 		var first := plan.errand.nearest()
-		var others := plan.errand.jobs.filter(func(job: ErrandPlan.Job) -> bool: return job.kind != Kind.FUSE)
+		var others := plan.errand.jobs.filter(func(job: ErrandPlan.Job) -> bool: return job.kind not in [Kind.FUSE, Kind.SWITCH])
 		if others.is_empty():
-			_check(first == null, "nothing leads to a fuse")
+			_check(first == null, "nothing leads to a fuse or to the main switch")
 		else:
 			_check(first in others and others.all(func(job: ErrandPlan.Job) -> bool: return job.room.depth >= first.room.depth), "%d doors away" % first.room.depth)
 
@@ -110,7 +113,7 @@ func test_what_belongs_to_a_wall_has_one_behind_it_and_room_in_front() -> void:
 	for people: int in [1, 4]:
 		for plan in _all_plans(people):
 			for job in plan.errand.jobs:
-				if job.kind == Kind.FUSE:
+				if job.kind in [Kind.FUSE, Kind.SWITCH]:
 					continue
 				_check(job.into.length() == 1.0, "it looks into the room")
 				_check(plan.height_of(FloorPlan.cell_at(job.at - job.into * 0.5)) == FloorPlan.WALL, "with a wall behind it on floor %d" % plan.number)
@@ -136,7 +139,8 @@ func test_most_rooms_get_their_light_from_something_that_is_to_be_done() -> void
 	var lit := 0
 	var all := 0
 	for plan in _all_plans():
-		for i in plan.errand.jobs.size():
+		# The last one only turns all of them red.
+		for i in plan.errand.jobs.size() - 1:
 			all += 1
 			lit += int(plan.rooms.any(func(room: RoomPlan) -> bool: return room.part == i and room.lamp != RoomPlan.Lamp.NONE))
 	_check(lit > all * 0.9, "%d of %d bring back any light" % [lit, all])
@@ -151,6 +155,7 @@ func test_somebody_else_comes_with_each_thing_that_is_done() -> void:
 				waves[spot.wave] = waves.get(spot.wave, 0) + 1
 			_check(waves.keys().max() == last, "some come at the very end on floor %d" % plan.number)
 			_check(waves[0] >= plan.monsters.size() * 0.45 and waves[0] <= plan.monsters.size() * 0.7, "%d of %d are there at first" % [waves[0], plan.monsters.size()])
-			for wave in range(1, last - 1):
+			for wave in range(1, last - 2):
 				_check(waves.get(wave, 0) > 0, "somebody comes with number %d on floor %d" % [wave, plan.number])
-			_check(not waves.has(last - 1), "nobody comes with the last thing alone, because everybody does")
+			_check(not waves.has(last - 2), "it stays quiet before the main switch")
+			_check(not waves.has(last - 1), "and nobody comes with that one alone, because they wait along the way out")

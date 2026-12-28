@@ -2018,6 +2018,101 @@ def stalker_leaves():
     return mix(draws, later(0.7, punch(0.6, 88, 34, 0.12)))
 
 
+def switch_loop():
+    """A lever as heavy as a man goes over, tooth by tooth. Repeats without a seam."""
+    seconds, teeth = 1.6, 8
+    turn = 2.0 * np.pi * times(seconds)
+    groans = sum(np.sin(turn * pitch) * loud for pitch, loud in [(55.0, 1.0), (110.0, 0.5), (137.5, 0.35), (221.25, 0.2)])
+    total = groans * (0.7 + 0.3 * np.sin(turn * teeth / seconds)) * 0.1 + band_noise(seconds, 90, 420) * flutter(seconds, 9.0, 0.6) * 0.35
+    tooth = mix(punch(0.14, 190, 80, 0.022, 1.6) * 0.5, crack(0.05, 300, 1300, 0.007) * 0.35)
+    for number in range(teeth):
+        at = int((number + 0.15) * seconds / teeth * RATE)
+        total[at: at + len(tooth)] += tooth * rng.uniform(0.75, 1.0)
+    return muffled(total, 1100.0)
+
+
+def switch_thrown():
+    """It falls into place, and all the power of the floor comes back in one go."""
+    seconds = 2.6
+    t = times(seconds)
+    turn = np.cumsum(np.interp(t / seconds, [0.0, 0.25, 1.0], [34.0, 98.0, 100.0])) / RATE
+    hum = sum(np.sin(2.0 * np.pi * turn * part) / part for part in [1, 2, 3, 4]) * swell(seconds, 1.3) * 0.35
+    return muffled(mix(
+        punch(0.6, 210, 44, 0.12, 4.0) * 1.1,
+        crack(0.3, 180, 1500, 0.04) * 0.9,
+        ring(0.9, 310.0, 0.22) * 0.35,
+        later(0.13, punch(0.5, 150, 40, 0.1, 3.0) * 0.6),
+        hum,
+    ), 2200.0)
+
+
+def stone_breaks(deep):
+    """One crack that goes through a whole floor."""
+    return mix(
+        np.tanh(crack(0.5, 140, 1900, 0.05) * 3.0) * 0.8,
+        punch(0.6, deep * 3.4, deep, 0.13, 3.4),
+        later(0.05, band_noise(0.6, 240, 1500) * envelope(0.6, 0.01, 0.12) * 0.9),
+    )
+
+
+def room_cracks():
+    """The ground gives, once, twice, and then everywhere. Dull enough to be heard many times."""
+    seconds = 1.7
+    growing = (times(seconds) / seconds) ** 1.5
+    rumble = band_noise(seconds, 38, 190) * flutter(seconds, 16.0, 0.6) * growing * 2.6
+    gravel = band_noise(seconds, 500, 1900) * flutter(seconds, 30.0, 0.95) * growing * 0.4
+    return muffled(mix(
+        rumble + gravel,
+        *[later(at, stone_breaks(deep) * loud) for at, deep, loud in [(0.0, 48.0, 1.0), (0.42, 61.0, 0.45), (0.74, 54.0, 0.6), (1.02, 66.0, 0.5)]],
+    ), 1700.0)
+
+
+def falling_away(seconds, deep):
+    """Tons of it go down, and the further down they are, the duller they get."""
+    share = times(seconds) / seconds
+    near = band_noise(seconds, 60, 900) * np.exp(-share * 7.0)
+    far = band_noise(seconds, 32, 200) * np.exp(-share * 3.2) * 1.8
+    return mix(stone_breaks(deep), (near + far) * flutter(seconds, 11.0, 0.55) * 1.7)
+
+
+def room_falls():
+    """One room goes down into the deep. Nothing ever hits the ground."""
+    seconds = 3.4
+    chunks = np.zeros(int(seconds * RATE))
+    for start in np.sort(rng.uniform(0.02, 0.8, 9)):
+        chunk = punch(0.3, rng.uniform(150, 260), rng.uniform(45, 80), 0.05, 2.0) * rng.uniform(0.2, 0.5) * np.exp(-start * 1.6)
+        at = int(start * RATE)
+        chunks[at: at + len(chunk)] += chunk
+    groan = tone(2.4, 96.0, 41.0, 0.9) * envelope(2.4, 0.2, 0.7) * 0.5
+    return muffled(mix(falling_away(seconds, 42.0), chunks, later(0.2, groan)), 1300.0)
+
+
+def all_falls():
+    """Whatever is left of the floor goes down at once."""
+    seconds = 6.0
+    pieces = [later(at, falling_away(3.4, deep) * loud) for at, deep, loud in
+        [(0.0, 40.0, 1.0), (0.3, 52.0, 0.7), (0.62, 45.0, 0.9), (0.95, 58.0, 0.6), (1.4, 38.0, 0.9), (2.0, 47.0, 0.5)]]
+    wind = whoosh(seconds, 90, 240, 120, 70, width=1.0) * swell(seconds, 1.4) * 1.4
+    return muffled(mix(*pieces, wind), 1200.0)
+
+
+def it_stirs():
+    """Something is down there, and it is not a machine. It is so big that its voice takes its time."""
+    seconds = 7.0
+    share = times(seconds) / seconds
+    bend = np.interp(share, [0.0, 0.18, 0.45, 0.7, 1.0], [31.0, 43.0, 39.0, 46.0, 27.0]) * (1.0 + 0.012 * np.sin(2.0 * np.pi * 2.3 * times(seconds)))
+    turn = 2.0 * np.pi * np.cumsum(bend) / RATE
+    # It opens and shuts a throat as long as a hall, so other parts of its voice come through.
+    throat = 150.0 + 190.0 * np.sin(np.pi * share) ** 2 + 40.0 * np.sin(2.0 * np.pi * 0.61 * times(seconds))
+    voice = np.zeros(len(share))
+    for part in range(1, 17):
+        near = np.exp(-(((bend * part - throat) / 95.0) ** 2)) + 0.5 * np.exp(-(((bend * part - throat * 2.3) / 130.0) ** 2))
+        voice += np.sin(turn * part + part * 1.7) * (near + 0.35 / part)
+    breath = band_noise(seconds, 70, 340) * (0.5 + 0.5 * np.sin(turn)) * 1.1
+    shape = np.interp(share, [0.0, 0.2, 0.5, 0.75, 1.0], [0.0, 0.85, 0.7, 1.0, 0.0])
+    return far_echo(np.tanh((voice * 0.45 + breath) * shape * 1.5), 0.55, 260.0, 0.6)
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -2068,6 +2163,7 @@ if __name__ == "__main__":
         air_offices, air_storage, air_baths, air_boilers, air_foundations,
         door_lifts, door_drops, door_slides,
         stalker_loop, stalker_screams, stalker_step, stalker_strikes, stalker_flees, stalker_leaves,
+        switch_loop, switch_thrown, room_cracks, room_falls, all_falls, it_stirs,
     ]):
         if make:
             save_changed(make, seed)

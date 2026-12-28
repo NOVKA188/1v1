@@ -42,8 +42,8 @@ func _tell_done(what: Tell, rest: Array, floor_number := 1) -> void:
 	_link.tell([_say.BELOW_BY, _there, _game.online._round, floor_number, what, rest])
 
 
-func _tell_word(phase: Phase, floor_number := 1, is_won := false, seconds := 0.0, starts_in := 0.0) -> void:
-	_tell_below(Tell.WORD, [SEED, 2, 0, phase, is_won, seconds, starts_in], floor_number)
+func _tell_word(phase: Phase, floor_number := 1, is_won := false, seconds := 0.0, broken := 0) -> void:
+	_tell_below(Tell.WORD, [SEED, 2, 0, phase, is_won, seconds, broken], floor_number)
 
 
 ## What the friend's game says about the errand: all of it waits but one thing, which somebody at
@@ -105,8 +105,7 @@ func test_a_friend_hears_which_floor_it_is() -> void:
 		_descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
 	await _wait(0.1)
 	var last: Array = _told_below(Tell.WORD)[-1]
-	_check(last[3] == Phase.CLEAR and last[6] == Descent.STARTS_UP, "they hear that the elevator has power, and how long it takes (%s)" % [last])
-	_descent.elevator.start_left = 0.05
+	_check(last[3] == Phase.CLEAR and last[6] == 0, "they hear that they have to run (%s)" % [last])
 	_look.position = Vector3(0.0, 0.0, -9.0)
 	await _wait(Descent.WAITS + 0.5)
 	_check(_descent.number == 1, "the elevator waits for them")
@@ -271,9 +270,9 @@ func test_a_guest_does_what_there_is_to_do_along_with_the_host() -> void:
 	await _wait(0.1)
 	_check(fuse.is_done() and _player.burden == null, "now it is where it belongs")
 	_check(_descent.what_to_do().contains("Fuses 1 / %d" % _descent.plan.errand.count_of(ErrandPlan.Kind.FUSE)), _descent.what_to_do())
-	_tell_word(Phase.CLEAR, number, false, 40.0, 12.0)
+	_tell_word(Phase.CLEAR, number, false, 40.0)
 	await _wait(0.1)
-	_check(_descent.what_to_do() == "The elevator starts in 12", "the host also says how long that takes (%s)" % _descent.what_to_do())
+	_check(_descent.what_to_do() == "Run to the elevator", "and the host says when to run (%s)" % _descent.what_to_do())
 	await _come_back()
 
 
@@ -402,11 +401,13 @@ func test_somebody_who_comes_later_finds_what_is_left() -> void:
 	_check(_descent.number == 3 and _descent.phase == Phase.RIDE, "the elevator takes them there")
 	_tell_below(Tell.SLAIN, [1, -1, -1, Vector3.ZERO, Vector3.ZERO, false], 3)
 	_tell_errand(1, -1, 3)
-	_tell_word(Phase.CLEAR, 3, false, 200.0, 15.0)
+	_tell_word(Phase.CLEAR, 3, false, 200.0, 4)
+	_tell_below(Tell.RIFT, [6, 5], 3)
 	await _wait(0.1)
 	await _arrive()
 	_check(_descent.errand.chores[1].is_done() and not _descent.errand.chores[0].is_done(), "one thing is done")
-	_between(_descent.elevator.start_left, 14.0, 14.99, "s until the elevator starts")
+	_check(_descent.collapse.fallen == 5 and _descent.plan.is_gone(_descent.plan.escape.route[4]), "%d rooms of the way out are gone" % _descent.collapse.fallen)
+	_check(not _descent.plan.is_gone(_descent.plan.escape.route[5]), "and no more than that")
 	_check(not _descent.lair.monsters.has(0) and _descent.lair.left() == _descent.plan.monsters.size() - 3, "three are gone already")
 	_check(not _descent.built.supplies[1].is_there() and _descent.built.supplies[0].is_there(), "and one box is empty")
 	_check(_descent.phase == Phase.CLEAR, "it was clear before they got there")

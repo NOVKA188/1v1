@@ -50,6 +50,22 @@ func build_next() -> void:
 	_next_row += 1
 
 
+## Nobody goes there until somebody opens it again.
+func shut(cells: Array[Vector2i], is_shut := true) -> void:
+	for cell in cells:
+		for graph: AStar2D in [_walks, _climbs]:
+			if graph.has_point(_index(cell)):
+				graph.set_point_disabled(_index(cell), is_shut)
+
+
+## There is nothing left to walk on.
+func take_out(cells: Array[Vector2i]) -> void:
+	for cell in cells:
+		for graph: AStar2D in [_walks, _climbs]:
+			if graph.has_point(_index(cell)):
+				graph.remove_point(_index(cell))
+
+
 ## The way for somebody who walks or climbs, corner by corner. If there is none, it ends as close
 ## as they can get.
 func between(from: Vector3, to: Vector3, climbs: bool) -> PackedVector2Array:

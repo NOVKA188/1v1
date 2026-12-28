@@ -2,9 +2,9 @@ class_name DescentPost
 extends Node
 ## What the games of an online match tell each other about the floors below. The host says which
 ## floor it is, how far you are with what there is to do, which monsters are gone, when the lights
-## go out and which heads fly. Every game says what its own fighters do to monsters and to those
-## heads, when they put down what they carry, and where they lie. Where the monsters are goes along
-## with the pictures of the fighters.
+## go out, which heads fly and which rooms fall. Every game says what its own fighters do to
+## monsters and to those heads, when they put down what they carry, and where they lie. Where the
+## monsters are goes along with the pictures of the fighters.
 
 ## The host has something to tell about this floor, or somebody whom this game decides about has
 ## done something there. What comes in the rest stands below.
@@ -12,13 +12,13 @@ signal said(floor_number: int, what: Tell, rest: Array)
 signal done(who: Fighter, floor_number: int, what: Tell, rest: Array)
 
 ## Games send each other these numbers, so a new one goes to the end.
-enum Tell { WORD, SO_FAR, SLAIN, DARK, HEAD, WOUND, BURST, TURN, ERRAND, LET_GO, LIES }
+enum Tell { WORD, SO_FAR, SLAIN, DARK, HEAD, WOUND, BURST, TURN, ERRAND, LET_GO, LIES, RIFT }
 
 const FROM_THE_HOST := {
 	# What all floors are made from, for how many people, how much help they get, what the host is
-	# up to (see Descent.Phase), whether you have won, seconds since the first gate opened, and
-	# seconds until the elevator can go on.
-	Tell.WORD: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_FLOAT, TYPE_FLOAT],
+	# up to (see Descent.Phase), whether you have won, seconds since the first gate opened, and how
+	# many rooms of the way out are gone.
+	Tell.WORD: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_FLOAT, TYPE_INT],
 	# Monsters that are gone and boxes that are empty.
 	Tell.SO_FAR: [TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY],
 	# Which monster, the seat of whoever did it or -1, with what (see Hit.cause), push, from where,
@@ -32,6 +32,8 @@ const FROM_THE_HOST := {
 	# back.
 	Tell.ERRAND: [TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_VECTOR3_ARRAY, TYPE_PACKED_FLOAT32_ARRAY,
 			TYPE_FLOAT],
+	# So many rooms of the way out crack or are gone, and so many are gone.
+	Tell.RIFT: [TYPE_INT, TYPE_INT],
 }
 const ABOUT_A_FIGHTER := {
 	# Which monster they hit, with what, damage, whether it was a special hit, push, from where.
@@ -104,7 +106,7 @@ func show_pictures(bytes: PackedByteArray) -> void:
 
 func _word() -> Array:
 	var word := _descent.word()
-	return [word.seed_number, word.people, word.help, word.phase, word.is_won, word.time, word.starts_in]
+	return [word.seed_number, word.people, word.help, word.phase, word.is_won, word.time, word.fallen]
 
 
 func _errand() -> Array:
@@ -123,6 +125,7 @@ func _on_dug(lair: Lair) -> void:
 		done.emit(by, _descent.number, Tell.BURST, [number, at]))
 	if _is_host:
 		_descent.errand.changed.connect(func() -> void: said.emit(_descent.number, Tell.ERRAND, _errand()))
+		_descent.collapse.went_on.connect(func(cracked: int, fallen: int) -> void: said.emit(_descent.number, Tell.RIFT, [cracked, fallen]))
 		lair.ambushed.connect(func() -> void: said.emit(_descent.number, Tell.DARK, []))
 		lair.threw.connect(func(number: int, from: Vector3, velocity: Vector3) -> void:
 			said.emit(_descent.number, Tell.HEAD, [number, from, velocity]))
@@ -158,7 +161,7 @@ func hear_host(floor_number: int, what: int, rest: Array) -> void:
 		word.phase = rest[3]
 		word.is_won = rest[4]
 		word.time = rest[5]
-		word.starts_in = clampf(rest[6], 0.0, Descent.STARTS_UP)
+		word.fallen = maxi(rest[6], 0)
 		_descent.hear(word)
 	if floor_number != _descent.number:
 		return
@@ -174,6 +177,8 @@ func hear_host(floor_number: int, what: int, rest: Array) -> void:
 			_descent.lair.fly_head(rest[0], rest[1], rest[2])
 		Tell.ERRAND when _is_errand(rest):
 			_descent.hear_errand(_news(rest))
+		Tell.RIFT:
+			_descent.hear_of_rift(rest[0], rest[1])
 
 
 ## One number of each kind for everything that there is to do.

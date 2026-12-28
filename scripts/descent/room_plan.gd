@@ -9,6 +9,8 @@ enum Kind { EMPTY, DESKS, PILLARS, CHAMBERS, BLOCK, SHELVES, CONTAINERS, GALLERY
 enum Lamp { NONE, STEADY, FLICKERS, SWINGS, BURSTS }
 ## The way to each neighbour, as steps from room to room: ahead, right, back, left.
 const SIDES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
+## The one on which the elevator is.
+const BACK := 2
 
 ## Metres from wall to wall, and from the middle of one room to that of the next.
 const INSIDE := 13.0
@@ -109,6 +111,12 @@ static func way(side: int) -> Vector3:
 ## A place at a wall, with x along it, y up and z into the room.
 static func facing(at: Vector3, into: Vector3) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at)
+
+
+## The middle of the door on that side, on the floor.
+func door_at(side: int) -> Vector3:
+	var out := way(side)
+	return middle + out * PITCH * 0.5 + Vector3(absf(out.z), 0.0, absf(out.x)) * doors[side].x
 
 
 ## Somewhere at the wall on that side. In a hallway it is beside the way to the door there.

@@ -40,10 +40,6 @@ const KNOW_FOR := 10.0
 ## so many are after you already.
 const STRAGGLERS := 2
 const ENOUGH := 10
-## Once all of it is done, everybody wakes up within so many seconds. The bigger they are, the later
-## they come, so that you are not in a hallway any more when you meet them.
-const ROUSED := 5.0
-const LATER := {MonsterKind.THROWER: 3.0, MonsterKind.STATUE: 5.0, MonsterKind.BRUTE: 8.0}
 ## Whoever is in the elevator when its gate shuts finds themselves in front of it.
 const BARS := -3.9
 const BESIDE := 3.0
@@ -348,10 +344,6 @@ func is_lit(at: Vector3) -> bool:
 	return built != null and built.is_lit(at)
 
 
-func is_alarm() -> bool:
-	return built != null and built.is_alarm
-
-
 ## Those that already go for the same one have to be through with it first.
 func may_attack(who: Monster) -> bool:
 	var others := 0
@@ -414,17 +406,32 @@ func send(wave: int) -> void:
 	sprung.emit()
 
 
-## Those who have not come yet do, everybody wakes up, and all of them know where you are.
+## You have to run. While all light is out, those who come last lie down along the way out, and they
+## get up when you come past. Every game does that by itself, because nobody tells of those who sleep.
 func rouse() -> void:
-	tells_all = true
-	send(plan.errand.jobs.size() + 1)
 	director.raise_alarm()
+	for i in plan.monsters.size():
+		var spot := plan.monsters[i]
+		if spot in _later and spot.wave > plan.errand.jobs.size() and not gone.has(i):
+			bring(i, spot.kind, spot.at)
+	_later.clear()
+	sprung.emit()
+
+
+## There is no ground in that room any more. Those who are awake fall in the game that decides, and
+## the others see it in its pictures.
+func let_fall(room: RoomPlan) -> void:
 	for one: Monster in monsters.values():
-		one.wake(_gets_up_in(one.kind))
+		if not one.down and plan.room_at(one.position) == room and (decides or not one.is_awake()):
+			one.on_ground = false
 
 
-func _gets_up_in(kind: int) -> float:
-	return randf() * ROUSED + LATER.get(kind, 0.0) if tells_all else randf_range(0.4, 2.0)
+## It is so far down that nobody sees or hears anything of it any more.
+func forget(who: Monster) -> void:
+	gone[who.number] = true
+	monsters.erase(who.number)
+	who.queue_free()
+	lost.emit(who, null)
 
 
 func _come_after_somebody(number: int, kind: int, otherwise: Vector3) -> void:
@@ -432,7 +439,7 @@ func _come_after_somebody(number: int, kind: int, otherwise: Vector3) -> void:
 	var one := bring(number, kind, place_out_of_sight(target, otherwise) if target else otherwise)
 	if target:
 		one.notice(target, KNOW_FOR)
-	one.wake(_gets_up_in(kind))
+	one.wake(randf_range(0.4, 2.0))
 
 
 ## A few more know where you are.

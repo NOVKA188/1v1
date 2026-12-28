@@ -11,7 +11,7 @@ func test_the_name_of_a_floor_is_there_for_a_moment() -> void:
 	_finish_errand()
 	await _wait(0.1)
 	_check(_banner().visible and _banner_says()[0] == "Run", "in the end nobody has to read much (%s)" % [_banner_says()])
-	_check(_goal() == "Floor 2\nThe elevator starts in 20", "and sees how long it takes (%s)" % _goal())
+	_check(_goal() == "Floor 2\nRun to the elevator", "only where to go (%s)" % _goal())
 
 
 func test_with_both_hands_full_there_is_nothing_to_aim_with() -> void:
@@ -83,7 +83,7 @@ func test_you_see_where_your_friends_are_and_who_needs_you() -> void:
 	_check(ways.spots.is_empty(), "nobody is there any more")
 
 
-func test_you_see_the_way_back_to_the_elevator() -> void:
+func test_you_see_where_to_go() -> void:
 	await _start_floor(1)
 	_player.put_at(_descent.plan.entry().middle)
 	await _wait(0.1)
@@ -94,9 +94,17 @@ func test_you_see_the_way_back_to_the_elevator() -> void:
 	_player.burden = null
 	await _wait(0.1)
 	_check(_ways().spots.is_empty(), "and not any more after that")
+	var lever := _leave_only_the_switch()
+	await _wait(0.1)
+	_check(_ways().spots.size() == 1 and _ways()._goal().distance_to(lever.position) < 2.0, "the main switch is easy to find")
+	_player.put_at(lever.job.stand())
+	await _wait(0.1)
+	_check(_ways().spots.is_empty(), "until you stand there")
 	_finish_errand()
 	await _wait(0.1)
-	_check(_ways().spots.size() == 1 and _ways().spots[0].who == null, "but once all of it is done")
+	var way_out := _descent.collapse.way_out
+	_check(_ways().spots.size() == 1 and _ways()._goal().distance_to(way_out.next_from(_player.position)) < 2.0, "then it is the next door on the way out")
+	_check(_ways().spots[0].words.text == "%d m" % roundi(way_out.metres_from(_player.position)), "and how far it is from there (%s)" % _ways().spots[0].words.text)
 	_player.put_at(Vector3(0.0, 0.1, 0.0))
 	await _wait(0.1)
 	_check(_ways().spots.is_empty(), "until you are on board")
@@ -160,8 +168,13 @@ func test_the_board_has_a_map_of_the_rooms_that_you_have_been_in() -> void:
 	var found := _descent.errand.chores[0]
 	_descent.seen[found.job.room] = true
 	_check(board._map.marks() == [found], "but as soon as somebody has been there")
-	_finish_errand()
-	_check(board._map.marks().is_empty() == (found is Fuse), "and a fuse that is in its box needs no mark any more")
+	var lever := _leave_only_the_switch()
+	_check(board._map.marks().has(found) != (found is Fuse), "and a fuse that is in its box needs no mark any more")
+	_check(board._map.marks().has(lever) and board._map.way_out().is_empty(), "nobody has to look for the main switch")
+	await _begin_run()
+	_check(not board._map.marks().has(lever), "once somebody has thrown it, nobody needs it any more")
+	var line: PackedVector2Array = board._map.way_out()
+	_check(line.size() > 2 and line[-1].distance_to(Vector2(0.0, -FloorPlan.CABIN * 0.5)) < 4.0, "but a line leads to the elevator")
 	_descent.go_down_to(2, 1)
 	_check(_descent.seen.is_empty(), "the next floor is a new one")
 	await _start_floor(FloorPlan.FLOORS + 1)

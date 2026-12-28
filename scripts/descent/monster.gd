@@ -15,8 +15,9 @@ enum State { ASLEEP, HUNT, WARN, ATTACK, REST, SEARCH, LURK, SCREAM, FLEE }
 const GRAVITY := 25.0
 ## It gets up walls this fast, in m/s.
 const CLIMBS := 6.0
-## Whoever is this far down in a hole is gone.
+## Whoever is this far down in a hole is gone, or this far down if the whole room fell.
 const GONE := -3.0
+const LOST := -12.0
 ## How quickly its feet change its speed, in m/s², and how fast it turns, in radians per second.
 const GRIP := 55.0
 const TURNS := 9.0
@@ -245,6 +246,8 @@ func follow(now: float, delta: float) -> void:
 	while _pictures.size() > 1 and _pictures[1].time <= now:
 		_pictures.pop_front()
 	if _pictures.is_empty():
+		if not on_ground:
+			_go_down(delta)
 		return
 	var last := _pictures[0]
 	var next: MonsterPicture = _pictures[1] if _pictures.size() > 1 else last
@@ -259,6 +262,14 @@ func follow(now: float, delta: float) -> void:
 	_copy(last, next, share)
 	if last.state != state:
 		turn_to(last.state)
+
+
+## Nobody tells of those who sleep, so they fall by themselves.
+func _go_down(delta: float) -> void:
+	velocity.y -= GRAVITY * delta
+	position.y += velocity.y * delta
+	if position.y < LOST:
+		lair.forget(self)
 
 
 ## Whatever else there is to see of it in the pictures.
@@ -424,7 +435,7 @@ func _move(delta: float) -> void:
 		on_ground = false
 	gait += _flat(at - position).length()
 	position = at
-	if at.y < GONE:
+	if at.y < LOST or at.y < GONE and not lair.plan.is_gone(lair.plan.room_near(at)):
 		_fall_in()
 
 
@@ -501,6 +512,9 @@ func shove(push: Vector3) -> void:
 
 ## The hit is null if nobody did it.
 func die(hit: Hit) -> void:
+	if position.y < LOST:
+		lair.forget(self)
+		return
 	down = true
 	for sound: AudioStreamPlayer3D in _sounds():
 		sound.stop()

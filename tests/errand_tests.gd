@@ -308,7 +308,7 @@ func test_whoever_gets_there_reads_what_there_is_to_do() -> void:
 		var chores := await _start_errand(kind)
 		_check(said[kind] % chores.size() in _descent.orders().split("\n"), _descent.orders())
 	await _start_floor(FloorPlan.FLOORS, SEED)
-	_check(_descent.orders().count("\n") == 2 and _descent.what_to_do().count("\n") == 2, "one line for each kind (%s)" % _descent.orders())
+	_check(_descent.orders().count("\n") == 3 and _descent.what_to_do().count("\n") == 2, "one line for each kind, and one about the main switch (%s)" % _descent.orders())
 	await _start_floor(FloorPlan.FLOORS + 1)
 	_check(_descent.orders() == "Kill the Giant" and _descent.what_to_do() == "The Giant", "at the bottom")
 
@@ -319,7 +319,7 @@ func test_one_cable_shows_the_way_from_the_start_and_the_others_have_to_be_found
 	var from_here := 0
 	for i in errand.chores.size():
 		if errand._cables[i] == null:
-			_check(errand.chores[i] is Fuse, "only a fuse has none")
+			_check(errand.chores[i] is Fuse or errand.chores[i] is MainSwitch, "only a fuse and the main switch have none")
 			continue
 		var box := errand._cables[i].get_aabb()
 		var starts_here := box.grow(0.2).has_point(Vector3(Switchboard.AT.x, Errand.CABLE_HIGH, Switchboard.AT.z))
@@ -393,39 +393,37 @@ func test_the_elevator_goes_dark_once_you_are_there() -> void:
 	_check(_descent.elevator.has_power, "nobody has to come back from the bottom")
 
 
-func test_with_power_the_elevator_takes_a_while_until_it_can_go_on() -> void:
+func test_with_power_the_elevator_goes_on_as_soon_as_all_of_you_are_on_board() -> void:
 	await _start_errand(Kind.FUSE)
 	_player.put_at(Vector3(0.0, 0.1, 0.0))
-	_finish_errand()
-	await _physics_ticks(2)
-	_check(_descent.phase == Phase.CLEAR and _descent.what_to_do() == "The elevator starts in %d" % Descent.STARTS_UP, _descent.what_to_do())
 	var number := _descent.number
-	await _wait(3.0)
-	_check(_descent.number == number, "even if everybody is on board")
-	_descent.elevator.start_left = 0.1
-	await _wait(0.2)
-	_check(_descent.what_to_do() == "Go back to the elevator", _descent.what_to_do())
+	await _wait(Descent.WAITS + 0.5)
+	_check(_descent.number == number and _descent.phase == Phase.HUNT, "not before it has power")
+	await _begin_run()
+	_check(_descent.phase == Phase.CLEAR, "now it has")
 	await _wait(Descent.WAITS + 0.1)
-	_check(_descent.number == number + 1, "then it goes on")
+	_check(_descent.number == number + 1, "and nobody has to defend anything")
 
 
-func test_at_the_end_all_of_them_come() -> void:
+func test_those_who_come_last_sleep_along_the_way_out() -> void:
 	await _start_errand(Kind.FUSE)
 	var lair := _descent.lair
-	lair._is_open = true
-	await _wait(0.05)
-	_finish_errand()
-	await _wait(0.1)
-	_check(lair.monsters.size() == _descent.plan.monsters.size(), "nobody is missing")
-	_player.rules.mode = MatchRules.Mode.DESCENT
-	await _wait(Lair.ROUSED + Lair.LATER.values().max())
-	_check(lair.monsters.values().all(func(one: Monster) -> bool: return one.down or one.is_awake()), "nobody sleeps")
+	_leave_only_the_switch()
+	var before := lair.monsters.keys()
+	await _begin_run()
+	var last := lair.monsters.keys().filter(func(number: int) -> bool: return number not in before)
+	var wanted := range(_descent.plan.monsters.size()).filter(func(i: int) -> bool: return _descent.plan.monsters[i].wave > _descent.plan.errand.jobs.size())
+	_check(last == wanted and last.size() >= 2, "%d of them are there now, too" % last.size())
+	for number: int in last:
+		var one := lair.monsters[number]
+		_check(not one.is_awake() and _descent.plan.room_at(one.position) in _descent.plan.escape.route, "it sleeps where you have to go")
 	_check(_descent.built.lamps.values().all(func(lamp: DepthLamp) -> bool: return lamp.is_alarm), "and every lamp is red")
 
 
 func test_in_an_alarm_the_siren_calls_and_everything_turns_red() -> void:
 	await _start_errand(Kind.FUSE)
 	var murk := _descent.murk
+	_player.put_at(_descent.plan.entry().middle)
 	await _wait(2.0)
 	_check(not _descent.elevator._siren.playing and murk._red < 0.01, "not before")
 	_finish_errand()
@@ -436,7 +434,6 @@ func test_in_an_alarm_the_siren_calls_and_everything_turns_red() -> void:
 	await _wait(Elevator.SIREN_TURN * 0.5)
 	_check(_descent.built.swell < 0.05, "it swells up and down")
 	_player.put_at(Vector3(0.0, 0.1, 0.0))
-	_descent.elevator.start_left = 0.01
 	await _wait(Descent.WAITS + 0.2)
 	_check(not _descent.elevator._siren.playing, "on the way down it is quiet")
 
@@ -463,7 +460,7 @@ func test_a_floor_takes_no_kills() -> void:
 	for number in range(1, 4):
 		await _start_floor(number, SEED)
 		_errand = _descent.errand
-		# Nothing else may come between two breakers.
+		# Nothing else may come between two breakers, and the main switch comes last.
 		var chores := _errand.chores.duplicate()
 		chores.sort_custom(func(a: Chore, b: Chore) -> bool: return a.job.kind < b.job.kind)
 		for chore: Chore in chores:
@@ -472,9 +469,11 @@ func test_a_floor_takes_no_kills() -> void:
 				_player.put_at(Switchboard.STANDS)
 			elif chore is Generator:
 				await _wait(Generator.SECONDS)
+			elif chore is MainSwitch:
+				_check(_descent.what_to_do() == Errand.LAST_ORDER, _descent.what_to_do())
+				await _wait(MainSwitch.SECONDS)
 			await _wait(0.1)
 		_player.put_at(Vector3(0.0, 0.1, 0.0))
 		_check(_descent.phase == Phase.CLEAR, "it is done")
-		_descent.elevator.start_left = 0.1
 		await _wait(Descent.WAITS + 0.3)
 		_check(_descent.number == number + 1 and _descent.lair._is_open == false, "and nobody had to die")

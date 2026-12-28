@@ -23,6 +23,7 @@ const FREE := 0.6
 const CREAKS := 0.08
 const PAINT := Color("3b3f49")
 const RIBS := Color("2a2d35")
+const JAMMED := Color("d8322a")
 ## How loud it is, in dB: lifted by hand, when it has fallen all the way, and with power. Somebody
 ## goes through one all the time, so it is a little louder than steps and no louder than a shot.
 const LIFTING := -12.0
@@ -36,9 +37,14 @@ const FAR := 22.0
 var rooms: Array[RoomPlan] = []
 var has_power := false:
 	set(on):
-		if on != has_power or _sign.material_override == null:
-			_sign.material_override = PlainShapes.shining(Chore.READY if on else Chore.TO_DO)
-		has_power = on
+		if on != has_power:
+			has_power = on
+			_show_sign()
+## Nobody gets it open any more, with or without power.
+var is_jammed := false:
+	set(on):
+		is_jammed = on
+		_show_sign()
 ## From 0 while it is shut to 1.
 var open := 0.0
 
@@ -53,10 +59,8 @@ func _init(from: RoomPlan, to: RoomPlan, side: int) -> void:
 	sync_to_physics = false
 	collision_layer = PlayerMover.WORLD_LAYER
 	collision_mask = 0
-	var out := RoomPlan.way(side)
-	var along := Vector3(absf(out.z), 0.0, absf(out.x))
-	position = from.middle + out * RoomPlan.PITCH * 0.5 + along * from.doors[side].x
-	rotation.y = 0.0 if out.x == 0.0 else PI * 0.5
+	position = from.door_at(side)
+	rotation.y = 0.0 if side % 2 == 0 else PI * 0.5
 	var solid := CollisionShape3D.new()
 	solid.shape = BoxShape3D.new()
 	solid.shape.size = SIZE
@@ -66,11 +70,15 @@ func _init(from: RoomPlan, to: RoomPlan, side: int) -> void:
 	for y: float in [0.12, 1.0, 1.95, SIZE.y - 0.12]:
 		PlainShapes.box(self, Vector3(SIZE.x, 0.2, SIZE.z + 0.08), Vector3(0.0, y, 0.0), PlainShapes.painted(RIBS))
 	_sign = PlainShapes.box(self, Vector3(0.7, 0.07, SIZE.z + 0.05), Vector3(0.0, 1.48, 0.0), null)
-	has_power = false
+	_show_sign()
 
 
 func is_free() -> bool:
 	return open >= FREE
+
+
+func _show_sign() -> void:
+	_sign.material_override = PlainShapes.shining(JAMMED if is_jammed else Chore.READY if has_power else Chore.TO_DO)
 
 
 ## So many of you are there to lift it.

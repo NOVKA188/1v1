@@ -214,15 +214,6 @@ func test_nobody_hears_the_doors_at_the_other_end_of_the_floor() -> void:
 			_between(sound.max_distance, RoomPlan.PITCH, RoomPlan.PITCH * 2.0, "metres until nobody hears it")
 
 
-func test_in_an_alarm_all_of_them_are_open() -> void:
-	await _start_at_a_door()
-	_finish_errand()
-	await _wait(HeavyDoor.SLIDES + 0.2)
-	_check(_descent.built.doorman.doors.all(func(door: HeavyDoor) -> bool: return door.open == 1.0), "nothing is in your way")
-	await _wait(HeavyDoor.WAITS + 1.0)
-	_check(_door.open == 1.0, "and it stays like that")
-
-
 func test_whatever_comes_after_you_has_to_lift_it_too() -> void:
 	await _start_at_a_door(4.0)
 	var crawler := _bring(MonsterKind.CRAWLER, -4.0)

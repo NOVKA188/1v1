@@ -65,13 +65,15 @@ func _show_run(delta: float) -> void:
 
 
 func _on_run_turned(to: Descent.Phase) -> void:
-	_floor_left = 0.0
+	if _floor_left > 0.0:
+		_floor_left = 0.0
+		%Banner.visible = false
 	var descent := _game.descent
 	if to == Descent.Phase.HUNT:
 		_announce("Floor %d" % descent.number, "%s\n%s" % [descent.plan.theme.title, descent.orders()])
 		_floor_left = FLOOR_SECONDS
-	elif to == Descent.Phase.CLEAR and not descent.plan.is_bottom():
-		_announce("Run", "The elevator is starting up")
+	elif descent.is_run():
+		_announce("Run", "Follow the green arrows")
 		_floor_left = FLOOR_SECONDS
 
 

@@ -89,7 +89,8 @@ func _listen(delta: float) -> void:
 		return
 	_listen_to_one()
 	dread.step(who, lair.living, built, lair, delta)
-	unseen.step(who, lair.living, built, lair, delta)
+	if not built.is_alarm:
+		unseen.step(who, lair.living, built, lair, delta)
 
 
 ## Whether there is a wall in between, one of them after the other. In the hall at the bottom there

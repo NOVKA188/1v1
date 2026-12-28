@@ -154,30 +154,24 @@ func test_whoever_hurts_it_is_rid_of_it_for_longer() -> void:
 	_between(_director.comes_in, Director.HURT.x, Director.HURT.y, "seconds after it was hurt")
 
 
-func test_in_the_alarm_it_does_not_hide() -> void:
+## The floor itself comes after you then.
+func test_nobody_else_comes_once_you_have_to_run() -> void:
 	await _begin(3)
 	_lair.rouse()
-	_check(_lair.stalker() == null, "there is a moment to begin to run")
-	_director.mood = Mood.RESTS
-	_director._rests_for = 100.0
-	_pass(Director.CHASES.y + 0.2)
-	_check(_lair.stalker() != null and _lair.stalker().comes_at_once, "and then it comes, whether you need a rest or not")
+	_director.comes_in = 0.0
+	_pass(Director.DAWDLED + 5.0)
+	_check(_lair.monsters.is_empty(), "neither the Stalker nor anybody who finds those who sit around")
 
 
-func test_whoever_stands_there_already_runs_as_soon_as_the_alarm_wants_it() -> void:
+func test_whoever_follows_you_lets_go_once_you_have_to_run() -> void:
 	await _begin(4)
 	_director.comes_in = 0.0
 	_pass(0.1)
 	var one := _lair.stalker()
 	one.prey = _target
 	one._stand(Vector3(0.0, 0.0, -4.0))
+	_check(one.is_here, "it stands there")
 	_lair.rouse()
-	_pass(Director.CHASES.y + 0.2)
-	_check(_lair.stalker() == one and one.state == State.SCREAM, "it has waited for this")
-
-
-func test_on_the_second_floor_nobody_chases_you_in_the_alarm() -> void:
-	await _begin(2)
-	_lair.rouse()
-	_pass(60.0)
-	_check(_lair.stalker() == null, "one thing after the other")
+	_check(not one.is_here, "but not any longer")
+	_pass(Director.AGAIN.y + 1.0)
+	_check(_lair.stalker() == null or not _lair.stalker().is_here, "and it does not come again")

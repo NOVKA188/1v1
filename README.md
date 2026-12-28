@@ -287,14 +287,22 @@ and hallways, the fifth 42, and nowhere is a dead end.
   more if there are three or more of you. The top of the screen tells how far you are.
 - Each thing that is done brings the lamps of some rooms back. But for a moment all of them go
   out, and somebody else is on their way to you.
-- When everything is done, a siren goes off, all light turns red, and everybody who lives there
-  wakes up and knows where you are, the small ones first. The elevator needs 20 seconds to
-  start. It leaves as soon as everybody who can stand is on board, or half a minute after half of
-  you are. On the way down you get back to half of your health.
+- The last thing to do is always the main switch, as far from the elevator as it gets. A sign shows
+  where it is as soon as everything else is done.
+- Then a siren goes off, all light turns red, and you have to run. The floor falls into the deep,
+  one room after the other, right behind the last of you. It is 13 rooms back to the elevator on the
+  first floor, and up to 26 on the fifth. Green arrows on the ground show the way, and so does a line
+  on the map.
+- Whoever falls with a room is down, and lies in the next one that is still there. Whatever sleeps
+  along the way wakes up as you run past and comes after you, so do not stay to fight. If you are far
+  ahead, the floor falls faster.
+- The elevator leaves as soon as everybody who can stand is on board, or once nothing is left of the
+  floor. On the way down you get back to half of your health.
 - Doors are heavy. Without power, somebody has to stand in front of one and lift it, which takes a
   bit more than a second, and it falls shut again behind you. More people are faster. Whatever is
   after you has to do the same, except for a Brute that runs. With power a door opens by itself
-  before you get there.
+  before you get there. While you run, all of them are open, but those that would make the way
+  shorter jam, and a red light is on them.
 - Fog hides whatever is more than about 16 metres away. What shines gets through it first: their
   eyes, and the head of a Thrower. The fog takes on the light of the lamp in the room that you
   are in.
@@ -335,14 +343,14 @@ and hallways, the fifth 42, and nowhere is a dead end.
   and somebody whispers. The warnings on the walls tell you what to do about it, and so does the
   last row below.
 - If nothing gets done for 80 seconds, a few of them find you. But when it gets really bad for one of
-  you, nobody else comes by themselves until it is over, and for about half a minute after that. The
-  siren ends every rest.
+  you, nobody else comes by themselves until it is over, and for about half a minute after that.
 
 | What to do | How |
 | --- | --- |
 | Fuses | They lie somewhere and hum softly until you see them. Walk over one, and you carry it in both hands, without a gun. Take it to the box next to the elevator, and a sign shows the way. A click puts it down. |
 | Generators | Stay next to one for 8 seconds until it runs. Every friend who helps adds half of that pace. Everybody within 20 metres hears it. |
 | Breakers | Walk up to one to throw it. Then a clock ticks, and all of them have to be thrown before it is over, or they fall back. It is enough for one person who knows the way, so find them first or share them out. |
+| The main switch | It only moves once everything else is done. Stand next to it until its lever is over. That takes 4 seconds with everybody there who can stand, and longer with fewer of you. |
 
 The first floor brings fuses or generators, and each of the next two one more kind. A cable on
 the ground leads from the elevator to the closest generator or breaker. All the others have to be
@@ -354,7 +362,7 @@ found, but over the last 24 metres a cable leads to each of them, too.
 | Statue | 2 | Only moves while nobody looks at it, and then it is fast. Shots in its front do a quarter. So one of you keeps an eye on it while the other gets behind it. |
 | Thrower | 3 | Keeps its distance and throws its own shining head, which bursts. A baseball bat sends it back. |
 | Brute | 4 | Roars and runs straight ahead. If it hits a wall, it is dizzy for two seconds. |
-| Stalker | 2 | Follows whoever is most alone, and stands in the dark where nobody looks, each time a bit closer. Look at it and away again, and it is gone for a while. Stare at it for almost two seconds, shoot at it, or do nothing about it for 45 seconds, and it screams and comes. It never goes into a room whose lamp works, except while the siren is on. Nothing kills it, but enough shots drive it off, and so does a hard strike in its back. Whoever it hits has no light for a moment. |
+| Stalker | 2 | Follows whoever is most alone, and stands in the dark where nobody looks, each time a bit closer. Look at it and away again, and it is gone for a while. Stare at it for almost two seconds, shoot at it, or do nothing about it for 45 seconds, and it screams and comes. It never goes into a room whose lamp works, and it is gone once you have to run. Nothing kills it, but enough shots drive it off, and so does a hard strike in its back. Whoever it hits has no light for a moment. |
 | Giant | The bottom | Stomps, and you jump over the wave. Turns its light on you, and only the posts of the hall stop it. Hits with its arm whoever stands at its feet. Its back is soft. Three times it calls for crawlers, and the lights go out. |
 
 **Opponent** on the same page says how many there are and how much they hurt. For each friend
@@ -707,7 +715,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
-| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. `Director` decides when somebody new comes and when you get a rest. `Dressing` puts there what is only to be looked at, `Fittings` what hangs from the ceiling and `Scrawl` what is written on the walls. What you hear is up to `Hush`, with `Echo`, `Unseen` for what is not there and `Dread` for how bad it is. `Elevator` knows what can happen on the way down, and its `Shaft` is what goes by outside. |
+| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `EscapePlan` is the way back to the elevator in the end, `WayOut` shows it, and `Collapse` lets the floor fall behind you. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. `Director` decides when somebody new comes and when you get a rest. `Dressing` puts there what is only to be looked at, `Fittings` what hangs from the ceiling and `Scrawl` what is written on the walls. What you hear is up to `Hush`, with `Echo`, `Unseen` for what is not there and `Dread` for how bad it is. `Elevator` knows what can happen on the way down, and its `Shaft` is what goes by outside. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |

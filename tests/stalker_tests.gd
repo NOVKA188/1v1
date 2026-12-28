@@ -317,11 +317,6 @@ func test_in_an_alarm_no_light_helps() -> void:
 	_floor.is_alarm = true
 	_check(_one._dares(_target.position), "then it does")
 	_check(not _one._dares(Vector3.ZERO), "but never into the elevator")
-	_put(_target.position + Vector3(0.0, 0.0, 8.0))
-	_one._come_for(_target)
-	_check(_one._hunts_for > Stalker.HUNTS_IN_ALARM, "and it does not give up that soon")
-	await _wait_for(func() -> bool: return not _hits.is_empty(), 5.0)
-	_check(_hits.size() == 1, "whoever stands still gets it")
 
 
 func test_if_there_is_light_everywhere_it_gives_up() -> void:

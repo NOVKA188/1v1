@@ -46,6 +46,8 @@ const BEND := 5.0
 @export var size := Vector3(10.0, 4.0, 10.0)
 ## How far the clouds go on beyond the place, for a view without an end.
 @export var clouds_reach := 0.0
+## A drop with nothing in it but the dark.
+@export var is_bare := false
 ## What colour the clouds are in the light and in the shade.
 @export var clouds_light := Color(1.0, 0.93, 0.87)
 @export var clouds_shade := Color(0.8, 0.69, 0.74)
@@ -90,7 +92,7 @@ func _ready() -> void:
 		_light.light_specular = 0.0
 		_light.position.y = 1.2
 		add_child(_light, false, Node.INTERNAL_MODE_BACK)
-	elif kind == Kind.VOID:
+	elif kind == Kind.VOID and not is_bare:
 		for layer: Array in LAYERS:
 			var sheet := _add_sheet(CLOUDS, layer[0], Vector2(size.x, size.z) + Vector2.ONE * clouds_reach * 2.0)
 			sheet.set_shader_parameter(&"cover", layer[1])

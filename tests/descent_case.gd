@@ -79,9 +79,15 @@ func _finish_errand() -> void:
 			_descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
 
 
-## The elevator has power again and does not need any more time.
-func _bring_elevator_back() -> void:
+## The main switch is all that is left to do.
+func _leave_only_the_switch() -> MainSwitch:
+	for chore in _descent.errand.chores:
+		if not chore is MainSwitch and not chore.is_done():
+			_descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
+	return _descent.errand.main_switch()
+
+
+## Everything is done, and the floor begins to fall away.
+func _begin_run() -> void:
 	_finish_errand()
-	await _physics_ticks(2)
-	_descent.elevator.start_left = 0.001
 	await _physics_ticks(2)

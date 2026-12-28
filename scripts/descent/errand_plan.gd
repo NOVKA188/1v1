@@ -2,13 +2,14 @@ class_name ErrandPlan
 extends RefCounted
 ## What there is to do on a floor below before the elevator has power again: fuses that somebody
 ## has to find and bring, generators that somebody has to start, and breakers that only hold if all
-## of them are thrown shortly after one another. It is worked out from the plan of the floor and a
-## few numbers, so it is the same in every game.
+## of them are thrown shortly after one another. Last of all comes the main switch, where the way
+## out begins. It is worked out from the plan of the floor and a few numbers, so it is the same in
+## every game.
 
 ## A new one goes to the end, because the order of the floors is made from these numbers.
-enum Kind { FUSE, GENERATOR, BREAKER }
+enum Kind { FUSE, GENERATOR, BREAKER, SWITCH }
 
-## How many things there are to do on each floor.
+## How many things there are to do on each floor before the main switch.
 const COUNTS: Array[int] = [3, 4, 5, 6, 7]
 ## With so many people there is one more.
 const ONE_MORE := 3
@@ -20,8 +21,11 @@ const LEAST_DEPTH := 3
 const PICKS := 0.25
 ## A generator, seen from the wall behind it: how wide it is, how high and how deep.
 const GENERATOR := Vector3(2.0, 1.2, 1.0)
-## Whoever starts or throws something stands this far in front of the wall.
-const STANDS := {Kind.GENERATOR: 2.4, Kind.BREAKER: 1.5}
+## The main switch is a box in the middle of its room, just as wide, high and deep as this.
+const SWITCH := Vector3(1.2, 1.1, 0.8)
+## Whoever starts or throws something stands this far in front of the wall, or of the middle of that
+## box.
+const STANDS := {Kind.GENERATOR: 2.4, Kind.BREAKER: 1.5, Kind.SWITCH: 1.4}
 ## The free ground there, in whole metres: along the wall and away from it.
 const FREE := {Kind.GENERATOR: Vector2i(4, 4), Kind.BREAKER: Vector2i(3, 3)}
 
@@ -30,9 +34,10 @@ const FREE := {Kind.GENERATOR: Vector2i(4, 4), Kind.BREAKER: Vector2i(3, 3)}
 class Job:
 	var kind := Kind.FUSE
 	var room: RoomPlan
-	## A fuse lies there. Everything else has the wall right behind that place.
+	## A fuse lies there, and the main switch stands there. Everything else has the wall right behind
+	## that place.
 	var at := Vector3.ZERO
-	## Away from the wall into the room, or zero for a fuse.
+	## Away from the wall into the room, from the main switch to the way out, or zero for a fuse.
 	var into := Vector3.ZERO
 
 	## Where somebody stands who does it.
@@ -54,6 +59,7 @@ static func of(plan: FloorPlan, seed_number: int, chance: RandomNumberGenerator)
 		var kinds := _kinds_for(seed_number, plan.number)
 		for i in COUNTS[plan.number - 1] + plan.people / ONE_MORE:
 			errand._add(kinds[i % kinds.size()])
+		errand._add_switch()
 		errand._share_out_lamps()
 	return errand
 
@@ -63,9 +69,14 @@ static func of(plan: FloorPlan, seed_number: int, chance: RandomNumberGenerator)
 func nearest() -> Job:
 	var nearest_job: Job = null
 	for job in jobs:
-		if job.kind != Kind.FUSE and (nearest_job == null or job.room.depth < nearest_job.room.depth):
+		if job.kind not in [Kind.FUSE, Kind.SWITCH] and (nearest_job == null or job.room.depth < nearest_job.room.depth):
 			nearest_job = job
 	return nearest_job
+
+
+## Null at the bottom, where nobody needs one.
+func main_switch() -> Job:
+	return jobs.back() if jobs else null
 
 
 func count_of(kind: Kind) -> int:
@@ -161,13 +172,25 @@ func _fits_at(job: Job, side: int, along: int) -> bool:
 	job.at = job.room.middle + out * RoomPlan.INSIDE * 0.5 + aside * middle
 	job.into = -out
 	return _plan.height_of(FloorPlan.cell_at(job.at + out * 0.6)) == FloorPlan.WALL\
-			and (job.kind != Kind.GENERATOR or _put_down(job, aside))
+			and (job.kind != Kind.GENERATOR or _put_down(job, GENERATOR, GENERATOR.z * 0.5))
 
 
-## A generator is solid, so nobody may be shut in or out by it.
-func _put_down(job: Job, aside: Vector3) -> bool:
-	var size := aside * GENERATOR.x + job.into.abs() * GENERATOR.z + Vector3.UP * GENERATOR.y
-	return _plan.put_in(job.room, RoomPiece.new(job.at + job.into * GENERATOR.z * 0.5, size, _plan.theme.things[1]))
+func _add_switch() -> void:
+	var job := Job.new()
+	job.kind = Kind.SWITCH
+	job.room = _plan.room_of_switch()
+	job.at = job.room.middle
+	job.into = RoomPlan.way(_plan.escape.exit_of(job.room))
+	_put_down(job, SWITCH, 0.0)
+	jobs.append(job)
+
+
+## Something solid of that size, whose middle is so far away from its place. Nobody may be shut in or
+## out by it.
+func _put_down(job: Job, size: Vector3, away: float) -> bool:
+	var aside := job.into.cross(Vector3.UP).abs()
+	var turned := aside * size.x + job.into.abs() * size.z + Vector3.UP * size.y
+	return _plan.put_in(job.room, RoomPiece.new(job.at + job.into * away, turned, _plan.theme.things[1]))
 
 
 # --- What it brings back --------------------------------------------------

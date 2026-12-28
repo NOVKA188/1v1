@@ -1,8 +1,9 @@
 class_name FloorMap
 extends Control
 ## The rooms of a floor below that any of you have been in, seen from above, with what still lies
-## in them and what there is to do there. A bright end is a door that nobody has gone through yet. It
-## is drawn in metres, and the way ahead of the elevator is up.
+## in them and what there is to do there. A bright end is a door that nobody has gone through yet. Once
+## all of you have to run, a line shows the way out. It is drawn in metres, and the way ahead of the
+## elevator is up.
 
 const ROOM := Color("566179")
 ## One whose lamp keeps the dark away.
@@ -15,6 +16,7 @@ const BEHIND := WALL.y + 1.6
 const BULLET := Vector2(1.7, 3.2)
 const CROSS := Vector2(1.3, 3.8)
 const FRIEND := 1.7
+const LINE := 1.5
 ## What there is to do, from its middle to each of its tips.
 const MARK := 3.4
 const DONE := 2.2
@@ -45,10 +47,23 @@ func spot_of(at: Vector3) -> Vector2:
 
 
 ## Whatever there is to do that somebody has found, also once it is done. Nobody needs to know where
-## a fuse was.
+## a fuse was. The main switch is only there once it is all that is left, and then nobody has to look
+## for it.
 func marks() -> Array[Chore]:
 	return _descent.errand.chores.filter(func(chore: Chore) -> bool:
+		if chore is MainSwitch:
+			return _descent.is_down_to_switch()
 		return _descent.seen.has(_descent.plan.room_at(chore.position)) and not (chore is Fuse and chore.is_done()))
+
+
+## From where you are through all doors to the elevator, or nothing if nobody has to run.
+func way_out() -> PackedVector2Array:
+	var line := PackedVector2Array()
+	if _descent.is_run() and not Elevator.holds(_you.position):
+		line.append(_flat(_you.position))
+		for door in _descent.collapse.way_out.doors_from(_you.position):
+			line.append(_flat(door))
+	return line
 
 
 ## Where the middle of the elevator would be if it were drawn there.
@@ -74,6 +89,9 @@ func _draw() -> void:
 			_draw_box(_flat(box.position), box.kind)
 	for chore in marks():
 		_draw_mark(_flat(chore.position), chore.is_done())
+	var line := way_out()
+	if line:
+		draw_polyline(line, BuiltFloor.EXIT, LINE)
 	for who in _descent.everybody():
 		if who != _you:
 			draw_circle(_flat(who.position), FRIEND + EDGE * 0.6, SHADE)

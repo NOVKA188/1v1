@@ -3,8 +3,8 @@ extends Node3D
 ## The cabin that takes everybody down. It never moves itself: while its gate is shut, the wall
 ## of a shaft goes by in front of it, and behind that wall one floor is swapped for the next.
 ##
-## Down there it has no power. Once it gets some, it takes a while until it can go on. Its siren
-## tells everybody where to run.
+## Down there it has no power. Once it gets some, it can go on at once, and its siren tells everybody
+## where to run.
 ##
 ## Nobody can get hurt on the way, and on most rides nobody can be quite sure of that.
 
@@ -32,10 +32,13 @@ const HOLDS := Color("e8604c")
 ## The light in the cabin with power, and a red one that is left without.
 const BRIGHT := 0.65
 ## The siren gets louder and quieter once in so many seconds, and it is heard on the whole floor.
+const SIREN_DB := -13.0
 const SIREN_TURN := 4.0
 const SIREN_REACH := 26.0
 const EMERGENCY := Color("ff3a28")
 const EMERGENCY_GLOW := 0.5
+## How high it hums while it waits, as a share.
+const IDLES := 0.6
 ## How quickly the light goes and comes, per second.
 const FADES := 5.0
 ## It hangs in the shaft for this part of the ride, from and to, so the ride takes that many seconds
@@ -54,15 +57,17 @@ const LAST_STEP := 1.25
 const ROOF := preload("res://audio/roof_steps.wav")
 const AT_THE_GATE := Unseen.SCRATCHES
 
+## How bright its own light is while its gate is shut and it does not move yet, from 0 to 1.
+const HOLDS_STILL := 0.06
+
 ## From 0 while it is shut to 1.
 var gate_open := 0.0
 ## Seconds that the ride takes, and that are left of it. 0 while it stands.
 var ride_time := 0.0
 var ride_left := 0.0
+## Seconds until it begins to move.
+var wait_left := 0.0
 var has_power := true
-## Seconds that it takes to start, and that are left of that. 0 if it does not.
-var start_time := 0.0
-var start_left := 0.0
 var shaft := Shaft.new()
 
 var _what := Ride.CALM
@@ -79,7 +84,7 @@ var _call_light := StandardMaterial3D.new()
 var _hum := AudioStreamPlayer3D.new()
 var _gate_sound := AudioStreamPlayer3D.new()
 var _bell := AudioStreamPlayer3D.new()
-var _siren := PlainShapes.voice(self, preload("res://audio/siren_loop.wav"), -5.0, SIREN_REACH)
+var _siren := PlainShapes.voice(self, preload("res://audio/siren_loop.wav"), SIREN_DB, SIREN_REACH)
 var _time := 0.0
 
 
@@ -136,13 +141,14 @@ static func ride_to(number: int, seed_number: int) -> Ride:
 	return order[(number - 2) % order.size()]
 
 
-## Takes that many seconds until the gate opens again.
-func ride(seconds: float, what := Ride.CALM) -> void:
+## Takes that many seconds until the gate opens again, and so many more if something holds it for a
+## moment before it goes down.
+func ride(seconds: float, what := Ride.CALM, waits := 0.0) -> void:
 	_what = what
+	wait_left = waits
 	_progress_before = 0.0
 	shaft.stranger.hide()
 	has_power = true
-	start_left = 0.0
 	_siren.stop()
 	_wants_open = false
 	if gate_open > 0.0:
@@ -151,6 +157,12 @@ func ride(seconds: float, what := Ride.CALM) -> void:
 	ride_left = ride_time
 	_hum.pitch_scale = 1.0
 	_hum.play()
+	if holds_still():
+		_hum.stop()
+
+
+func holds_still() -> bool:
+	return wait_left > 0.0
 
 
 func is_riding() -> bool:
@@ -187,14 +199,13 @@ func lose_power() -> void:
 	Effects.sound(self, Vector3(0.0, 2.0, -1.0), preload("res://audio/lights_out.wav"), 0.0)
 
 
-## There is power again. It takes so many seconds until it can go on, or no time worth waiting for.
-func start_up(seconds: float) -> void:
+## There is power again, so it waits for everybody.
+func start_up() -> void:
 	has_power = true
-	start_time = maxf(seconds, 0.01)
-	start_left = start_time
-	_hum.pitch_scale = 0.4
+	_hum.pitch_scale = IDLES
 	_hum.play()
 	_siren.play()
+	call_back(true)
 
 
 ## How loud the siren is after so many seconds, from 0 to 1.
@@ -205,10 +216,6 @@ static func swell(seconds: float) -> float:
 ## How bright it is in there right now, from 0 to 1.
 func light() -> float:
 	return clampf(_glow, 0.0, 1.0)
-
-
-func is_starting() -> bool:
-	return start_left > 0.0
 
 
 ## Everybody can go, and it waits.
@@ -233,7 +240,12 @@ func open() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
-	if ride_left > 0.0:
+	if holds_still():
+		wait_left -= delta
+		if not holds_still():
+			_hum.play()
+			_jolt(0.8, 0.0)
+	elif ride_left > 0.0:
 		ride_left = maxf(ride_left - delta, 0.0)
 		_let_it_happen()
 		if ride_left == 0.0:
@@ -241,18 +253,12 @@ func _physics_process(delta: float) -> void:
 			_bell.play()
 			open()
 			arrived.emit()
-	if start_left > 0.0:
-		start_left = maxf(start_left - delta, 0.0)
-		_hum.pitch_scale = lerpf(1.0, 0.4, start_left / start_time)
-		if start_left == 0.0:
-			_hum.stop()
-			call_back(true)
 	gate_open = move_toward(gate_open, 1.0 if _wants_open else 0.0, delta / GATE_TIME)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		_halves[i].position.x = side * (RoomPlan.DOOR * 0.25 + smoothstep(0.0, 1.0, gate_open) * RoomPlan.DOOR * 0.5)
-	shaft.visible = is_riding()
-	if is_riding():
+	shaft.visible = is_riding() and not holds_still()
+	if shaft.visible:
 		shaft.go_to(_share_of_way())
 	_shine(delta)
 
@@ -314,20 +320,20 @@ func _run_over_roof() -> void:
 	steps.create_tween().tween_property(steps, ^"position", corner * Vector3(-1.0, 1.0, -1.0), LAST_STEP)
 
 
-## On the way the light is not quite even, and while it starts it comes and goes.
+## On the way the light is not quite even.
 func _shine(delta: float) -> void:
 	var wanted := 1.0 if has_power else 0.0
 	var pace := FADES
-	if is_riding():
+	if holds_still():
+		wanted = HOLDS_STILL
+	elif is_riding():
 		wanted += 0.13 * sin(_time * 17.0) * sin(_time * 7.3)
 		if hangs() or _is_run_over():
 			pace = GOES_QUICKLY
 			wanted = 0.0 if is_dark() else 0.55 + 0.45 * signf(sin(_time * 31.0) + 0.7)
-	elif is_starting():
-		wanted = (1.0 - start_left / start_time) * (0.6 + 0.4 * signf(sin(_time * 23.0) + sin(_time * 7.1)))
 	_glow = lerpf(_glow, wanted, 1.0 - exp(-pace * delta))
 	_light.light_energy = BRIGHT * _glow
-	_red_light.light_energy = EMERGENCY_GLOW * (1.0 - clampf(_glow, 0.0, 1.0))
+	_red_light.light_energy = 0.0 if holds_still() else EMERGENCY_GLOW * (1.0 - clampf(_glow, 0.0, 1.0))
 	_lamp_look.albedo_color = CABIN_LIGHT * (0.06 + 0.94 * clampf(_glow, 0.0, 1.0))
 
 

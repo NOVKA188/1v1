@@ -36,6 +36,8 @@ const AT_LAST := 0.2
 ## Crawlers stay together in groups like this, and with every second friend there is one more in
 ## each of them.
 const PACK := 3
+## Nobody waits for you in so many rooms at both ends of the way out.
+const HEAD_START := 3
 ## So many statues stand among those that are made of stone, as a share.
 const AMONG_STONE := 0.7
 ## So many of these groups on each floor never sleep.
@@ -90,6 +92,8 @@ var people := 1
 var help := 0
 var theme: DepthTheme
 var rooms: Array[RoomPlan] = []
+## The way back to the elevator once there is nothing left to do.
+var escape := EscapePlan.new()
 ## What there is to do before the elevator goes on.
 var errand: ErrandPlan
 var monsters: Array[Spot] = []
@@ -109,6 +113,8 @@ var _chance := RandomNumberGenerator.new()
 var _heights := PackedFloat32Array()
 ## How many groups wait in each room.
 var _groups: Dictionary[RoomPlan, int] = {}
+## Those that have fallen into the deep.
+var _gone: Dictionary[RoomPlan, bool] = {}
 
 
 ## The crowd is how many times as many monsters as usual there are.
@@ -155,6 +161,11 @@ func is_bottom() -> bool:
 ## The first one that anybody gets into.
 func entry() -> RoomPlan:
 	return rooms[0]
+
+
+## Where the way out begins, or null at the bottom.
+func room_of_switch() -> RoomPlan:
+	return null if is_bottom() else escape.route[0]
 
 
 ## At the bottom there is only one, and this is its middle.
@@ -232,6 +243,26 @@ func place_of(cell: Vector2i) -> Vector3:
 	return Vector3(cell.x, height_of(cell), cell.y)
 
 
+## It falls into the deep, with everything that stands in it and the ground below its doors. Returns
+## all whole metres that are gone with it.
+func take_away(room: RoomPlan) -> Array[Vector2i]:
+	_gone[room] = true
+	var middle := cell_at(room.middle)
+	var cells: Array[Vector2i] = []
+	for z in range(-7, 8):
+		for x in range(-7, 8):
+			var cell := middle + Vector2i(x, z)
+			var is_inside := maxi(absi(x), absi(z)) < 7
+			if area.has_point(cell) and (is_inside or height_of(cell) < WALL):
+				_heights[_index(cell)] = HOLE
+				cells.append(cell)
+	return cells
+
+
+func is_gone(room: RoomPlan) -> bool:
+	return _gone.has(room)
+
+
 ## All rooms that somebody gets to from there through so many doors, without the first one.
 func rooms_around(room: RoomPlan, doors: int) -> Array[RoomPlan]:
 	var found: Array[RoomPlan] = [room]
@@ -241,14 +272,15 @@ func rooms_around(room: RoomPlan, doors: int) -> Array[RoomPlan]:
 			from += 1
 			for side: int in found[i].doors:
 				var next := neighbour(found[i], side)
-				if next and next not in found:
+				if next and next not in found and not is_gone(next):
 					found.append(next)
 	return found.slice(1)
 
 
-## Any place in there that is open ground. Every game would find another one.
+## Any place in there that is open ground, or its middle if nothing is left of it. Every game would
+## find another one.
 func some_ground_in(room: RoomPlan) -> Vector3:
-	return place_of(ground_of(room).pick_random())
+	return room.middle if is_gone(room) else place_of(ground_of(room).pick_random())
 
 
 ## Any whole metre in there, whether there is something or not.
@@ -301,12 +333,14 @@ func _lay_out() -> void:
 	var entry_room := _by_place[Vector2i(_first, 0)]
 	if is_bottom():
 		_open_everything()
+		_measure_depth(entry_room)
 	else:
 		_connect(entry_room)
-		_choose_hallways(entry_room)
+		_measure_depth(entry_room)
+		escape = EscapePlan.of(self, _chance)
+		_choose_hallways()
 		_shape_doors()
-	_measure_depth(entry_room)
-	entry_room.doors[2] = Vector2(0.0, RoomPlan.DOOR)
+	entry_room.doors[RoomPlan.BACK] = Vector2(0.0, RoomPlan.DOOR)
 
 
 ## Whatever is next to it on that side, with or without a door in between. Null at the edge.
@@ -342,30 +376,34 @@ func _connect(from: RoomPlan) -> void:
 				_put_door(room, side, Vector2.ZERO)
 
 
-func _choose_hallways(entry_room: RoomPlan) -> void:
+## But not at either end of the way out.
+func _choose_hallways() -> void:
 	var left := floori(_by_place.size() * MOST_HALLWAYS)
 	for room: RoomPlan in _by_place.values():
-		if room != entry_room and left > 0 and _chance.randf() < HALLWAYS[room.doors.size() - 2]:
+		var is_free := room != entry() and room != room_of_switch()
+		if is_free and left > 0 and _chance.randf() < HALLWAYS[room.doors.size() - 2]:
 			room.kind = Kind.HALLWAY
 			room.height = RoomPlan.HALLWAY_HEIGHT
 			left -= 1
 
 
-## One hallway goes on into the next without a door in between.
 func _shape_doors() -> void:
 	for room: RoomPlan in _by_place.values():
 		for side in 2:
-			if not room.doors.has(side):
-				continue
-			var next := neighbour(room, side)
-			if room.is_hallway() and next.is_hallway():
-				_put_door(room, side, Vector2(0.0, RoomPlan.HALLWAY))
-			elif room.is_hallway() or next.is_hallway():
-				_put_door(room, side, Vector2(0.0, RoomPlan.DOOR))
-			elif _chance.randf() < HALLS:
-				_put_door(room, side, Vector2(0.0, RoomPlan.INSIDE))
-			else:
-				_put_door(room, side, Vector2(_chance.randi_range(-1, 1) * 3.0, RoomPlan.DOOR))
+			if room.doors.has(side):
+				_put_door(room, side, _some_door(room, neighbour(room, side)))
+
+
+## One hallway goes on into the next without a door in between, unless somebody has to be kept from
+## going there later.
+func _some_door(room: RoomPlan, next: RoomPlan) -> Vector2:
+	var jams := escape.jams(room, next)
+	if room.is_hallway() or next.is_hallway():
+		var is_open := room.is_hallway() and next.is_hallway() and not jams
+		return Vector2(0.0, RoomPlan.HALLWAY if is_open else RoomPlan.DOOR)
+	if _chance.randf() < HALLS and not jams:
+		return Vector2(0.0, RoomPlan.INSIDE)
+	return Vector2(_chance.randi_range(-1, 1) * 3.0, RoomPlan.DOOR)
 
 
 func _put_door(room: RoomPlan, side: int, door: Vector2) -> void:
@@ -398,7 +436,7 @@ func _measure_depth(from: RoomPlan) -> void:
 # --- What stands in them --------------------------------------------------
 
 
-## The first room is empty and has light.
+## The first room is empty and has light. In the one with the main switch there is nothing else.
 func _furnish() -> void:
 	_heights.resize(area.size.x * area.size.y)
 	_heights.fill(WALL)
@@ -418,6 +456,8 @@ func _furnish() -> void:
 
 
 func _some_kind(room: RoomPlan) -> Kind:
+	if room == room_of_switch():
+		return Kind.EMPTY
 	var kind: Kind = theme.rooms[_chance.randi() % theme.rooms.size()]
 	if kind == Kind.GALLERY and not room.has_space_for_gallery(theme):
 		kind = theme.rooms[0]
@@ -535,9 +575,11 @@ func _add_supplies() -> void:
 		_lay(Supply.AMMO if i < ammo else Supply.HEALTH, hidden_place(room))
 
 
-## Those that are at least so deep. Nobody waits in a hallway, and nothing lies there.
+## Those that are at least so deep. Nobody waits in a hallway, and nothing lies there, nor where the
+## main switch is.
 func rooms_from(depth: int) -> Array[RoomPlan]:
-	return rooms.filter(func(room: RoomPlan) -> bool: return room.depth >= depth and not room.is_hallway())
+	return rooms.filter(func(room: RoomPlan) -> bool:
+		return room.depth >= depth and not room.is_hallway() and room != room_of_switch())
 
 
 func _lay(what: Supply, at: Vector3) -> void:
@@ -590,7 +632,7 @@ func _add_monsters(crowd: float) -> void:
 		var room: RoomPlan = null
 		for i in count:
 			if i % pack == 0 or i >= here:
-				room = _room_for(kind)
+				room = _room_on_the_way() if i >= count - at_last else _room_for(kind)
 				if i < here:
 					_groups[room] = _groups.get(room, 0) + 1
 			var spot := Spot.new(kind, _waiting_place(room))
@@ -598,8 +640,8 @@ func _add_monsters(crowd: float) -> void:
 			if i >= count - at_last:
 				spot.wave = errand.jobs.size() + 1
 			elif i >= here:
-				# Along with the last thing come all of them anyway.
-				spot.wave = with_steps % maxi(errand.jobs.size() - 1, 1) + 1
+				# Between the last thing and the main switch it stays quiet.
+				spot.wave = with_steps % maxi(errand.jobs.size() - 2, 1) + 1
 				with_steps += 1
 			monsters.append(spot)
 
@@ -614,6 +656,13 @@ func _room_for(kind: int) -> RoomPlan:
 	var fewest: int = fitting.map(func(room: RoomPlan) -> int: return _groups.get(room, 0)).min()
 	fitting = fitting.filter(func(room: RoomPlan) -> bool: return _groups.get(room, 0) == fewest)
 	return fitting[_chance.randi() % fitting.size()]
+
+
+## Those who come last do so while you run, so you meet them somewhere between both ends of the way
+## out.
+func _room_on_the_way() -> RoomPlan:
+	var between := escape.route.slice(HEAD_START, -HEAD_START).filter(func(room: RoomPlan) -> bool: return not room.is_hallway())
+	return between[_chance.randi() % between.size()] if between else escape.route[escape.route.size() / 2]
 
 
 func _waiting_place(room: RoomPlan) -> Vector3:

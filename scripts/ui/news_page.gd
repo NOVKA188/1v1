@@ -4,6 +4,14 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.33.0": [
+		["The main switch", "The last thing to do on each floor of the descent is now far from the elevator. A sign shows where, and together you are faster"],
+		["Then run", "The floor falls away behind you, one room after the other. It is 13 rooms to the elevator on the first floor, and up to 26 on the fifth"],
+		["Green arrows", "They show the way on the ground, and so does a line on the map"],
+		["Nobody waits at the elevator", "Whatever wakes up comes after you instead. The elevator leaves as soon as everybody who can stand is on board"],
+		["If you fall", "You lie in the next room that is still there. Alone, you get up by yourself once on each floor"],
+		["Do not look down", "Just run"],
+	],
 	"0.32.1": [
 		["Quiet doors", "Doors in the descent no longer rattle and ring. You hear a soft scrape in your own room and the next one, and nothing when you only brush past"],
 		["Calm fuses", "A fuse hums softly instead of beeping, less often, and only until you see it"],

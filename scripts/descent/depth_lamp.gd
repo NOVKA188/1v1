@@ -105,6 +105,12 @@ func _physics_process(delta: float) -> void:
 		_burst()
 
 
+## For good, and without a sound.
+func go_out() -> void:
+	is_broken = true
+	glow = 0.0
+
+
 func _is_somebody_below() -> bool:
 	return Nearby.all(Fighter.GROUP, self).any(func(who: Fighter) -> bool:
 		return Vector2(who.position.x - position.x, who.position.z - position.z).length() < BURST_AT)

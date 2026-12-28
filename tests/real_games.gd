@@ -39,12 +39,11 @@ const OTHERS := {
 	"descent": [MatchRules.Mode.DESCENT, MatchRules.Map.FIGURE_EIGHT],
 }
 ## Below, they would not get far in a minute. So after so many seconds, the Stalker comes for them,
-## much sooner than it would by itself, and then everything on the first floor is done. After that the
-## elevator only needs a moment until it goes on, and a while later it goes right to the bottom.
-const FOLLOWED := 12.0
-const FIRST_FLOOR := 30.0
-const MOMENT := 3.0
-const TO_THE_BOTTOM := 42.0
+## much sooner than it would by itself, and then everything on the first floor is done, and they have
+## to run. A while later the elevator goes right to the bottom.
+const FOLLOWED := 10.0
+const FIRST_FLOOR := 22.0
+const TO_THE_BOTTOM := 45.0
 ## They shoot at monsters that are this close, in metres.
 const IN_RANGE := 18.0
 ## Each goes through all of these, and starts with another pair. This many seconds later
@@ -73,7 +72,8 @@ var _batter: Batter
 var _in_vain := 0
 ## Monsters that somebody got, from the first run to the last.
 var _slain := 0
-## What has been done on the floors below, and who has carried what, as far as this game knows.
+## What has been done on the floors below, who has carried what, and which floors have fallen away
+## behind them, as far as this game knows.
 var _done := {}
 var _is_followed := false
 var _game: Variant
@@ -359,20 +359,22 @@ func _hurry(seconds: float) -> void:
 	if seconds > TO_THE_BOTTOM:
 		descent.go_down_to(FloorPlan.FLOORS + 1, _game.everybody().size())
 	elif descent.phase == Descent.Phase.CLEAR:
-		descent.elevator.start_left = minf(descent.elevator.start_left, MOMENT)
+		pass
 	elif seconds > FIRST_FLOOR and descent.number == 1:
 		for chore in descent.errand.chores:
 			if not chore.is_done():
 				descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
 	elif seconds > FOLLOWED and not _is_followed:
 		_is_followed = true
-		descent.lair.send_stalker().hurry()
+		descent.lair.send_stalker()._come_for(_player)
 
 
 func _watch_what_happens() -> void:
 	var descent: Descent = _game.descent
 	if descent.lair and descent.lair.stalker() and descent.lair.stalker().is_here:
 		_done["somebody who follows them on floor %d" % descent.number] = true
+	if descent.collapse and descent.collapse.is_over():
+		_done["nothing left of floor %d" % descent.collapse._plan.number] = true
 	for chore: Chore in descent.errand.chores if descent.errand else []:
 		if chore.state != Chore.State.WAITS:
 			var by: String = "in the hands of " + Seat.NAMES[chore.holder.seat] if is_instance_valid(chore.holder) else "done"
@@ -537,6 +539,8 @@ func _compare_below(all: Array) -> Array[String]:
 		problems.append("Not one monster fell")
 	if truth.done.size() < 2:
 		problems.append("Nothing got done, or nobody followed them")
+	if "nothing left of floor 1" not in truth.done:
+		problems.append("They did not get back to the elevator")
 	if off > 0.1:
 		problems.append("They see the monsters in the wrong place")
 	if truth.number <= FloorPlan.FLOORS and truth.phase != Descent.Phase.OVER:

@@ -27,6 +27,8 @@ class News:
 
 const Kind := ErrandPlan.Kind
 const NAMES := {Kind.FUSE: "Fuses", Kind.GENERATOR: "Generators", Kind.BREAKER: "Breakers"}
+const LAST_ORDER := "Throw the main switch"
+const AND_THEN := "Then throw the main switch and run"
 const ORDERS := {
 	Kind.FUSE: "Find %d fuses and bring them here", Kind.GENERATOR: "Find and start %d generators",
 	Kind.BREAKER: "Throw %d breakers in one go",
@@ -64,7 +66,7 @@ var most_done := 0
 
 var _ways: Ways
 var _next := 0
-## Null for a fuse, which needs none.
+## Null for a fuse and for the main switch, which need none.
 var _cables: Array[MeshInstance3D] = []
 ## Metres from one breaker to another, by their places in the list.
 var _gaps: Dictionary[Vector2i, float] = {}
@@ -99,7 +101,7 @@ func build_next() -> void:
 	var chore := _make(job)
 	chores.append(chore)
 	add_child(chore)
-	_cables.append(null if job.kind == Kind.FUSE else _lay_cable(job))
+	_cables.append(null if job.kind in [Kind.FUSE, Kind.SWITCH] else _lay_cable(job))
 	if chore is Breaker:
 		_measure(_next)
 	_next += 1
@@ -112,6 +114,8 @@ static func _make(job: ErrandPlan.Job) -> Chore:
 			return Generator.new(job)
 		Kind.BREAKER:
 			return Breaker.new(job)
+		Kind.SWITCH:
+			return MainSwitch.new(job)
 	return Fuse.new(job)
 
 
@@ -164,6 +168,13 @@ static func _ribbon(corners: PackedVector3Array) -> PackedVector3Array:
 	return made
 
 
+## Nobody needs them any more.
+func hide_cables() -> void:
+	for cable in _cables:
+		if cable:
+			cable.hide()
+
+
 func _measure(which: int) -> void:
 	for other in which:
 		if chores[other] is Breaker:
@@ -181,6 +192,15 @@ func is_done() -> bool:
 	return chores.all(func(chore: Chore) -> bool: return chore.is_done())
 
 
+## Everything else is done, and it waits.
+func is_down_to_switch() -> bool:
+	return chores.all(func(chore: Chore) -> bool: return chore.is_done() != chore is MainSwitch)
+
+
+func main_switch() -> MainSwitch:
+	return chores.back()
+
+
 func count_done() -> int:
 	return chores.filter(func(chore: Chore) -> bool: return chore.is_done()).size()
 
@@ -192,6 +212,8 @@ func is_lit(part: int) -> bool:
 
 ## What there is to do, for the top of the screen.
 func what_to_do() -> String:
+	if is_down_to_switch():
+		return LAST_ORDER
 	var lines := PackedStringArray()
 	for kind: Kind in NAMES:
 		var all := chores.filter(func(chore: Chore) -> bool: return chore.job.kind == kind)
@@ -210,6 +232,7 @@ func orders() -> String:
 		var count := plan.errand.count_of(kind)
 		if count:
 			lines.append(ORDERS[kind] % count)
+	lines.append(AND_THEN)
 	return "\n".join(lines)
 
 

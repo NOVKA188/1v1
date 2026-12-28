@@ -29,12 +29,8 @@ const FIRST := Vector2(25.0, 50.0)
 const AGAIN := Vector2(35.0, 60.0)
 const HURT := Vector2(65.0, 95.0)
 const SOONER := 12.0
-## The first floor on which it follows you, and the first one on which it comes in the alarm, so
-## many seconds after that has begun and after it has last been there.
+## The first floor on which it follows you.
 const FOLLOWS_FROM := 2
-const CHASES_FROM := 3
-const CHASES := Vector2(4.0, 8.0)
-const CHASES_AGAIN := 18.0
 
 var mood := Mood.BUILDS
 ## How bad it is right now, from 0 to 1.
@@ -49,6 +45,7 @@ var _rests_for := 0.0
 var _health: Dictionary[int, float] = {}
 var _wounds: Dictionary[int, float] = {}
 var _has_shown_itself := false
+var _is_through := false
 var _lair: Lair
 
 
@@ -58,14 +55,12 @@ func _init(lair: Lair) -> void:
 
 ## Looks at everybody once in so many seconds.
 func think(seconds: float) -> void:
-	if _lair.living.is_empty() or _lair.plan.is_bottom():
+	if _is_through or _lair.living.is_empty() or _lair.plan.is_bottom():
 		return
 	strain = _worst(seconds)
 	_change_mood(seconds)
 	dawdled += seconds
-	if _lair.tells_all:
-		_chase(seconds)
-	elif mood == Mood.BUILDS and _lair.stalker() == null:
+	if mood == Mood.BUILDS and _lair.stalker() == null:
 		_follow(seconds)
 	if dawdled >= DAWDLED and _may_come():
 		dawdled = 0.0
@@ -77,9 +72,11 @@ func hear_of_progress() -> void:
 	comes_in -= SOONER
 
 
-## Everything here is done, and the elevator is on its way.
+## The floor itself comes after you now, and that is enough.
 func raise_alarm() -> void:
-	comes_in = randf_range(CHASES.x, CHASES.y)
+	_is_through = true
+	if _lair.decides and _lair.stalker():
+		_lair.stalker().leave_them_alone()
 
 
 # --- How bad it is --------------------------------------------------------
@@ -116,9 +113,9 @@ func _change_mood(seconds: float) -> void:
 		mood = Mood.BUILDS
 
 
-## One thing after the other. But an alarm is no time to rest.
+## One thing after the other.
 func _may_come() -> bool:
-	return _lair.tells_all or mood == Mood.BUILDS and _lair.stalker() == null
+	return mood == Mood.BUILDS and _lair.stalker() == null
 
 
 # --- The Stalker ----------------------------------------------------------
@@ -132,18 +129,9 @@ func _follow(seconds: float) -> void:
 		_has_shown_itself = true
 
 
-## Now that no light helps any more, it does not hide.
-func _chase(seconds: float) -> void:
-	comes_in -= seconds
-	if comes_in <= 0.0 and _lair.plan.number >= CHASES_FROM:
-		comes_in = CHASES_AGAIN
-		var one := _lair.stalker() if _lair.stalker() else _send()
-		one.hurry()
-
-
 func _send() -> Stalker:
 	var one := _lair.send_stalker()
 	one.left.connect(func(was_hurt: bool) -> void:
 		var wait := HURT if was_hurt else AGAIN
-		comes_in = randf_range(wait.x, wait.y) if not _lair.tells_all else CHASES_AGAIN)
+		comes_in = randf_range(wait.x, wait.y))
 	return one

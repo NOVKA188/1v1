@@ -62,9 +62,10 @@ func test_the_graphics_card_gets_to_see_the_whole_floor_on_the_way() -> void:
 func test_everybody_has_to_be_on_board() -> void:
 	await _start_floor(1)
 	_player.put_at(_descent.plan.entry().middle)
-	await _bring_elevator_back()
+	await _begin_run()
 	await _wait(Descent.WAITS + 0.5)
 	_check(_descent.number == 1 and _descent.phase == Phase.CLEAR, "it waits for you")
+	_check(_descent.what_to_do() == "Run to the elevator", _descent.what_to_do())
 	_player.put_at(Vector3(1.0, 0.1, 1.0))
 	await _wait(Descent.WAITS - 0.3)
 	_check(_descent.number == 1, "and a moment longer")
@@ -72,20 +73,31 @@ func test_everybody_has_to_be_on_board() -> void:
 	_check(_descent.number == 2 and _descent.phase == Phase.RIDE, "and then it goes on")
 
 
+func test_after_a_run_the_elevator_hangs_there_for_a_moment() -> void:
+	await _start_floor(1)
+	_player.put_at(Vector3(1.0, 0.1, 1.0))
+	await _begin_run()
+	await _wait_for(func() -> bool: return _descent.phase == Phase.RIDE, 3.0)
+	await _wait(Descent.HOLDS_STILL - 0.3)
+	var elevator := _descent.elevator
+	_check(elevator.holds_still() and elevator.gate_open == 0.0 and elevator.progress() == 0.0, "its gate is shut, but it does not move")
+	_check(elevator.light() < 0.3 and not elevator.shaft.visible, "it is dark in there, and you can see out")
+	_check(_descent.collapse.is_over(), "nothing is left of the floor")
+	await _wait(0.5)
+	_check(not elevator.holds_still() and elevator.shaft.visible, "then it goes down")
+	_descent.go_down_to(1, 1)
+	_check(not elevator.holds_still(), "but only after a run")
+
+
 func test_it_does_not_wait_for_ever_for_somebody_who_is_away() -> void:
 	var friend := await _with_a_friend()
-	for who: Variant in [_player, friend]:
-		who.put_at(_descent.plan.entry().middle)
-	await _bring_elevator_back()
-	await _wait(1.0)
-	_check(_descent.what_to_do() == "Go back to the elevator", "nobody is on board yet")
 	_player.put_at(Vector3(1.0, 0.1, 1.0))
-	await _wait(Descent.WAITS + 0.5)
-	_check(_descent.number == 1 and _descent.what_to_do() == "The elevator leaves in 29", "with half of you there you see how long it waits (%s)" % _descent.what_to_do())
-	await _wait(Descent.PATIENCE - Descent.WAITS - 1.0)
-	_check(_descent.number == 1, "so there is time to come back")
-	await _wait(1.0)
-	_check(_descent.number == 2 and Elevator.holds(friend.position), "and then all of you are on the way")
+	friend.put_at(_descent.plan.escape.route[-3].middle)
+	await _begin_run()
+	await _wait(Descent.WAITS + 1.0)
+	_check(_descent.number == 1, "it waits for them")
+	var waited := await _wait_for(func() -> bool: return _descent.number == 2, 40.0)
+	_check(waited < 40.0 and Elevator.holds(friend.position), "but nothing is left of the floor after %.0f s, and then all of you are on the way" % waited)
 	_game._remove(friend)
 
 
@@ -160,6 +172,7 @@ func test_the_fog_lifts_once_the_giant_is_dead() -> void:
 func test_no_errand_makes_the_fog_any_thinner() -> void:
 	await _start_floor(1)
 	var air := _descent.get_world_3d().environment
+	_player.put_at(_descent.plan.entry().middle)
 	_finish_errand()
 	await _wait(1.0)
 	_check(_descent.phase == Phase.CLEAR and air.fog_depth_end == Murk.TO, "the way back is as dark as the way there")
@@ -326,7 +339,7 @@ func test_the_elevator_takes_those_along_who_are_down() -> void:
 	await _wait(0.1)
 	_kill(friend)
 	_player.put_at(Vector3(0.0, 0.1, 0.0))
-	await _bring_elevator_back()
+	await _begin_run()
 	await _wait(Descent.WAITS + 0.3)
 	_check(_descent.number == 2, "it does not wait for them")
 	_check(not friend.down and friend.health == 50.0 and Elevator.holds(friend.position), "they are up and on board")

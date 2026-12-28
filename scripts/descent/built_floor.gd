@@ -4,9 +4,10 @@ extends Node3D
 ## done room by room while the elevator is on its way.
 
 const SIDES := RoomPlan.SIDES
+const CORNERS: Array[Vector3] = [Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(-1, 0, 1)]
 const WALL := 1.0
 const SLAB := 0.5
-## A green sign over the door that leads back towards the elevator.
+## A green sign over the door through which the way out goes.
 const EXIT := Color("3ee08a")
 const EXIT_SIZE := Vector3(0.9, 0.22, 0.06)
 ## Where the lamp of a room hangs that has something in its middle.
@@ -31,7 +32,7 @@ var swell := 0.0
 var cabin_light := 1.0
 
 var _next := 0
-var _posts: Dictionary[Vector3, bool] = {}
+var _painters: Dictionary[RoomPlan, ArenaPainter] = {}
 
 
 func _init(of_plan: FloorPlan) -> void:
@@ -62,6 +63,7 @@ func build_next() -> void:
 	if DisplayServer.get_name() != "headless":
 		painter.looks = _looks_of(room)
 	add_child(painter)
+	_painters[room] = painter
 	_add_lamp(room)
 	_add_deadly_places(room)
 	if is_finished():
@@ -106,6 +108,23 @@ func light_at(at: Vector3) -> float:
 func is_lit(at: Vector3) -> bool:
 	var room := plan.room_at(at)
 	return room == null or not is_alarm and lamps.has(room) and lamps[room].has_power and not lamps[room].is_broken
+
+
+## Nobody can stand on that room any more. Returns all that there is of it, the room itself first, for
+## whoever lets it fall.
+func cut_loose(room: RoomPlan) -> Array[Node3D]:
+	var painter := _painters[room]
+	for block in painter.find_children("*", "ArenaBlock", true, false):
+		block.queue_free()
+	var parts: Array[Node3D] = [painter]
+	parts.append_array(doorman.let_go(room))
+	if lamps.has(room):
+		parts.append(lamps[room])
+		lamps.erase(room)
+	for thing in get_children():
+		if (thing is SupplyBox or thing is StillFigure or thing is DeadlyPlace) and plan.room_at(thing.position) == room:
+			parts.append(thing)
+	return parts
 
 
 func refill() -> void:
@@ -165,12 +184,19 @@ func _add_walls(painter: Node3D, room: RoomPlan) -> void:
 			_add_wall(painter, room, side)
 		if side < 2 and has_next and room.doors.get(side, Vector2.ZERO).y == RoomPlan.DOOR:
 			doorman.add(plan, room, side)
-	for corner: Vector3 in [Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, -1), Vector3(-1, 0, 1)]:
-		var at := room.middle + corner * RoomPlan.PITCH * 0.5
-		if not _posts.has(at):
-			_posts[at] = true
+	for corner in CORNERS:
+		if _is_last_at(corner, room):
 			# As high as the first room, because one of the others may be higher than this one.
-			_block(painter, at - room.middle, Vector3(WALL, plan.entry().height, WALL), plan.theme.wall)
+			_block(painter, corner * RoomPlan.PITCH * 0.5, Vector3(WALL, plan.entry().height, WALL), plan.theme.wall)
+
+
+## Up to four rooms share a corner, and the last of them to fall has the post there.
+func _is_last_at(corner: Vector3, room: RoomPlan) -> bool:
+	var at := room.middle + corner * RoomPlan.PITCH * 0.5
+	var others := CORNERS.map(func(way: Vector3) -> RoomPlan: return plan.room_at(at + way))
+	others = others.filter(func(other: RoomPlan) -> bool: return other != null)
+	var last := others.map(plan.escape.place_of).max() as int
+	return room == others.filter(func(other: RoomPlan) -> bool: return plan.escape.place_of(other) == last)[0]
 
 
 func _add_wall(painter: Node3D, room: RoomPlan, side: int) -> void:
@@ -198,15 +224,14 @@ func _add_part(painter: Node3D, side: int, ends: Vector2, low: float, high: floa
 	wall.accent = plan.theme.wall_lines
 
 
-## Hangs on the side from which it leads back, on the wall or from the ceiling of a hallway.
+## Hangs over the way out of a room, on the wall or from the ceiling of a hallway.
 func _add_sign(painter: Node3D, room: RoomPlan, side: int, door: Vector2) -> void:
 	var next := plan.neighbour(room, side)
 	var seen_from := 0.0
-	if next == null:
-		# Only the door of the elevator has nothing behind it.
+	if plan.is_bottom() or plan.escape.exit_of(room) == side:
 		seen_from = -1.0
-	elif next.depth != room.depth:
-		seen_from = 1.0 if next.depth > room.depth else -1.0
+	elif next and plan.escape.exit_of(next) == (side + 2) % 4:
+		seen_from = 1.0
 	else:
 		return
 	var out := RoomPlan.way(side)

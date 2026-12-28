@@ -584,20 +584,20 @@ func test_some_of_them_come_later_from_out_of_sight() -> void:
 	_check(new_ones.all(func(one: Monster) -> bool: return one.is_awake() or one.down), "and all of them are awake")
 
 
-func test_at_the_end_all_of_them_know_where_you_are() -> void:
+func test_whoever_has_no_ground_any_more_falls_out_of_the_world() -> void:
 	await _hall(Vector3.ZERO, 2)
-	_plan.monsters = FloorPlan.of(3, 2).monsters
-	while not _lair.is_finished():
-		_lair.build_next()
+	var room := _plan.escape.route[2]
+	var ground := _plan.ground_of(room)
+	var sleeps := _lair.bring(0, MonsterKind.CRAWLER, _plan.place_of(ground[0]))
+	var hunts := _awake(MonsterKind.CRAWLER, _plan.place_of(ground[-1]))
 	await _physics_ticks(3)
-	_lair.rouse()
-	_check(_lair.monsters.size() == _plan.monsters.size(), "nobody is missing")
-	await _wait(0.1)
-	var small := _lair.monsters.values().filter(func(one: Monster) -> bool: return one.kind == MonsterKind.CRAWLER)
-	_check(small.all(func(one: Monster) -> bool: return one.is_awake() or one._wakes_in < Lair.ROUSED), "the small ones come first")
-	await _wait(Lair.ROUSED + Lair.LATER.values().max())
-	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.is_awake() or one.down), "nobody sleeps through it")
-	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.prey == _target or one.down), "and nobody has to look for you")
+	_plan.take_away(room)
+	_lair.let_fall(room)
+	await _wait(0.4)
+	_check(sleeps.position.y < -0.5 and hunts.position.y < -0.5, "both of them are on their way down (%.1f, %.1f m)" % [sleeps.position.y, hunts.position.y])
+	await _wait(1.6)
+	_check(_lair.monsters.is_empty() and _lair.gone.size() == 2, "and nothing is left of them")
+	_check(_slain.size() == 2 and _slain.all(func(one: Array) -> bool: return one[1] == null), "nobody did it")
 
 
 func test_some_of_them_never_sleep() -> void:

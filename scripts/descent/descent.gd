@@ -2,8 +2,8 @@ class_name Descent
 extends Node3D
 ## Runs a match on the floors below, in which all of you are on the same side. An elevator takes
 ## you from one floor to the next. Each one is dark and full of monsters, and takes the elevator
-## its power. Whoever brings it back wakes all of them, and then has to get out of there. At the
-## bottom waits the biggest of all.
+## its power. Once somebody brings it back, the floor falls away behind you, and all of you have to
+## run. At the bottom waits the biggest of all.
 ##
 ## In an online match the host decides what happens to the elevator, to the errand and to the
 ## monsters. Every game builds the same floors by itself, because all that it takes is a few
@@ -26,15 +26,12 @@ const PLACE := "res://scenes/arena/depths.tscn"
 ## Seconds from one floor to the next, and to the first one.
 const RIDE := 7.0
 const FIRST_RIDE := 5.0
-## So many seconds after the gate has opened the elevator goes dark. Once there is power again, it
-## takes this long until it can go on.
+## After a run the elevator hangs there for so many seconds first, while all that is left falls.
+const HOLDS_STILL := 2.6
+## So many seconds after the gate has opened the elevator goes dark.
 const GOES_DARK := 1.6
-const STARTS_UP := 20.0
 ## Everybody has to be on board for that long.
-const WAITS := 1.2
-## With half of you there it leaves after that long all the same, because one of the others may be
-## away from their keyboard.
-const PATIENCE := 30.0
+const WAITS := 0.8
 ## Nobody could help any more for that long.
 const GIVES_UP := 1.5
 ## How long you see the biggest of them fall before the run is over.
@@ -65,8 +62,8 @@ class Word:
 	var phase := Phase.OFF
 	var is_won := false
 	var time := 0.0
-	## Seconds until the elevator can go on.
-	var starts_in := 0.0
+	## So many rooms of the way out are gone.
+	var fallen := 0
 
 
 var phase := Phase.OFF
@@ -86,6 +83,7 @@ var built: BuiltFloor
 var ways: Ways
 var errand: Errand
 var lair: Lair
+var collapse: Collapse
 var elevator: Elevator
 var rescue := Rescue.new()
 var hush := Hush.new()
@@ -98,8 +96,6 @@ var _decides := false
 var _torches: Dictionary[int, Torch] = {}
 ## Seconds for which nothing has kept you here any more.
 var _ready_for := 0.0
-## Seconds for which at least half of you have been on board.
-var _waited_for := 0.0
 var _hopeless_for := 0.0
 var _dark_left := 0.0
 var _blink_left := 0.0
@@ -111,9 +107,9 @@ var _downs := 0
 var _gone: Dictionary[int, bool] = {}
 var _taken := PackedInt32Array()
 ## What the host is up to by now, while the ride here is not over yet: whether everybody is on
-## their way back already, how long the elevator still needs, and what there is left to do.
+## their way back already, how much of the floor is gone, and what there is left to do.
 var _host_phase := Phase.OFF
-var _host_starts_in := 0.0
+var _host_fallen := 0
 var _host_errand: Errand.News
 
 
@@ -184,18 +180,23 @@ func what_to_do() -> String:
 	match phase:
 		Phase.HUNT:
 			return "The Giant" if plan.is_bottom() else errand.what_to_do()
-		Phase.CLEAR when elevator.is_starting():
-			return "The elevator starts in %d" % ceili(elevator.start_left)
-		Phase.CLEAR when _waited_for > 0.0 and _ready_for == 0.0:
-			return "The elevator leaves in %d" % ceili(PATIENCE - _waited_for)
 		Phase.CLEAR:
-			return "" if plan.is_bottom() else "Go back to the elevator"
+			return "" if plan.is_bottom() else "Run to the elevator"
 	return ""
 
 
 ## The same in more words, for whoever has just got there.
 func orders() -> String:
 	return "Kill the Giant" if plan.is_bottom() else errand.orders()
+
+
+func is_run() -> bool:
+	return phase == Phase.CLEAR and not plan.is_bottom()
+
+
+## The main switch is all that is left to do.
+func is_down_to_switch() -> bool:
+	return phase == Phase.HUNT and not plan.is_bottom() and errand.is_down_to_switch()
 
 
 ## Null if there is none on this floor.
@@ -215,7 +216,6 @@ func everybody() -> Array[Fighter]:
 func _turn_to(next: Phase) -> void:
 	phase = next
 	_ready_for = 0.0
-	_waited_for = 0.0
 	_hopeless_for = 0.0
 	turned.emit(phase)
 
@@ -234,7 +234,10 @@ func _physics_process(delta: float) -> void:
 				_find_it_clear()
 		Phase.HUNT:
 			_run_errand(delta)
-		Phase.CLEAR when not elevator.is_starting():
+		Phase.CLEAR:
+			if not plan.is_bottom():
+				collapse.step(_living(), delta)
+				_pull_out_whoever_is_down()
 			_wait_for_everybody(delta)
 	if phase in [Phase.HUNT, Phase.CLEAR]:
 		time += delta
@@ -252,15 +255,22 @@ func _run_errand(delta: float) -> void:
 		hush.hold_breath()
 	errand.step(_living(), delta)
 	if _decides and errand.is_done():
-		_find_it_clear(STARTS_UP)
+		_find_it_clear()
 
 
-## Everybody has to be on board, or most of you for a while.
+## Whoever is down where the floor cracks lies in the next room instead, so a friend can get there.
+func _pull_out_whoever_is_down() -> void:
+	for who in everybody():
+		if who.down and collapse.is_lost(rescue.place_of(who)):
+			rescue.hear_place(who, collapse.place_left(who.seat))
+
+
+## Everybody who can stand has to be on board. Once nothing is left of the floor, there is nobody
+## to wait for.
 func _wait_for_everybody(delta: float) -> void:
-	var aboard := _share_on_board()
-	_ready_for = _ready_for + delta if plan.is_bottom() or aboard == 1.0 else 0.0
-	_waited_for = _waited_for + delta if aboard >= 0.5 else 0.0
-	if _decides and (_ready_for >= (FALLS if plan.is_bottom() else WAITS) or _waited_for >= PATIENCE):
+	var is_ready := plan.is_bottom() or collapse.is_over() and _living() or _is_everybody_on_board()
+	_ready_for = _ready_for + delta if is_ready else 0.0
+	if _decides and _ready_for >= (FALLS if plan.is_bottom() else WAITS):
 		_leave()
 
 
@@ -273,6 +283,7 @@ func _leave() -> void:
 
 ## The gate shuts, and the next floor is on its way.
 func go_down_to(next: int, how_many: int) -> void:
+	var waits := HOLDS_STILL if is_run() else 0.0
 	number = next
 	people = how_many
 	if _decides:
@@ -281,14 +292,16 @@ func go_down_to(next: int, how_many: int) -> void:
 	_gone = {}
 	_taken.clear()
 	_host_phase = Phase.RIDE
+	_host_fallen = 0
 	_host_errand = null
 	seen.clear()
 	if lair:
 		lair.shut_out()
+		collapse.let_go()
 	plan = FloorPlan.of(seed_number, number, people, Lair.CROWD[Lair.level_of(everybody()[0].rules)], help)
 	elevator.call_back(false)
 	elevator.show_floor(number)
-	elevator.ride(FIRST_RIDE if number == 1 else RIDE, Elevator.ride_to(number, seed_number))
+	elevator.ride(FIRST_RIDE if number == 1 else RIDE, Elevator.ride_to(number, seed_number), waits)
 	rescue.begin_floor()
 	for who in everybody():
 		if who.decides_hits():
@@ -310,7 +323,6 @@ func _take_along(who: Fighter) -> void:
 ## While nobody can see it, the old floor goes and the next one comes, one part at a time: its
 ## rooms, the ways through them, what there is to do, and then whoever lives there.
 func _go_on_with_ride() -> void:
-	_host_starts_in -= get_physics_process_delta_time()
 	if elevator.is_covered() and not _is_right_floor():
 		_change_floor()
 	elif _is_right_floor() and not _is_furnished() and Engine.get_physics_frames() % BUILDS == 0:
@@ -325,19 +337,19 @@ func _go_on_with_ride() -> void:
 		if _host_errand:
 			errand.hear(_host_errand, true)
 		if _host_phase == Phase.CLEAR:
-			_find_it_clear(_host_starts_in)
+			_find_it_clear(_host_fallen)
 
 
-## The Giant is dead, or the elevator has power again. That takes a while in which all that is left
-## down there comes for you.
-func _find_it_clear(starts_in := 0.0) -> void:
+## The Giant is dead, or somebody has thrown the main switch. Then the floor begins to fall away,
+## and that may have gone on for a while.
+func _find_it_clear(already_fallen := 0) -> void:
 	if plan.is_bottom():
 		murk.lifts = true
 	else:
-		elevator.start_up(starts_in)
-	_turn_to(Phase.CLEAR)
-	if _decides and not plan.is_bottom():
+		elevator.start_up()
 		lair.rouse()
+		collapse.begin(already_fallen)
+	_turn_to(Phase.CLEAR)
 
 
 func _is_right_floor() -> bool:
@@ -372,6 +384,11 @@ func _change_floor() -> void:
 	lair.refilled.connect(built.refill)
 	built.add_child(lair)
 	hush.lair = lair
+	collapse = Collapse.new(built, ways, errand, lair)
+	collapse.decides = _decides
+	collapse.hurries = Collapse.HURRIES[Lair.level_of(everybody()[0].rules)]
+	collapse.fell.connect(func(room: RoomPlan) -> void: seen.erase(room))
+	built.add_child(collapse)
 	dug.emit(lair)
 
 
@@ -387,6 +404,8 @@ func _build_next() -> void:
 	if _is_furnished():
 		for i in _taken:
 			built.supplies[i].go_away(INF)
+		if not plan.is_bottom():
+			collapse.prepare()
 		Effects.look_over(built, plan.box())
 		furnished.emit()
 
@@ -397,6 +416,7 @@ func _leave_floor() -> void:
 		built = null
 		errand = null
 		lair = null
+		collapse = null
 		murk.built = null
 		hush.built = null
 		hush.lair = null
@@ -405,12 +425,12 @@ func _leave_floor() -> void:
 func _look_around() -> void:
 	for who in everybody():
 		var room := plan.room_at(who.position)
-		if room:
+		if room and not plan.is_gone(room):
 			seen[room] = true
 
 
 ## Something else is done, and not for the first time. That brings some light back, and some more
-## monsters. Along with the last one come all of them.
+## monsters. With the main switch it is over, and all of you have to run.
 func _on_stepped(how_many: int) -> void:
 	if not errand.is_done():
 		lair.send(how_many)
@@ -420,11 +440,9 @@ func _living() -> Array[Fighter]:
 	return everybody().filter(func(who: Fighter) -> bool: return not who.down)
 
 
-## Of those who can stand.
-func _share_on_board() -> float:
+func _is_everybody_on_board() -> bool:
 	var living := _living()
-	var aboard := living.filter(func(who: Fighter) -> bool: return Elevator.holds(who.position))
-	return float(aboard.size()) / living.size() if living else 0.0
+	return living and living.all(func(who: Fighter) -> bool: return Elevator.holds(who.position))
 
 
 ## Once nobody is left who could help anybody, it is over.
@@ -452,7 +470,7 @@ func word() -> Word:
 	said.phase = phase
 	said.is_won = is_won
 	said.time = time
-	said.starts_in = elevator.start_left if elevator else 0.0
+	said.fallen = collapse.fallen if collapse else 0
 	return said
 
 
@@ -475,12 +493,19 @@ func hear(said: Word) -> void:
 		help = said.help
 		go_down_to(said.number, said.people)
 	_host_phase = said.phase
-	_host_starts_in = said.starts_in
+	_host_fallen = said.fallen
 	if said.phase == Phase.OVER:
 		is_won = said.is_won
 		_turn_to(Phase.OVER)
 	elif said.phase == Phase.CLEAR and phase == Phase.HUNT:
-		_find_it_clear(said.starts_in)
+		_find_it_clear(said.fallen)
+
+
+## The next room cracks or falls in the host's game.
+func hear_of_rift(cracked: int, fallen: int) -> void:
+	_host_fallen = maxi(_host_fallen, fallen)
+	if is_run():
+		collapse.hear(cracked, fallen)
 
 
 ## Something has become of what there is to do. On the way there, it has to wait.
