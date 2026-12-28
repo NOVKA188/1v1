@@ -55,28 +55,6 @@ static func beside() -> Array[Callable]:
 # --- What more than one of them has ---------------------------------------
 
 
-## Somebody as plain as you, on their knees in front of whatever is at -z. They pray to it, or they lie
-## before it with their face on the ground.
-static func _kneeler(it: Thing, at: Vector3, yaw: float, color: Color, is_down: bool) -> void:
-	var on := Transform3D(Basis(Vector3.UP, yaw), at)
-	var hips := Vector3(0.0, 0.42, 0.34)
-	var chest := Vector3(0.0, 0.3, -0.24) if is_down else Vector3(0.0, 0.9, 0.06)
-	for side: float in [-1.0, 1.0]:
-		var knee := Vector3(side * 0.13, 0.1, -0.1)
-		it.rod(on * knee, on * Vector3(side * 0.13, 0.08, 0.5), 0.17, color)
-		it.rod(on * knee, on * (hips + Vector3(side * 0.1, 0.0, 0.0)), 0.2, color)
-		it.rod(on * (hips + Vector3(side * 0.1, -0.08, 0.0)), on * (chest + Vector3(side * 0.12, 0.0, 0.0)), 0.27, color)
-		var shoulder := chest + Vector3(side * 0.27, 0.0, 0.0)
-		var elbow := Vector3(side * 0.27, 0.1, -0.55) if is_down else Vector3(side * 0.24, 0.62, -0.22)
-		var hand := Vector3(side * 0.2, 0.07, -0.9) if is_down else Vector3(side * 0.05, 0.86, -0.42)
-		it.rod(on * shoulder, on * elbow, 0.13, color)
-		it.rod(on * elbow, on * hand, 0.12, color)
-	it.rod(on * (chest + Vector3.LEFT * 0.27), on * (chest + Vector3.RIGHT * 0.27), 0.19, color)
-	var head := on * (Vector3(0.0, 0.03, -0.55) if is_down else Vector3(0.0, 1.03, -0.12))
-	for ring: Vector3 in [Vector3(0.18, 0.04, 0.0), Vector3(0.27, 0.15, 0.04), Vector3(0.18, 0.05, 0.19)]:
-		it.round_look(head + Vector3.UP * ring.z, ring.x, ring.y, color)
-
-
 static func _root(f: Furnisher, it: Thing, from: Vector3, way: Vector3, long: float, thick: float, color: Color) -> void:
 	var before := from
 	for i in 5:
@@ -128,7 +106,8 @@ static func _bones(f: Furnisher, it: Thing) -> void:
 # --- Chapel ---------------------------------------------------------------
 
 
-## Benches that somebody has carried down five floors, and what they pray to is painted on the wall.
+## Benches that somebody has carried down five floors, and what they pray to is painted on the wall. It
+## is only empty while somebody looks.
 static func _chapel(f: Furnisher) -> void:
 	for z: float in [-1.0, 1.0, 3.0]:
 		for x: float in [-3.0, 3.0]:
@@ -137,6 +116,9 @@ static func _chapel(f: Furnisher) -> void:
 			it.solid(Vector3(0.0, 0.46, 0.26), Vector3(3.0, 0.5, 0.08), WOOD)
 			for side: float in [-1.35, 1.35]:
 				it.look(Vector3(side, 0.0, 0.0), Vector3(0.1, 0.38, 0.55), WOOD)
+			it.that_changes(Vector3(0.0, 0.0, -0.9))
+			for place: float in [-0.85, 0.65] if f.has_changed() else []:
+				f.kneeler(it, Vector3(place + f.wild(-0.2, 0.2), 0.0, -0.95), 0.0, CLOTH.darkened(f.wild(0.45, 0.6)), false)
 	var altar := f.thing(0.0, -3.0)
 	altar.solid(Vector3.ZERO, Vector3(3.0, 1.0, 1.0), STONE).with_trim()
 	altar.look(Vector3(0.0, 0.99, 0.0), Vector3(1.4, 0.03, 1.06), PAINT.darkened(0.4))
@@ -172,7 +154,7 @@ static func _cells(f: Furnisher) -> void:
 				it.look(Vector3((i - 2) * 0.38, 0.0, z), Vector3(0.05, 2.6, 0.05), STEEL)
 		for z: float in [-2.3, 0.0, 2.3]:
 			if f.luck(0.55):
-				_kneeler(it, Vector3(f.some(-0.3, 0.3), 0.06, z + f.some(-0.4, 0.4)), f.some(0.0, TAU), CLOTH.darkened(0.45), f.luck(0.3))
+				f.kneeler(it, Vector3(f.some(-0.3, 0.3), 0.06, z + f.some(-0.4, 0.4)), f.some(0.0, TAU), CLOTH.darkened(0.45), f.luck(0.3))
 			else:
 				it.look(Vector3(-0.4, 0.06, z), Vector3(0.85, 0.12, 1.9), CLOTH.darkened(0.4))
 				it.round_look(Vector3(0.6, 0.06, z + 0.7), 0.35, 0.3, IRON)
@@ -185,22 +167,22 @@ static func _cells(f: Furnisher) -> void:
 # --- Graves ---------------------------------------------------------------
 
 
-## They have dug one for each of them, and six are taken.
+## They have dug one for each of them, and six are taken. Or only the last one is.
 static func _graves(f: Furnisher) -> void:
 	for i in 7:
 		var x := -3.0 + (i % 4) * 2.0 if i < 4 else -2.0 + (i - 4) * 2.0
 		var z := -2.0 if i < 4 else 2.0
-		var it := f.thing(roundf(x), z)
+		var it := f.thing(roundf(x), z).that_changes()
 		it.solid(Vector3(0.0, 0.0, -1.3), Vector3(0.7, 0.9, 0.16), STONE).with_trim()
 		it.look(Vector3(0.0, 0.9, -1.3), Vector3(0.44, 0.16, 0.16), STONE)
-		if i == 6:
+		if (i == 6) != f.has_changed():
 			it.top(Vector3(0.0, 0.004, 0.1), Vector2(1.0, 2.1), BLACK)
 			for side: float in [-0.6, 0.6]:
 				it.look(Vector3(side, 0.0, 0.1), Vector3(0.2, 0.1, 2.3), DUG.lightened(0.05))
 			it.bar(Vector3(0.75, 0.0, 0.5), Vector3(0.9, 1.2, 0.35), 0.05, WOOD)
 			it.look(Vector3(0.74, 0.0, 0.52), Vector3(0.24, 0.3, 0.04), IRON)
-			for lump in 12:
-				it.look(Vector3(f.some(0.8, 1.7) * f.pick([-1.0, -1.0]), 0.0, f.some(-0.7, 0.9)), Vector3.ONE * f.some(0.15, 0.4), DUG.lightened(0.05), f.some(-0.4, 0.4), f.some(0.0, TAU))
+			for lump in 12 if i == 6 else 7:
+				it.look(Vector3(-f.wild(0.8, 1.7 if i == 6 else 1.05), 0.0, f.wild(-0.7, 0.9)), Vector3.ONE * f.wild(0.15, 0.4), DUG.lightened(0.05), f.wild(-0.4, 0.4), f.wild(0.0, TAU))
 		else:
 			it.look(Vector3(0.0, 0.0, 0.1), Vector3(0.95, 0.16, 2.1), DUG.lightened(0.04))
 			it.look(Vector3(0.0, 0.14, 0.1), Vector3(0.6, 0.12, 1.7), DUG.lightened(0.06))
@@ -210,7 +192,8 @@ static func _graves(f: Furnisher) -> void:
 # --- Hair -----------------------------------------------------------------
 
 
-## It comes through the ceiling and goes on through the ground.
+## It comes through the ceiling and goes on through the ground. Once nobody looks, all of it grows the
+## same way.
 static func _hair(f: Furnisher) -> void:
 	for at: Vector2 in [Vector2(-3.0, -2.0), Vector2(0.0, -3.0), Vector2(3.0, -1.0), Vector2(-1.0, 1.0), Vector2(2.0, 3.0), Vector2(-3.0, 3.0)]:
 		var it := f.thing(at.x, at.y)
@@ -222,9 +205,14 @@ static func _hair(f: Furnisher) -> void:
 			var high := Vector3(cos(way + 1.7), 0.0, sin(way + 1.7)) * f.some(0.3, 0.7) + Vector3.UP * 6.0
 			it.rod(low, middle, f.some(0.12, 0.2), HAIR.lightened(f.some(0.0, 0.05)))
 			it.rod(middle, high, f.some(0.12, 0.2), HAIR.lightened(f.some(0.0, 0.05)))
+		var to_you := -f.yaw(it, Vector3.ZERO, 0.0) - PI * 0.5
 		for i in 5:
 			var way := f.some(0.0, TAU)
-			_root(f, it, Vector3(cos(way) * 0.3, 0.12, sin(way) * 0.3), Vector3(cos(way), -0.05, sin(way)), f.some(0.8, 1.7), 0.1, HAIR)
+			var long := f.some(0.8, 1.7)
+			if f.has_changed():
+				way = to_you + (i - 2) * 0.28
+				long *= 2.1
+			_root(f, it, Vector3(cos(way) * 0.3, 0.12, sin(way) * 0.3), Vector3(cos(way), -0.05, sin(way)), long, 0.1, HAIR)
 	var loose := f.loose(Vector3.ZERO, 0.0)
 	for i in 26:
 		var at := Vector3(f.some(-6.0, 6.0), 6.0, f.some(-6.0, 6.0))
@@ -234,33 +222,39 @@ static func _hair(f: Furnisher) -> void:
 # --- Finger ---------------------------------------------------------------
 
 
-## It has come through the ceiling and rests on the ground. There has to be a hand above it.
+## It has come through the ceiling and rests on the ground. There has to be a hand above it, and it knows
+## where you are.
 static func _finger(f: Furnisher) -> void:
 	var it := f.thing(0.0, 0.0)
 	it.round_solid(Vector3.ZERO, 3.0, 2.6, SKIN).as_core()
 	it.solid(Vector3(0.0, 2.6, 1.0), Vector3(3.0, 5.4, 3.0), SKIN).as_core()
-	var points: Array[Vector3] = [Vector3(0.0, 8.4, 2.3), Vector3(0.0, 5.2, 1.7), Vector3(0.0, 2.7, 0.75), Vector3(0.0, 0.75, -0.35)]
-	for i in 3:
-		it.rod(points[i], points[i + 1], 2.9 - i * 0.22, SKIN)
-	for i in 4:
-		it.rod(points[3] + Vector3(0.0, -0.45, -0.12) * i * 0.45, points[3] + Vector3(0.0, -0.45, -0.12) * (i + 1.0) * 0.45, 2.36 - i * i * 0.2, SKIN)
-	# Its skin is folded at each joint.
-	for joint in [1, 2]:
-		for fold in 3:
-			var at := points[joint] + (points[joint - 1] - points[joint + 1]).normalized() * (fold - 1) * 0.3
-			var along := (points[joint - 1] - points[joint + 1]).normalized() * 0.05
-			it.rod(at - along, at + along, 3.02 - joint * 0.2, VEIN)
-	var nail := (points[3] - points[2]).normalized()
-	for i in 5:
-		var x := (i - 2) * 0.32
-		var out := Vector3(x, 0.0, 0.0) + Vector3(0.0, 0.42, -0.98) * (1.24 - absf(x) * 0.42)
-		it.bar(points[2].lerp(points[3], 0.62) + out, points[3] + out + nail * 0.42, 0.34, NAIL)
+	_flesh(it, Transform3D(Basis(Vector3.UP, f.yaw(it, Vector3.ZERO, 0.0)), Vector3.ZERO))
 	for i in 10:
 		var way := i * TAU / 10.0
 		_crack(f, it, way + f.some(-0.2, 0.2), f.some(1.6, 3.4))
 	for i in 18:
 		var way := f.some(0.0, TAU)
 		it.look(Vector3(cos(way), 0.0, sin(way)) * f.some(1.7, 3.6), Vector3.ONE * f.some(0.15, 0.55), STONE.darkened(f.some(0.0, 0.3)), f.some(-0.5, 0.5), f.some(0.0, TAU))
+
+
+## Its nail is at -z.
+static func _flesh(it: Thing, on: Transform3D) -> void:
+	var points: Array[Vector3] = [Vector3(0.0, 8.4, 2.3), Vector3(0.0, 5.2, 1.7), Vector3(0.0, 2.7, 0.75), Vector3(0.0, 0.75, -0.35)]
+	for i in 3:
+		it.rod(on * points[i], on * points[i + 1], 2.9 - i * 0.22, SKIN)
+	for i in 4:
+		it.rod(on * (points[3] + Vector3(0.0, -0.45, -0.12) * i * 0.45), on * (points[3] + Vector3(0.0, -0.45, -0.12) * (i + 1.0) * 0.45), 2.36 - i * i * 0.2, SKIN)
+	# Its skin is folded at each joint.
+	for joint in [1, 2]:
+		for fold in 3:
+			var at := points[joint] + (points[joint - 1] - points[joint + 1]).normalized() * (fold - 1) * 0.3
+			var along := (points[joint - 1] - points[joint + 1]).normalized() * 0.05
+			it.rod(on * (at - along), on * (at + along), 3.02 - joint * 0.2, VEIN)
+	var nail := (points[3] - points[2]).normalized()
+	for i in 5:
+		var x := (i - 2) * 0.32
+		var out := Vector3(x, 0.0, 0.0) + Vector3(0.0, 0.42, -0.98) * (1.24 - absf(x) * 0.42)
+		it.bar(on * (points[2].lerp(points[3], 0.62) + out), on * (points[3] + out + nail * 0.42), 0.34, NAIL)
 
 
 static func _crack(f: Furnisher, it: Thing, way: float, long: float) -> void:
@@ -276,18 +270,21 @@ static func _crack(f: Furnisher, it: Thing, way: float, long: float) -> void:
 # --- Teeth ----------------------------------------------------------------
 
 
-## Two rows of them around a hole that goes down much too far.
+## Two rows of them around a hole that goes down much too far. It closes a bit once nobody looks, but
+## never so far that somebody could take it for ground.
 static func _teeth(f: Furnisher) -> void:
 	f.holes.append(Rect2(-2.5, -2.5, 5.0, 5.0))
 	var it := f.loose(Vector3.ZERO, 0.0)
+	var share := 0.62 if f.has_changed() else 1.0
 	for side: float in [-1.0, 1.0]:
 		it.solid(Vector3(side * 3.0, -RoomPlan.DEEP, 0.0), Vector3(1.0, RoomPlan.DEEP - 0.5, 7.0), GUM)
 		it.solid(Vector3(0.0, -RoomPlan.DEEP, side * 3.0), Vector3(5.0, RoomPlan.DEEP - 0.5, 1.0), GUM)
 	for way in 4:
 		var on := Transform3D(Basis(Vector3.UP, way * PI * 0.5), Vector3.ZERO)
 		it.rod(on * Vector3(-2.9, -0.05, 2.75), on * Vector3(2.9, -0.05, 2.75), 0.62, GUM)
+		it.that_changes(on * Vector3(0.0, 0.4, 2.2))
 		for i in 6:
-			_tooth(f, it, on * Vector3(-2.35 + i * 0.94, -0.1, 2.62), on * Vector3(-2.0 + i * 0.8, f.some(0.55, 0.95), 1.95), 0.5)
+			_tooth(f, it, on * Vector3(-2.35 + i * 0.94, -0.1, 2.62), on * Vector3((-2.0 + i * 0.8) * share, f.some(0.55, 0.95) / share, 1.95 * share), 0.5)
 		for i in 5:
 			_tooth(f, it, on * Vector3(-1.9 + i * 0.95, -1.5, 2.5), on * Vector3(-1.5 + i * 0.75, -0.95, 1.55), 0.42)
 	for i in 9:
@@ -305,13 +302,19 @@ static func _tooth(f: Furnisher, it: Thing, from: Vector3, to: Vector3, wide: fl
 # --- Night ----------------------------------------------------------------
 
 
-## There is a sky down there, and it is none that anybody knows.
+## There is a sky down there, and it is none that anybody knows. Its stars do not stay where they are.
 static func _night(f: Furnisher) -> void:
 	var sky := f.loose(Vector3.ZERO, 0.0)
+	var signs := _along(Omen.lines(5.6, 0.8, RandomNumberGenerator.new()), 110) if f.has_changed() else PackedVector2Array()
 	for i in 110:
 		var at := Vector3(f.some(-6.4, 6.4), 8.98, f.some(-6.4, 6.4))
 		var size := f.some(0.02, 0.05) if i % 9 else f.some(0.07, 0.11)
+		if signs:
+			at = Vector3(signs[i].x, 8.98, signs[i].y)
 		sky.light(at, Vector3(size, 0.01, size), STAR.lerp(Color("ffc9a8"), f.some(0.0, 0.5)), f.some(0.45, 1.0))
+	for x: float in [-4.0, 4.0]:
+		for z: float in [-4.0, 4.0]:
+			sky.that_changes(Vector3(x, 8.4, z))
 	for i in 34:
 		var at := Vector3(f.some(-6.0, 6.0), 0.0, f.some(-6.0, 6.0))
 		for blade in 3:
@@ -332,10 +335,27 @@ static func _night(f: Furnisher) -> void:
 		bench.look(Vector3(side, 0.0, 0.0), Vector3(0.08, 0.4, 0.5), IRON)
 
 
+## So many points on those lines, all of them as far apart.
+static func _along(lines: PackedVector2Array, count: int) -> PackedVector2Array:
+	var long := 0.0
+	for i in range(0, lines.size(), 2):
+		long += lines[i].distance_to(lines[i + 1])
+	var found := PackedVector2Array()
+	var line := 0
+	var before := 0.0
+	for i in count:
+		var at := i * long / count
+		while at > before + lines[line].distance_to(lines[line + 1]):
+			before += lines[line].distance_to(lines[line + 1])
+			line += 2
+		found.append(lines[line].move_toward(lines[line + 1], at - before))
+	return found
+
+
 # --- An office where nobody could work ------------------------------------
 
 
-## It is on the ceiling, down to the cups on its desks.
+## It is on the ceiling, down to the cups on its desks. Somebody works there after all.
 static func _office_above(f: Furnisher) -> void:
 	for x: float in [-2.4, 2.4]:
 		for i in 3:
@@ -345,6 +365,10 @@ static func _office_above(f: Furnisher) -> void:
 				it.look(Vector3(side, 0.0, 0.0), Vector3(0.08, 0.7, 0.9), IRON)
 			it.look(Vector3(0.0, 0.78, 0.2), Vector3(0.62, 0.42, 0.05), BLACK)
 			it.look(Vector3(0.0, 0.78, -0.2), Vector3(0.44, 0.03, 0.15), BLACK)
+			it.that_changes(Vector3(0.0, 0.8, 0.0))
+			if f.has_changed():
+				it.front(Vector3(0.0, 0.99, 0.172), Vector2(0.56, 0.36), Offices.SCREEN, 0.6, PI)
+				it.draw(Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.99, 0.17)), Omen.eye(0.2), 0.016, BLACK)
 			it.round_look(Vector3(f.some(0.7, 1.2), 0.78, f.some(-0.3, 0.3)), 0.09, 0.1, CLOTH)
 			f.chair(Vector3(x + f.some(-0.5, 0.5), 5.0, (i - 1) * 3.0 - 1.0), f.some(-0.4, 0.4), Color("39465c"), PI)
 	var plant := f.loose(Vector3(5.4, 5.0, 5.2), 0.0, PI)
@@ -393,7 +417,7 @@ static func _lid(f: Furnisher) -> void:
 		var one := f.thing(x, 1.0)
 		var is_down := f.luck(0.4)
 		one.solid(Vector3.ZERO, Vector3(0.8, LOW if is_down else HIGH, 0.8), CLOTH).as_core()
-		_kneeler(one, Vector3.ZERO, f.some(-0.15, 0.15), CLOTH.darkened(0.3), is_down)
+		f.kneeler(one, Vector3.ZERO, f.some(-0.15, 0.15), CLOTH.darkened(0.3), is_down)
 		for i in 3:
 			f.candle(one, Vector3(f.some(-0.6, 0.6), 0.0, -0.8 + f.some(-0.2, 0.2)))
 
@@ -417,10 +441,10 @@ static func _kneeling(f: Furnisher) -> void:
 		var it := f.thing(at.x, at.z)
 		var is_down := f.luck(0.4)
 		it.solid(Vector3.ZERO, Vector3(0.8, LOW if is_down else HIGH, 0.8), STONE).as_core()
-		_kneeler(it, Vector3.ZERO, atan2(at.x, at.z), STONE.darkened(f.some(0.0, 0.2)), is_down)
+		f.kneeler(it, Vector3.ZERO, atan2(at.x, at.z), STONE.darkened(f.some(0.0, 0.2)), is_down)
 		for candle in 2:
 			f.candle(it, Vector3(f.some(-0.5, 0.5), 0.0, 0.0) - at.normalized() * 0.75)
 	var said := f.against(0, f.pick([-3.4, 3.4]), 4.0)
-	f.words(said, "WE ARE ITS\nDREAM", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.007)), 0.42, PAINT)
+	f.words(said, "WE ARE ITS\nDREAM", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.007)), 0.42, PAINT, "YOU ARE\nITS DREAM")
 	var other := f.against(2, f.pick([-3.4, 3.4]), 3.0)
-	f.words(other, "DO NOT\nWAKE IT", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.007)), 0.42, PAINT)
+	f.words(other, "DO NOT\nWAKE IT", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.007)), 0.42, PAINT, "TOO\nLATE")

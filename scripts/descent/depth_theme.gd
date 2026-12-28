@@ -31,6 +31,8 @@ var extra := Fittings.Extra.NONE
 ## What the air sounds like, and what can be heard from far away only here.
 var air: AudioStream
 var far: AudioStream
+## And what somebody hears behind them when a room is not the same any more.
+var turns: AudioStream
 ## How big it sounds, how much of the high notes the walls keep, and how much comes back from them,
 ## each from 0 to 1.
 var echoes := Vector3.ZERO
@@ -57,6 +59,7 @@ static func _offices() -> DepthTheme:
 	theme.extra = Fittings.Extra.PAPERS
 	theme.air = preload("res://audio/air_offices.wav")
 	theme.far = preload("res://audio/far_phone.wav")
+	theme.turns = preload("res://audio/turns_offices.wav")
 	theme.echoes = Vector3(0.4, 0.7, 0.18)
 	theme.omen = 0.1
 	theme.purposes = Offices.purposes()
@@ -81,6 +84,7 @@ static func _storage() -> DepthTheme:
 	theme.extra = Fittings.Extra.CHAINS
 	theme.air = preload("res://audio/air_storage.wav")
 	theme.far = preload("res://audio/far_chains.wav")
+	theme.turns = preload("res://audio/turns_storage.wav")
 	theme.echoes = Vector3(0.64, 0.5, 0.22)
 	theme.omen = 0.3
 	theme.purposes = Storage.purposes()
@@ -106,6 +110,7 @@ static func _baths() -> DepthTheme:
 	theme.extra = Fittings.Extra.PUDDLES
 	theme.air = preload("res://audio/air_baths.wav")
 	theme.far = preload("res://audio/far_splash.wav")
+	theme.turns = preload("res://audio/turns_baths.wav")
 	theme.echoes = Vector3(0.85, 0.15, 0.3)
 	theme.omen = 0.5
 	theme.purposes = Baths.purposes()
@@ -130,6 +135,7 @@ static func _boilers() -> DepthTheme:
 	theme.holes = DeadlyPlace.Kind.LAVA
 	theme.air = preload("res://audio/air_boilers.wav")
 	theme.far = preload("res://audio/far_steam.wav")
+	theme.turns = preload("res://audio/turns_boilers.wav")
 	theme.echoes = Vector3(0.72, 0.35, 0.24)
 	theme.omen = 0.75
 	theme.purposes = Boilers.purposes()
@@ -152,6 +158,7 @@ static func _foundations() -> DepthTheme:
 	theme.extra = Fittings.Extra.COCOONS
 	theme.air = preload("res://audio/air_foundations.wav")
 	theme.far = preload("res://audio/far_voices.wav")
+	theme.turns = preload("res://audio/turns_foundations.wav")
 	theme.echoes = Vector3(0.86, 0.5, 0.28)
 	theme.omen = 1.0
 	theme.purposes = Foundations.purposes()

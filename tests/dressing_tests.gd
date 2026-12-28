@@ -35,7 +35,7 @@ func _describe(plan: FloorPlan) -> Array:
 	for one in plan.dressing.figures:
 		found.append([one.pose, one.at, one.yaw, one.variant])
 	for word in plan.dressing.words:
-		found.append([word.text, word.place])
+		found.append([word.text, word.later, word.place, word.strokes.map(func(stroke: Sheet) -> PackedVector3Array: return stroke.points)])
 	return found
 
 
@@ -154,9 +154,37 @@ func test_there_is_a_letter_for_everything_that_they_wrote() -> void:
 	for some: Array in Dressing.LAST_WORDS + Dressing.STORIES:
 		texts.append_array(some)
 	for text in texts:
-		for letter in text:
-			_check(letter in " \n" or Scrawl.LETTERS.has(letter), "nobody can write \"%s\" in \"%s\"" % [letter, text])
+		_check(_can_be_written(text) and _can_be_written(_later_than(text)), "there is a letter for all of \"%s\" and of \"%s\"" % [text, _later_than(text)])
 		_check(Scrawl.width_of(text, Dressing.LETTERS) < 3.2, "\"%s\" is too wide" % text)
+		_check(_later_than(text) != text and Scrawl.width_of(_later_than(text), Dressing.LETTERS) <= Scrawl.width_of(text, Dressing.LETTERS) + 0.1,
+				"\"%s\" does not fit where \"%s\" was" % [_later_than(text), text])
+
+
+func _can_be_written(text: String) -> bool:
+	return Array(text.split("")).all(func(letter: String) -> bool: return letter in " \n" or Scrawl.LETTERS.has(letter))
+
+
+## What it says once nobody has looked, with the longest word for how many they are.
+func _later_than(text: String) -> String:
+	return Dressing.LATER[text].replace("%s", "ELEVEN")
+
+
+func test_seven_went_down_and_now_there_are_more() -> void:
+	for people in range(1, 6):
+		var said: Array = []
+		for seed_number in 6:
+			said.append_array(FloorPlan.of(seed_number, 1, people).dressing.words.map(func(word: Dressing.Word) -> String: return word.later))
+		_check("WE ARE\n%s" % ["EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE"][people - 1] in said, "with %d of you: %s" % [people, said])
+
+
+func test_nothing_is_there_twice_later_on() -> void:
+	for number in FloorPlan.FLOORS:
+		var texts: Array = [Dressing.WARNINGS[number]] + Dressing.LAST_WORDS[number] + Dressing.STORIES[number]
+		if number + 1 >= Director.FOLLOWS_FROM:
+			texts.append(Dressing.HINTS[number + 1 - Director.FOLLOWS_FROM])
+		var later := texts.map(_later_than)
+		for text: String in later:
+			_check(later.count(text) == 1 and text not in texts, "\"%s\" is there twice on floor %d" % [text, number + 1])
 
 
 func test_letters_are_as_high_and_as_wide_as_they_should_be() -> void:
@@ -186,5 +214,5 @@ func test_a_floor_can_be_built_with_all_of_it() -> void:
 	built.build_all()
 	var figures := built.get_children().filter(func(child: Node) -> bool: return child is StillFigure)
 	_check(figures.size() == plan.dressing.figures.size() and not figures.is_empty(), "all figures stand there")
-	var mesh := built._looks_of(plan.rooms[3])
+	var mesh := built.looks_of(plan.rooms[3])
 	_check(mesh.finish() != null, "there is something to look at in each room")

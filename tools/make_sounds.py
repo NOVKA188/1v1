@@ -2149,6 +2149,52 @@ def it_wakes():
     return muffled(choir * 0.3 * grows + air + stone, 1500.0)
 
 
+def turns_offices():
+    """Chairs turn around on their own legs, all of them at once, and stand still."""
+    chairs = []
+    for at, seconds, low, loud in [(0.0, 0.46, 260, 0.8), (0.07, 0.38, 340, 0.6), (0.15, 0.52, 210, 1.0)]:
+        grain = band_noise(seconds, low, low * 4.5) * flutter(seconds, 62.0, 0.9) * swell(seconds, 0.7)
+        chairs.append(later(at, grain * loud))
+        chairs.append(later(at + seconds, mix(punch(0.12, 210, 120, 0.02) * 0.34, crack(0.05, 300, 1700, 0.01) * 0.4) * loud))
+    return muffled(far_echo(mix(*chairs), 0.05, 900.0, 0.25), 1900.0)
+
+
+def turns_storage():
+    """Boxes and boards move a little, one after the other."""
+    parts = []
+    for at, seconds, loud in [(0.0, 0.34, 0.7), (0.3, 0.42, 1.0), (0.68, 0.24, 0.5)]:
+        parts.append(later(at, band_noise(seconds, 150, 900) * flutter(seconds, 34.0, 0.8) * swell(seconds, 0.6) * loud))
+        parts.append(later(at + seconds, punch(0.16, 130, 78, 0.03) * 0.32 * loud))
+    return muffled(far_echo(mix(*parts), 0.08, 700.0, 0.3), 1300.0)
+
+
+def turns_baths():
+    """Wet feet, without any shoes. They stop when you do."""
+    steps, at = [], 0.0
+    for number in range(4):
+        slap = mix(crack(0.09, 500, 3200, 0.014) * 0.8, punch(0.1, 170, 100, 0.02) * 0.4,
+            later(0.04, whoosh(0.16, 900, 1700, 800, width=0.6) * envelope(0.16, 0.02, 0.04) * 0.6))
+        steps.append(later(at, slap * [0.6, 0.8, 1.0, 0.85][number]))
+        at += [0.36, 0.33, 0.42, 0.0][number]
+    return muffled(far_echo(mix(*steps), 0.13, 1000.0, 0.45), 2300.0)
+
+
+def turns_boilers():
+    """All needles jump at once, and then the iron settles."""
+    ticks = [later(rng.uniform(0.0, 0.22), ring(0.12, rng.uniform(1700, 3300), 0.018) * rng.uniform(0.12, 0.4)) for _ in range(12)]
+    groan = tone(0.9, 118, 92, 0.4) * flutter(0.9, 26.0, 0.8) * swell(0.9, 0.6) * 0.35
+    return muffled(far_echo(mix(*ticks, later(0.24, groan), later(0.24, band_noise(0.7, 200, 900) * envelope(0.7, 0.08, 0.16) * 0.7)), 0.09, 800.0, 0.35), 2100.0)
+
+
+def turns_foundations():
+    """Cloth, and many knees on stone. Then somebody breathes in."""
+    cloth = [later(at, band_noise(0.3, 700, 3000) * flutter(0.3, 40.0, 0.7) * swell(0.3, 0.6) * loud) for at, loud in [(0.0, 0.7), (0.09, 1.0), (0.2, 0.8)]]
+    knees = [later(at, band_noise(0.24, 180, 700) * flutter(0.24, 50.0, 0.8) * swell(0.24, 0.6) * 0.9) for at in [0.06, 0.17, 0.3]]
+    breath = whoosh(0.8, 700, 1500, 1900, width=0.45) * swell(0.8, 0.9) * 0.45
+    return muffled(far_echo(mix(*cloth, *knees, later(0.62, breath)), 0.14, 800.0, 0.4), 2400.0)
+
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -2201,6 +2247,7 @@ if __name__ == "__main__":
         stalker_loop, stalker_screams, stalker_step, stalker_strikes, stalker_flees, stalker_leaves,
         switch_loop, switch_thrown, room_cracks, room_falls, all_falls, it_stirs,
         it_passes_loop, it_wakes,
+        turns_offices, turns_storage, turns_baths, turns_boilers, turns_foundations,
     ]):
         if make:
             save_changed(make, seed)

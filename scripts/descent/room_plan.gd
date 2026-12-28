@@ -59,6 +59,13 @@ var holes: Array[Rect2] = []
 ## What is only there to be looked at. Nobody can run into it.
 var looks: Array[RoomPiece] = []
 var sheets: Array[Sheet] = []
+## What somebody has written on its walls.
+var words: Array[Dressing.Word] = []
+## Where everything is that is not the same any more once nobody has looked for a while.
+var restless := PackedVector3Array()
+
+## Where somebody was when all of that has changed, or nowhere if it is as it was.
+var turned_to := Vector3.INF
 
 ## From this number everything comes that belongs to it, and it is turned so often by a quarter.
 var _luck := 0
@@ -66,6 +73,9 @@ var _quarters := 0
 ## The numbers of all things that there is no space for.
 var _left_out: Dictionary[int, bool] = {}
 var _on_walls: Array[Thing] = []
+## Which of what there is to look at belongs to what the room was for: from this one up to that one.
+var _own_looks := Vector2i.ZERO
+var _own_sheets := Vector2i.ZERO
 
 
 ## Puts everything in there that belongs to it, turned the way most of it fits between the doors.
@@ -104,11 +114,43 @@ func furnish(what_for: Purpose, theme: DepthTheme, chance: RandomNumberGenerator
 ## Everything of it that is only there to be looked at. That takes a while, so it is for whoever builds
 ## the room.
 func add_looks(theme: DepthTheme) -> void:
-	var things := purpose.put_together(Furnisher.new(theme, _luck).with_looks(middle, _quarters))
-	for i in things.size():
+	_own_looks.x = looks.size()
+	_own_sheets.x = sheets.size()
+	for thing in _put_looks(theme):
+		restless.append_array(thing.restless)
+
+
+## Returns those things that there is space for.
+func _put_looks(theme: DepthTheme) -> Array[Thing]:
+	var furnisher := Furnisher.new(theme, _luck).with_looks(middle, _quarters)
+	furnisher.turned_to = turned_to
+	var all := purpose.put_together(furnisher)
+	var things: Array[Thing] = []
+	for i in all.size():
 		if not _left_out.has(i):
-			looks.append_array(things[i].looks)
-			sheets.append_array(things[i].sheets)
+			things.append(all[i])
+			looks.append_array(all[i].looks)
+			sheets.append_array(all[i].sheets)
+	_own_looks.y = looks.size()
+	_own_sheets.y = sheets.size()
+	return things
+
+
+## Nobody has looked for a while, and now everything that has a face looks there, and words say something
+## else. Or it is nowhere, and all of it is as it was. Nothing that somebody can run into ever changes.
+func turn_to(at: Vector3, theme: DepthTheme) -> void:
+	turned_to = at
+	for word in words:
+		word.write(at != Vector3.INF, RandomNumberGenerator.new())
+	if purpose == null:
+		return
+	var other_looks := looks.slice(_own_looks.y)
+	var other_sheets := sheets.slice(_own_sheets.y)
+	looks.resize(_own_looks.x)
+	sheets.resize(_own_sheets.x)
+	_put_looks(theme)
+	looks.append_array(other_looks)
+	sheets.append_array(other_sheets)
 
 
 func clear_out() -> void:

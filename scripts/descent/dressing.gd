@@ -37,6 +37,27 @@ const STORIES: Array[Array] = [
 	["IT DREAMS\nUS", "IT HAS\nNO END", "THEY CALLED\nIT HEARD", "IT IS NOT\nBELOW US", "IT KNOWS\nYOUR NAME"],
 ]
 const TOLD := 3
+## Once nobody has looked for a while, somebody else has written there. What stands in the first room
+## tells how to stay alive, so it stays until somebody has done something on that floor.
+const LATER := {
+	"THEY ARE\nASLEEP": "IT HEARD\nYOU", "ONE OF\nTHEM MOVES": "LEAVE IT\nDARK", "IT THROWS\nITS HEAD": "STOP",
+	"LET IT HIT\nTHE WALL": "PLEASE\nSTOP", "IT IS\nBELOW US": "THANK\nYOU",
+	"DO NOT\nSTARE": "LOOK\nAT IT", "IT HATES\nTHE LIGHT": "IT SEES\nYOU", "LOOK\nBEHIND YOU": "TOO LATE",
+	"WE WERE\nSEVEN": "WE ARE\n%s", "FIVE OF US\nGO ON": "COME\nWITH US", "FOUR OF US\nGO ON": "STAY\nWITH US",
+	"THREE OF US\nGO ON": "IT IS\nWARM HERE", "ONE OF US\nSTILL WALKS": "IT IS\nBEHIND YOU", "WE WOKE IT": "YOU DID",
+	"NOBODY\nWENT HOME": "YOU ARE\nHOME", "IT BEGAN\nBELOW US": "COME\nDOWN", "THE SAME\nDREAM AGAIN": "YOU ARE\nASLEEP",
+	"DO YOU\nHEAR IT TOO": "YOU HEAR\nIT TOO", "IT TALKS IF\nYOU SLEEP": "IT TALKS\nTO YOU",
+	"THE CRATES\nCOME BACK\nEMPTY": "YOU WILL\nNOT COME\nBACK", "IT WANTS\nMORE": "MORE", "NOW IT\nWANTS US": "IT WANTS\nYOU",
+	"IT LIKES\nTHEM ALIVE": "IT LIKES\nYOU", "WHO SIGNED\nFOR THIS": "YOU\nSIGNED",
+	"THEY LEFT\nTHEIR SHOES": "LEAVE\nYOUR SHOES", "NOBODY\nCAME BACK": "YOU CAME\nBACK", "THEY SANG\nALL NIGHT": "SING",
+	"THE WATER\nKNOWS US": "IT KNOWS\nYOU", "I DID NOT\nWASH": "WASH",
+	"KEEP IT\nWARM": "IT IS\nWARM", "THESE ARE\nNOT PIPES": "THEY\nMOVE", "WE ARE\nINSIDE IT": "YOU ARE\nIN IT",
+	"EACH LIGHT\nWAKES IT": "ONE MORE\nLIGHT", "IT TURNS\nIN ITS SLEEP": "IT DOES\nNOT SLEEP",
+	"IT DREAMS\nUS": "IT DREAMS\nYOU", "IT HAS\nNO END": "NO END", "THEY CALLED\nIT HEARD": "IT CALLS\nYOU",
+	"IT IS NOT\nBELOW US": "LOOK\nUP", "IT KNOWS\nYOUR NAME": "IT SAYS\nYOUR NAME",
+}
+## So many are down there together with all of you, by how many you are.
+const NOW_WE_ARE: Array[String] = ["EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE"]
 ## How high the letters are, in metres, where the lowest row stands, and how thick the lines are.
 const LETTERS := 0.34
 const WORDS_AT := 1.35
@@ -68,8 +89,19 @@ class Figure:
 
 class Word:
 	var text := ""
+	## What it says once nobody has looked for a while.
+	var later := ""
 	## Where it is on the wall: the middle of its lowest row.
 	var place := Transform3D.IDENTITY
+	var strokes: Array[Sheet] = []
+
+	func write(is_later: bool, chance: RandomNumberGenerator) -> void:
+		strokes.clear()
+		for line in Scrawl.lines_of(later if is_later else text, LETTERS, chance):
+			strokes.append(Sheet.strip(place, line.from, line.to, THICK, PAINT))
+			if chance.randf() < RUNS:
+				var low := line.from if line.from.y < line.to.y else line.to
+				strokes.append(Sheet.strip(place, low, low - Vector2(0.0, chance.randf_range(0.08, RUNS_DOWN)), THICK * 0.35, PAINT))
 
 
 var figures: Array[Figure] = []
@@ -140,6 +172,7 @@ func _add_figure(pose: Pose, at: Vector3, yaw: float) -> void:
 	one.yaw = yaw
 	one.variant = _chance.randi() % 4
 	figures.append(one)
+	_plan.room_at(at).restless.append(at)
 
 
 func _put_statue(room: RoomPlan) -> bool:
@@ -210,14 +243,15 @@ func _tell(texts: Array) -> void:
 func _write(text: String, place: Transform3D) -> void:
 	var word := Word.new()
 	word.text = text
+	word.later = LATER[text]
+	if "%s" in word.later:
+		word.later %= NOW_WE_ARE[clampi(_plan.people, 1, NOW_WE_ARE.size()) - 1]
 	word.place = place.translated_local(Vector3.UP * WORDS_AT)
+	word.write(false, _chance)
 	words.append(word)
-	var sheets := _plan.room_at(place * Vector3.BACK).sheets
-	for line in Scrawl.lines_of(text, LETTERS, _chance):
-		sheets.append(Sheet.strip(word.place, line.from, line.to, THICK, PAINT))
-		if _chance.randf() < RUNS:
-			var low := line.from if line.from.y < line.to.y else line.to
-			sheets.append(Sheet.strip(word.place, low, low - Vector2(0.0, _chance.randf_range(0.08, RUNS_DOWN)), THICK * 0.35, PAINT))
+	var room := _plan.room_at(place * Vector3.BACK)
+	room.words.append(word)
+	room.restless.append(word.place.origin)
 
 
 # --- Walls ----------------------------------------------------------------

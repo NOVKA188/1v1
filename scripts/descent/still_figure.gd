@@ -15,8 +15,11 @@ const LIGHT_AT := Vector3(0.62, 0.05, -0.35)
 
 static var _skins: Dictionary[Color, ShaderMaterial] = {}
 
+var figure: Dressing.Figure
 
-func _init(figure: Dressing.Figure) -> void:
+
+func _init(who: Dressing.Figure) -> void:
+	figure = who
 	position = figure.at
 	rotation.y = figure.yaw
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -40,6 +43,16 @@ func _init(figure: Dressing.Figure) -> void:
 		material_override = _skin_in(CLOTHES)
 		PlainShapes.box(self, Vector3(0.07, 0.07, 0.24), LIGHT_AT, PlainShapes.shining(LIGHT))
 		PlainShapes.lamp(self, LIGHT, LIGHT_REACH, LIGHT_STRENGTH, LIGHT_AT + Vector3.UP * 0.35)
+
+
+## Somebody has turned their back on it. A statue looks there from now on, and of all others only the
+## light is left. Or it is nowhere, and all of them are as they were.
+func turn_to(at: Vector3) -> void:
+	var has_changed := at != Vector3.INF
+	if figure.pose == Pose.STATUE:
+		rotation.y = atan2(position.x - at.x, position.z - at.z) if has_changed else figure.yaw
+	else:
+		multimesh.visible_instance_count = 0 if has_changed else -1
 
 
 static func _skin_in(color: Color) -> ShaderMaterial:

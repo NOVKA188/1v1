@@ -94,10 +94,8 @@ static func _hair(f: Furnisher, it: Thing) -> void:
 
 
 static func _shoes(f: Furnisher, it: Thing, at: Vector3, yaw: float) -> void:
-	var turned := Basis(Vector3.UP, yaw + f.some(-0.12, 0.12))
-	var color: Color = f.pick([BLACK, Color("4a3324"), Color("5a5650"), Color("3a2626")])
-	for x: float in [-0.075, 0.075]:
-		it.look(at + turned * Vector3(x, 0.0, 0.0), Vector3(0.1, 0.07, 0.28), color, 0.0, yaw)
+	var spin := f.some(-0.12, 0.12)
+	f.shoes(it, at, yaw, f.pick([BLACK, Color("4a3324"), Color("5a5650"), Color("3a2626")]), spin)
 
 
 static func _strands(f: Furnisher, it: Thing, from: Vector3, count: int, long: float) -> void:
@@ -148,6 +146,7 @@ static func _pool(f: Furnisher) -> void:
 			var a := i * TAU / 10.0
 			var b := (i + 1) * TAU / 10.0
 			ring.rod(Vector3(cos(a) * 0.32, 1.6 + sin(a) * 0.32, 0.08), Vector3(cos(b) * 0.32, 1.6 + sin(b) * 0.32, 0.08), 0.13, WHITE if i % 5 else RED)
+	f.footprints(Vector3.ZERO, WATER)
 
 
 # --- Showers --------------------------------------------------------------
@@ -168,12 +167,14 @@ static func _showers(f: Furnisher) -> void:
 		for z: float in [-1.6, 1.6]:
 			var drain := f.loose(Vector3(x, 0.0, z), 0.0)
 			drain.top(Vector3(0.0, 0.003, 0.0), Vector2(0.34, 0.34), BLACK)
+			drain.that_changes()
 			if f.luck(0.55):
-				_strands(f, drain, Vector3(0.0, 0.005, 0.0), 11, 2.0)
+				_strands(f, drain, Vector3(0.0, 0.005, 0.0), 11, 3.2 if f.has_changed() else 2.0)
 	for side in 4:
 		var soap := f.against(side, f.pick([-4.2, 4.2]), 1.0)
 		soap.look(Vector3(0.0, 1.1, 0.1), Vector3(0.7, 0.04, 0.2), STEEL)
 		soap.look(Vector3(-0.15, 1.14, 0.1), Vector3(0.12, 0.05, 0.08), WHITE)
+	f.footprints(Vector3(1.5, 0.0, 1.6), WATER)
 
 
 # --- Changing room --------------------------------------------------------
@@ -202,17 +203,21 @@ static func _folded(f: Furnisher, it: Thing, at: Vector3) -> void:
 		it.look(at + Vector3.UP * i * 0.06, Vector3(0.36, 0.06, 0.3), f.pick(CLOTHES), 0.0, f.some(-0.15, 0.15))
 
 
-## So many of them side by side, each half a metre wide. Their backs are at that place.
+## So many of them side by side, each half a metre wide. Their backs are at that place. Those that are
+## shut do not stay so.
 static func _lockers(f: Furnisher, it: Thing, on: Transform3D, count: int, deep: float) -> void:
 	it.solid(on * Vector3(0.0, 0.0, deep * 0.5), Vector3(count * 0.5, 2.0, deep), BLUE).with_trim()
+	it.that_changes(on * Vector3(0.0, 1.0, deep))
 	for i in count:
 		var x := (i + 0.5 - count * 0.5) * 0.5
 		var face := on.translated_local(Vector3(x, 0.0, deep))
 		var turned := on.basis.get_euler().y
-		if f.luck(0.22):
+		var was_open := f.luck(0.22)
+		if was_open or f.has_changed():
 			it.front(face * Vector3(0.0, 1.0, 0.004), Vector2(0.44, 1.84), BLACK, 0.0, turned)
-			it.look(face * Vector3(0.0, 0.75, 0.02), Vector3(0.3, 0.95, 0.05), f.pick(CLOTHES))
-			it.look(face * Vector3(-0.25, 0.08, 0.2), Vector3(0.03, 1.84, 0.42), BLUE.lightened(0.08), 0.0, turned + f.some(-0.4, 0.2))
+			if was_open:
+				it.look(face * Vector3(0.0, 0.75, 0.02), Vector3(0.3, 0.95, 0.05), f.pick(CLOTHES))
+			it.look(face * Vector3(-0.25, 0.08, 0.2), Vector3(0.03, 1.84, 0.42), BLUE.lightened(0.08), 0.0, turned + (f.some(-0.4, 0.2) if was_open else f.wild(-0.4, 0.2)))
 			continue
 		it.look(face * Vector3(0.0, 0.08, 0.005), Vector3(0.45, 1.84, 0.02), BLUE.lightened(0.05))
 		for slit in 3:
@@ -247,8 +252,11 @@ static func _sheet(f: Furnisher, line: Thing, x: float, wide: float) -> void:
 	var color := CLOTH.lerp(PALE, f.some(0.0, 0.7)).darkened(f.some(0.0, 0.15))
 	for part in 3:
 		line.look(Vector3(x + (part - 1) * wide / 3.0, 2.31 - high, f.some(-0.03, 0.03)), Vector3(wide / 3.0 + 0.01, high, 0.025), color, 0.0, (part - 1) * f.some(-0.1, 0.1))
-	if f.luck(0.2):
-		for side: float in [0.0, PI]:
+	line.that_changes(Vector3(x, 0.8, 0.0))
+	if f.luck(0.2) or f.has_changed():
+		# Later on it is on all of them, on the side that somebody sees who comes back.
+		var towards_you := 0.0 if line.seen_from_it(f.turned_to).z > 0.0 else PI
+		for side: float in [towards_you] if f.has_changed() else [0.0, PI]:
 			f.omen(line, Transform3D(Basis(Vector3.UP, side), Vector3(x, 1.35, 0.055 if side == 0.0 else -0.055)), 0.45, 0.05, PAINT)
 
 
@@ -264,7 +272,7 @@ static func _washer(f: Furnisher, side: int, along: float) -> void:
 # --- Sauna ----------------------------------------------------------------
 
 
-## The stones are still hot.
+## The stones are still hot, and some time they are hotter.
 static func _sauna(f: Furnisher) -> void:
 	for side in [0, 1, 3]:
 		for along: float in [-3.5, 3.5]:
@@ -279,12 +287,19 @@ static func _sauna(f: Furnisher) -> void:
 		var turned := Basis(Vector3.UP, way * PI * 0.5)
 		for slit in 3:
 			oven.front(turned * Vector3(0.0, 0.2 + slit * 0.18, 0.702), Vector2(0.9, 0.05), Color("ff6a2a"), 0.9, way * PI * 0.5)
+	oven.that_changes(Vector3.UP * 0.8)
 	for i in 16:
-		var stone := f.some(0.16, 0.34)
-		oven.look(Vector3(f.some(-0.5, 0.5), 0.78, f.some(-0.5, 0.5)), Vector3(stone, stone * 0.7, stone), Color("3d3936").lerp(Color("5c2f22"), f.some(0.0, 1.0)), f.some(-0.4, 0.4), f.some(0.0, TAU))
+		var size := f.some(0.16, 0.34)
+		var at := Vector3(f.some(-0.5, 0.5), 0.78, f.some(-0.5, 0.5))
+		var hot := f.some(0.0, 1.0)
+		var stone := oven.look(at, Vector3(size, size * 0.7, size), Color("3d3936").lerp(Color("5c2f22"), hot), f.some(-0.4, 0.4), f.some(0.0, TAU))
+		if f.has_changed():
+			stone.paint = Color("ff6a2a")
+			stone.glow = 0.25 + hot * 0.45
 	var bucket := f.loose(Vector3(1.3, 0.0, 1.1), 0.0)
 	bucket.round_look(Vector3.ZERO, 0.34, 0.3, WOOD)
 	bucket.bar(Vector3(0.0, 0.2, 0.0), Vector3(0.3, 0.55, 0.1), 0.035, WOOD.lightened(0.1))
+	f.footprints(Vector3(1.0, 0.0, 0.0), WATER)
 
 
 # --- Tubs -----------------------------------------------------------------
@@ -304,12 +319,15 @@ static func _tubs(f: Furnisher) -> void:
 		it.rod(Vector3(0.0, 0.6, -0.95), Vector3(0.0, 0.95, -0.95), 0.05, STEEL)
 		it.rod(Vector3(0.0, 0.93, -0.95), Vector3(0.0, 0.9, -0.72), 0.05, STEEL)
 		if i == taken:
-			# Whoever lies in it has one arm out of the water.
-			it.rod(Vector3(0.36, 0.6, 0.35), Vector3(0.56, 0.66, 0.3), 0.11, SKIN)
-			it.rod(Vector3(0.56, 0.68, 0.3), Vector3(0.6, 0.2, 0.26), 0.1, SKIN)
-			it.top(Vector3(0.66, 0.003, 0.2), Vector2(0.5, 0.7), WATER, 0.3)
+			# Whoever lies in it has one arm out of the water, and then gets out.
+			it.that_changes(Vector3(0.6, 0.4, 0.3))
+			if not f.has_changed():
+				it.rod(Vector3(0.36, 0.6, 0.35), Vector3(0.56, 0.66, 0.3), 0.11, SKIN)
+				it.rod(Vector3(0.56, 0.68, 0.3), Vector3(0.6, 0.2, 0.26), 0.1, SKIN)
+			it.top(Vector3(0.66, 0.003, 0.2), Vector2(0.5, 0.7) * (1.6 if f.has_changed() else 1.0), WATER, 0.3)
 		if f.luck(0.6):
 			_curtain(f, it, f.pick([-0.75, 0.75]))
+	f.footprints(Vector3((taken % 3 - 1) * 3.0 + 0.7, 0.0, -2.0 if taken < 3 else 2.0), WATER)
 
 
 static func _curtain(f: Furnisher, it: Thing, x: float) -> void:
@@ -324,7 +342,7 @@ static func _curtain(f: Furnisher, it: Thing, x: float) -> void:
 # --- Mirrors --------------------------------------------------------------
 
 
-## They have painted over all of them, on both sides.
+## They have painted over all of them, on both sides. It does not help.
 static func _mirrors(f: Furnisher) -> void:
 	for x: float in [-2.0, 2.0]:
 		var it := f.thing(x, 0.0)
@@ -337,10 +355,15 @@ static func _mirrors(f: Furnisher) -> void:
 				it.rod(Vector3(side * 0.12, 1.02, z), Vector3(side * 0.34, 1.0, z), 0.04, STEEL)
 				var on := Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3(side * 0.066, 1.6, z))
 				it.draw(on, [Vector2(-0.75, 0.0), Vector2(0.75, 0.0)], 1.0, Color("5b6d70"))
+				it.that_changes(on.origin)
 				for i in 6:
-					it.draw(on.translated_local(Vector3(0.0, -0.42 + i * 0.165, 0.002 + i * 0.0004)), [Vector2(f.some(-0.72, -0.6), f.some(-0.03, 0.03)), Vector2(f.some(0.55, 0.72), f.some(-0.03, 0.03))], 0.17, BLACK)
+					var paint := PackedVector2Array([Vector2(f.some(-0.72, -0.6), f.some(-0.03, 0.03)), Vector2(f.some(0.55, 0.72), f.some(-0.03, 0.03))])
+					if not f.has_changed():
+						it.draw(on.translated_local(Vector3(0.0, -0.42 + i * 0.165, 0.002 + i * 0.0004)), paint, 0.17, BLACK)
+				if f.has_changed():
+					f.omen(it, on.translated_local(Vector3.BACK * 0.002), 0.42, 0.035, BLACK)
 	var said := f.against(f.pick([0, 2]), 0.0, 3.0)
-	f.words(said, "IT LOOKS\nBACK", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.35, 0.007)), 0.36, PAINT)
+	f.words(said, "IT LOOKS\nBACK", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.35, 0.007)), 0.36, PAINT, "LOOK")
 	for i in 5:
 		f.chair(Vector3(f.pick([-4.0, 0.0, 4.0]) + f.some(-0.4, 0.4), 0.0, f.some(-2.8, 2.8)), f.some(0.0, TAU), BLUE)
 
@@ -364,4 +387,4 @@ static func _basin(f: Furnisher) -> void:
 		for x: float in [-2.75, 2.75]:
 			f.candle(it, turned * Vector3(x, 0.05, 2.75))
 	var said := f.against(0, f.pick([-3.4, 3.4]), 4.4)
-	f.words(said, "WASH\nBEFORE YOU\nGO DOWN", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 0.007)), 0.38, PAINT)
+	f.words(said, "WASH\nBEFORE YOU\nGO DOWN", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3, 0.007)), 0.38, PAINT, "TAKE OFF\nYOUR\nSHOES")

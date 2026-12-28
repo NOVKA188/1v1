@@ -22,6 +22,7 @@ const FROST := Color("8f9ca3")
 const MEAT := Color("5b2f2c")
 const BLOOD := Color("32110e")
 const PAINT := Color("7d2a20")
+const PALE := Color("a3958a")
 
 
 static func purposes() -> Array[Purpose]:
@@ -139,11 +140,18 @@ static func _container(f: Furnisher, x: float, z: float, color: Color, is_open: 
 			for end: float in [-1.0, 1.0]:
 				it.look(Vector3(side * 1.55, 0.05, end * 3.05), Vector3(0.95, 2.4, 0.06), color.darkened(0.15), 0.0, side * end * 0.35)
 		it.solid(Vector3(0.0, 2.5, 0.0), Vector3(2.2, 0.12, 6.0), color).with_trim()
-		# Somebody has scratched it from the inside.
+		# Somebody has scratched it from the inside, and has not stopped.
+		it.that_changes(Vector3(0.0, 1.2, 0.0))
 		for i in 7:
 			var high := f.some(0.7, 1.9)
 			var along := f.some(-2.4, 2.4)
 			it.draw(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-0.92, high, along)), [Vector2.ZERO, Vector2(f.some(0.15, 0.4), f.some(-0.5, -0.2))], 0.02, color.lightened(0.35))
+		for i in 26 if f.has_changed() else 0:
+			var side := -1.0 if i % 2 else 1.0
+			var on := Transform3D(Basis(Vector3.UP, side * PI * -0.5), Vector3(side * 0.92, f.wild(0.5, 2.2), f.wild(-2.6, 2.6)))
+			var stroke := Vector2(f.wild(-0.5, 0.5), f.wild(-0.9, -0.4))
+			for nail in 4:
+				it.draw(on, [Vector2(nail * 0.055, 0.0), Vector2(nail * 0.055, 0.0) + stroke * f.wild(0.8, 1.0)], 0.018, color.lightened(0.45))
 	else:
 		it.solid(Vector3.ZERO, Vector3(2.2, 2.6, 6.0), color).with_trim()
 		for side: float in [-0.35, 0.35]:
@@ -176,7 +184,8 @@ static func _dock(f: Furnisher) -> void:
 		lines.top(Vector3(x, 0.003, -3.0), Vector2(0.14, 6.6), YELLOW.darkened(0.2))
 
 
-## They lead outside, or did once. One of them has been hit from the other side, by something strong.
+## They lead outside, or did once. One of them has been hit from the other side, by something strong. The
+## other one follows.
 static func _big_door(f: Furnisher, x: float, is_bent: bool) -> void:
 	var it := f.against(0, x, 4.4)
 	it.look(Vector3(0.0, 0.0, 0.03), Vector3(4.0, 3.6, 0.06), STEEL)
@@ -185,12 +194,17 @@ static func _big_door(f: Furnisher, x: float, is_bent: bool) -> void:
 	for side: float in [-2.1, 2.1]:
 		it.look(Vector3(side, 0.0, 0.08), Vector3(0.2, 3.7, 0.16), YELLOW)
 	it.look(Vector3(0.0, 3.65, 0.1), Vector3(4.4, 0.3, 0.2), YELLOW)
+	it.that_changes(Vector3(0.0, 1.5, 0.0))
 	if is_bent:
 		for i in 5:
 			var at := Vector3(f.some(-1.4, 1.4), f.some(0.7, 2.3), 0.05)
 			it.look(at, Vector3(f.some(0.5, 0.9), f.some(0.4, 0.7), f.some(0.2, 0.42)), STEEL.lightened(0.08), f.some(-0.4, 0.4), f.some(-0.3, 0.3))
 	else:
-		f.words(it, "NOTHING\nGOES OUT", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.1)), 0.3, PAINT)
+		f.words(it, "NOTHING\nGOES OUT", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.1)), 0.3, PAINT, "NOBODY\nGOES OUT")
+	for i in 7 if f.has_changed() else 0:
+		# Not where the words are.
+		var at := Vector3(f.wild(-1.5, 1.5), f.wild(0.1, 0.6) if i % 2 else f.wild(2.5, 2.9), 0.05)
+		it.look(at, Vector3(f.wild(0.6, 1.1), f.wild(0.4, 0.6), f.wild(0.4, 0.8)), STEEL.lightened(0.08), f.wild(-0.4, 0.4), f.wild(-0.3, 0.3))
 
 
 static func _forklift(f: Furnisher, x: float, z: float) -> void:
@@ -215,7 +229,8 @@ static func _forklift(f: Furnisher, x: float, z: float) -> void:
 # --- Cold room ------------------------------------------------------------
 
 
-## What hangs there is wrapped up, and nobody has written on it what it is.
+## What hangs there is wrapped up, and nobody has written on it what it is. It shows its face to
+## nobody's eyes.
 static func _cold_room(f: Furnisher) -> void:
 	var rails := f.loose(Vector3.ZERO, 0.0)
 	for x: float in [-3.0, 0.0, 3.0]:
@@ -244,12 +259,18 @@ static func _hang_something(f: Furnisher, x: float, z: float) -> void:
 	it.rod(Vector3(0.0, at, 0.0), Vector3(0.0, 3.6, 0.0), 0.05, STEEL)
 	if f.luck(0.4):
 		it.front(Vector3(f.some(-0.1, 0.1), low + 0.8, 0.312), Vector2(0.24, 0.42), MEAT)
+	var yaw := f.yaw(it, Vector3.UP * (low + 1.57), 0.0)
+	if f.has_changed():
+		var face := Transform3D(Basis(Vector3.UP, yaw), Vector3.UP * (low + 1.57))
+		for hole: Array in [[Vector3(-0.09, 0.09, -0.25), Vector2(0.09, 0.11)], [Vector3(0.09, 0.09, -0.25), Vector2(0.09, 0.11)], [Vector3(0.0, -0.11, -0.25), Vector2(0.13, 0.2)]]:
+			it.front(face * hole[0], hole[1], BLACK, 0.0, yaw + PI)
 
 
 # --- Workshop -------------------------------------------------------------
 
 
-## The last thing that they made here is a cage, and it is big enough for somebody.
+## The last thing that they made here is a cage, and it is big enough for somebody. It does not stay
+## empty.
 static func _workshop(f: Furnisher) -> void:
 	for side in [0, 2]:
 		for along: float in [-4.0, 4.0]:
@@ -260,7 +281,10 @@ static func _workshop(f: Furnisher) -> void:
 	f.barrel(-5.0, -2.0, BLUE)
 	var it := f.thing(0.0, 0.0)
 	it.solid(Vector3.ZERO, Vector3(2.0, 0.6, 2.0), WOOD).with_trim()
-	_cage(it, Vector3(0.0, 0.6, 0.0), true)
+	_cage(it, Vector3(0.0, 0.6, 0.0), not f.has_changed())
+	it.that_changes(Vector3(0.0, 0.6, 0.0))
+	if f.has_changed():
+		f.kneeler(it, Vector3(0.0, 0.67, 0.0), 0.0, WHITE.darkened(0.5), false)
 	for i in 14:
 		it.look(Vector3(f.some(-1.8, 1.8), 0.0, f.some(-1.8, 1.8)), Vector3(0.05, 0.03, f.some(0.1, 0.4)), STEEL, 0.0, f.some(0.0, TAU))
 
@@ -309,7 +333,7 @@ static func _tools(f: Furnisher, side: int, along: float) -> void:
 # --- Sorting --------------------------------------------------------------
 
 
-## Everything that comes along there goes the same way.
+## Everything that comes along there goes the same way. Later on somebody has piled it up.
 static func _sorting(f: Furnisher) -> void:
 	for x: float in [-3.0, 1.0]:
 		var it := f.thing(x, 0.0)
@@ -320,9 +344,13 @@ static func _sorting(f: Furnisher) -> void:
 		for i in 5:
 			for side: float in [-0.4, 0.4]:
 				it.look(Vector3(side, 0.0, -3.7 + i * 1.85), Vector3(0.08, 0.62, 0.08), IRON)
+		var pile := 0.84
+		it.that_changes(Vector3(0.0, pile, -3.2)).that_changes(Vector3(0.0, pile, 3.2))
 		for i in 5:
 			if f.luck(0.75):
-				_labelled_box(f, it, Vector3(f.some(-0.08, 0.08), 0.84, -3.2 + i * 1.6))
+				var at := Vector3(f.some(-0.08, 0.08), 0.84, -3.2 + i * 1.6)
+				_labelled_box(f, it, Vector3(at.x, pile, 0.0) if f.has_changed() else at)
+				pile += 0.43
 	var heap := f.thing(4.0, 3.0)
 	heap.solid(Vector3.ZERO, Vector3(2.0, 0.6, 2.0), CARDBOARD).as_core()
 	for i in 9:
@@ -330,9 +358,9 @@ static func _sorting(f: Furnisher) -> void:
 	f.papers(9, Vector2(-5.0, -4.0), Vector2(5.0, 4.0))
 
 
-## The sign stands on each of them.
+## The sign stands on each of them. Somebody has lined them up.
 static func _labelled_box(f: Furnisher, it: Thing, at: Vector3) -> void:
-	var spin := f.some(-0.25, 0.25)
+	var spin := f.some(-0.25, 0.25) * (0.0 if f.has_changed() else 1.0)
 	it.look(at, Vector3(0.62, 0.42, 0.62), CARDBOARD.darkened(f.some(0.0, 0.25)), 0.0, spin)
 	it.top(at + Vector3.UP * 0.422, Vector2(0.36, 0.36), PAPER, spin)
 	f.omen(it, Sheet.on_ground(at + Vector3.UP * 0.424, spin), 0.14, 0.02, BLACK)
@@ -355,6 +383,11 @@ static func _upper_stock(f: Furnisher) -> void:
 		for bar in 8:
 			it.look(Vector3(x - 0.9 + bar * 0.257, 0.05, 5.04), Vector3(0.04, 2.1, 0.04), STEEL)
 		it.look(Vector3(x, 1.1, 5.04), Vector3(2.0, 0.06, 0.05), STEEL)
+		it.that_changes(Vector3(x, 0.0, 5.0))
+		# And none is empty.
+		for hand in 2 if f.has_changed() else 0:
+			for finger in 4:
+				it.look(Vector3(x - 0.9 + (2 + hand * 2) * 0.257 + 0.005 * finger, 1.3 + finger * 0.035 + hand * 0.12, 5.06), Vector3(0.1 - 0.008 * finger, 0.028, 0.05), PALE)
 	var rail := f.thing(3.0, -1.45)
 	for i in 4:
 		rail.look(Vector3(-3.0 + i * 2.0, deck, 0.0), Vector3(0.06, 1.0, 0.06), YELLOW)
@@ -369,8 +402,10 @@ static func _upper_stock(f: Furnisher) -> void:
 # --- Disposal -------------------------------------------------------------
 
 
-## A hole with a crane above it. They let the cage down full, and it came back up empty.
+## A hole with a crane above it. They let the cage down full, and it came back up empty. Nobody is left
+## who could let it down.
 static func _disposal(f: Furnisher) -> void:
+	var cage := Vector3(0.0, -3.4 if f.has_changed() else 1.35, 0.0)
 	f.holes.append(Rect2(-2.5, -2.5, 5.0, 5.0))
 	var pit := f.loose(Vector3.ZERO, 0.0)
 	for side: float in [-1.0, 1.0]:
@@ -380,12 +415,13 @@ static func _disposal(f: Furnisher) -> void:
 		pit.look(Vector3(0.0, 0.0, side * 2.6), Vector3(5.4, 0.1, 0.2), YELLOW)
 	pit.look(Vector3(0.0, 5.6, 0.0), Vector3(0.3, 0.42, 12.9), YELLOW)
 	pit.look(Vector3(0.0, 5.3, 0.0), Vector3(0.7, 0.4, 0.9), IRON)
-	pit.rod(Vector3(0.0, 3.55, 0.0), Vector3(0.0, 5.4, 0.0), 0.06, STEEL)
-	_cage(pit, Vector3(0.0, 1.35, 0.0), true)
+	pit.rod(cage + Vector3.UP * 2.2, Vector3(0.0, 5.4, 0.0), 0.06, STEEL)
+	pit.that_changes(Vector3(0.0, 1.35, 0.0))
+	_cage(pit, cage, true)
 	for i in 5:
-		pit.top(Vector3(f.some(-0.4, 0.4), 1.44, f.some(-0.4, 0.4)), Vector2(0.3, 0.2), BLOOD, f.some(0.0, TAU))
+		pit.top(cage + Vector3(f.some(-0.4, 0.4), 0.09, f.some(-0.4, 0.4)), Vector2(0.3, 0.2), BLOOD, f.some(0.0, TAU))
 	var said := f.against(0, f.pick([-3.6, 3.6]), 3.0)
-	f.words(said, "WE SEND\nIT FOOD", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.6, 0.007)), 0.4, PAINT)
+	f.words(said, "WE SEND\nIT FOOD", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.6, 0.007)), 0.4, PAINT, "IT IS\nHUNGRY")
 	var count := f.against(2, f.pick([-3.6, 3.6]), 3.0)
 	_count_what_went_down(f, count)
 	for at: Vector2 in [Vector2(-5.0, -5.0), Vector2(-4.0, -5.0), Vector2(5.0, 5.0), Vector2(5.0, 4.0)]:

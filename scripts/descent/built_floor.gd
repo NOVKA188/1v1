@@ -30,6 +30,8 @@ var is_alarm := false
 var swell := 0.0
 ## How bright it is in the elevator, from 0 to 1.
 var cabin_light := 1.0
+## So many things are done here.
+var done := 0
 
 var _next := 0
 var _painters: Dictionary[RoomPlan, ArenaPainter] = {}
@@ -61,7 +63,7 @@ func build_next() -> void:
 		block.position -= room.middle
 		painter.add_child(block)
 	if DisplayServer.get_name() != "headless":
-		painter.looks = _looks_of(room)
+		painter.looks = looks_of(room)
 	add_child(painter)
 	_painters[room] = painter
 	_add_lamp(room)
@@ -81,6 +83,7 @@ func build_all() -> void:
 ## alarm, every lamp glows red instead, and it is as old as that, in seconds.
 func shine(share: float, errand: Errand, alarm := 0.0) -> void:
 	is_alarm = alarm > 0.0
+	done = errand.most_done
 	swell = Elevator.swell(alarm)
 	doorman.is_alarm = is_alarm
 	for door in doorman.doors:
@@ -127,6 +130,29 @@ func cut_loose(room: RoomPlan) -> Array[Node3D]:
 	return parts
 
 
+## What there is to look at in there and nothing more. Nobody has to run into it, so one block is enough
+## to draw all of it.
+func looks_of(room: RoomPlan) -> BlockMesh:
+	var mesh := BlockMesh.new()
+	var place := Transform3D(Basis.IDENTITY, -room.middle)
+	for piece in room.looks:
+		mesh.add_plain(piece.shape, place * piece.place(), piece.paint, piece.glow)
+	for sheet in room.sheets:
+		mesh.add_sheet(sheet, place)
+	for word in room.words:
+		for stroke in word.strokes:
+			mesh.add_sheet(stroke, place)
+	return mesh
+
+
+## From now on it looks like this in there, and whoever stands or lies there has changed along with it.
+func swap_looks(room: RoomPlan, looks: BlockMesh) -> void:
+	_painters[room].swap_looks(looks)
+	for figure in get_children():
+		if figure is StillFigure and plan.room_at(figure.position) == room:
+			figure.turn_to(room.turned_to)
+
+
 func refill() -> void:
 	for box in supplies:
 		if not box.is_there():
@@ -140,18 +166,6 @@ func _block(painter: Node3D, at: Vector3, size: Vector3, color: Color) -> ArenaB
 	var block := RoomPiece.new(at, size, color).to_block()
 	painter.add_child(block)
 	return block
-
-
-## What there is to look at and nothing more. Nobody has to run into it, so one block is enough
-## to draw all of it.
-func _looks_of(room: RoomPlan) -> BlockMesh:
-	var mesh := BlockMesh.new()
-	var place := Transform3D(Basis.IDENTITY, -room.middle)
-	for piece in room.looks:
-		mesh.add_plain(piece.shape, place * piece.place(), piece.paint, piece.glow)
-	for sheet in room.sheets:
-		mesh.add_sheet(sheet, place)
-	return mesh
 
 
 ## Everything from here on is seen from the middle of the room.

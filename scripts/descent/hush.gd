@@ -4,7 +4,8 @@ extends Node3D
 ## around you, and now and then something from far away. That comes from where the closest monster
 ## is, so whoever listens knows where to look. Once nobody is left, there is only the air.
 ##
-## Every game has its own. So the others do not hear what you are afraid of, or what is not there.
+## Every game has its own. So the others do not hear what you are afraid of, or what is not there, and
+## what happens behind your back only happens to you.
 
 const HUM_DB := -15.0
 const AIR_DB := -16.0
@@ -25,6 +26,7 @@ var built: BuiltFloor
 var lair: Lair
 var dread := Dread.new()
 var unseen := Unseen.new()
+var behind := Behind.new()
 
 var _echo := Echo.new()
 var _hum := AudioStreamPlayer.new()
@@ -36,7 +38,7 @@ var _turn := 0
 
 func _ready() -> void:
 	_hum.stream = preload("res://audio/depths_loop.wav")
-	for part: Node in [_hum, _air, dread, unseen]:
+	for part: Node in [_hum, _air, dread, unseen, behind]:
 		add_child(part)
 
 
@@ -96,6 +98,7 @@ func _listen(delta: float) -> void:
 	dread.step(who, lair.living, built, lair, delta)
 	if not built.is_alarm and lair.beneath == null:
 		unseen.step(who, lair.living, built, lair, delta)
+		behind.step(who, lair, built, delta)
 
 
 ## Whether there is a wall in between, one of them after the other. In the hall at the bottom there

@@ -20,6 +20,8 @@ const RED := Color("7c2a22")
 const SOOT := Color("120d0c")
 const PAINT := Color("7d2a20")
 const INK := Color("20304d")
+const BLOOD := Color("3d130f")
+const FLESH := Color("6b3238")
 
 
 static func purposes() -> Array[Purpose]:
@@ -47,13 +49,18 @@ static func beside() -> Array[Callable]:
 # --- What more than one of them has ---------------------------------------
 
 
-## Round, with a needle somewhere in its last third, where it is red.
+## Round, with a needle somewhere in its last third, where it is red. Or it is not a gauge at all.
 static func _gauge(f: Furnisher, it: Thing, on: Transform3D, wide: float) -> void:
+	it.that_changes(on.origin)
 	it.rod(on * Vector3(0.0, 0.0, -0.04), on * Vector3(0.0, 0.0, 0.02), wide * 1.05, BLACK)
 	it.rod(on * Vector3(0.0, 0.0, -0.04), on * Vector3(0.0, 0.0, 0.026), wide * 0.86, PAPER.darkened(0.1))
 	var face := on.translated_local(Vector3(0.0, 0.0, 0.024))
+	var needle := Vector2.from_angle(f.some(-0.5, 0.5)) * wide * 0.36
+	if f.has_changed():
+		it.draw(face, Omen.eye(wide * 0.4), wide * 0.055, BLACK)
+		return
 	it.draw(face, [Vector2.from_angle(-0.5) * wide * 0.34, Vector2.from_angle(0.3) * wide * 0.34], wide * 0.08, RED)
-	it.draw(face, [Vector2.ZERO, Vector2.from_angle(f.some(-0.5, 0.5)) * wide * 0.36], wide * 0.05, BLACK)
+	it.draw(face, [Vector2.ZERO, needle], wide * 0.05, BLACK)
 
 
 static func _wheel(it: Thing, on: Transform3D, wide: float) -> void:
@@ -65,24 +72,44 @@ static func _wheel(it: Thing, on: Transform3D, wide: float) -> void:
 			it.bar(on.origin, on * a, 0.035, RED)
 
 
-## Behind bars, and it is still hot in there.
-static func _mouth(it: Thing, on: Transform3D, size: Vector2) -> void:
+## Behind bars, and it is still hot in there. Without them it looks like something else.
+static func _mouth(f: Furnisher, it: Thing, on: Transform3D, size: Vector2) -> void:
+	it.that_changes(on.origin)
 	it.front(on.origin, size + Vector2.ONE * 0.24, BLACK, 0.0, on.basis.get_euler().y)
 	it.front(on * Vector3(0.0, 0.0, 0.004), size, EMBER, 0.85, on.basis.get_euler().y)
+	if f.has_changed():
+		_make_it_look(it, on.translated_local(Vector3(0.0, 0.0, 0.006)), size)
+		return
 	var bars := roundi(size.x / 0.22)
 	for i in bars:
 		var x := (i + 0.5) * size.x / bars - size.x * 0.5
 		it.bar(on * Vector3(x, size.y * -0.5, 0.03), on * Vector3(x, size.y * 0.5, 0.03), 0.07, SOOT)
 
 
+## Its corners go dark, and three slits stay in the middle of it.
+static func _make_it_look(it: Thing, on: Transform3D, size: Vector2) -> void:
+	var half := size * 0.5
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			it.draw(on, [Vector2(x * half.x, y * half.y * 0.55), Vector2(x * half.x * 0.3, y * half.y * 1.12)], half.y * 0.5, BLACK)
+			it.draw(on, [Vector2(x * half.x * 0.94, y * half.y * 0.3), Vector2(x * half.x * 0.7, y * half.y)], half.y * 0.3, BLACK)
+	for slit in 3:
+		var high := half.y * (0.72 if slit == 1 else 0.55)
+		it.draw(on.translated_local(Vector3.BACK * 0.002), [Vector2((slit - 1) * size.x * 0.13, -high), Vector2((slit - 1) * size.x * 0.13, high)], 0.07, BLACK)
+
+
+## Some of it catches fire once nobody looks.
 static func _heap(f: Furnisher, x: float, z: float, wide: float, high: float) -> void:
-	var it := f.thing(x, z)
+	var it := f.thing(x, z).that_changes()
 	it.solid(Vector3.ZERO, Vector3(wide, high, wide), COAL).as_core()
 	for i in roundi(wide * 9.0):
 		var out := sqrt(f.chance.randf()) * wide * 0.55
 		var at := Vector2.from_angle(f.some(0.0, TAU)) * out
 		var size := f.some(0.35, 0.75) * (1.2 - out / wide)
-		it.look(Vector3(at.x, high * (1.0 - out / wide * 1.7) * 0.8, at.y), Vector3(size, size * 0.8, size), COAL.lightened(f.some(0.0, 0.06)), f.some(-0.5, 0.5), f.some(0.0, TAU))
+		var lump := it.look(Vector3(at.x, high * (1.0 - out / wide * 1.7) * 0.8, at.y), Vector3(size, size * 0.8, size), COAL.lightened(f.some(0.0, 0.06)), f.some(-0.5, 0.5), f.some(0.0, TAU))
+		if f.has_changed() and i % 3 == 0:
+			lump.paint = EMBER
+			lump.glow = f.wild(0.2, 0.6)
 	for layer in 4:
 		it.round_look(Vector3(0.0, layer * 0.22 * high, 0.0), wide * (1.05 - layer * 0.25), 0.24 * high, COAL)
 
@@ -145,7 +172,7 @@ static func _furnace(f: Furnisher) -> void:
 	for way in 4:
 		var on := Transform3D(Basis(Vector3.UP, way * PI * 0.5), Vector3.ZERO)
 		if way % 2 == 0:
-			_mouth(it, on.translated_local(Vector3(0.0, 1.0, 1.508)), Vector2(1.5, 1.1))
+			_mouth(f, it, on.translated_local(Vector3(0.0, 1.0, 1.508)), Vector2(1.5, 1.1))
 			_gauge(f, it, on.translated_local(Vector3(0.0, 2.5, 1.55)), 0.5)
 		else:
 			it.rod(on * Vector3(0.0, 2.6, 1.4), on * Vector3(0.0, 2.6, 2.4), 0.5, COPPER)
@@ -176,8 +203,8 @@ static func _tanks(f: Furnisher) -> void:
 		small.rod(Vector3(0.0, 2.5, 0.0), Vector3(0.0, 5.6, 0.0), 0.3, COPPER)
 		small.rod(Vector3(0.0, 3.3, 0.0), Vector3(signf(-at.x) * 4.0, 3.3, 0.0), 0.26, COPPER)
 	for side in 4:
-		var leak := f.against(side, f.pick([-4.6, 4.6]), 1.0)
-		leak.top(Vector3(0.0, 0.003, 0.7), Vector2(0.9, 0.7), RUST.darkened(0.5), f.some(0.0, TAU))
+		var leak := f.against(side, f.pick([-4.6, 4.6]), 1.0).that_changes()
+		leak.top(Vector3(0.0, 0.003, 0.7), Vector2(0.9, 0.7) * (2.4 if f.has_changed() else 1.0), BLOOD if f.has_changed() else RUST.darkened(0.5), f.some(0.0, TAU))
 		leak.solid(Vector3(0.0, 0.0, 0.5), Vector3(0.8, 0.9, 0.8), IRON).with_trim()
 
 
@@ -219,14 +246,16 @@ static func _control_room(f: Furnisher) -> void:
 		var it := f.against(side, f.pick([-3.5, 3.5]), 5.0)
 		it.look(Vector3(0.0, 1.45, 0.02), Vector3(5.0, 1.1, 0.04), WOOD.darkened(0.3))
 		it.front(Vector3(0.0, 2.0, 0.043), Vector2(4.8, 0.95), PAPER)
+		it.that_changes(Vector3(0.0, 2.0, 0.0))
 		var on := Transform3D(Basis.IDENTITY, Vector3(-2.35, 2.0, 0.046))
 		var points := PackedVector2Array()
 		var before := Vector2.ZERO
 		var phase := 0.0
 		for i in 60:
 			var share := i / 59.0
-			phase += 0.28 + share * share * 1.1
-			var next := Vector2(share * 4.7, sin(phase) * (0.08 + 0.3 * share))
+			var fast := 1.0 if f.has_changed() else share
+			phase += 0.28 + fast * fast * 1.1
+			var next := Vector2(share * 4.7, sin(phase) * (0.08 + 0.3 * fast))
 			if i > 0:
 				points.append_array([before, next])
 			before = next
@@ -253,12 +282,19 @@ static func _console(f: Furnisher, x: float, z: float, quarters: int, long: int)
 # --- Pumps ----------------------------------------------------------------
 
 
+## Whatever they pump, it is not always water.
 static func _pumps(f: Furnisher) -> void:
 	for x: float in [-3.0, 0.0, 3.0]:
-		var it := f.thing(x, 0.0)
+		var it := f.thing(x, 0.0).that_changes(Vector3(0.0, 1.0, 0.0))
 		it.solid(Vector3.ZERO, Vector3(1.0, 0.4, 5.0), IRON).with_trim()
 		it.solid(Vector3(0.0, 0.4, 0.0), Vector3(1.0, 1.1, 5.0), RUST).as_core()
-		it.rod(Vector3(0.0, 0.95, -2.3), Vector3(0.0, 0.95, 0.6), 1.0, RED.darkened(0.25))
+		it.rod(Vector3(0.0, 0.95, -2.3), Vector3(0.0, 0.95, 0.6), 1.0, FLESH if f.has_changed() else RED.darkened(0.25))
+		if f.has_changed():
+			it.top(Vector3(0.0, 0.003, -0.6), Vector2(1.9, 3.4), BLOOD, f.wild(-0.1, 0.1))
+			it.top(Vector3(0.2, 0.004, 1.2), Vector2(2.3, 1.9), BLOOD, f.wild(-0.4, 0.4))
+			for vein in 6:
+				var way := Vector3(cos(vein * TAU / 6.0), sin(vein * TAU / 6.0), 0.0) * 0.5
+				it.rod(Vector3(0.0, 0.95, -2.2) + way, Vector3(0.0, 0.95, 0.5) + way.rotated(Vector3.BACK, 0.7), 0.07, BLOOD)
 		for z: float in [-2.3, -0.9, 0.5]:
 			it.rod(Vector3(0.0, 0.95, z - 0.07), Vector3(0.0, 0.95, z + 0.07), 1.12, IRON)
 		it.rod(Vector3(0.0, 0.95, 0.6), Vector3(0.0, 0.95, 1.6), 0.2, STEEL)
@@ -276,7 +312,8 @@ static func _pumps(f: Furnisher) -> void:
 
 ## It draws the air in, holds it, and lets it out again.
 static func _fan_room(f: Furnisher) -> void:
-	var it := f.thing(0.0, 0.0)
+	var turn := 0.95 if f.has_changed() else 0.3
+	var it := f.thing(0.0, 0.0).that_changes(Vector3(0.0, 2.0, 0.0))
 	it.solid(Vector3.ZERO, Vector3(5.0, 4.0, 1.0), IRON).as_core()
 	it.look(Vector3.ZERO, Vector3(5.0, 0.3, 1.0), IRON)
 	it.look(Vector3(0.0, 3.75, 0.0), Vector3(5.0, 0.3, 1.0), IRON)
@@ -288,7 +325,7 @@ static func _fan_room(f: Furnisher) -> void:
 		var b := (i + 1) * TAU / 14.0
 		it.bar(middle + Vector3(cos(a), sin(a), 0.0) * 1.8, middle + Vector3(cos(b), sin(b), 0.0) * 1.8, 0.34, STEEL)
 	for i in 5:
-		var way := Vector3(cos(i * TAU / 5.0 + 0.3), sin(i * TAU / 5.0 + 0.3), 0.0)
+		var way := Vector3(cos(i * TAU / 5.0 + turn), sin(i * TAU / 5.0 + turn), 0.0)
 		for wide: float in [-0.13, 0.0, 0.13]:
 			it.bar(middle + way * 0.3 + way.cross(Vector3.BACK) * wide * 1.2, middle + way * 1.62 + way.cross(Vector3.BACK) * wide * 3.0, 0.2, RUST)
 	it.rod(middle + Vector3.FORWARD * 0.45, middle + Vector3.BACK * 0.45, 0.7, IRON)
@@ -296,8 +333,11 @@ static func _fan_room(f: Furnisher) -> void:
 		var on := Transform3D(Basis(Vector3.UP, side), middle)
 		for i in 5:
 			it.bar(on * Vector3(-2.0 + i, -1.75, 0.5), on * Vector3(-2.0 + i, 1.75, 0.5), 0.04, STEEL)
-	# Whatever it has drawn in lies in front of it.
-	f.papers(8, Vector2(-2.6, 0.7), Vector2(2.6, 2.4))
+	if f.has_changed():
+		it.rod(middle + Vector3.FORWARD * 0.06, middle + Vector3.BACK * 0.06, 3.5, FLESH.darkened(0.35))
+	# Whatever it has drawn in lies in front of it, or behind it if it has let it out again.
+	var out := -3.1 if f.has_changed() else 0.0
+	f.papers(8, Vector2(-2.6, 0.7 + out), Vector2(2.6, 2.4 + out)).that_changes(Vector3(0.0, 0.0, 1.5)).that_changes(Vector3(0.0, 0.0, -1.5))
 	for at: Vector2 in [Vector2(-3.0, 3.0), Vector2(3.0, -3.0)]:
 		var duct := f.thing(at.x, at.y)
 		duct.solid(Vector3.ZERO, Vector3(1.0, 5.6, 1.0), STEEL)
@@ -311,15 +351,18 @@ static func _fan_room(f: Furnisher) -> void:
 # --- Pipes ----------------------------------------------------------------
 
 
-## They go up and down and nobody knows where to.
+## They go up and down and nobody knows where to, or what they are.
 static func _pipes(f: Furnisher) -> void:
 	for at: Vector2 in [Vector2(-3.0, -3.0), Vector2(0.0, -2.0), Vector2(3.0, -3.0), Vector2(-2.0, 1.0), Vector2(2.0, 0.0), Vector2(-3.0, 3.0), Vector2(1.0, 3.0), Vector2(3.0, 3.0)]:
 		var it := f.thing(at.x, at.y)
 		var wide := f.some(0.55, 1.0)
 		var color: Color = f.pick([RUST, COPPER, RUST.darkened(0.3), IRON])
 		it.round_solid(Vector3.ZERO, wide, 6.0, color)
+		it.that_changes(Vector3.UP * 1.5)
 		for i in 3:
 			it.round_look(Vector3(0.0, f.some(0.2, 5.6), 0.0), wide + 0.16, 0.12, IRON)
+		if f.has_changed():
+			_overgrow(f, it, wide)
 		if f.luck(0.5):
 			var yaw := f.some(0.0, TAU)
 			var on := Transform3D(Basis(Vector3.UP, yaw), Vector3(0.0, f.some(1.1, 1.5), 0.0))
@@ -327,10 +370,22 @@ static func _pipes(f: Furnisher) -> void:
 			_wheel(it, on.translated_local(Vector3(0.0, 0.0, wide * 0.5 + 0.21)), 0.5)
 		var way := Vector3.RIGHT if f.luck(0.5) else Vector3.BACK
 		var high := Vector3.UP * f.some(3.2, 5.4)
-		it.rod(high - way * f.some(1.0, 4.0), high + way * f.some(1.0, 4.0), wide * 0.6, color)
+		it.rod(high - way * f.some(1.0, 4.0), high + way * f.some(1.0, 4.0), wide * 0.6, FLESH if f.has_changed() else color)
 	for side in 4:
 		var it := f.against(side, f.pick([-4.6, 4.6]), 2.4)
 		_gauges(f, it)
+
+
+## Something has been growing around it from below.
+static func _overgrow(f: Furnisher, it: Thing, wide: float) -> void:
+	for vein in 3:
+		var way := vein * TAU / 3.0 + f.wild(-0.4, 0.4)
+		var before := Vector3(cos(way), 0.0, sin(way)) * (wide * 0.5 + 0.35)
+		for part in 6:
+			way += f.wild(0.35, 0.8)
+			var next := Vector3(cos(way) * (wide * 0.5 + 0.05), (part + 1) * f.wild(0.42, 0.5), sin(way) * (wide * 0.5 + 0.05))
+			it.rod(before, next, 0.2 - part * 0.022, FLESH.darkened(0.12 * vein))
+			before = next
 
 
 # --- Smelter --------------------------------------------------------------
@@ -347,14 +402,16 @@ static func _smelter(f: Furnisher) -> void:
 		for z: float in [-2.6, 2.6]:
 			it.rod(Vector3(side * 2.65, 0.0, z), Vector3(side * 2.65, 1.0, z), 0.07, STEEL)
 	it.solid(Vector3(0.0, -0.3, 0.0), Vector3(5.0, 0.3, 1.0), IRON).with_trim()
-	# The ladle hangs above it on its chains.
+	# The ladle hangs above it on its chains. Something down there wants it.
 	it.look(Vector3(0.0, 5.9, 0.0), Vector3(0.4, 0.5, 12.9), IRON)
+	var ladle := Vector3(0.0, -0.7 if f.has_changed() else 2.7, -2.0)
+	it.that_changes(Vector3(0.0, 2.7, -2.0))
 	for x: float in [-0.7, 0.7]:
-		it.rod(Vector3(x, 3.9, -2.0), Vector3(x, 5.9, -2.0), 0.08, STEEL)
-	it.round_look(Vector3(0.0, 2.7, -2.0), 1.5, 1.3, IRON)
-	it.round_look(Vector3(0.0, 3.9, -2.0), 1.62, 0.14, STEEL)
-	it.round_look(Vector3(0.0, 2.55, -2.0), 1.0, 0.2, IRON)
-	it.rod(Vector3(0.0, 2.72, -2.0), Vector3(0.0, 2.78, -2.0), 1.3, EMBER).glow = 0.5
+		it.rod(ladle + Vector3(x, 1.2, 0.0), Vector3(x, 5.9, -2.0), 0.08, STEEL)
+	it.round_look(ladle, 1.5, 1.3, IRON)
+	it.round_look(ladle + Vector3.UP * 1.2, 1.62, 0.14, STEEL)
+	it.round_look(ladle + Vector3.DOWN * 0.15, 1.0, 0.2, IRON)
+	it.rod(ladle + Vector3.UP * 0.02, ladle + Vector3.UP * 0.08, 1.3, EMBER).glow = 0.5
 	for at: Vector2 in [Vector2(-5.0, 5.0), Vector2(5.0, -5.0), Vector2(5.0, 5.0)]:
 		var bars := f.thing(at.x, at.y)
 		bars.solid(Vector3.ZERO, Vector3(1.0, 0.6, 1.0), STEEL).as_core()
@@ -382,11 +439,9 @@ static func _boiler_nine(f: Furnisher) -> void:
 			it.bar(from + way * bend * 0.5 + Vector3.UP * 1.1, from + way * bend * 1.5 + Vector3.UP * f.some(1.5, 2.1), 0.3, RUST.darkened(0.25))
 	for i in 11:
 		_crack(f, it, i * TAU / 11.0 + f.some(-0.2, 0.2), f.some(2.4, 4.2))
-	var side := 0
-	var hand := f.against(side, f.pick([-2.6, 2.6]), 4.6)
-	_hand(f, hand, 2.35)
+	_hand(f, f.against(0, f.pick([-2.6, 2.6]), 4.6))
 	var said := f.against(2, f.pick([-3.6, 3.6]), 3.4)
-	f.words(said, "IT TURNED\nOVER", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.007)), 0.4, PAINT)
+	f.words(said, "IT TURNED\nOVER", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.5, 0.007)), 0.4, PAINT, "IT IS\nAWAKE")
 	for at: Vector2 in [Vector2(-5.0, 5.0), Vector2(5.0, 5.0), Vector2(5.0, -4.0)]:
 		f.barrel(at.x, at.y, RED)
 
@@ -405,9 +460,11 @@ static func _crack(f: Furnisher, it: Thing, way: float, long: float) -> void:
 		before = next
 
 
-## Black where it has touched the wall, and as high as two people. It has one finger too many.
-static func _hand(f: Furnisher, it: Thing, middle: float) -> void:
-	var on := Transform3D(Basis.IDENTITY, Vector3(0.0, middle, 0.007))
+## Black where it has touched the wall, and as high as two people. It has one finger too many. Once
+## nobody looks it has slid further down.
+static func _hand(f: Furnisher, it: Thing) -> void:
+	var on := Transform3D(Basis.IDENTITY, Vector3(0.0, 1.3 if f.has_changed() else 2.35, 0.007))
+	it.that_changes(on.origin)
 	for i in 5:
 		var high := -0.85 + i * 0.34
 		it.draw(on, [Vector2(-0.95 + absf(high) * 0.35, high), Vector2(0.95 - absf(high) * 0.35, high)], 0.4, SOOT)
@@ -418,3 +475,5 @@ static func _hand(f: Furnisher, it: Thing, middle: float) -> void:
 			var next := before + way.rotated(f.some(-0.12, 0.12)) * (1.05 - part * 0.2)
 			it.draw(on.translated_local(Vector3(0.0, 0.0, 0.0006 * (i + 1))), [before + way * 0.12, next - way * 0.06], 0.42 - part * 0.09, SOOT)
 			before = next
+		if f.has_changed():
+			it.draw(on, [before, before + Vector2(f.wild(-0.1, 0.1), 1.4)], 0.2, SOOT.lightened(0.05))

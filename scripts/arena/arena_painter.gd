@@ -9,8 +9,10 @@ const SQUARE := 24.0
 
 ## The colour of the edges that somebody can boost off.
 var trim := ArenaBlock.TRIM
-## What it draws along with the blocks around its own place, although nobody can run into it.
+## What it draws along with the blocks although nobody can run into it.
 var looks: BlockMesh
+
+var _loose: MeshInstance3D
 
 
 func _ready() -> void:
@@ -19,7 +21,7 @@ func _ready() -> void:
 		return
 	var pieces := {}
 	if looks:
-		pieces[Vector2i.ZERO] = looks
+		_loose = _draw(looks)
 	for block: ArenaBlock in find_children("*", "ArenaBlock", true, false):
 		var place := global_transform.affine_inverse() * block.global_transform
 		var square := Vector2i(floori(place.origin.x / SQUARE + 0.5), floori(place.origin.z / SQUARE + 0.5))
@@ -28,6 +30,18 @@ func _ready() -> void:
 		if block.visible:
 			pieces[square].add(block, place)
 	for piece: BlockMesh in pieces.values():
-		var shape := MeshInstance3D.new()
-		shape.mesh = piece.finish(trim)
-		add_child(shape, false, Node.INTERNAL_MODE_BACK)
+		_draw(piece)
+
+
+## From now on, what nobody can run into looks like this instead.
+func swap_looks(next: BlockMesh) -> void:
+	looks = next
+	if _loose:
+		_loose.mesh = looks.finish(trim)
+
+
+func _draw(piece: BlockMesh) -> MeshInstance3D:
+	var shape := MeshInstance3D.new()
+	shape.mesh = piece.finish(trim)
+	add_child(shape, false, Node.INTERNAL_MODE_BACK)
+	return shape

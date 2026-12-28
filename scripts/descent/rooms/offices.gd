@@ -18,6 +18,7 @@ const TILE := Color("595e5b")
 const JOINTS := Color("393d3c")
 const INK := Color("20304d")
 const CHALK := Color("c9c6b8")
+const ALARM := Color("ff3b26")
 const LIGHTS: Array[Color] = [Color("5dff8f"), Color("5dff8f"), Color("ffb648"), Color("58c8ff")]
 
 
@@ -123,18 +124,23 @@ static func _desk(f: Furnisher, x: float, z: float, is_on: bool) -> void:
 	for high: float in [0.12, 0.38, 0.64]:
 		it.look(Vector3(1.05, high, -0.5), Vector3(0.6, 0.2, 0.03), f.theme.things[0].lightened(0.12))
 		it.look(Vector3(1.05, high + 0.09, -0.52), Vector3(0.16, 0.03, 0.03), STEEL)
-	_computer(it, Vector3(f.some(-0.5, 0.3), 0.9, 0.14), is_on)
+	_computer(f, it, Vector3(f.some(-0.5, 0.3), 0.9, 0.14), is_on)
 	for i in f.chance.randi_range(1, 4):
 		it.top(Vector3(f.some(-1.3, 1.3), 0.902 + i * 0.001, f.some(-0.35, 0.1)), Vector2(0.21, 0.3), PAPER, f.some(0.0, TAU))
 	it.round_look(Vector3(f.some(0.6, 1.3), 0.9, f.some(-0.3, 0.1)), 0.09, 0.1, f.pick([RED, WHITE, INK]))
 
 
-static func _computer(it: Thing, at: Vector3, is_on: bool) -> void:
+## All of them are on once nobody looks.
+static func _computer(f: Furnisher, it: Thing, at: Vector3, is_on: bool) -> void:
+	it.that_changes(at)
+	is_on = is_on or f.has_changed()
 	it.look(at, Vector3(0.24, 0.02, 0.16), BLACK)
 	it.look(at, Vector3(0.05, 0.16, 0.05), BLACK)
 	it.look(at + Vector3.UP * 0.13, Vector3(0.62, 0.4, 0.05), BLACK)
 	it.front(at + Vector3(0.0, 0.33, -0.028), Vector2(0.56, 0.34), SCREEN if is_on else Color("15191d"), 0.6 if is_on else 0.0, PI)
 	it.look(at + Vector3(0.0, 0.0, -0.36), Vector3(0.44, 0.025, 0.15), BLACK)
+	if f.has_changed():
+		f.omen(it, Transform3D(Basis(Vector3.UP, PI), at + Vector3(0.0, 0.33, -0.03)), 0.15, 0.014, BLACK)
 
 
 ## Nobody has watered it for a long time.
@@ -185,7 +191,7 @@ static func _draw_the_plan(f: Furnisher) -> void:
 	lines.append_array([Vector2(0.0, 2.0), Vector2(0.0, 1.86)])
 	it.draw(on, lines, 0.022, INK)
 	f.omen(it, on.translated_local(Vector3(0.0, 1.45, 0.0)), 0.42, 0.03, RED, 0.02)
-	f.words(it, "HOW BIG", on.translated_local(Vector3(1.25, 1.35, 0.0)), 0.17, INK)
+	f.words(it, "HOW BIG", on.translated_local(Vector3(1.25, 1.35, 0.0)), 0.17, INK, "BIGGER")
 
 
 # --- Kitchen --------------------------------------------------------------
@@ -261,6 +267,7 @@ static func _vending_machine(f: Furnisher, side: int, along: float) -> void:
 # --- Archive --------------------------------------------------------------
 
 
+## Nobody has pulled out all the others.
 static func _archive(f: Furnisher) -> void:
 	for x: float in [-3.0, 0.0, 3.0]:
 		var it := f.thing(x, 0.0)
@@ -269,7 +276,11 @@ static func _archive(f: Furnisher) -> void:
 			for i in 12:
 				it.look(Vector3(side * 0.51, 0.36 + (i % 4) * 0.5, -1.25 + (i / 4) * 1.25), Vector3(0.03, 0.03, 0.14), STEEL)
 			for i in f.chance.randi_range(1, 3):
-				_pulled_drawer(f, it, side, f.chance.randi() % 4 * 0.5, -1.75 + f.chance.randi() % 8 * 0.5)
+				_pulled_drawer(it, side, f.chance.randi() % 4 * 0.5, -1.75 + f.chance.randi() % 8 * 0.5, f.some(0.2, 0.42))
+			it.that_changes(Vector3(side * 0.5, 0.0, 0.0))
+			if f.has_changed():
+				for i in 16:
+					_pulled_drawer(it, side, i / 4 * 0.5, -1.75 + (i % 4 * 2 + i / 4 % 2) * 0.5, f.wild(0.24, 0.46))
 		for i in f.chance.randi_range(1, 3):
 			it.look(Vector3(0.0, 2.0, f.some(-1.6, 1.6)), Vector3(0.42, 0.3, 0.55), Furnisher.CARDBOARD, 0.0, f.some(-0.4, 0.4))
 	for side in 4:
@@ -279,8 +290,7 @@ static func _archive(f: Furnisher) -> void:
 	f.papers(34, Vector2(-5.0, -4.5), Vector2(5.0, 4.5))
 
 
-static func _pulled_drawer(f: Furnisher, it: Thing, side: float, high: float, along: float) -> void:
-	var far := f.some(0.2, 0.42)
+static func _pulled_drawer(it: Thing, side: float, high: float, along: float, far: float) -> void:
 	it.look(Vector3(side * (0.5 + far * 0.5), high + 0.05, along), Vector3(far, 0.36, 0.42), GREEN.lightened(0.06))
 	it.top(Vector3(side * (0.5 + far * 0.5), high + 0.42, along), Vector2(far - 0.06, 0.36), PAPER)
 
@@ -296,7 +306,10 @@ static func _servers(f: Furnisher) -> void:
 			for side: float in [-1.0, 1.0]:
 				for i in 9:
 					var at := Vector3(side * 0.507, 0.25 + i * 0.21, f.some(-1.4, 1.4))
-					it.front(at, Vector2(f.some(0.03, 0.12), 0.025), f.pick(LIGHTS), 1.0, side * PI * 0.5)
+					var wide := f.some(0.03, 0.12)
+					var light: Color = f.pick(LIGHTS)
+					it.front(at, Vector2(wide, 0.025), ALARM if f.has_changed() else light, 1.0, side * PI * 0.5)
+				it.that_changes(Vector3(side * 0.5, 1.0, 0.0))
 			it.rod(Vector3(0.0, 2.2, 0.9), Vector3(0.0, 3.3, 0.9), 0.07, BLACK)
 			it.rod(Vector3(0.2, 2.2, 0.7), Vector3(0.2, 3.3, 0.7), 0.05, INK)
 	var trays := f.loose(Vector3.ZERO, 0.0)
@@ -305,8 +318,10 @@ static func _servers(f: Furnisher) -> void:
 	_watch_it_breathe(f)
 
 
-## One screen shows a line that goes up and down, much too slowly for anybody who sleeps.
+## One screen shows a line that goes up and down, much too slowly for anybody who sleeps. It is not
+## always that slow.
 static func _watch_it_breathe(f: Furnisher) -> void:
+	var breaths := 7.0 if f.has_changed() else 2.0
 	var it := f.against(2, 3.5)
 	it.solid(Vector3(0.0, 0.0, 0.5), Vector3(1.0, 0.9, 0.8), IRON)
 	it.look(Vector3(0.0, 0.9, 0.4), Vector3(0.9, 0.62, 0.08), BLACK)
@@ -314,8 +329,9 @@ static func _watch_it_breathe(f: Furnisher) -> void:
 	var line := PackedVector2Array()
 	for i in 24:
 		for x: float in [i / 24.0, (i + 1) / 24.0]:
-			line.append(Vector2(x * 0.78 - 0.39, 0.17 * pow(absf(sin(x * PI * 2.0)), 3.0) - 0.08))
-	it.draw(Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 0.448)), line, 0.014, LIGHTS[0], 1.0)
+			line.append(Vector2(x * 0.78 - 0.39, 0.17 * pow(absf(sin(x * PI * breaths)), 3.0) - 0.08))
+	it.that_changes(Vector3(0.0, 1.2, 0.448))
+	it.draw(Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 0.448)), line, 0.014, ALARM if f.has_changed() else LIGHTS[0], 1.0)
 
 
 # --- Toilets --------------------------------------------------------------
@@ -334,8 +350,9 @@ static func _toilets(f: Furnisher) -> void:
 		it.look(Vector3(0.0, 0.4, 0.16), Vector3(0.46, 0.4, 0.2), WHITE.lightened(0.15))
 		if i == shut:
 			it.solid(Vector3(0.0, 0.26, 1.5), Vector3(1.9, 1.75, 0.07), GREEN.lightened(0.08))
-			# Somebody stands behind it.
-			for x: float in [-0.14, 0.14]:
+			# Somebody stands behind it, for as long as somebody else looks.
+			it.that_changes(Vector3(0.0, 0.0, 1.3))
+			for x: float in [] if f.has_changed() else [-0.14, 0.14]:
 				it.look(Vector3(x, 0.0, 1.22), Vector3(0.12, 0.1, 0.3), BLACK)
 				it.look(Vector3(x, 0.08, 1.3), Vector3(0.11, 0.5, 0.12), Color("2b2622"))
 		else:
@@ -349,7 +366,7 @@ static func _toilets(f: Furnisher) -> void:
 		sinks.rod(Vector3(x, 0.0, 0.3), Vector3(x, 0.7, 0.3), 0.08, STEEL)
 	var mirror := f.against(2, 0.0, 4.6)
 	mirror.look(Vector3(0.0, 1.25, 0.02), Vector3(4.5, 1.15, 0.04), Color("48565c"))
-	f.words(mirror, "STAY\nAWAKE", Transform3D(Basis.IDENTITY, Vector3(0.7, 1.45, 0.048)), 0.3, Color("7d2a20"))
+	f.words(mirror, "STAY\nAWAKE", Transform3D(Basis.IDENTITY, Vector3(0.7, 1.45, 0.048)), 0.3, Color("7d2a20"), "IT IS\nAWAKE")
 	for side in 2:
 		_somebody_plain(f, side * 2 + 1)
 
@@ -383,7 +400,8 @@ static func _director(f: Furnisher) -> void:
 	desk.top(Vector3(0.1, 0.883, -0.15), Vector2(0.42, 0.3), PAPER)
 	f.omen(desk, Sheet.on_ground(Vector3(0.1, 0.885, -0.15)), 0.12, 0.012, INK)
 	# The big one behind it has turned to the wall.
-	var chair := f.loose(Vector3(0.2, 0.0, -2.4), f.some(-0.3, 0.3))
+	var turn := f.some(-0.3, 0.3)
+	var chair := f.loose(Vector3(0.2, 0.0, -2.4), f.yaw_at(Vector3(0.2, 0.0, -2.4), turn)).that_changes()
 	chair.look(Vector3(0.0, 0.45, 0.0), Vector3(0.62, 0.12, 0.6), RED)
 	chair.look(Vector3(0.0, 0.55, 0.3), Vector3(0.62, 0.95, 0.12), RED)
 	for x: float in [-0.32, 0.32]:
@@ -440,9 +458,7 @@ static func _quiet_room(f: Furnisher) -> void:
 		var yaw := i * TAU / 9.0
 		var way := Vector3.BACK.rotated(Vector3.UP, yaw)
 		f.mattress(way * 2.75, yaw + f.some(-0.07, 0.07), f.pick([RED, INK, GREEN]))
-		var shoes := f.loose(way * f.some(3.95, 4.1) + way.cross(Vector3.UP) * 0.3, yaw)
-		for x: float in [-0.08, 0.08]:
-			shoes.look(Vector3(x, 0.0, 0.0), Vector3(0.1, 0.08, 0.27), BLACK)
+		f.shoes(f.loose(way * f.some(3.95, 4.1) + way.cross(Vector3.UP) * 0.3, 0.0), Vector3.ZERO, yaw, BLACK)
 	for side in 4:
 		for along: float in [-4.5, 4.5]:
 			var it := f.against(side, along)
@@ -452,4 +468,4 @@ static func _quiet_room(f: Furnisher) -> void:
 				for x: float in [-0.85, 0.85]:
 					it.look(Vector3(x, 0.86, 0.5), Vector3(0.07, 0.8, 0.8), STEEL)
 	var said := f.against(0, 0.0, 3.2)
-	f.words(said, "WE ALL HAD\nTHE SAME\nDREAM", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 0.007)), 0.34, Color("7d2a20"))
+	f.words(said, "WE ALL HAD\nTHE SAME\nDREAM", Transform3D(Basis.IDENTITY, Vector3(0.0, 1.2, 0.007)), 0.34, Color("7d2a20"), "NOW YOU\nHAVE IT\nTOO")
