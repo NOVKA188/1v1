@@ -130,6 +130,20 @@ static func lie(shape: MonsterShape) -> void:
 			[Vector3(-0.2, 0.06, 1.06), Vector3(0.24, 0.06, 0.98)], 0.0, Vector3(0.05, 0.0, -0.28))
 
 
+## Taller than any door, with arms down to its knees. It only stands there and looks at you.
+static func loom(shape: MonsterShape) -> void:
+	var neck := Vector3(0.0, 1.92, -0.1)
+	var head := neck + Vector3(0.05, 0.24, -0.1)
+	shape.ball(Part.HEAD, head, 0.15)
+	shape.tube(Part.TRUNK, Vector3(0.0, 1.2, 0.0), neck, 0.09, 0.13)
+	shape.tube(Part.SHOULDERS, neck + Vector3(-0.21, -0.03, 0.0), neck + Vector3(0.21, -0.03, 0.0), 0.07)
+	for side in 2:
+		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
+		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.25, Vector3(out.x * 0.34, 0.62, -0.1), Vector2(0.62, 0.68), out + Vector3(0.0, 0.0, 0.6), Vector3(0.055, 0.045, 0.035))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, Vector3(out.x * 0.08, 1.2, 0.0), Vector3(out.x * 0.13, 0.05, 0.0), Vector2(0.6, 0.6), Vector3.FORWARD, Vector3(0.07, 0.055, 0.045))
+		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.06, 0.02, -0.125), 0.024, 1.0)
+
+
 ## Somebody on two legs, with the same measures as you.
 static func _stand(shape: MonsterShape, hips: Vector3, neck: Vector3, hands: Array[Vector3], feet: Array[Vector3], eyes: float, up := Vector3(0.0, 0.27, -0.02)) -> void:
 	var head := neck + up

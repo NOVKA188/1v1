@@ -135,6 +135,7 @@ static func of(seed_number: int, which: int, how_many := 1, crowd := 1.0, needs 
 	plan.fittings = Fittings.new(plan, plan._chance)
 	if not plan.is_bottom():
 		plan.dressing.add_those_who_were_here()
+		plan.dressing.change_lamps()
 	return plan
 
 

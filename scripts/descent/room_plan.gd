@@ -6,7 +6,7 @@ extends RefCounted
 const Pattern := ArenaBlock.Pattern
 
 enum Kind { EMPTY, DESKS, PILLARS, CHAMBERS, BLOCK, SHELVES, CONTAINERS, GALLERY, HOLE, HALLWAY }
-enum Lamp { NONE, STEADY, FLICKERS }
+enum Lamp { NONE, STEADY, FLICKERS, SWINGS, BURSTS }
 ## The way to each neighbour, as steps from room to room: ahead, right, back, left.
 const SIDES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
 

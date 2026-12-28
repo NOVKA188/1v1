@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Nobody runs into any of it, except for the statues.
 
-enum Pose { STATUE, SITS, LIES }
+enum Pose { STATUE, SITS, LIES, LOOMS }
 
 ## Statues made of stone on each floor, at most so many in one room, and how far they are from each
 ## other and from what there is to do, in metres.
@@ -41,6 +41,9 @@ const DRAGGED := 0.6
 const SCRATCHES := 0.3
 const DAYS := 0.12
 const RUBBLE := 0.4
+## Chance for a lamp that hangs from a cable, and how many burst on each floor.
+const SWINGS := 0.34
+const BURSTS: Array[int] = [1, 1, 2, 2, 3]
 
 
 ## Somebody who will never move again.
@@ -88,6 +91,29 @@ func add_those_who_were_here() -> void:
 	var said := _chance.randi()
 	for i in LOST[_plan.number - 1]:
 		_lose_somebody(LAST_WORDS[(said + i * 5) % LAST_WORDS.size()])
+
+
+## Some lamps swing, and some burst. Those are the ones that shine from the beginning if there are
+## any. Whatever somebody does still brings back a light that stays.
+func change_lamps() -> void:
+	var could_burst: Array[RoomPlan] = []
+	for room in _plan.rooms:
+		if room.lamp == RoomPlan.Lamp.NONE or room == _plan.entry():
+			continue
+		if room.lamp == RoomPlan.Lamp.STEADY and _chance.randf() < SWINGS:
+			room.lamp = RoomPlan.Lamp.SWINGS
+		could_burst.insert(0 if room.has_own_power else could_burst.size(), room)
+	var left: int = BURSTS[_plan.number - 1]
+	for room in could_burst:
+		if left > 0 and (room.part == RoomPlan.ALONE or _count_lamps(room.part) > 1):
+			room.lamp = RoomPlan.Lamp.BURSTS
+			left -= 1
+
+
+## Those of that part which stay.
+func _count_lamps(part: int) -> int:
+	return _plan.rooms.filter(func(room: RoomPlan) -> bool:
+		return room.part == part and room.lamp not in [RoomPlan.Lamp.NONE, RoomPlan.Lamp.BURSTS]).size()
 
 
 # --- Statues, and those who were here -------------------------------------

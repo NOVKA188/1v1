@@ -5,14 +5,20 @@ extends Node3D
 ##
 ## Down there it has no power. Once it gets some, it takes a while until it can go on. Its siren
 ## tells everybody where to run.
+##
+## Nobody can get hurt in it, and on most rides nobody can be quite sure of that.
 
 ## It has arrived, and the gate begins to open.
 signal arrived
+## Everybody on board feels it, from 0 to 1.
+signal jolted(strength: float)
+
+## What happens on the way: nothing, it hangs in the dark while something is at the gate, something
+## runs over its roof, or it hangs right in front of somebody.
+enum Ride { CALM, STUCK, STEPS, SOMEBODY }
 
 const GROUP := &"elevators"
 const GATE_TIME := 0.7
-## Metres that the wall of the shaft goes up on the way, and how thick it is.
-const WAY := 34.0
 const HEIGHT := RoomPlan.DOOR_HEIGHT
 ## The shaft covers the whole door for this part of the ride, from and to.
 const COVERED := Vector2(0.25, 0.75)
@@ -32,6 +38,21 @@ const EMERGENCY := Color("ff3a28")
 const EMERGENCY_GLOW := 0.5
 ## How quickly the light goes and comes, per second.
 const FADES := 5.0
+## It hangs in the shaft for this part of the ride, from and to, so the ride takes that many seconds
+## longer. Somebody who is there can be seen for this part of it.
+const HANGS := Vector2(0.38, 0.68)
+const HANGS_FOR := 2.5
+const SEEN := Vector2(0.46, 0.58)
+const AT_GATE := Vector3(0.0, 1.6, -2.9)
+const GOES_QUICKLY := 26.0
+## The light is back a little before it goes on.
+const LIGHT_AGAIN := 0.05
+## When something runs over the roof, and for how many seconds. With its last step it is gone.
+const RUNS_AT := 0.32
+const RUNS := 1.95
+const LAST_STEP := 1.25
+const ROOF := preload("res://audio/roof_steps.wav")
+const AT_THE_GATE := Unseen.SCRATCHES
 
 ## From 0 while it is shut to 1.
 var gate_open := 0.0
@@ -42,10 +63,12 @@ var has_power := true
 ## Seconds that it takes to start, and that are left of that. 0 if it does not.
 var start_time := 0.0
 var start_left := 0.0
+var shaft := Shaft.new()
 
+var _what := Ride.CALM
+var _progress_before := 0.0
 var _wants_open := false
 var _halves: Array[AnimatableBody3D] = []
-var _shaft := Node3D.new()
 var _light := OmniLight3D.new()
 var _red_light := OmniLight3D.new()
 var _lamp_look := StandardMaterial3D.new()
@@ -64,7 +87,9 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_build_cabin()
 	_build_gate()
-	_build_shaft()
+	shaft.position.z = -3.3
+	shaft.hide()
+	add_child(shaft)
 	_light.light_color = CABIN_LIGHT
 	_light.omni_range = 7.0
 	_light.light_specular = 0.0
@@ -97,16 +122,33 @@ func show_floor(number: int) -> void:
 	_label.text = "-%d" % number if number > 0 else ""
 
 
+## The first one is always calm. After that each of them comes once before one comes again, and
+## every run has another order.
+static func ride_to(number: int, seed_number: int) -> Ride:
+	if number == 1:
+		return Ride.CALM
+	var chance := RandomNumberGenerator.new()
+	chance.seed = hash([seed_number, "rides"])
+	var rides: Array = Ride.values()
+	var order: Array[Ride] = []
+	while rides:
+		order.append(rides.pop_at(chance.randi() % rides.size()))
+	return order[(number - 2) % order.size()]
+
+
 ## Takes that many seconds until the gate opens again.
-func ride(seconds: float) -> void:
+func ride(seconds: float, what := Ride.CALM) -> void:
+	_what = what
+	_progress_before = 0.0
+	shaft.stranger.hide()
 	has_power = true
 	start_left = 0.0
 	_siren.stop()
 	_wants_open = false
 	if gate_open > 0.0:
 		_gate_sound.play()
-	ride_time = seconds
-	ride_left = seconds
+	ride_time = seconds + (HANGS_FOR if _stops() else 0.0)
+	ride_left = ride_time
 	_hum.pitch_scale = 1.0
 	_hum.play()
 
@@ -123,6 +165,19 @@ func progress() -> float:
 ## Nobody can see the floor right now, so it can be swapped.
 func is_covered() -> bool:
 	return is_riding() and progress() > COVERED.x and progress() < COVERED.y
+
+
+func hangs() -> bool:
+	return is_riding() and _stops() and progress() > HANGS.x and progress() < HANGS.y
+
+
+func _stops() -> bool:
+	return _what in [Ride.STUCK, Ride.SOMEBODY]
+
+
+## Not even the light that you carry works.
+func is_dark() -> bool:
+	return hangs() and progress() < HANGS.y - LIGHT_AGAIN
 
 
 ## Something takes the last of its power away.
@@ -163,6 +218,10 @@ func call_back(on: bool) -> void:
 		_bell.play()
 
 
+func _is_run_over() -> bool:
+	return _what == Ride.STEPS and progress() > RUNS_AT and progress() < RUNS_AT + RUNS / ride_time
+
+
 static func holds(at: Vector3) -> bool:
 	return absf(at.x) < ABOARD and absf(at.z) < ABOARD
 
@@ -176,6 +235,7 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	if ride_left > 0.0:
 		ride_left = maxf(ride_left - delta, 0.0)
+		_let_it_happen()
 		if ride_left == 0.0:
 			_hum.stop()
 			_bell.play()
@@ -191,25 +251,81 @@ func _physics_process(delta: float) -> void:
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		_halves[i].position.x = side * (RoomPlan.DOOR * 0.25 + smoothstep(0.0, 1.0, gate_open) * RoomPlan.DOOR * 0.5)
-	_move_shaft()
+	shaft.visible = is_riding()
+	if is_riding():
+		shaft.go_to(_share_of_way())
 	_shine(delta)
 
 
-## It starts and stops softly.
-func _move_shaft() -> void:
-	_shaft.visible = is_riding()
-	if is_riding():
-		_shaft.position.y = -WAY + smoothstep(0.02, 0.98, progress()) * (WAY + HEIGHT)
+## It starts and stops softly, unless something stops it: then it hangs in front of the last door
+## that it comes by.
+func _share_of_way() -> float:
+	var at := progress()
+	if not _stops():
+		return smoothstep(0.02, 0.98, at)
+	var stop := Shaft.share_until(Shaft.DOORS.size() - 1) if _what == Ride.SOMEBODY else 0.5
+	if at < HANGS.x:
+		return pow(at / HANGS.x, 1.5) * stop
+	return lerpf(stop, 1.0, smoothstep(HANGS.y, 0.98, at))
+
+
+## Whatever begins at a certain point of the ride.
+func _let_it_happen() -> void:
+	match _what:
+		Ride.STUCK, Ride.SOMEBODY:
+			if _passes(HANGS.x):
+				_hum.stop()
+				_jolt(0.8, 0.0)
+			elif _passes(HANGS.y):
+				_hum.play()
+				_jolt(0.4, -5.0)
+			elif _passes(SEEN.x) and _what == Ride.STUCK:
+				_play(AT_THE_GATE, 4.0)
+			elif _passes(SEEN.x):
+				shaft.show_stranger()
+				_play(preload("res://audio/sting.wav"), -2.0)
+			elif _passes(SEEN.y):
+				shaft.stranger.hide()
+		Ride.STEPS:
+			if _passes(RUNS_AT):
+				_run_over_roof()
+			elif _passes(RUNS_AT + LAST_STEP / ride_time):
+				jolted.emit(0.3)
+	_progress_before = progress()
+
+
+func _passes(share: float) -> bool:
+	return _progress_before < share and progress() >= share
+
+
+func _jolt(strength: float, volume_db: float) -> void:
+	_play(preload("res://audio/cabin_jolts.wav"), volume_db)
+	jolted.emit(strength)
+
+
+func _play(what: AudioStream, volume_db: float) -> void:
+	Effects.sound(self, AT_GATE, what, volume_db)
+
+
+## From one corner to the other.
+func _run_over_roof() -> void:
+	var corner := Vector3(-1.8, HEIGHT + 0.3, 1.8)
+	var steps := Effects.sound(self, corner, ROOF, 3.0)
+	steps.create_tween().tween_property(steps, ^"position", corner * Vector3(-1.0, 1.0, -1.0), LAST_STEP)
 
 
 ## On the way the light is not quite even, and while it starts it comes and goes.
 func _shine(delta: float) -> void:
 	var wanted := 1.0 if has_power else 0.0
+	var pace := FADES
 	if is_riding():
 		wanted += 0.13 * sin(_time * 17.0) * sin(_time * 7.3)
+		if hangs() or _is_run_over():
+			pace = GOES_QUICKLY
+			wanted = 0.0 if is_dark() else 0.55 + 0.45 * signf(sin(_time * 31.0) + 0.7)
 	elif is_starting():
 		wanted = (1.0 - start_left / start_time) * (0.6 + 0.4 * signf(sin(_time * 23.0) + sin(_time * 7.1)))
-	_glow = lerpf(_glow, wanted, 1.0 - exp(-FADES * delta))
+	_glow = lerpf(_glow, wanted, 1.0 - exp(-pace * delta))
 	_light.light_energy = BRIGHT * _glow
 	_red_light.light_energy = EMERGENCY_GLOW * (1.0 - clampf(_glow, 0.0, 1.0))
 	_lamp_look.albedo_color = CABIN_LIGHT * (0.06 + 0.94 * clampf(_glow, 0.0, 1.0))
@@ -292,26 +408,3 @@ func _add_bar(half: Node3D, at: Vector3, size: Vector3, look: Material) -> void:
 	bar.position = at
 	bar.material_override = look
 	half.add_child(bar)
-
-
-## A long wall with a lamp every few metres. It is only there to be looked at.
-func _build_shaft() -> void:
-	var painter := ArenaPainter.new()
-	for part: RoomPiece in _parts_of_shaft():
-		painter.add_child(part.to_block())
-	_shaft.add_child(painter)
-	_shaft.position.z = -3.3
-	_shaft.hide()
-	add_child(_shaft)
-
-
-func _parts_of_shaft() -> Array[RoomPiece]:
-	var parts: Array[RoomPiece] = []
-	var wall := RoomPiece.new(Vector3.ZERO, Vector3(5.0, WAY, 0.2), Color("4a4540")).with_pattern(ArenaBlock.Pattern.SLABS, Color("332f2b"))
-	wall.solid = false
-	parts.append(wall)
-	var y := 3.0
-	while y < WAY - 1.0:
-		parts.append(RoomPiece.new(Vector3(0.0, y, 0.12), Vector3(1.8, 0.16, 0.06), Color("ffcf8a")).as_light(0.9))
-		y += 5.0
-	return parts

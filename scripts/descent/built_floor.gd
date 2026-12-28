@@ -95,7 +95,7 @@ func light_at(at: Vector3) -> float:
 	var room := plan.room_at(at)
 	if room == null:
 		return cabin_light
-	if lamps.has(room):
+	if lamps.has(room) and not lamps[room].is_broken:
 		return lamps[room].glow
 	return LEAKS * swell if is_alarm else 0.0
 
@@ -220,6 +220,8 @@ func _add_lamp(room: RoomPlan) -> void:
 	var lamp := DepthLamp.new()
 	lamp.color = plan.theme.lamp
 	lamp.flickers = room.lamp == RoomPlan.Lamp.FLICKERS
+	lamp.swings = room.lamp == RoomPlan.Lamp.SWINGS
+	lamp.bursts = room.lamp == RoomPlan.Lamp.BURSTS
 	lamp.height = room.height
 	var aside := ASIDE if room.kind in [RoomPlan.Kind.BLOCK, RoomPlan.Kind.CHAMBERS] else Vector3.ZERO
 	lamp.position = room.middle + aside + Vector3.UP * (room.height - DepthLamp.SIZE.y * 0.5)

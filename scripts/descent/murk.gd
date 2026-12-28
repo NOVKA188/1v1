@@ -52,6 +52,8 @@ var built: BuiltFloor:
 var torch: Torch
 ## There is nobody left to be afraid of.
 var lifts := false
+## What the skins of all guns and figures take on right now.
+var shade := Color.WHITE
 
 var _air: Environment
 var _camera: Camera3D
@@ -149,8 +151,8 @@ func _light_of_torch() -> float:
 	return torch.bounces * torch.power * BY_WALL + torch.flash * BY_SHOT if is_instance_valid(torch) else 0.0
 
 
-## What the shaders of all guns and figures take on.
-static func _light_up(color: Color) -> void:
+func _light_up(color: Color) -> void:
+	shade = color
 	RenderingServer.global_shader_parameter_set(&"light_around", color)
 
 

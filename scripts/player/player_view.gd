@@ -183,6 +183,7 @@ func _ready() -> void:
 	_player.used.connect(_on_used)
 	_player.killed.connect(_on_killed)
 	_player.was_hit.connect(_on_was_hit)
+	_player.shaken.connect(_knock)
 	_player.died.connect(func(_hit: Hit) -> void: _rest = global_position)
 	_player.shot_turned.connect(_on_shot_turned)
 	Settings.changed.connect(_on_settings_changed)

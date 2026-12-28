@@ -28,6 +28,8 @@ signal shot_landed(gun: Gun, where: Trace)
 ## A shot that takes its time went off here.
 signal shot_burst(number: int, at: Vector3)
 signal was_hit(hit: Hit)
+## The ground below them gives a jolt, from 0 to 1.
+signal shaken(strength: float)
 ## Somebody else took a hit from this fighter, and died of it.
 signal landed_hit(target: Target, hit: Hit)
 signal killed(target: Target, hit: Hit)

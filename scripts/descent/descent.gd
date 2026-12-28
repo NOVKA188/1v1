@@ -48,9 +48,10 @@ const MOST_HELP := 2
 ## One part of the next floor comes in so many ticks.
 const BUILDS := 2
 ## Seconds for which the lamps are out when some more of them come, and how weak the light that
-## you carry is then.
+## you carry is then. In a dark elevator it goes out, and it does that quickly, per second.
 const DARK := 1.3
 const WEAK := 0.25
+const QUICKLY := 9.0
 
 
 ## How far a run has come, for the other games.
@@ -144,6 +145,8 @@ func begin(is_descent: bool, decides: bool) -> void:
 		hush.stop()
 		murk.stop()
 		return
+	if not elevator.jolted.is_connected(_on_jolted):
+		elevator.jolted.connect(_on_jolted)
 	hush.begin()
 	murk.begin()
 	for who in everybody():
@@ -282,7 +285,7 @@ func go_down_to(next: int, how_many: int) -> void:
 	plan = FloorPlan.of(seed_number, number, people, Lair.CROWD[Lair.level_of(everybody()[0].rules)], help)
 	elevator.call_back(false)
 	elevator.show_floor(number)
-	elevator.ride(FIRST_RIDE if number == 1 else RIDE)
+	elevator.ride(FIRST_RIDE if number == 1 else RIDE, Elevator.ride_to(number, seed_number))
 	rescue.begin_floor()
 	for who in everybody():
 		if who.decides_hits():
@@ -521,7 +524,16 @@ func _shine(delta: float) -> void:
 		built.shine(power, errand, _alarm_for)
 		built.cabin_light = elevator.light()
 	for torch: Torch in _torches.values():
-		torch.power = move_toward(torch.power, WEAK if _dark_left > 0.0 else 1.0, delta * 4.0)
+		if elevator.is_dark():
+			torch.power = move_toward(torch.power, 0.0, delta * QUICKLY)
+		else:
+			torch.power = move_toward(torch.power, WEAK if _dark_left > 0.0 else 1.0, delta * 4.0)
+
+
+func _on_jolted(strength: float) -> void:
+	for who in everybody():
+		if Elevator.holds(who.position):
+			who.shaken.emit(strength)
 
 
 func _hand_out_torches() -> void:

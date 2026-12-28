@@ -1862,12 +1862,11 @@ def sting():
 
 
 def cabin_jolts():
-    """Something holds the cabin, and lets go again."""
+    """Something holds the cabin."""
     seconds = 0.8
     turn = np.cumsum(np.interp(times(seconds) / seconds, [0.0, 0.3, 1.0], [1250.0, 1750.0, 820.0])) / RATE
     screech = np.tanh((np.sin(2.0 * np.pi * turn) + 0.7 * np.sin(2.0 * np.pi * turn * 1.51)) * 2.0) * flutter(seconds, 60.0, 0.8) * envelope(seconds, 0.03, 0.28)
-    return pressed(mix(punch(0.7, 150, 40, 0.12) * 1.4, ring(1.2, 210.0, 0.25), crack(0.3, 200, 3000, 0.05), later(0.1, screech * 0.4),
-        later(0.8, punch(0.4, 130, 50, 0.07) * 0.8), later(0.8, ring(0.8, 260.0, 0.12) * 0.5)), 2.0)
+    return pressed(mix(punch(0.7, 150, 40, 0.12) * 1.4, ring(1.2, 210.0, 0.25), crack(0.3, 200, 3000, 0.05), later(0.1, screech * 0.4)), 2.0)
 
 
 def roof_steps():
