@@ -87,6 +87,7 @@ func _ready() -> void:
 	sumo.went_by.connect(_on_break_went_by)
 	add_child(sumo)
 	descent.ended.connect(_on_run_ended)
+	descent.slain.connect(_on_slain)
 	descent.rescue.got_up.connect(_on_got_up)
 	add_child(descent)
 	add_child(recorder)
@@ -284,8 +285,9 @@ func _give_places() -> void:
 		who.spawn = places.pop_front()
 
 
-## Everybody back to their start, with a clean score. Nobody moves for that long.
-func start(held := 0.0) -> void:
+## Everybody back to their start, with a clean score. Nobody moves for that long. While you still
+## wait for friends, nothing sets out for the floors below.
+func start(held := 0.0, is_waiting := false) -> void:
 	_is_over = false
 	_hurt_in.clear()
 	for seat in Seat.MOST:
@@ -299,7 +301,7 @@ func start(held := 0.0) -> void:
 	dodgeball.begin(_mode == MatchRules.Mode.DODGEBALL, not Online.is_guest())
 	recorder.begin()
 	sumo.begin(is_sumo())
-	descent.begin(is_descent(), not Online.is_guest())
+	descent.begin(is_descent(), not (is_waiting or Online.is_guest()))
 	scored.emit()
 
 
@@ -490,6 +492,16 @@ func _on_run_ended(_is_won: bool) -> void:
 		online.tell_score()
 
 
+## On the floors below, monsters are what counts, for whoever got them.
+func _on_slain(_who: Monster, hit: Hit) -> void:
+	if hit and is_instance_valid(hit.shooter) and not (_is_over or Online.is_guest()):
+		tally_of(hit.shooter).kills += 1
+		tally_of(hit.shooter).points += 1
+		scored.emit()
+		if online:
+			online.tell_score()
+
+
 ## On the floors below, helping somebody up is what an assist is anywhere else.
 func _on_got_up(_who: Fighter, helper: Fighter) -> void:
 	if helper and not (_is_over or Online.is_guest()):
@@ -543,7 +555,7 @@ func _on_joined(seat: int) -> void:
 
 ## Nothing counts until everybody has closed the menu.
 func _wait_for_friends() -> void:
-	start()
+	start(0.0, true)
 	dodgeball.stop()
 	sumo.stop()
 	descent.stop()

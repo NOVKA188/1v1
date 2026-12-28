@@ -34,6 +34,11 @@ func step(delta: float) -> void:
 	_stand_still(velocity.length_squared() < 1.0)
 
 
+func follow(now: float, delta: float) -> void:
+	super(now, delta)
+	_stand_still(velocity.length_squared() < 1.0)
+
+
 func _hunt(delta: float) -> void:
 	if lair.is_watched(self):
 		velocity = Vector3.ZERO

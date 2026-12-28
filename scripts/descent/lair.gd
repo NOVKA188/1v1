@@ -3,12 +3,19 @@ extends Node3D
 ## Everybody who lives on one floor below. It lets them think one after the other, wakes them,
 ## keeps them apart, and brings some more from behind when nobody expects it.
 
-signal lost(who: Monster, by: Fighter)
+## Somebody did it, or nobody if there is no hit.
+signal lost(who: Monster, hit: Hit)
+## One of them was hit in a game that does not decide about it.
+signal wounded(who: Monster, hit: Hit)
 ## The lights go out, because some more of them are on their way.
 signal sprung
+## The same, but only in the game that decides, and the others have not heard of it yet.
+signal ambushed
 ## What there was to find is there again.
 signal refilled
-signal threw(who: Monster, number: int, from: Vector3, velocity: Vector3)
+signal threw(number: int, from: Vector3, velocity: Vector3)
+## A thrown head has met somebody whom this game decides about, or whom they have sent it to.
+signal burst(number: int, by: Fighter, at: Vector3)
 
 const Opponent := MatchRules.Opponent
 ## Each of them thinks once in so many ticks.
@@ -33,6 +40,8 @@ const OUT_OF_SIGHT := Vector2(12.0, 30.0)
 const TRIES := 60
 ## Somebody sees whatever is this far beside the middle of their view, in degrees.
 const VIEW := 56.0
+## So many of them fit into one packet. If more are awake, they take turns.
+const PICTURES := 16
 ## How many more or fewer there are on each level, and how much they hurt.
 const CROWD := {Opponent.EASY: 0.8, Opponent.MEDIUM: 1.0, Opponent.HARD: 1.15, Opponent.EXTRA_HARD: 1.35}
 const HARM := {Opponent.EASY: 0.6, Opponent.MEDIUM: 0.8, Opponent.HARD: 1.0, Opponent.EXTRA_HARD: 1.3}
@@ -50,22 +59,26 @@ var ways: Ways
 var monsters: Dictionary[int, Monster] = {}
 ## How many times as much as usual they hurt.
 var harm := 1.0
-## This game lets them think and move.
+## This game lets them think and move. If it does not, this tells the time in the pictures of the
+## one that does.
 var decides := true
+var their_clock := Callable()
 ## Everybody on two feet, and those of them whom this game decides about.
 var living: Array[Fighter] = []
 var own: Array[Fighter] = []
 ## Seconds since the gate opened.
 var time := 0.0
+## The numbers of all that are dead.
+var gone: Dictionary[int, bool] = {}
 
 var _is_open := false
 var _next := 0
 var _later: Array[FloorPlan.Spot] = []
 var _first := 0
-var _slain := 0
 var _ambushes := 0
 var _thrown := 0
 var _called := 0
+var _turn := 0
 
 
 ## What is left of the numbers of the menu: whoever wants no computer at all gets the easiest.
@@ -90,7 +103,9 @@ func build_next() -> void:
 	if is_finished():
 		return
 	var spot := plan.monsters[_next]
-	if spot.comes_later:
+	if gone.has(_next):
+		pass
+	elif spot.comes_later:
 		_later.append(spot)
 	else:
 		_first += 1
@@ -115,7 +130,11 @@ func open() -> void:
 
 ## The small ones that somebody called do not count.
 func left() -> int:
-	return plan.monsters.size() - _slain
+	var count := plan.monsters.size()
+	for number: int in gone:
+		if number < plan.monsters.size():
+			count -= 1
+	return count
 
 
 # --- Every tick -----------------------------------------------------------
@@ -136,15 +155,19 @@ func _physics_process(delta: float) -> void:
 			if one.number % THINKS == turn:
 				one.think()
 			one.step(delta)
+	else:
+		var now: float = their_clock.call()
+		for one: Monster in monsters.values():
+			if not one.down:
+				one.follow(now, delta)
 	for one: Monster in monsters.values():
 		if not one.down:
 			one.harm()
 
 
-func lose(who: Monster, by: Fighter) -> void:
-	if who.number < plan.monsters.size():
-		_slain += 1
-	lost.emit(who, by)
+func lose(who: Monster, hit: Hit) -> void:
+	gone[who.number] = true
+	lost.emit(who, hit)
 	get_tree().create_timer(MonsterBody.LIES + MonsterBody.SHRINKS, false).timeout.connect(func() -> void:
 		if is_instance_valid(who):
 			monsters.erase(who.number)
@@ -152,6 +175,29 @@ func lose(who: Monster, by: Fighter) -> void:
 	if left() <= LAST and _later.is_empty():
 		for one: Monster in monsters.values():
 			one.wake(randf() * DAWDLES * 2.0)
+
+
+# --- Between games --------------------------------------------------------
+
+
+## What those who are awake look like right now.
+func pictures(now: float) -> Array[MonsterPicture]:
+	var awake := monsters.values().filter(func(one: Monster) -> bool: return one.is_awake())
+	if awake.size() > PICTURES:
+		_turn = (_turn + PICTURES) % awake.size()
+		awake = (awake.slice(_turn) + awake.slice(0, _turn)).slice(0, PICTURES)
+	var made: Array[MonsterPicture] = []
+	made.assign(awake.map(func(one: Monster) -> MonsterPicture: return one.picture(now)))
+	return made
+
+
+## Whoever is not here yet has just come out of the dark.
+func show_pictures(news: Array[MonsterPicture]) -> void:
+	for picture in news:
+		if not gone.has(picture.number):
+			if not monsters.has(picture.number):
+				bring(picture.number, picture.kind, picture.position)
+			monsters[picture.number].hear(picture)
 
 
 # --- What they know of each other -----------------------------------------
@@ -217,14 +263,24 @@ func keeps_apart(who: Monster) -> Vector3:
 
 
 ## A Thrower lets go of its head.
-func throw_head(who: Monster, from: Vector3, velocity: Vector3) -> void:
+func throw_head(from: Vector3, velocity: Vector3) -> void:
 	_thrown += 1
 	fly_head(_thrown, from, velocity)
-	threw.emit(who, _thrown, from, velocity)
+	threw.emit(_thrown, from, velocity)
 
 
 func fly_head(number: int, from: Vector3, velocity: Vector3) -> void:
-	add_child(ThrownHead.new(number, from, velocity, harm))
+	var head := ThrownHead.new(number, from, velocity, harm)
+	head.met.connect(func(by: Fighter, at: Vector3) -> void: burst.emit(number, by, at))
+	add_child(head)
+
+
+## Null if it has burst already.
+func head_by_number(number: int) -> ThrownHead:
+	for head: ThrownHead in Nearby.all(ThrownHead.GROUP, self):
+		if head.number == number and not head.is_queued_for_deletion():
+			return head
+	return null
 
 
 # --- From behind ----------------------------------------------------------
@@ -234,7 +290,7 @@ func _wait_for_ambush() -> void:
 	if _later.is_empty() or living.is_empty():
 		return
 	var when := AMBUSHES[_ambushes]
-	if _slain < _first * when.x and time < when.y:
+	if gone.size() < _first * when.x and time < when.y:
 		return
 	_ambushes += 1
 	var how_many := ceili(_later.size() * 0.5) if _ambushes < AMBUSHES.size() else _later.size()
@@ -242,6 +298,7 @@ func _wait_for_ambush() -> void:
 		var number := plan.monsters.find(spot)
 		bring(number, spot.kind, place_out_of_sight(spot.at)).wake(randf_range(0.4, 2.0))
 	_later = _later.slice(how_many)
+	ambushed.emit()
 	sprung.emit()
 
 
@@ -250,10 +307,9 @@ func _wait_for_ambush() -> void:
 func call_others(how_many: int) -> void:
 	sprung.emit()
 	refilled.emit()
-	if decides:
-		for i in how_many:
-			_called += 1
-			bring(plan.monsters.size() + _called, MonsterKind.CRAWLER, place_out_of_sight(plan.rooms.back().middle)).wake(1.2 + i * 0.25)
+	for i in how_many if decides else 0:
+		_called += 1
+		bring(plan.monsters.size() + _called, MonsterKind.CRAWLER, place_out_of_sight(plan.rooms.back().middle)).wake(1.2 + i * 0.25)
 
 
 ## Without the Giant, none of them stays on its feet.

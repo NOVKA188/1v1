@@ -18,6 +18,8 @@ enum Say {
 	MOVE, SHOT, LOAD, BURST, HIT, DEATH, PACK, GESTURE, ACCURACY, PAINT, ABILITY, ABILITY_OVER, TURN, CHASE, CARDS,
 	# The host again.
 	ROUND,
+	# On the floors below, the host and then every game about its own fighters.
+	BELOW, BELOW_BY,
 }
 
 const FROM_THE_HOST := {
@@ -38,6 +40,8 @@ const FROM_THE_HOST := {
 	# How a guest who is the admin changes the host's values. More about it in Wishes.
 	Say.TICKET: [TYPE_PACKED_BYTE_ARRAY],
 	Say.ANSWER: [TYPE_INT],
+	# In which match and on which floor, what it is about, and the rest. See DescentPost.
+	Say.BELOW: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_ARRAY],
 }
 const FROM_A_GUEST := {
 	Say.NAME: [TYPE_STRING],
@@ -58,10 +62,10 @@ const ABOUT_A_FIGHTER := {
 	Say.HIT: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_BOOL, TYPE_VECTOR3, TYPE_VECTOR3,
 			TYPE_VECTOR2],
 	# In which match and life, by whom, with what, push, from where, whether it was a special hit
-	# and one without the scope, the kind of place if that was what killed them, and the
-	# times on both clocks.
+	# and one without the scope, the kind of place or of monster if that was what killed them,
+	# and the times on both clocks.
 	Say.DEATH: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_INT,
-			TYPE_VECTOR2],
+			TYPE_INT, TYPE_VECTOR2],
 	Say.PACK: [TYPE_INT, TYPE_INT],
 	# Blade, and whether they wind up for a heavy strike or only show it off.
 	Say.GESTURE: [TYPE_INT, TYPE_INT, TYPE_BOOL],
@@ -84,6 +88,8 @@ const ABOUT_A_FIGHTER := {
 			TYPE_BOOL, TYPE_FLOAT],
 	# In which match, and all the cards that they have by now.
 	Say.CARDS: [TYPE_INT, TYPE_INT, TYPE_PACKED_INT32_ARRAY],
+	# In which match and on which floor, what it is about, and the rest. See DescentPost.
+	Say.BELOW_BY: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_ARRAY],
 }
 ## Pictures of everybody go out every so many ticks, and messages as soon as there are any.
 const EVERY := 2
@@ -129,6 +135,8 @@ var _is_repainted := false
 ## What the others have painted, by their seats, and whether you want to see it.
 var _paints: Dictionary[int, PackedByteArray] = {}
 var _shows_paints := Settings.options.paint_of_others
+## For everything on the floors below.
+var _below: DescentPost
 
 
 func _init(player: Player) -> void:
@@ -141,6 +149,14 @@ func _ready() -> void:
 	_match = get_parent()
 	_sent_rules = Settings.shared_changes()
 	_sent_name = _own_name()
+	_below = DescentPost.new(_match.descent, func(seat: int) -> Fighter: return _fighter_at(seat, null), Online.is_host)
+	_below.said.connect(func(floor_number: int, what: int, rest: Array) -> void:
+		_tell_all([Say.BELOW, _round, floor_number, what, rest]))
+	_below.done.connect(func(who: Fighter, floor_number: int, what: int, rest: Array) -> void:
+		_tell_all([Say.BELOW_BY, who.seat, _round, floor_number, what, rest]))
+	add_child(_below)
+	_match.descent.their_clock = func() -> float: return clock_of(_match.fighters[Seat.FIRST])
+	_match.descent.furnished.connect(watch_packs)
 	for who in _own_fighters():
 		_speak_for(who)
 	watch_packs()
@@ -284,6 +300,9 @@ func tell_how_far(seat: int) -> void:
 	for who in _match.everybody():
 		if who.cards:
 			_tell(_cards_of(who), _contacts[seat])
+	if _match.is_descent():
+		for news in _below.how_far():
+			_tell([Say.BELOW, _round] + news, _contacts[seat])
 
 
 func tell_score() -> void:
@@ -329,10 +348,11 @@ func _speak_for(who: Fighter) -> void:
 	who.shot_turned.connect(func(shot: Projectile, new_number: int, at: Vector3, velocity: Vector3) -> void:
 		_tell_all([Say.TURN, who.seat, shot.shooter.seat, shot.number, new_number, at, velocity]))
 	who.picked.connect(func(_card: int) -> void: _tell_all(_cards_of(who)))
+	_below.watch(who)
 	who.died.connect(func(hit: Hit) -> void:
 		var clocks := hit.clocks if hit.clocks else _clocks(hit.shooter, who)
 		_tell_all([Say.DEATH, who.seat, _round, _life(who), hit.shooter.seat, _cause(hit), hit.push, hit.from,
-				hit.is_special, hit.is_unscoped, hit.place, clocks]))
+				hit.is_special, hit.is_unscoped, hit.place, hit.monster, clocks]))
 
 
 func _on_rocket_went_on(is_ours: bool) -> void:
@@ -427,7 +447,7 @@ func _tell_others(message: Array, seat: int) -> void:
 
 
 ## A guest sends pictures of their own player. A host sends each guest one bundle with
-## those of everybody else.
+## those of everybody else, and of the monsters on the floors below.
 func _send() -> void:
 	var is_time := _ticks % EVERY == 0
 	if is_time:
@@ -435,12 +455,13 @@ func _send() -> void:
 			var picture := Snapshot.of(who, _ticks / Snapshot.TICKS)
 			picture.away = who == _player and _player.hands_off
 			_pictures[who.seat] = [_framed(who.seat, picture.to_bytes())]
+	var below := _below.pictures(_ticks / Snapshot.TICKS) if is_time and Online.is_host else PackedByteArray()
 	for contact: Contact in _contacts.values():
 		if is_time:
 			var piece := contact.paint.next(PAINT_UP_TO - contact.link.waiting())
 			if piece:
 				_tell([Say.PAINT] + piece, contact)
-			contact.link.send(_bundle_for(contact))
+			contact.link.send(_bundle_for(contact) + below)
 		elif contact.has_news:
 			contact.link.send()
 		contact.has_news = false
@@ -463,9 +484,11 @@ func _framed(seat: int, picture: PackedByteArray) -> PackedByteArray:
 
 
 func _on_seen(bundle: PackedByteArray, from: Contact) -> void:
-	for start in range(0, bundle.size() - Snapshot.SIZE, Snapshot.SIZE + 1):
-		var seat := from.seat if Online.is_host else bundle[start]
-		var bytes := bundle.slice(start + 1, start + 1 + Snapshot.SIZE)
+	var next := 0
+	while next + Snapshot.SIZE < bundle.size() and bundle[next] != MonsterPicture.MARK:
+		var seat := from.seat if Online.is_host else bundle[next]
+		var bytes := bundle.slice(next + 1, next + 1 + Snapshot.SIZE)
+		next += Snapshot.SIZE + 1
 		var picture := Snapshot.from_bytes(bytes)
 		var friend := _friend_at(seat)
 		if picture == null or friend == null:
@@ -476,6 +499,8 @@ func _on_seen(bundle: PackedByteArray, from: Contact) -> void:
 			waiting.append(_framed(seat, bytes))
 			if waiting.size() > MOST_PICTURES:
 				waiting.pop_front()
+	if Online.is_guest():
+		_below.show_pictures(bundle.slice(next))
 
 
 # --- Paint ----------------------------------------------------------------
@@ -576,6 +601,8 @@ func _hear_host(message: Array, host: Contact) -> void:
 			host.wishes.ticket = message[1]
 		Say.ANSWER:
 			Settings.borrow(host.wishes.answered(message[1]))
+		Say.BELOW when message[1] == _round and _match.is_descent():
+			_below.hear_host(message[2], message[3], message[4])
 
 
 func _hear_guest(message: Array, guest: Contact) -> void:
@@ -608,12 +635,13 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 		Say.HIT when _is_weapon(message[4]) and message[2] in range(Seat.MOST):
 			_hear_hit(who, message)
 			return false
-		Say.DEATH when message[2] == _round and _can_kill(message[5], message[10]):
+		Say.DEATH when message[2] == _round and _can_kill(message[5], message[10], message[11]):
 			var last := _hit(_fighter_at(message[4], who), message[5], message[6], message[7])
 			last.is_special = message[8]
 			last.is_unscoped = message[9]
 			last.place = message[10]
-			last.clocks = message[11]
+			last.monster = message[11]
+			last.clocks = message[12]
 			who.die_in(message[3] & 255, last)
 		Say.PACK when message[2] in range(_packs().size()):
 			_packs()[message[2]].go_away(from.link.ping * 0.5)
@@ -645,6 +673,8 @@ func _hear_about(who: Friend, message: Array, from: Contact) -> bool:
 			_match.dodgeball.hear(message[3], now, who.ping * 0.5)
 		Say.CARDS when message[2] == _round and Settings.rules.has_cards() and Deck.is_fair(Settings.cards, message[3]):
 			who.show_cards(message[3])
+		Say.BELOW_BY when message[2] == _round and _match.is_descent():
+			return _below.hear_about(who, message[3], message[4], message[5])
 		_:
 			return false
 	return true
@@ -703,10 +733,11 @@ func _is_weapon(cause: int) -> bool:
 	return Hit.new().set_cause(cause, Settings.guns, Settings.abilities)
 
 
-## Something has to have killed them, and be it only the place.
-func _can_kill(cause: int, place: int) -> bool:
-	return place in DeadlyPlace.Kind.values()\
-			and (_is_weapon(cause) or (cause == Hit.NOTHING and place != DeadlyPlace.Kind.NONE))
+## Something has to have killed them, and be it only the place or a monster.
+func _can_kill(cause: int, place: int, monster: int) -> bool:
+	var is_nothing := place == DeadlyPlace.Kind.NONE and monster == Hit.NOTHING
+	return place in DeadlyPlace.Kind.values() and monster in range(Hit.NOTHING, MonsterKind.NAMES.size())\
+			and (_is_weapon(cause) or (cause == Hit.NOTHING and not is_nothing))
 
 
 func _cause(hit: Hit) -> int:

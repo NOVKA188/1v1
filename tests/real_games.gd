@@ -5,8 +5,8 @@ extends SceneTree
 ## That is two of them. With "-- 5" at the end it is five, all against all, in the amusement
 ## park, and each begins on the roller coaster.
 ## With "-- 2 abilities" they have those, too, with "-- 2 dodgeball" only bats and a rocket, with
-## "-- 2 cards" everybody picks a card after each death, and with "-- 2 sumo" they push each other
-## off a ring.
+## "-- 2 cards" everybody picks a card after each death, with "-- 2 sumo" they push each other
+## off a ring, and with "-- 2 descent" they clear floors below together.
 ## It takes over a minute, because they have to run at the speed they have for people.
 
 const Tests := preload("res://tests/run_tests.gd")
@@ -35,7 +35,14 @@ const OTHERS := {
 	"dodgeball": [MatchRules.Mode.DODGEBALL, MatchRules.Map.LAUNCH_SITE],
 	"cards": [MatchRules.Mode.CARDS, MatchRules.Map.YIN_YANG],
 	"sumo": [MatchRules.Mode.SUMO, MatchRules.Map.SKY_PILLAR],
+	"descent": [MatchRules.Mode.DESCENT, MatchRules.Map.FIGURE_EIGHT],
 }
+## Below, they would not get far in a minute. So whoever is left on the first floor falls after
+## so many seconds, and a while later the elevator goes right to the bottom.
+const FIRST_FLOOR := 22.0
+const TO_THE_BOTTOM := 42.0
+## They shoot at monsters that are this close, in metres.
+const IN_RANGE := 18.0
 ## Each goes through all of these, and starts with another pair. This many seconds later
 ## comes the next, with a new life.
 const ABILITIES := [["Grapple", "Swap"], ["Cloak", "Barrier"], ["Shockwave", "Rewind"], ["Blink", "Overdrive"]]
@@ -131,8 +138,12 @@ func _initialize() -> void:
 	var end: float = FIGHT + LONGER_CALM.get(_kind, CALM)
 	while seconds < end:
 		if seconds < FIGHT:
-			_fight(ticks)
-			_bat()
+			if _kind == "descent":
+				_hunt(ticks)
+				_hurry(seconds)
+			else:
+				_fight(ticks)
+				_bat()
 			_take_pair(settings, seconds)
 			if orders and seconds > orders.keys()[0]:
 				var next: float = orders.keys()[0]
@@ -158,6 +169,7 @@ func _initialize() -> void:
 		misses = _misses_in_replay(),
 		ends = _ends_of_rockets(),
 		rounds = _rounds_in_replay(),
+		below = _what_is_below(),
 		mistakes = _mistakes.take(),
 	}
 
@@ -265,6 +277,65 @@ func _bat() -> void:
 	_hold("ability_1", _batter.dashes())
 
 
+## Shoots at the closest monster in sight, and else goes to it through all rooms between. First
+## comes whoever has to be helped up, and in the end the elevator.
+func _hunt(tick: int) -> void:
+	var descent: Descent = _game.descent
+	for action: String in ["fire", "move_forward", "move_left", "move_right", "jump"]:
+		_hold(action, false)
+	if _player.down or descent.phase not in [Descent.Phase.HUNT, Descent.Phase.CLEAR]:
+		return
+	for i in KEYS.size():
+		_hold(KEYS[i], tick % 960 == i * 240)
+	_hold("reload", tick % 480 == 470)
+	var prey := _closest_monster()
+	var goal := prey.position if prey else Vector3.ZERO
+	var fallen: Array = _game.others().filter(func(who: Variant) -> bool: return who.down)
+	if fallen:
+		goal = descent.rescue.place_of(fallen[0])
+	var there: Vector3 = _next_corner(goal) - _player.eyes()
+	if prey and prey.middle().distance_to(_player.eyes()) < IN_RANGE and Trace.is_clear(_player, _player.eyes(), prey.middle()):
+		if not fallen:
+			there = prey.middle() - _player.eyes()
+			_hold("move_left", tick % 160 < 80)
+			_hold("move_right", tick % 160 >= 80)
+		_hold("fire", tick % 200 < 170)
+	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
+	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y) if Input.is_action_pressed("fire") else 0.0, 0.2)
+	_hold("move_forward", Vector2(there.x, there.z).length() > (0.6 if fallen or prey == null else 5.0))
+	_hold("jump", tick % 240 < 12)
+
+
+func _closest_monster() -> Monster:
+	var best: Monster = null
+	for one: Monster in _game.descent.lair.monsters.values():
+		if not one.down and (best == null or one.position.distance_to(_player.position) < best.position.distance_to(_player.position)):
+			best = one
+	return best
+
+
+func _next_corner(goal: Vector3) -> Vector3:
+	var ways: Ways = _game.descent.ways
+	if ways.is_open(_player.position, goal, false):
+		return goal
+	for corner in ways.between(_player.position, goal, false).slice(1):
+		if corner.distance_to(Vector2(_player.position.x, _player.position.z)) > 0.6:
+			return Vector3(corner.x, 0.0, corner.y)
+	return goal
+
+
+func _hurry(seconds: float) -> void:
+	var descent: Descent = _game.descent
+	if _number > 0 or descent.phase != Descent.Phase.HUNT:
+		return
+	if seconds > TO_THE_BOTTOM and descent.number <= FloorPlan.FLOORS:
+		descent.go_down_to(FloorPlan.FLOORS + 1, _game.everybody().size())
+	elif seconds > FIRST_FLOOR and descent.number == 1:
+		for one: Monster in descent.lair.monsters.values():
+			if not one.down:
+				one.die(null)
+
+
 func _take_pair(settings: Variant, seconds: float) -> void:
 	var pair := PackedStringArray(ABILITIES[(_number + int(seconds / NEXT_PAIR)) % ABILITIES.size()])
 	if settings.loadout.abilities != pair:
@@ -288,9 +359,12 @@ func _hold(action: String, on: bool) -> void:
 
 
 ## Nobody gets off a roller coaster without the key to slide, and no rocket may get somebody
-## while the games already look at the score. Nor may the floor go from under them.
+## while the games already look at the score. Nor may the floor go from under them, or any
+## monster go on.
 func _let_go() -> void:
 	_game.dodgeball.stop()
+	if _kind == "descent" and _number == 0 and _game.descent.lair:
+		_game.descent.lair._is_open = false
 	if _kind == "sumo":
 		_game.sumo.rim().hold()
 	for action in InputMap.get_actions():
@@ -373,6 +447,39 @@ func _rounds_in_replay() -> int:
 		return event[1] == Recording.What.ROUND and event[3] >= 0).size()
 
 
+## Which floor it is, who is gone, which boxes are empty, and where everybody is who is awake.
+func _what_is_below() -> Dictionary:
+	var descent: Descent = _game.descent
+	if not descent.is_on():
+		return {}
+	var gone := descent.what_is_gone()
+	gone[0].sort()
+	var places := {}
+	for one: Monster in descent.lair.monsters.values() if descent.lair else []:
+		if one.is_awake():
+			places[one.number] = one.position
+	return {number = descent.number, phase = descent.phase, plan = descent.seed_number, gone = gone, places = places}
+
+
+func _compare_below(all: Array) -> Array[String]:
+	var problems: Array[String] = []
+	var truth: Dictionary = all[0].below
+	var off := 0.0
+	for own: Dictionary in all.slice(1):
+		for what: String in ["number", "phase", "plan", "gone"]:
+			if own.below[what] != truth[what]:
+				problems.append("%s sees another %s below, %s and not %s" % [Seat.NAMES[own.seat], what, own.below[what], truth[what]])
+		for id: int in truth.places:
+			off = maxf(off, truth.places[id].distance_to(own.below.places.get(id, Vector3.INF)))
+	print("Below, they got to floor %d, %d monsters are gone, %d are awake, and one stands up to %.1f cm away from where the host sees it" % [
+			truth.number, truth.gone[0].size(), truth.places.size(), off * 100.0])
+	if off > 0.1:
+		problems.append("They see the monsters in the wrong place")
+	if truth.number <= FloorPlan.FLOORS and truth.phase != Descent.Phase.OVER:
+		problems.append("They did not get to the bottom")
+	return problems
+
+
 ## Each game knows best about its own player, and the host about the score.
 func _compare(all: Array) -> Array[String]:
 	if not all.all(func(seen: Variant) -> bool: return seen is Dictionary):
@@ -437,6 +544,8 @@ func _compare(all: Array) -> Array[String]:
 		print("Rounds in the replays: %s, and points: %d" % [rounds, points])
 		if rounds.any(func(count: int) -> bool: return count != points):
 			problems.append("There is not one point for each round")
+	if _kind == "descent":
+		problems.append_array(_compare_below(all))
 	print("A guest is the admin and wanted %s" % ", ".join(ORDERS.values()))
 	var ping: float = all.map(func(seen: Dictionary) -> float: return seen.ping).max()
 	var silence: float = all.map(func(seen: Dictionary) -> float: return seen.silence).max()

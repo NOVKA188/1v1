@@ -193,6 +193,18 @@ func _look_at(who: Fighter, delta: float, pace: float) -> void:
 # --- In every game --------------------------------------------------------
 
 
+func picture(now: float) -> MonsterPicture:
+	var made := super(now)
+	made.tilt = tilt
+	made.act = act
+	return made
+
+
+func _copy(last: MonsterPicture, next: MonsterPicture, share: float) -> void:
+	tilt = lerpf(last.tilt, next.tilt, share)
+	act = last.act as Act
+
+
 func lamp_at() -> Vector3:
 	return position + Vector3.UP * EYES
 

@@ -4,7 +4,11 @@ extends Node3D
 ## can send it back, and from then on it is after monsters.
 ##
 ## Every game lets its own copy fly, because it never does anything by chance, and only looks
-## whether it meets one of its own fighters.
+## whether it meets one of its own fighters. Once it was sent back, the game of whoever did that
+## looks whether it meets a monster. Either way, all others have to hear of it.
+
+## It burst on somebody: on this fighter, or on whoever they sent it to.
+signal met(who: Fighter, at: Vector3)
 
 const GROUP := &"thrown_heads"
 const DROP := 13.0
@@ -69,8 +73,11 @@ func _physics_process(delta: float) -> void:
 	if turned_by == null:
 		for who: Fighter in Nearby.all(Fighter.GROUP, self):
 			if not who.down and who.decides_hits() and who.distance_to(next) < CLOSE:
+				met.emit(who, next)
 				burst(next, who)
 				return
+	if found.target:
+		met.emit(turned_by, found.point)
 	if found.target or found.normal != Vector3.ZERO or _age > LONGEST:
 		burst(found.point + found.normal * 0.05, found.target)
 		return

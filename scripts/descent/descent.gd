@@ -5,15 +5,18 @@ extends Node3D
 ## of them is gone the elevator goes on. At the bottom waits the biggest of all.
 ##
 ## In an online match the host decides what happens to the elevator and to the monsters. Every
-## game builds the same floors by itself, because all that it takes is a few numbers.
+## game builds the same floors by itself, because all that it takes is a few numbers. What the
+## others hear is a Word whenever the host turns to something else, and what happens on a floor.
 
 enum Phase { OFF, RIDE, HUNT, CLEAR, OVER }
 
 signal turned(to: Phase)
 ## All of the next floor is there, with everybody who lives on it.
 signal furnished
-## A monster is gone, and perhaps somebody did it.
-signal slain(who: Monster, by: Fighter)
+## A monster is gone, and perhaps somebody did it, or there is no hit.
+signal slain(who: Monster, hit: Hit)
+## The lair of a floor is there, before anybody has moved in.
+signal dug(lair: Lair)
 ## All of you are down, or the biggest of them is.
 signal ended(is_won: bool)
 
@@ -38,11 +41,25 @@ const BUILDS := 3
 const DARK := 1.3
 const WEAK := 0.25
 
+
+## How far a run has come, for the other games.
+class Word:
+	var seed_number := 0
+	var number := 0
+	var people := 1
+	var help := 0
+	var phase := Phase.OFF
+	var is_won := false
+	var time := 0.0
+
+
 var phase := Phase.OFF
 ## Which floor it is, counted down from the top.
 var number := 0
 var seed_number := 0
 var people := 1
+## How much more than usual there is to find, from 0 to 2, because things went badly.
+var help := 0
 var is_won := false
 ## Seconds since the first ride began, until it is over.
 var time := 0.0
@@ -52,6 +69,8 @@ var ways: Ways
 var lair: Lair
 var elevator: Elevator
 var rescue := Rescue.new()
+## Tells the time in the pictures that come from the host.
+var their_clock := Callable()
 
 var _decides := false
 ## By the ids of those who carry them, because somebody may leave.
@@ -60,6 +79,11 @@ var _torches: Dictionary[int, Torch] = {}
 var _ready_for := 0.0
 var _hopeless_for := 0.0
 var _dark_left := 0.0
+## Monsters that are gone from this floor, and boxes that are empty, by their numbers.
+var _gone: Dictionary[int, bool] = {}
+var _taken := PackedInt32Array()
+## What the host is up to by now, while the ride here is not over yet.
+var _host_phase := Phase.OFF
 
 
 func _ready() -> void:
@@ -89,6 +113,8 @@ func begin(is_descent: bool, decides: bool) -> void:
 	if decides:
 		seed_number = randi() & 0xffffff
 		go_down_to(1, everybody().size())
+	else:
+		_turn_to(Phase.RIDE)
 
 
 ## Nothing goes on until the next run.
@@ -147,8 +173,7 @@ func _physics_process(delta: float) -> void:
 			_go_on_with_ride()
 		Phase.HUNT:
 			if _decides and lair.left() == 0:
-				_turn_to(Phase.CLEAR)
-				elevator.call_back(not plan.is_bottom())
+				_find_it_clear()
 		Phase.CLEAR:
 			_ready_for = _ready_for + delta if plan.is_bottom() or _are_all_aboard() else 0.0
 			if _decides and _ready_for >= (FALLS if plan.is_bottom() else WAITS):
@@ -172,7 +197,10 @@ func _leave() -> void:
 func go_down_to(next: int, how_many: int) -> void:
 	number = next
 	people = how_many
-	plan = FloorPlan.of(seed_number, number, people, Lair.CROWD[Lair.level_of(everybody()[0].rules)])
+	_gone = {}
+	_taken.clear()
+	_host_phase = Phase.RIDE
+	plan = FloorPlan.of(seed_number, number, people, Lair.CROWD[Lair.level_of(everybody()[0].rules)], help)
 	elevator.call_back(false)
 	elevator.show_floor(number)
 	elevator.ride(FIRST_RIDE if number == 1 else RIDE)
@@ -201,13 +229,20 @@ func _go_on_with_ride() -> void:
 		_change_floor()
 	elif _is_right_floor() and not _is_furnished() and Engine.get_physics_frames() % BUILDS == 0:
 		_build_next()
-	if not elevator.is_riding():
+	if not elevator.is_riding() and number > 0:
 		if not _is_right_floor():
 			_change_floor()
 		while not _is_furnished():
 			_build_next()
 		lair.open()
 		_turn_to(Phase.HUNT)
+		if _host_phase == Phase.CLEAR:
+			_find_it_clear()
+
+
+func _find_it_clear() -> void:
+	_turn_to(Phase.CLEAR)
+	elevator.call_back(not plan.is_bottom())
 
 
 func _is_right_floor() -> bool:
@@ -226,10 +261,13 @@ func _change_floor() -> void:
 	lair = Lair.new(plan, ways)
 	lair.harm = Lair.HARM[Lair.level_of(everybody()[0].rules)]
 	lair.decides = _decides
+	lair.their_clock = their_clock
+	lair.gone = _gone
 	lair.lost.connect(slain.emit)
-	lair.sprung.connect(func() -> void: _go_dark())
+	lair.sprung.connect(go_dark)
 	lair.refilled.connect(built.refill)
 	built.add_child(lair)
+	dug.emit(lair)
 
 
 func _build_next() -> void:
@@ -240,6 +278,8 @@ func _build_next() -> void:
 	else:
 		lair.build_next()
 	if _is_furnished():
+		for i in _taken:
+			built.supplies[i].go_away(INF)
 		furnished.emit()
 
 
@@ -268,10 +308,71 @@ func _finish(won: bool) -> void:
 	ended.emit(won)
 
 
+# --- Between games --------------------------------------------------------
+
+
+func word() -> Word:
+	var said := Word.new()
+	said.seed_number = seed_number
+	said.number = number
+	said.people = people
+	said.help = help
+	said.phase = phase
+	said.is_won = is_won
+	said.time = time
+	return said
+
+
+## Monsters that are gone and boxes that are empty, for somebody who comes later.
+func what_is_gone() -> Array[PackedInt32Array]:
+	var empty := PackedInt32Array()
+	for i in built.supplies.size() if built else 0:
+		if not built.supplies[i].is_there():
+			empty.append(i)
+	return [PackedInt32Array(_gone.keys()), empty]
+
+
+## The host's game has turned to something else, or it tells a newcomer how things are.
+func hear(said: Word) -> void:
+	if not is_on() or _decides:
+		return
+	time = said.time
+	if said.number != number or said.phase == Phase.RIDE:
+		seed_number = said.seed_number
+		help = said.help
+		go_down_to(said.number, said.people)
+	_host_phase = said.phase
+	if said.phase == Phase.OVER:
+		is_won = said.is_won
+		_turn_to(Phase.OVER)
+	elif said.phase == Phase.CLEAR and phase == Phase.HUNT:
+		_find_it_clear()
+
+
+func hear_what_is_gone(monsters: PackedInt32Array, boxes: PackedInt32Array) -> void:
+	for id in monsters:
+		_gone[id] = true
+	_taken = boxes
+
+
+## A monster fell in the host's game. The hit is null if nobody did it.
+func hear_of_end(id: int, hit: Hit) -> void:
+	var one: Monster = lair.monsters.get(id) if lair else null
+	if one and not one.down:
+		one.die(hit)
+	_gone[id] = true
+
+
+## Somebody in another game has hit a monster.
+func hear_of_wound(id: int, hit: Hit) -> void:
+	if _decides and lair and lair.monsters.has(id):
+		lair.monsters[id].take(hit)
+
+
 # --- Light ----------------------------------------------------------------
 
 
-func _go_dark() -> void:
+func go_dark() -> void:
 	_dark_left = DARK
 	Effects.sound(self, Vector3.UP * 2.0, preload("res://audio/lights_out.wav"), 2.0)
 

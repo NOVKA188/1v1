@@ -20,7 +20,7 @@ var height := 5.0
 ## Something else turns all of them down, from 1 to 0.
 var power := 1.0
 
-var _light := SpotLight3D.new()
+var _light: SpotLight3D
 var _look := StandardMaterial3D.new()
 var _glow := 1.0
 var _wanted := 1.0
@@ -38,6 +38,7 @@ func _ready() -> void:
 	tube.material_override = _look
 	tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tube, false, Node.INTERNAL_MODE_BACK)
+	_light = SpotLight3D.new()
 	_light.light_color = color
 	_light.light_specular = 0.0
 	_light.spot_angle = ANGLE

@@ -67,7 +67,7 @@ func _throw() -> void:
 	var from := position + HAND.rotated(Vector3.UP, yaw)
 	var seconds := maxf(from.distance_to(prey.middle()) / SPEED, 0.1)
 	var goal := prey.middle() + _flat(prey.moving()) * seconds * LEAD
-	lair.throw_head(self, from, (goal - from) / seconds + Vector3.UP * ThrownHead.DROP * seconds * 0.5)
+	lair.throw_head(from, (goal - from) / seconds + Vector3.UP * ThrownHead.DROP * seconds * 0.5)
 
 
 func _attack(_delta: float) -> void:

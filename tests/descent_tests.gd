@@ -229,6 +229,8 @@ func _start_floor(number: int) -> void:
 		_descent.go_down_to(number, 1)
 	_descent.elevator.ride(0.05)
 	await _arrive()
+	# Nobody who lives there gets in the way.
+	_descent.lair._is_open = false
 
 
 func _with_a_friend() -> Fighter:

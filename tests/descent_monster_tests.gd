@@ -27,7 +27,7 @@ func _hall(at := Vector3(0.0, 0.0, -12.0), which := FloorPlan.FLOORS + 1) -> voi
 	_lair = Lair.new(_plan, ways)
 	_floor.add_child(_lair)
 	_slain.clear()
-	_lair.lost.connect(func(who: Monster, by: Fighter) -> void: _slain.append([who, by]))
+	_lair.lost.connect(func(who: Monster, hit: Hit) -> void: _slain.append([who, hit.shooter if hit else null]))
 	_target = _friend(at)
 	_lair.open()
 	await _settle()

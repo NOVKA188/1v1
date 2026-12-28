@@ -6,7 +6,8 @@ extends Target
 ## There is no physics body in it. It goes over the heights of the floor plan, so that even a few
 ## dozen of them cost little. The game that decides lets it think and move, and tells the others
 ## where it is and what it is up to. But whether it got somebody, their own game decides: each
-## one looks after its own fighters, so nobody is hurt by anything that they could not see.
+## one looks after its own fighters, so nobody is hurt by anything that they could not see. In the
+## same way the game of whoever shoots decides what they hit, and tells the one that decides.
 
 ## What it is up to. Games send each other these numbers.
 enum State { ASLEEP, HUNT, WARN, ATTACK, REST }
@@ -29,6 +30,8 @@ const CORNER := 0.45
 ## Whoever is this close and in sight wakes it, in metres. Whoever crouches can get closer.
 const WAKES_AT := 9.0
 const WAKES_LOW := 4.0
+## Between two pictures nothing goes further than this, or it was put there.
+const JUMP := 3.0
 
 var kind := MonsterKind.CRAWLER
 ## By this all games know it.
@@ -64,6 +67,8 @@ var _wakes_in := INF
 ## Those that this attack has got already.
 var _got: Array[Fighter] = []
 var _last_push: Hit
+## What the game that decides has said about it, if this is another one.
+var _pictures: Array[MonsterPicture] = []
 
 
 func _init(which: int, id: int, home: Lair) -> void:
@@ -139,6 +144,51 @@ func _rest(_delta: float) -> void:
 
 ## In every game: whether it gets one of those whom this game decides about.
 func harm() -> void:
+	pass
+
+
+## What it looks like right now, for all other games.
+func picture(now: float) -> MonsterPicture:
+	var made := MonsterPicture.new()
+	made.time = now
+	made.number = number
+	made.kind = kind
+	made.state = state
+	made.position = position
+	made.yaw = yaw
+	made.health = health / most_health()
+	return made
+
+
+func hear(news: MonsterPicture) -> void:
+	if _pictures.is_empty() or news.time > _pictures[-1].time:
+		_pictures.append(news)
+
+
+## In all games that do not decide: it goes where it was at that time in the one that does.
+func follow(now: float, delta: float) -> void:
+	clock += delta
+	while _pictures.size() > 1 and _pictures[1].time <= now:
+		_pictures.pop_front()
+	if _pictures.is_empty():
+		return
+	var last := _pictures[0]
+	var next: MonsterPicture = _pictures[1] if _pictures.size() > 1 else last
+	var share := clampf(inverse_lerp(last.time, next.time, now), 0.0, 1.0) if next != last else 0.0
+	var way := last.position.lerp(next.position, share) - position
+	velocity = way / delta if way.length() < JUMP else Vector3.ZERO
+	gait += _flat(way).length()
+	position += way
+	yaw = lerp_angle(last.yaw, next.yaw, share)
+	rotation.y = yaw
+	health = last.health * most_health()
+	_copy(last, next, share)
+	if last.state != state:
+		turn_to(last.state)
+
+
+## Whatever else there is to see of it in the pictures.
+func _copy(_last: MonsterPicture, _next: MonsterPicture, _share: float) -> void:
 	pass
 
 
@@ -284,17 +334,22 @@ func _hurt(who: Fighter, push: Vector3, share := 1.0) -> void:
 	who.take(hit)
 
 
+## In a game that does not decide, whoever shot sees at once that they hit it, but the rest is
+## for the other one to say.
 func take(hit: Hit) -> void:
 	if down:
 		return
+	if not lair.decides:
+		lair.wounded.emit(self, hit)
 	hit.amount = _softened(hit)
-	shove(hit.push)
-	health -= hit.amount
-	_last_push = hit
 	body.flash()
-	_on_hurt(hit)
+	if lair.decides:
+		shove(hit.push)
+		health -= hit.amount
+		_last_push = hit
+		_on_hurt(hit)
 	hit.shooter.landed_hit.emit(self, hit)
-	if health <= 0.0:
+	if lair.decides and health <= 0.0:
 		die(hit)
 
 
@@ -320,8 +375,8 @@ func die(hit: Hit) -> void:
 	down = true
 	body.fall_apart(hit)
 	Effects.sound(self, middle(), preload("res://audio/monster_dies.wav"), -3.0, pitch())
-	lair.lose(self, hit.shooter if hit else null)
-	if hit:
+	lair.lose(self, hit)
+	if hit and is_instance_valid(hit.shooter):
 		hit.shooter.killed.emit(self, hit)
 
 
