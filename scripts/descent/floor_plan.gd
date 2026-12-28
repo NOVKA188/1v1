@@ -63,6 +63,14 @@ const LAMPS := 0.62
 const FEWER_LAMPS := 0.03
 const FLICKERS := 0.12
 const OWN_POWER := 0.13
+## At least this much of what belongs to a room has space in it, as a share. And it would be nothing
+## to look for the best one of more rooms than that.
+const ENOUGH := 0.62
+const LOOKS_AT := 6
+## Nobody gets into a corner that is shut off and has at most so many whole metres.
+const POCKET := 10
+## Whoever tells what has happened is at least so many rooms away from the elevator.
+const TELLS_FROM := 4
 ## Whatever begins above this nobody runs into.
 const HEAD_ROOM := 2.0
 ## How high it is where there is a wall up to the ceiling, and where there is no floor.
@@ -148,10 +156,23 @@ static func of(seed_number: int, which: int, how_many := 1, crowd := 1.0, needs 
 ## Adds all that there is only to look at. That takes a while, so it is for whoever builds the room.
 ## All games have to do it in the order of the rooms, or they do not look the same.
 func dress(room: RoomPlan) -> void:
+	if room.purpose:
+		room.add_looks(theme)
 	if not is_bottom():
+		var look := look_of(room)
+		if look:
+			Lining.line(room, look)
+		Lining.name_doors(self, room)
+		if room == entry():
+			Lining.name_floor(room, theme)
 		fittings.fit(room)
 	if room != entry():
 		dressing.leave_traces(room)
+
+
+## What it was for tells what its ground and its walls look like. All others look like the hallways.
+func look_of(room: RoomPlan) -> Purpose:
+	return room.purpose if room.purpose else theme.ways
 
 
 func is_bottom() -> bool:
@@ -395,15 +416,20 @@ func _shape_doors() -> void:
 
 
 ## One hallway goes on into the next without a door in between, unless somebody has to be kept from
-## going there later.
+## going there later. The rooms at both ends of the way out have all of their walls.
 func _some_door(room: RoomPlan, next: RoomPlan) -> Vector2:
 	var jams := escape.jams(room, next)
 	if room.is_hallway() or next.is_hallway():
 		var is_open := room.is_hallway() and next.is_hallway() and not jams
 		return Vector2(0.0, RoomPlan.HALLWAY if is_open else RoomPlan.DOOR)
-	if _chance.randf() < HALLS and not jams:
+	if _chance.randf() < HALLS and not jams and _is_for_something(room) and _is_for_something(next):
 		return Vector2(0.0, RoomPlan.INSIDE)
 	return Vector2(_chance.randi_range(-1, 1) * 3.0, RoomPlan.DOOR)
+
+
+## Neither a hallway nor one of the ends of the way out.
+func _is_for_something(room: RoomPlan) -> bool:
+	return not room.is_hallway() and room != entry() and room != room_of_switch()
 
 
 func _put_door(room: RoomPlan, side: int, door: Vector2) -> void:
@@ -445,23 +471,92 @@ func _furnish() -> void:
 		if is_bottom():
 			_add_posts(room)
 			room.lamp = Lamp.NONE if room.place == Vector2i(1, 1) else Lamp.FLICKERS
-		elif room != entry():
-			room.furnish(Kind.HALLWAY if room.is_hallway() else _some_kind(room), theme, _chance)
-			_hang_lamp(room)
+		elif room.is_hallway():
+			room.become_hallway(theme)
 		_carve_room(room)
-		if not _hangs_together(room):
-			room.furnish(Kind.EMPTY, theme, _chance)
-			_carve_room(room)
+	if not is_bottom():
+		_give_purposes()
+		for room in rooms:
+			_hang_lamp(room)
 	entry().lamp = Lamp.STEADY
 
 
-func _some_kind(room: RoomPlan) -> Kind:
-	if room == room_of_switch():
-		return Kind.EMPTY
-	var kind: Kind = theme.rooms[_chance.randi() % theme.rooms.size()]
-	if kind == Kind.GALLERY and not room.has_space_for_gallery(theme):
-		kind = theme.rooms[0]
-	return kind
+## Each purpose is there once before one of them is there again. Without a wall in between, two rooms
+## are for the same.
+func _give_purposes() -> void:
+	var left := rooms.filter(_is_for_something)
+	left.erase(_furnish_the_one_that_tells(left))
+	var bag: Array[Purpose] = []
+	while left:
+		var group := _open_from(left[0])
+		left = left.filter(func(room: RoomPlan) -> bool: return room not in group)
+		if bag.is_empty():
+			bag = _all_purposes()
+		if not _give_one_of(bag, group):
+			_give_one_of(_all_purposes(), group)
+
+
+## In any order.
+func _all_purposes() -> Array[Purpose]:
+	var all := theme.purposes.filter(func(purpose: Purpose) -> bool: return not purpose.tells)
+	for i in all.size():
+		var other := _chance.randi_range(i, all.size() - 1)
+		var purpose: Purpose = all[i]
+		all[i] = all[other]
+		all[other] = purpose
+	return all
+
+
+## The first one that fits is not in there any more afterwards. If there is none, nothing stands in
+## those rooms.
+func _give_one_of(bag: Array[Purpose], group: Array[RoomPlan]) -> bool:
+	for purpose in bag:
+		if group.all(func(room: RoomPlan) -> bool: return _give(room, purpose) >= (1.0 if purpose.needs_all else ENOUGH)):
+			bag.erase(purpose)
+			return true
+	for room in group:
+		room.clear_out()
+		_carve_room(room)
+	return false
+
+
+## Tells how much of it has space there, or nothing if somebody would be shut in.
+func _give(room: RoomPlan, purpose: Purpose) -> float:
+	var share := room.furnish(purpose, theme, _chance)
+	_carve_room(room)
+	return share if _shut_pockets(room) else 0.0
+
+
+## Further in, and in the one of a few rooms where most of it has space.
+func _furnish_the_one_that_tells(among: Array[RoomPlan]) -> RoomPlan:
+	var telling := theme.purposes.filter(func(purpose: Purpose) -> bool: return purpose.tells)
+	var fitting := among.filter(func(room: RoomPlan) -> bool: return room.depth >= TELLS_FROM and _open_from(room).size() == 1)
+	if telling.is_empty() or fitting.is_empty():
+		return null
+	var purpose: Purpose = telling[_chance.randi() % telling.size()]
+	var best: RoomPlan = null
+	var most := 0.0
+	for i in mini(LOOKS_AT, fitting.size()):
+		var room: RoomPlan = fitting.pop_at(_chance.randi() % fitting.size())
+		var share := _give(room, purpose)
+		if share > most:
+			most = share
+			best = room
+		room.clear_out()
+		_carve_room(room)
+	if best:
+		_give(best, purpose)
+	return best
+
+
+## All rooms that hang together with that one without a wall in between, and itself.
+func _open_from(room: RoomPlan) -> Array[RoomPlan]:
+	var found: Array[RoomPlan] = [room]
+	for one in found:
+		for side: int in one.doors:
+			if one.doors[side].y == RoomPlan.INSIDE and neighbour(one, side) not in found:
+				found.append(neighbour(one, side))
+	return found
 
 
 ## It gets darker the further down it is. Most of them do not work until somebody does something
@@ -535,21 +630,35 @@ func put_in(room: RoomPlan, piece: RoomPiece) -> bool:
 
 ## Whether all doors of a room lead to each other inside of it, and nobody is shut in.
 func _hangs_together(room: RoomPlan) -> bool:
-	if room.is_hallway() or room.kind == Kind.EMPTY:
-		return true
-	var left: Dictionary[Vector2i, bool] = {}
-	for cell in ground_of(room):
-		left[cell] = true
+	return room.is_hallway() or room.kind == Kind.EMPTY or _shut_off(room).is_empty()
+
+
+## What little of it nobody gets to counts as wall from then on. Tells whether that was enough.
+func _shut_pockets(room: RoomPlan) -> bool:
+	var cells := _shut_off(room)
+	if cells.size() > POCKET:
+		return false
+	for cell in cells:
+		_heights[_index(cell)] = WALL
+	return true
+
+
+## All open ground in there that nobody who walks gets to from one of its doors.
+func _shut_off(room: RoomPlan) -> Array[Vector2i]:
 	var lane := room.lane(room.doors.keys()[0])
 	var start := cell_at(room.middle + Vector3(lane.get_center().x, 0.0, lane.get_center().y))
+	var inside := Rect2i(cell_at(room.middle) - Vector2i.ONE * 6, Vector2i.ONE * 13)
+	var reached: Dictionary[Vector2i, bool] = {start: true}
 	var open: Array[Vector2i] = [start]
-	left.erase(start)
 	while open:
 		var cell: Vector2i = open.pop_back()
+		var high := height_of(cell)
 		for step in RoomPlan.SIDES:
-			if left.erase(cell + step):
-				open.append(cell + step)
-	return left.is_empty()
+			var next := cell + step
+			if inside.has_point(next) and not reached.has(next) and absf(height_of(next) - high) <= Ways.STEP:
+				reached[next] = true
+				open.append(next)
+	return ground_of(room).filter(func(cell: Vector2i) -> bool: return not reached.has(cell))
 
 
 # --- Who lives there, and what there is to find ---------------------------
@@ -594,9 +703,8 @@ func hidden_place(room: RoomPlan) -> Vector3:
 	for i in 24:
 		var cell := from + Vector2i(_chance.randi() % 11, _chance.randi() % 11)
 		var high := height_of(cell)
-		if high < 0.0 or high > RoomPlan.DECK or supplies.any(func(spot: Spot) -> bool: return cell_at(spot.at).distance_to(cell) < 3.0):
-			continue
-		if high > 0.0 and room.kind != Kind.GALLERY:
+		var is_up := room.purpose and room.purpose.has_deck and absf(high - RoomPlan.DECK) < 0.1
+		if not is_up and not is_ground(cell) or supplies.any(func(spot: Spot) -> bool: return cell_at(spot.at).distance_to(cell) < 3.0):
 			continue
 		var worth := high * 3.0
 		for side: int in room.doors:

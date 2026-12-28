@@ -1,7 +1,7 @@
 class_name Scrawl
 extends RefCounted
-## What somebody has painted on a wall in a hurry: letters out of a few straight lines, none of
-## which is quite where it should be.
+## Letters out of a few straight lines. If somebody has painted them on a wall in a hurry, none of
+## those is quite where it should be.
 
 ## The lines of each letter, from point to point: how far to the right and how far up, on a field
 ## that is four wide and six high.
@@ -9,7 +9,8 @@ const LETTERS := {
 	"A": "00 26 40,12 32", "B": "33 44 45 36 06 00 30 41 42 33 03", "C": "45 36 16 05 01 10 30 41",
 	"D": "00 06 26 44 42 20 00", "E": "46 06 00 40,03 33", "F": "46 06 00,03 33", "G": "45 36 16 05 01 10 30 41 43 23",
 	"H": "00 06,40 46,03 43", "I": "00 06", "K": "00 06,46 02,13 40", "L": "06 00 40", "M": "00 06 23 46 40",
-	"N": "00 06 40 46", "O": "10 01 05 16 36 45 41 30 10", "P": "00 06 36 45 44 33 03", "R": "00 06 36 45 44 33 03,23 40",
+	"N": "00 06 40 46", "O": "10 01 05 16 36 45 41 30 10", "P": "00 06 36 45 44 33 03", "Q": "10 01 05 16 36 45 41 30 10,22 40",
+	"R": "00 06 36 45 44 33 03,23 40",
 	"S": "45 36 16 05 04 13 33 42 41 30 10 01", "T": "06 46,26 20", "U": "06 01 10 30 41 46", "V": "06 20 46",
 	"W": "06 10 24 30 46", "Y": "06 23 46,23 20", "9": "10 30 41 45 36 16 05 04 13 43",
 }
@@ -36,8 +37,9 @@ static func width_of(text: String, high: float) -> float:
 	return widest * high / HIGH
 
 
-## Its rows are below each other, all of them around the middle of the lowest one.
-static func lines_of(text: String, high: float, chance: RandomNumberGenerator) -> Array[Line]:
+## Its rows are below each other, all of them around the middle of the lowest one. Without any luck
+## every line is just where it should be.
+static func lines_of(text: String, high: float, chance: RandomNumberGenerator = null) -> Array[Line]:
 	var found: Array[Line] = []
 	var rows := text.split("\n")
 	for i in rows.size():
@@ -55,7 +57,9 @@ static func _write(letter: String, at: Vector2, found: Array[Line], chance: Rand
 	for stroke: String in LETTERS.get(letter, "").split(",", false):
 		var before := Vector2.INF
 		for point in stroke.split(" "):
-			var next := at + Vector2(int(point[0]), int(point[1])) + Vector2(chance.randf_range(-SHAKES, SHAKES), chance.randf_range(-SHAKES, SHAKES))
+			var next := at + Vector2(int(point[0]), int(point[1]))
+			if chance:
+				next += Vector2(chance.randf_range(-SHAKES, SHAKES), chance.randf_range(-SHAKES, SHAKES))
 			if before != Vector2.INF:
 				var line := Line.new()
 				line.from = before

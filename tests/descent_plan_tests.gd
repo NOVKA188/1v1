@@ -158,10 +158,10 @@ func test_all_kinds_of_rooms_turn_up() -> void:
 		_check(seen.get(kind, 0) >= 5, "only %d rooms of kind %d" % [seen.get(kind, 0), kind])
 
 
-func test_a_gallery_has_a_way_up() -> void:
+func test_a_deck_has_a_way_up() -> void:
 	for plan in _all_plans():
 		for room in plan.rooms:
-			if room.kind == Kind.GALLERY:
+			if room.purpose and room.purpose.has_deck:
 				_check(room.pieces.any(func(piece: RoomPiece) -> bool: return piece.shape == RoomPiece.Shape.RAMP), "there is a ramp")
 
 

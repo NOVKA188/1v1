@@ -18,13 +18,19 @@ const NO_EDGE := 1000.0
 ## same for boards and slabs.
 const SPACING := {
 	Pattern.TILES: 0.9, Pattern.BEAMS: 2.6, Pattern.BOARDS: 0.5, Pattern.SLABS: 3.0, Pattern.WAVES: 1.6, Pattern.STRIPES: 1.6,
+	Pattern.GRID: 0.5,
 }
+
+## Sides of a pillar that nobody can run into, if it is thinner than this many metres. There are many
+## of those.
+const FEW := 7
+const THIN := 0.95
 
 ## By the colour of their trims.
 static var _materials: Dictionary[Color, ShaderMaterial] = {}
-
-## The fewest sides that a pillar has.
-var round := ROUND
+## Corners and directions of a box and of pillars, one metre in each direction, by their sides.
+static var _plain_box := _make_plain_box()
+static var _plain_pillars: Dictionary[int, Array] = {}
 
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -71,12 +77,89 @@ func add(block: ArenaBlock, place: Transform3D) -> void:
 		_add_face(face)
 
 
+## A box or a pillar in one colour, one metre big until the place makes it bigger. It is ten times as
+## quick as a block, for the many things that are only there to be looked at.
+func add_plain(shape: Shape, place: Transform3D, color: Color, glow: float) -> void:
+	var plain := _plain_box
+	if shape == Shape.PILLAR:
+		var wide := place.basis.x.length()
+		plain = _plain_pillar(FEW if wide < THIN else maxi(ROUND, roundi(wide * 0.5 * ROUNDER)))
+	_points.append_array(place * plain[0])
+	_normals.append_array(Transform3D(place.basis.orthonormalized(), Vector3.ZERO) * plain[1])
+	_paint_plain(plain[0].size(), color, glow)
+
+
 ## One flat side and nothing else, for what is painted on other blocks or lies on them.
-func add_sheet(points: PackedVector3Array, normal: Vector3, color: Color, glow: float) -> void:
-	_color = color
-	_accent.fill(0)
-	_accent[3] = roundi(glow * 255.0)
-	_add_part(points, normal, Axes.new(), Plane(Vector3.ZERO, -NO_EDGE))
+func add_sheet(sheet: Sheet, place: Transform3D) -> void:
+	var points := place * sheet.points
+	var normal := place.basis * sheet.normal
+	if sheet.pattern == Pattern.NONE:
+		var corners := PackedVector3Array()
+		for i in range(1, points.size() - 1):
+			corners.append(points[0])
+			corners.append(points[i + 1])
+			corners.append(points[i])
+		_points.append_array(corners)
+		var normals := PackedVector3Array()
+		normals.resize(corners.size())
+		normals.fill(normal)
+		_normals.append_array(normals)
+		_paint_plain(corners.size(), sheet.paint, sheet.glow)
+		return
+	_color = sheet.paint
+	_accent.encode_u32(0, sheet.accent.to_abgr32())
+	_accent[3] = roundi(sheet.glow * 255.0)
+	_add_part(points, normal, _find_axes(sheet.pattern, Vector3.RIGHT, points, normal), Plane(Vector3.ZERO, -NO_EDGE))
+
+
+## So many corners in a row without a trim or a pattern.
+func _paint_plain(count: int, color: Color, glow: float) -> void:
+	var colors := PackedColorArray()
+	colors.resize(count)
+	colors.fill(color)
+	_colors.append_array(colors)
+	var edges := PackedVector2Array()
+	edges.resize(count)
+	_places.append_array(edges)
+	edges.fill(Vector2(NO_EDGE, 0.0))
+	_edges.append_array(edges)
+	var accents := PackedInt32Array()
+	accents.resize(count)
+	accents.fill(roundi(glow * 255.0) << 24)
+	_accents.append_array(accents.to_byte_array())
+	_measures.resize(_measures.size() + count * 2)
+
+
+static func _make_plain_box() -> Array[PackedVector3Array]:
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var block := ArenaBlock.new()
+	block.size = Vector3.ONE
+	for face in _box_faces(block):
+		for corner: int in [0, 2, 1, 0, 3, 2]:
+			points.append(face.points[corner])
+			normals.append(face.normal)
+	block.free()
+	return [points, normals]
+
+
+static func _plain_pillar(sides: int) -> Array[PackedVector3Array]:
+	if _plain_pillars.has(sides):
+		return _plain_pillars[sides]
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for i in sides:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)
+		var low := [a * 0.5, b * 0.5]
+		var top := [a * 0.5 + Vector3.UP, b * 0.5 + Vector3.UP]
+		points.append_array([low[0], top[0], top[1], low[0], top[1], low[1]])
+		normals.append_array([a, a, b, a, b, b])
+		points.append_array([Vector3.UP, top[1], top[0], Vector3.ZERO, low[0], low[1]])
+		normals.append_array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
+	var plain: Array[PackedVector3Array] = [points, normals]
+	_plain_pillars[sides] = plain
+	return plain
 
 
 ## Null if nothing was added.
@@ -295,7 +378,7 @@ func _add_face(face: Face) -> void:
 	for point in face.points:
 		points.append(_place * point)
 	var normal := (_place.basis * face.normal).normalized()
-	var on := _find_axes(face, points, normal)
+	var on := _find_axes(_block.pattern, _place.basis.x.normalized(), points, normal)
 	var edges := _trimmed_edges(face, points, normal)
 	if edges.is_empty():
 		_add_part(points, normal, on, Plane(Vector3.ZERO, -NO_EDGE))
@@ -351,9 +434,9 @@ class Axes:
 	var height := 0.0
 
 
-func _find_axes(face: Face, points: PackedVector3Array, normal: Vector3) -> Axes:
+## Boards and stripes lie along the block.
+func _find_axes(pattern: Pattern, lengthwise: Vector3, points: PackedVector3Array, normal: Vector3) -> Axes:
 	var on := Axes.new()
-	var pattern := _block.pattern
 	var is_flat := absf(normal.y) > 0.99
 	if pattern == Pattern.NONE or normal.y < -0.5:
 		return on
@@ -364,12 +447,12 @@ func _find_axes(face: Face, points: PackedVector3Array, normal: Vector3) -> Axes
 	on.pattern = pattern
 	on.spacing = SPACING[pattern]
 	if is_flat:
-		on.along = _place.basis.x.normalized() if pattern in [Pattern.BOARDS, Pattern.STRIPES] else Vector3.RIGHT
+		on.along = lengthwise if pattern in [Pattern.BOARDS, Pattern.STRIPES] else Vector3.RIGHT
 		on.up = on.along.cross(Vector3.DOWN)
 		return on
 	on.along = Vector3.UP.cross(normal).normalized()
 	on.up = normal.cross(on.along)
-	if pattern == Pattern.BOARDS and absf(_place.basis.x.normalized().dot(on.along)) < 0.7:
+	if pattern == Pattern.BOARDS and absf(lengthwise.dot(on.along)) < 0.7:
 		# Boards lie across the way up a bridge.
 		on.along = on.up
 	# From one end of the face to the other.
@@ -405,7 +488,7 @@ func _add_pillar() -> void:
 	var plain := Axes.new()
 	var up := _place.basis.y.normalized()
 	var rim := NO_EDGE if not _block.has_trim() else 0.0
-	var sides := maxi(round, roundi(radius * ROUNDER))
+	var sides := maxi(ROUND, roundi(radius * ROUNDER))
 	for i in sides:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
 		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)

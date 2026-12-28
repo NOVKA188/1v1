@@ -127,8 +127,33 @@ func test_words_stand_on_bare_walls_and_face_the_room() -> void:
 			_check(plan.has_bare_wall(word.place, wide), "\"%s\" is not on a wall on floor %d" % [word.text, plan.number])
 
 
+func test_seven_went_down_and_one_of_them_still_walks() -> void:
+	var lost := 0
+	for number in FloorPlan.FLOORS:
+		lost += Dressing.LOST[number]
+		_check(Dressing.LAST_WORDS[number].size() == Dressing.LOST[number], "each of them has something to say on floor %d" % (number + 1))
+	_check(lost == 6, "%d of them lie there" % lost)
+
+
+## Nobody has to find all of it, but there is some of it on every floor.
+func test_what_they_wrote_can_be_read_on_every_floor() -> void:
+	for number in range(1, FloorPlan.FLOORS + 1):
+		var told := 0
+		var counted := 0
+		for plan: FloorPlan in _all_plans().filter(func(one: FloorPlan) -> bool: return one.number == number):
+			var said := plan.dressing.words.map(func(word: Dressing.Word) -> String: return word.text)
+			told += said.filter(func(text: String) -> bool: return text in Dressing.STORIES[number - 1]).size()
+			counted += said.filter(func(text: String) -> bool: return text in Dressing.LAST_WORDS[number - 1]).size()
+			_check(said.size() == Array(said).reduce(func(all: Dictionary, text: String) -> Dictionary: all[text] = true; return all, {}).size(), "nothing is there twice")
+		_check(told >= SEEDS * Dressing.TOLD * 0.8, "%d stories on floor %d" % [told, number])
+		_check(counted >= SEEDS * Dressing.LOST[number - 1] * 0.7, "%d last words on floor %d" % [counted, number])
+
+
 func test_there_is_a_letter_for_everything_that_they_wrote() -> void:
-	for text in Dressing.WARNINGS + Dressing.LAST_WORDS:
+	var texts := Dressing.WARNINGS + Dressing.HINTS
+	for some: Array in Dressing.LAST_WORDS + Dressing.STORIES:
+		texts.append_array(some)
+	for text in texts:
 		for letter in text:
 			_check(letter in " \n" or Scrawl.LETTERS.has(letter), "nobody can write \"%s\" in \"%s\"" % [letter, text])
 		_check(Scrawl.width_of(text, Dressing.LETTERS) < 3.2, "\"%s\" is too wide" % text)

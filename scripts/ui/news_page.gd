@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.34.0": [
+		["Every room was something once", "You no longer walk through empty rooms in the descent, but through offices and kitchens, past containers and shelves, and through showers, furnaces and worse"],
+		["Plates above the doors", "They tell what is behind a door. The room that you are in stands below the small map, so you can tell a friend where you are"],
+		["Watch your step", "Some rooms have deep water, melted iron or nothing at all where there should be ground. Whoever falls in is down"],
+		["Somebody was here before you", "They have written on more walls now, and some rooms show what they were up to. Nobody tells you more than that"],
+		["The deeper you get", "The less it looks like a place that anybody has built"],
+	],
 	"0.33.0": [
 		["The main switch", "The last thing to do on each floor of the descent is now far from the elevator. A sign shows where, and together you are faster"],
 		["Then run", "The floor falls away behind you, one room after the other. It is 13 rooms to the elevator on the first floor, and up to 26 on the fifth"],

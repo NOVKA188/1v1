@@ -13,6 +13,7 @@ const int BOARDS = 3;
 const int SLABS = 4;
 const int WAVES = 5;
 const int STRIPES = 6;
+const int GRID = 7;
 
 varying flat vec3 paint;
 varying flat vec3 accent;
@@ -69,6 +70,8 @@ void fragment() {
 	} else if (pattern == STRIPES) {
 		// As broad as what is left between them.
 		line = lines(UV.x, measure.x, measure.x * 0.25);
+	} else if (pattern == GRID) {
+		line = max(lines(UV.x, measure.x, 0.012), lines(UV.y, measure.x, 0.012));
 	}
 	ALBEDO = mix(paint, accent, line);
 	ALBEDO = mix(ALBEDO, trim, strip(UV2.x, trim_width));

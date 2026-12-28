@@ -97,7 +97,7 @@ const CHAPTERS := {
 		["Somebody is down", "Stand in their ring for 3 seconds, and they get up with half of their health. If nobody is left on two feet, the run is over. Alone, you get up by yourself once on each floor"],
 		["Keeping quiet", "They sleep until somebody comes close. Hold {slide} to crouch, and you get closer. A shot wakes whoever hears it through the doors, and they come and have a look. A melee weapon makes no noise"],
 		["The fog", "You only see what is close, but the eyes of whoever comes for you shine through it. Get out of sight for a few seconds, and they lose you"],
-		["The map", "It shows the rooms that any of you have been in, with what lies there and what there is to do. Light rooms have power. {scores} shows a bigger one"],
+		["The map", "It shows the rooms that any of you have been in, with what lies there and what there is to do. Light rooms have power. Below it stands the name of the room that you are in. {scores} shows a bigger one"],
 		["Groans far away", "They come from where the closest one is. What you hear close by may not be there at all"],
 		["Lights out", "Something is done, and somebody else is on their way. If nothing gets done for 80 seconds, a few of them find you, too"],
 		["Crawler", "Small, quick and never alone. It screeches before it leaps, so step aside or hit it then"],

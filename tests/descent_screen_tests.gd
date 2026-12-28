@@ -197,6 +197,21 @@ func test_a_small_map_stays_in_the_corner() -> void:
 			_check(Rect2(Vector2.ZERO, map.size).has_point(map.spot_of(room.middle)), "every room fits on it")
 
 
+func test_the_small_map_names_the_room_that_you_are_in() -> void:
+	await _start_floor(1)
+	var map: Variant = _game.get_node("Hud/Screen/Map")
+	await _wait(0.1)
+	_check(map.room_name() == "", "next to the elevator there is no plate (%s)" % map.room_name())
+	for room in _descent.plan.rooms.filter(func(one: RoomPlan) -> bool: return one.purpose or one.is_hallway()):
+		_player.put_at(_descent.plan.place_of(_descent.plan.ground_of(room)[0]))
+		_check(map.room_name() == (room.purpose.title if room.purpose else ""), "in there it says %s" % map.room_name())
+	await _start_floor(FloorPlan.FLOORS)
+	await _wait(0.1)
+	var last := _descent.plan.rooms.filter(func(one: RoomPlan) -> bool: return one.purpose != null)[0] as RoomPlan
+	_player.put_at(_descent.plan.place_of(_descent.plan.ground_of(last)[0]))
+	_check(map.room_name() == "", "and nobody has a name for what is down there")
+
+
 func test_the_small_map_is_gone_when_nobody_needs_it() -> void:
 	await _start_floor(1)
 	var map: Control = _game.get_node("Hud/Screen/Map")

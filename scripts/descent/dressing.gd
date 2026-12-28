@@ -14,19 +14,29 @@ const STATUES: Array[int] = [0, 5, 4, 4, 6]
 const IN_A_ROOM := 3
 const APART := 2.5
 const STONE := Vector3(0.7, 1.8, 0.7)
-## Those on each floor who did not make it. Next to them there is always a box.
-const LOST: Array[int] = [1, 1, 2, 2, 3]
+## Seven people went down to look for those who had not come home. So many of them did not get any
+## further on each floor, and next to each there is always a box. The seventh still walks around.
+const LOST: Array[int] = [1, 1, 1, 1, 2]
 const NEAR := 3
 
 ## What stands on a wall of the first room of each floor. All of it is true.
 const WARNINGS: Array[String] = ["THEY ARE\nASLEEP", "ONE OF\nTHEM MOVES", "IT THROWS\nITS HEAD", "LET IT HIT\nTHE WALL", "IT IS\nBELOW US"]
 ## They have met the Stalker, too. One of these for each floor on which it is.
 const HINTS: Array[String] = ["DO NOT\nSTARE", "IT HATES\nTHE LIGHT", "LOOK\nBEHIND YOU", "DO NOT\nSTARE"]
-## What the last of them wrote.
-const LAST_WORDS: Array[String] = [
-	"NO SHOTS\nLEFT", "WE WERE\nSEVEN", "IT KNOCKS\nFIRST", "STILL\nHERE", "I HEAR IT\nBREATHE", "NOBODY\nIS COMING",
-	"DO NOT\nCALL OUT", "IT WAS\nBEHIND US", "KEEP THE\nDOOR SHUT", "COUNT\nTHEM", "LEAVE ME\nA LIGHT", "DAY 9",
+## What each of those wrote who stayed behind.
+const LAST_WORDS: Array[Array] = [
+	["WE WERE\nSEVEN"], ["FIVE OF US\nGO ON"], ["FOUR OF US\nGO ON"], ["THREE OF US\nGO ON"], ["ONE OF US\nSTILL WALKS", "WE WOKE IT"],
 ]
+## What stood there long before that, and so many of these on each floor. All of it is about the same,
+## but nobody ever says what that is.
+const STORIES: Array[Array] = [
+	["NOBODY\nWENT HOME", "IT BEGAN\nBELOW US", "THE SAME\nDREAM AGAIN", "DO YOU\nHEAR IT TOO", "IT TALKS IF\nYOU SLEEP"],
+	["THE CRATES\nCOME BACK\nEMPTY", "IT WANTS\nMORE", "NOW IT\nWANTS US", "IT LIKES\nTHEM ALIVE", "WHO SIGNED\nFOR THIS"],
+	["THEY LEFT\nTHEIR SHOES", "NOBODY\nCAME BACK", "THEY SANG\nALL NIGHT", "THE WATER\nKNOWS US", "I DID NOT\nWASH"],
+	["KEEP IT\nWARM", "THESE ARE\nNOT PIPES", "WE ARE\nINSIDE IT", "EACH LIGHT\nWAKES IT", "IT TURNS\nIN ITS SLEEP"],
+	["IT DREAMS\nUS", "IT HAS\nNO END", "THEY CALLED\nIT HEARD", "IT IS NOT\nBELOW US", "IT KNOWS\nYOUR NAME"],
+]
+const TOLD := 3
 ## How high the letters are, in metres, where the lowest row stands, and how thick the lines are.
 const LETTERS := 0.34
 const WORDS_AT := 1.35
@@ -92,9 +102,9 @@ func add_those_who_were_here() -> void:
 	_warn(WARNINGS[_plan.number - 1])
 	if _plan.number >= Director.FOLLOWS_FROM:
 		_warn(HINTS[_plan.number - Director.FOLLOWS_FROM])
-	var said := _chance.randi()
 	for i in LOST[_plan.number - 1]:
-		_lose_somebody(LAST_WORDS[(said + i * 5) % LAST_WORDS.size()])
+		_lose_somebody(LAST_WORDS[_plan.number - 1][i])
+	_tell(STORIES[_plan.number - 1].duplicate())
 
 
 ## Some lamps swing, and some burst. Those are the ones that shine from the beginning if there are
@@ -152,15 +162,18 @@ func _is_close_to_figure(at: Vector3, metres: float) -> bool:
 	return figures.any(func(one: Figure) -> bool: return one.at.distance_to(at) < metres)
 
 
-## Next to a box on the ground, with their back to a wall and something written above them, or else
-## on their face.
+## Next to a box on the ground, with their back to a wall and something written above them. If none of
+## them is at such a wall, they lie on their face.
 func _lose_somebody(said: String) -> void:
 	var boxes := _plan.supplies.filter(func(spot: FloorPlan.Spot) -> bool:
 		return absf(spot.at.y) < 0.1 and not _is_close_to_figure(spot.at, NEAR * 2.0))
 	if boxes.is_empty():
 		return
-	var at: Vector3 = boxes[_chance.randi() % boxes.size()].at
-	var seats := _walls_near(at, Scrawl.width_of(said, LETTERS))
+	var at := Vector3.ZERO
+	var seats: Array[Transform3D] = []
+	while boxes and seats.is_empty():
+		at = boxes.pop_at(_chance.randi() % boxes.size()).at
+		seats = _walls_near(at, Scrawl.width_of(said, LETTERS))
 	if seats:
 		var into := seats[0].basis.z
 		_add_figure(Pose.SITS, seats[0].origin + into * 0.24, atan2(-into.x, -into.z))
@@ -181,6 +194,17 @@ func _warn(text: String) -> void:
 		if _is_free(place, wide):
 			_write(text, place)
 			return
+
+
+## Anywhere further in, on walls that nobody has written on yet.
+func _tell(texts: Array) -> void:
+	for i in TOLD:
+		var text: String = texts.pop_at(_chance.randi() % texts.size())
+		for attempt in 12:
+			var walls := _some_wall(_plan.rooms[_chance.randi_range(1, _plan.rooms.size() - 1)], Scrawl.width_of(text, LETTERS))
+			if walls:
+				_write(text, walls[0])
+				break
 
 
 func _write(text: String, place: Transform3D) -> void:
@@ -223,10 +247,15 @@ func _some_wall(room: RoomPlan, wide: float) -> Array[Transform3D]:
 
 ## Nothing is in front of it or on it.
 func _is_free(place: Transform3D, wide: float) -> bool:
-	return _plan.has_bare_wall(place, wide)\
+	return _plan.has_bare_wall(place, wide) and not _plan.room_at(place * Vector3.BACK).is_wall_taken(place, wide)\
 			and _plan.errand.jobs.all(func(job: ErrandPlan.Job) -> bool: return job.at.distance_to(place.origin) > wide * 0.5 + 1.2)\
-			and words.all(func(word: Word) -> bool:
-				return Vector2(word.place.origin.x, word.place.origin.z).distance_to(Vector2(place.origin.x, place.origin.z)) > wide * 0.5 + 2.0)
+			and not has_words_near(place, wide)
+
+
+## Whether somebody has written something so close that nothing else has space there.
+func has_words_near(place: Transform3D, wide: float) -> bool:
+	return words.any(func(word: Word) -> bool:
+		return Vector2(word.place.origin.x, word.place.origin.z).distance_to(Vector2(place.origin.x, place.origin.z)) < wide * 0.5 + 2.0)
 
 
 # --- Traces ---------------------------------------------------------------

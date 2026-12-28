@@ -266,7 +266,8 @@ func test_they_find_their_way_through_the_rooms() -> void:
 func test_crawlers_get_up_to_you() -> void:
 	for seed_number in 40:
 		var plan := FloorPlan.of(seed_number, 2)
-		var containers := plan.rooms.filter(func(room: RoomPlan) -> bool: return room.kind == RoomPlan.Kind.CONTAINERS and room.pieces.size() > 1)
+		var containers := plan.rooms.filter(func(room: RoomPlan) -> bool:
+			return room.purpose and room.purpose.title == "Containers" and room.pieces[0].size == Vector3(2.2, 2.6, 6.0))
 		if containers.is_empty():
 			continue
 		await _hall(Vector3.ZERO, 2)

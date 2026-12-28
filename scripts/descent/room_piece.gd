@@ -91,13 +91,13 @@ func turned(quarters: int) -> RoomPiece:
 	return self
 
 
+## Where it is, how it is turned and how big it is.
+func place() -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(0.0, turns * PI * 0.5 + spin, lean)) * Basis.from_scale(size), at)
+
+
 func to_block() -> ArenaBlock:
 	var block := ArenaBlock.new()
-	shape_block(block)
-	return block
-
-
-func shape_block(block: ArenaBlock) -> void:
 	block.shape = shape
 	block.role = ArenaBlock.Role.COVER
 	block.size = size
@@ -110,3 +110,4 @@ func shape_block(block: ArenaBlock) -> void:
 	block.accent = accent
 	block.glow = glow
 	block.solid = solid
+	return block

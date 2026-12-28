@@ -60,6 +60,18 @@ tools/test.sh gun_tests  # one file
   switch, `Collapse` lets everything fall right behind the last of you, and nobody waits at the
   elevator. So whatever is built there has to hang on one room (`BuiltFloor.cut_loose`) and stay out
   of the doors. What is below is never explained, not even in the news.
+- Every room down there was for something, and whoever comes in has to see at a glance what it was. A
+  new kind is one function in the file of its floor in `scripts/descent/rooms` and one line in its
+  `purposes()`. Whatever somebody can run into keeps to whole metres, and at least 2 m stay free
+  around it. The function never asks whether anybody looks, or two games build two different rooms. Its
+  name has to fit on a plate. Whatever fits within 3.5 m of the middle always has space. The fifth
+  floor has no plates, and the deeper it is, the less sense a room makes.
+- What has happened there is only told by what lies around and by a few words on the walls (`STORIES`
+  and `LAST_WORDS` in `dressing.gd`), a bit clearer on each floor, and by one room on each floor
+  (`that_tells`). All of it is about the same: something old sleeps far below, those who worked there
+  dreamt of it, fed it, prayed to it, and wanted to wake it. Seven went down after them. Each lamp
+  and each main switch wakes it a bit more, so it is you who does it. The game never says so, and
+  neither does the README, the news or anything on the screen.
 - Whatever only frightens you there (`dressing.gd`, `unseen.gd`, the rides in `elevator.gd`) never
   hurts anybody, and what sounds far away is always where the closest monster is. It is in the one
   shape of its room or can only be heard, so it costs next to nothing. The news and the README do

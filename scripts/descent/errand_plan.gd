@@ -172,6 +172,7 @@ func _fits_at(job: Job, side: int, along: int) -> bool:
 	job.at = job.room.middle + out * RoomPlan.INSIDE * 0.5 + aside * middle
 	job.into = -out
 	return _plan.height_of(FloorPlan.cell_at(job.at + out * 0.6)) == FloorPlan.WALL\
+			and not job.room.is_wall_taken(RoomPlan.facing(job.at, job.into), free.x)\
 			and (job.kind != Kind.GENERATOR or _put_down(job, GENERATOR, GENERATOR.z * 0.5))
 
 

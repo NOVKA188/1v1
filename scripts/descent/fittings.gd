@@ -4,7 +4,7 @@ extends RefCounted
 ## cables, and a few things that only one of them has. Nobody runs into any of it.
 
 ## What only some floors have.
-enum Extra { NONE, PAPERS, CHAINS, PUDDLES, FURNACES, COCOONS }
+enum Extra { NONE, PAPERS, CHAINS, PUDDLES, COCOONS }
 
 ## So many pipes run through the hallways of a floor, at most.
 const PIPES := 3
@@ -15,14 +15,22 @@ const BELOW: Array[float] = [0.3, 0.55, 0.75]
 const PIPES_AT_WALL := 0.3
 const DUCTS := 0.4
 const CABLES := 0.55
+## In lower rooms than this, whatever runs below the ceiling would hide the plates above the doors.
+const LOW := 4.4
+## How far below the ceiling the bottom of a duct is, and how far from the middle of its room.
+const DUCT_BELOW := 0.75
+const DUCT_ASIDE := 3.2
+## Things at the walls of each hallway, at most, how much wall there has to be for one of them, and how
+## much of it stays bare, in metres.
+const BESIDE := 3
+const LONG := 3.5
+const BARE := 2.4
 
 const RUST := Color("5a3a2b")
 const STEEL := Color("4a4d52")
 const RUBBER := Color("191a1d")
 const PAPER := Color("b9b4a3")
-const WATER := Color("27383b")
-const SCREEN := Color("8fc4d8")
-const EMBERS := Color("ff7a2e")
+const WATER := Color("33484a")
 const COCOON := Color("3b2622")
 
 ## Where something could get out of a duct, below the ceilings of some rooms.
@@ -44,11 +52,15 @@ func fit(room: RoomPlan) -> void:
 		for i in _pipes:
 			_run_pipe_along(room, i)
 		_hang_cables(room, 1.8)
+		_put_things_beside(room)
+		return
+	if room.purpose and room.purpose.has_own_ceiling:
 		return
 	for side in 4:
-		if room.doors.get(side, Vector2.ZERO).y <= RoomPlan.DOOR and _chance.randf() < PIPES_AT_WALL:
+		var has_space := not room.doors.has(side) or room.doors[side].y == RoomPlan.DOOR and room.height >= LOW
+		if has_space and _chance.randf() < PIPES_AT_WALL:
 			_run_pipes_at(room, RoomPlan.facing(room.middle + RoomPlan.way(side) * RoomPlan.INSIDE * 0.5, -RoomPlan.way(side)))
-	if _chance.randf() < DUCTS:
+	if room != _plan.entry() and room.height >= RoomPlan.DOOR_HEIGHT + DUCT_BELOW and _chance.randf() < DUCTS:
 		_add_duct(room)
 	_hang_cables(room, 5.5)
 	_add_extra(room)
@@ -108,11 +120,20 @@ func _run_pipes_at(room: RoomPlan, wall: Transform3D) -> void:
 	_pipe(room, wall * high, wall * Vector3(high.x, room.height, high.z), 0.16, RUST)
 
 
-## Big enough for something to crawl through it.
+## Big enough for something to crawl through it. It ends at two walls, but never right above a door.
 func _add_duct(room: RoomPlan) -> void:
-	var along := Vector3.RIGHT if _chance.randf() < 0.5 else Vector3.BACK
+	var places: Array[Vector2] = []
+	for across_side: int in [1, 0]:
+		for aside: float in [-DUCT_ASIDE, DUCT_ASIDE]:
+			if room.height >= LOW or not [across_side, across_side + 2].any(func(side: int) -> bool:
+					return room.doors.has(side) and absf(room.doors[side].x - aside) < RoomPlan.DOOR):
+				places.append(Vector2(across_side, aside))
+	if places.is_empty():
+		return
+	var chosen := places[_chance.randi() % places.size()]
+	var along := RoomPlan.way(int(chosen.x)).abs()
 	var across := Vector3(along.z, 0.0, along.x)
-	var at := room.middle + across * (3.2 if _chance.randf() < 0.5 else -3.2) + Vector3.UP * (room.height - 0.75)
+	var at := room.middle + across * chosen.y + Vector3.UP * (room.height - DUCT_BELOW)
 	_add(room, at, along * RoomPlan.INSIDE + across * 0.95 + Vector3.UP * 0.6, STEEL)
 	for i in range(-2, 3):
 		_add(room, at + along * i * 2.9 + Vector3.DOWN * 0.03, along * 0.12 + across * 1.05 + Vector3.UP * 0.78, STEEL.darkened(0.35))
@@ -130,6 +151,22 @@ func _hang_cables(room: RoomPlan, reach: float) -> void:
 		_add(room, at, Vector3(0.035, long, 0.035), RUBBER).as_look(_chance.randf_range(-0.12, 0.12), _chance.randf() * TAU)
 
 
+## At its longer walls, but not where somebody has written something.
+func _put_things_beside(room: RoomPlan) -> void:
+	var walls := room.walls().filter(func(wall: RoomPlan.Wall) -> bool: return wall.wide > LONG)
+	var kinds := _plan.theme.beside
+	var furnisher := Furnisher.new(_plan.theme, _chance.randi()).with_looks(Vector3.ZERO, 0)
+	for i in mini(BESIDE, walls.size()):
+		var wall: RoomPlan.Wall = walls.pop_at(_chance.randi() % walls.size())
+		var aside := (wall.wide - BARE) * 0.5
+		var place := wall.place.translated_local(Vector3.RIGHT * _chance.randf_range(-aside, aside))
+		if kinds and not _plan.dressing.has_words_near(place, BARE):
+			kinds[_chance.randi() % kinds.size()].call(furnisher, furnisher.beside(place))
+	for thing in furnisher.things:
+		room.looks.append_array(thing.looks)
+		room.sheets.append_array(thing.sheets)
+
+
 # --- What only one floor has ----------------------------------------------
 
 
@@ -137,13 +174,10 @@ func _add_extra(room: RoomPlan) -> void:
 	match _plan.theme.extra:
 		Extra.PAPERS:
 			_scatter_papers(room)
-			_put_screens(room)
 		Extra.CHAINS:
 			_hang_chains(room)
 		Extra.PUDDLES:
 			_add_puddles(room)
-		Extra.FURNACES:
-			_light_furnace(room)
 		Extra.COCOONS:
 			_hang_cocoons(room)
 
@@ -156,22 +190,6 @@ func _scatter_papers(room: RoomPlan) -> void:
 			at += Vector3(_chance.randf_range(-0.35, 0.35), i * 0.001, _chance.randf_range(-0.2, 0.2))
 			room.sheets.append(Sheet.new(Sheet.on_ground(at, _chance.randf() * TAU),
 					[Vector2(-0.1, -0.15), Vector2(0.1, -0.15), Vector2(0.1, 0.15), Vector2(-0.1, 0.15)], PAPER.darkened(_chance.randf() * 0.3)))
-
-
-## One of them still shows something.
-func _put_screens(room: RoomPlan) -> void:
-	if room.kind != RoomPlan.Kind.DESKS:
-		return
-	var desks := room.pieces.filter(func(piece: RoomPiece) -> bool: return piece.size.y == 0.9)
-	var alive := _chance.randi() % maxi(desks.size(), 1)
-	for i in desks.size():
-		if i == alive or _chance.randf() < 0.5:
-			var turn: float = desks[i].turns * PI * 0.5
-			var at: Vector3 = desks[i].at + Vector3(_chance.randf_range(-0.9, 0.9), 0.9, 0.12).rotated(Vector3.UP, turn)
-			_add(room, at, Vector3(0.1, 0.12, 0.08), RUBBER, turn)
-			_add(room, at + Vector3.UP * 0.1, Vector3(0.62, 0.4, 0.05), RUBBER, turn)
-			var glass := _add(room, at + Vector3(0.0, 0.13, -0.03).rotated(Vector3.UP, turn), Vector3(0.56, 0.34, 0.01), SCREEN if i == alive else Color("101418"), turn)
-			glass.glow = 0.55 if i == alive else 0.0
 
 
 ## With a hook at the end of each.
@@ -189,21 +207,6 @@ func _add_puddles(room: RoomPlan) -> void:
 		var at := _plan.somewhere_in(room, _chance)
 		if _plan.is_open(at):
 			room.sheets.append(Sheet.blob(Sheet.on_ground(at), Vector2.ZERO, _chance.randf_range(0.4, 1.1), WATER, _chance))
-
-
-## What stands in the middle of some rooms is hot inside.
-func _light_furnace(room: RoomPlan) -> void:
-	if room.kind != RoomPlan.Kind.BLOCK:
-		return
-	for side in 4:
-		var front := RoomPlan.facing(room.middle + RoomPlan.way(side) * 2.5, RoomPlan.way(side))
-		room.sheets.append(Sheet.strip(front, Vector2(0.0, 0.95), Vector2(0.0, 0.95) + Vector2(0.0, 0.01), 1.6, RUBBER))
-		for i in 3:
-			var slit := Sheet.strip(front.translated_local(Vector3.BACK * 0.004), Vector2(-0.6, 0.65 + i * 0.28), Vector2(0.6, 0.65 + i * 0.28), 0.09, EMBERS)
-			slit.glow = 0.9
-			room.sheets.append(slit)
-	for corner: Vector3 in [Vector3(2.75, 0.0, 1.4), Vector3(-2.75, 0.0, -1.4)]:
-		_pipe(room, room.middle + corner, room.middle + corner + Vector3.UP * room.height, 0.34, RUST)
 
 
 ## As big as somebody, and right above your head.

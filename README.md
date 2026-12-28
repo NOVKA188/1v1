@@ -282,6 +282,18 @@ bottom waits the Giant. Everybody carries three guns, a melee weapon and a flash
 floors are different in each run, and the map you chose does not matter. The first has 20 rooms
 and hallways, the fifth 42, and nowhere is a dead end.
 
+| Floor | What it was | What some of its rooms were for |
+| --- | --- | --- |
+| 1 | Offices | Meetings, the archive, the servers, the kitchen, the director |
+| 2 | Storage | Containers, the loading dock, a cold room, sorting, a workshop, a second level with more shelves |
+| 3 | Baths | A pool, showers, lockers, the laundry, a sauna |
+| 4 | Boiler house | Furnaces, tanks, coal, pumps, a smelter |
+| 5 | Nobody knows | See for yourself |
+
+A plate above each door tells what is behind it, and the name of the room that you are in stands
+below the small map, so you can tell a friend where you are. Nobody has put up any plates on the
+fifth floor.
+
 - Down there the elevator has no power, and almost no lamp works. Bring the power back, and
   nobody has to die for that. The first floor has three things to do and the fifth seven, and one
   more if there are three or more of you. The top of the screen tells how far you are.
@@ -310,8 +322,12 @@ and hallways, the fifth 42, and nowhere is a dead end.
   Each shot lights it up for a moment, a heavy gun more than a light one. Some lamps swing, some
   flicker and buzz, and a few burst as soon as somebody is below them.
 - Somebody has been there before you. They left warnings on the walls, and some of them are still
-  there, each with a box beside them. The statues of the second floor and below are often only made
-  of stone. Those never move, but nobody can tell by looking.
+  there, each with a box beside them. Whoever wants to know what they were looking for has to look
+  around, because nobody down there tells you.
+- Some rooms have deep water, melted iron or nothing at all where there should be ground. Whoever
+  falls in is down, and lies where they last stood. Monsters keep away from there.
+- The statues of the second floor and below are often only made of stone. Those never move, but
+  nobody can tell by looking.
 - A small map in the corner shows all rooms that any of you have been in, with what lies there and
   what there is to do. Light rooms have power. A bright end is a door that nobody has gone through
   yet. Hold Tab for a bigger one.
@@ -715,7 +731,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
-| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `EscapePlan` is the way back to the elevator in the end, `WayOut` shows it, and `Collapse` lets the floor fall behind you. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. `Director` decides when somebody new comes and when you get a rest. `Dressing` puts there what is only to be looked at, `Fittings` what hangs from the ceiling and `Scrawl` what is written on the walls. What you hear is up to `Hush`, with `Echo`, `Unseen` for what is not there and `Dread` for how bad it is. `Elevator` knows what can happen on the way down, and its `Shaft` is what goes by outside. |
+| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `EscapePlan` is the way back to the elevator in the end, `WayOut` shows it, and `Collapse` lets the floor fall behind you. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. `Director` decides when somebody new comes and when you get a rest. Each floor has a file in `scripts/descent/rooms` with everything that its rooms were for (`Purpose`), and one function for each that puts there what belongs into it (`Furnisher`, `Thing`). `DepthTheme` says what else a floor looks like, and `Lining` what is on its walls. `Dressing` puts there who was there before you and what they have written with `Scrawl`, and `Fittings` what hangs from the ceiling and stands along the hallways. What you hear is up to `Hush`, with `Echo`, `Unseen` for what is not there and `Dread` for how bad it is. `Elevator` knows what can happen on the way down, and its `Shaft` is what goes by outside. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |

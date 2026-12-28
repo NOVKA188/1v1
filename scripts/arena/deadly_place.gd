@@ -27,6 +27,8 @@ const CLOUD := Color("fff0e4")
 const FOAM := Color("cdebf2")
 ## Water is drawn like lava, in other colours and with thinner lines.
 const WATER := {&"crust": Color("1d4c6b"), &"glow": Color("33718f"), &"hot": Color("74b3c7"), &"plate": 2.7, &"gap": 0.045}
+## The same where nobody has changed it for years, and there is no sun.
+const OLD_WATER := {&"crust": Color("081113"), &"glow": Color("102023"), &"hot": Color("1f3a3d"), &"plate": 3.4, &"gap": 0.03}
 ## Lava shines up the walls around it, this many metres high, and throws up embers.
 const GLOW_HEIGHT := 2.6
 const EMBERS_PER_AREA := 0.4
@@ -48,6 +50,8 @@ const BEND := 5.0
 @export var clouds_reach := 0.0
 ## A drop with nothing in it but the dark.
 @export var is_bare := false
+## Water that is black.
+@export var is_old := false
 ## What colour the clouds are in the light and in the shade.
 @export var clouds_light := Color(1.0, 0.93, 0.87)
 @export var clouds_shade := Color(0.8, 0.69, 0.74)
@@ -103,8 +107,9 @@ func _ready() -> void:
 				sheet.set_shader_parameter(&"fades_from", clouds_reach * 0.7)
 	elif kind == Kind.SHARKS:
 		var water := _add_sheet(LAVA, 0.0, Vector2(size.x, size.z))
-		for what: StringName in WATER:
-			water.set_shader_parameter(what, WATER[what])
+		var colors := OLD_WATER if is_old else WATER
+		for what: StringName in colors:
+			water.set_shader_parameter(what, colors[what])
 		_add_fins()
 	if Engine.is_editor_hint() or not SOUNDS.has(kind):
 		return

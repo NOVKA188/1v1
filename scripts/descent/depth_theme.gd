@@ -1,8 +1,6 @@
 class_name DepthTheme
 extends RefCounted
-## What one floor looks like, and which kinds of rooms it has.
-
-const Kind := RoomPlan.Kind
+## What one floor looks like, and what its rooms were for.
 
 var title := ""
 var wall := Color.WHITE
@@ -18,8 +16,16 @@ var lamp := Color.WHITE
 var fog := Color.GRAY
 ## What is at the bottom of its holes.
 var holes := DeadlyPlace.Kind.VOID
-## The more often one of these is in here, the more often there is such a room.
-var rooms: Array[Kind] = []
+## If one of these is in here twice, there are twice as many such rooms.
+var purposes: Array[Purpose] = []
+## What hallways and the first room look like, and who puts something at the wall of a hallway.
+var ways: Purpose
+var beside: Array[Callable] = []
+## The plates above its doors, see-through if there are none, and what their letters are written in.
+var plate := Color.TRANSPARENT
+var ink := Color.WHITE
+## How far the eye is open in the sign that somebody has left everywhere, from 0 to 1.
+var omen := 0.0
 ## What there is to look at only here.
 var extra := Fittings.Extra.NONE
 ## What the air sounds like, and what can be heard from far away only here.
@@ -52,7 +58,12 @@ static func _offices() -> DepthTheme:
 	theme.air = preload("res://audio/air_offices.wav")
 	theme.far = preload("res://audio/far_phone.wav")
 	theme.echoes = Vector3(0.4, 0.7, 0.18)
-	theme.rooms = [Kind.DESKS, Kind.DESKS, Kind.PILLARS, Kind.CHAMBERS, Kind.BLOCK]
+	theme.omen = 0.1
+	theme.purposes = Offices.purposes()
+	theme.ways = Offices.ways()
+	theme.beside = Offices.beside()
+	theme.plate = Color("22304a")
+	theme.ink = Color("b9bfc9")
 	return theme
 
 
@@ -71,7 +82,12 @@ static func _storage() -> DepthTheme:
 	theme.air = preload("res://audio/air_storage.wav")
 	theme.far = preload("res://audio/far_chains.wav")
 	theme.echoes = Vector3(0.64, 0.5, 0.22)
-	theme.rooms = [Kind.SHELVES, Kind.SHELVES, Kind.CONTAINERS, Kind.CONTAINERS, Kind.GALLERY]
+	theme.omen = 0.3
+	theme.purposes = Storage.purposes()
+	theme.ways = Storage.ways()
+	theme.beside = Storage.beside()
+	theme.plate = Color("a8842b")
+	theme.ink = Color("1a1916")
 	return theme
 
 
@@ -91,7 +107,12 @@ static func _baths() -> DepthTheme:
 	theme.air = preload("res://audio/air_baths.wav")
 	theme.far = preload("res://audio/far_splash.wav")
 	theme.echoes = Vector3(0.85, 0.15, 0.3)
-	theme.rooms = [Kind.HOLE, Kind.HOLE, Kind.PILLARS, Kind.CHAMBERS, Kind.GALLERY]
+	theme.omen = 0.5
+	theme.purposes = Baths.purposes()
+	theme.ways = Baths.ways()
+	theme.beside = Baths.beside()
+	theme.plate = Color("8b9c98")
+	theme.ink = Color("14292c")
 	return theme
 
 
@@ -107,11 +128,15 @@ static func _boilers() -> DepthTheme:
 	theme.wall_pattern = ArenaBlock.Pattern.BEAMS
 	theme.wall_lines = Color("442e28")
 	theme.holes = DeadlyPlace.Kind.LAVA
-	theme.extra = Fittings.Extra.FURNACES
 	theme.air = preload("res://audio/air_boilers.wav")
 	theme.far = preload("res://audio/far_steam.wav")
 	theme.echoes = Vector3(0.72, 0.35, 0.24)
-	theme.rooms = [Kind.BLOCK, Kind.HOLE, Kind.PILLARS, Kind.GALLERY, Kind.CONTAINERS]
+	theme.omen = 0.75
+	theme.purposes = Boilers.purposes()
+	theme.ways = Boilers.ways()
+	theme.beside = Boilers.beside()
+	theme.plate = Color("2b2728")
+	theme.ink = Color("b3a58c")
 	return theme
 
 
@@ -128,7 +153,11 @@ static func _foundations() -> DepthTheme:
 	theme.air = preload("res://audio/air_foundations.wav")
 	theme.far = preload("res://audio/far_voices.wav")
 	theme.echoes = Vector3(0.86, 0.5, 0.28)
-	theme.rooms = [Kind.HOLE, Kind.CHAMBERS, Kind.PILLARS, Kind.SHELVES, Kind.BLOCK, Kind.GALLERY]
+	theme.omen = 1.0
+	theme.purposes = Foundations.purposes()
+	theme.ways = Foundations.ways()
+	theme.beside = Foundations.beside()
+	theme.ink = Color("26272d")
 	return theme
 
 

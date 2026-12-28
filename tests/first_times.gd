@@ -390,13 +390,15 @@ func _arrive(descent: Descent) -> void:
 	await _look("The gate opens", func() -> void: descent.elevator.ride_left = 0.05, BEFORE)
 
 
-## The fog hides what is far away, so everything is new to whoever gets there.
+## The fog hides what is far away, so everything is new to whoever gets there. What stands in a room is
+## always drawn in the same way, but what is in a hole is not.
 func _walk_around(plan: FloorPlan) -> void:
-	var known: Array[RoomPlan.Kind] = []
+	var known: Array[String] = []
 	for room in plan.rooms:
-		if room.kind not in known:
-			known.append(room.kind)
-			await _look("Floor %d, %s" % [plan.number, RoomPlan.Kind.find_key(room.kind)], _stand_in.bind(plan, room))
+		var title: String = room.purpose.title if room.holes else RoomPlan.Kind.find_key(room.kind)
+		if title not in known:
+			known.append(title)
+			await _look("Floor %d, %s" % [plan.number, title], _stand_in.bind(plan, room))
 
 
 func _stand_in(plan: FloorPlan, room: RoomPlan) -> void:

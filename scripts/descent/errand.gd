@@ -123,11 +123,11 @@ static func _make(job: ErrandPlan.Job) -> Chore:
 func _lay_cable(job: ErrandPlan.Job) -> MeshInstance3D:
 	var way := _ways.between(Switchboard.STANDS, job.stand(), false)
 	way.append(Vector2(job.at.x, job.at.z))
-	if job == plan.errand.nearest():
+	var is_whole := job == plan.errand.nearest()
+	if is_whole:
 		way.insert(0, Vector2(Switchboard.AT.x, Switchboard.AT.z))
 	else:
 		way = _end_of(way, CABLE_SHOWS)
-		PlainShapes.box(self, SOCKET, Vector3(way[0].x, SOCKET.y * 0.5, way[0].y), PlainShapes.painted(Chore.DARK))
 	var corners := PackedVector3Array()
 	for at in way:
 		var place := Vector3(at.x, 0.0, at.y)
@@ -140,7 +140,10 @@ func _lay_cable(job: ErrandPlan.Job) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_VERTEX] = _ribbon(corners)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return PlainShapes.shape(self, mesh, Vector3.ZERO, PlainShapes.shining(DEAD_CABLE))
+	var cable := PlainShapes.shape(self, mesh, Vector3.ZERO, PlainShapes.shining(DEAD_CABLE))
+	if not is_whole:
+		PlainShapes.box(cable, SOCKET, Vector3(way[0].x, SOCKET.y * 0.5, way[0].y), PlainShapes.painted(Chore.DARK))
+	return cable
 
 
 ## Only so many metres of it are left, up to where it leads.

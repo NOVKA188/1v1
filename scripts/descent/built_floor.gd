@@ -10,6 +10,7 @@ const SLAB := 0.5
 ## A green sign over the door through which the way out goes.
 const EXIT := Color("3ee08a")
 const EXIT_SIZE := Vector3(0.9, 0.22, 0.06)
+const EXIT_ASIDE := -0.95
 ## Where the lamp of a room hangs that has something in its middle.
 const ASIDE := Vector3(3.6, 0.0, 3.6)
 ## How far below the floor somebody dies in a hole. There have to be clouds above that.
@@ -19,7 +20,6 @@ const DARK_CLOUDS := [Color(0.16, 0.17, 0.2), Color(0.05, 0.05, 0.07)]
 const LEAKS := 0.45
 ## Edges to boost off do not shine down here.
 const TRIM := Color("5c5a57")
-const PIPE_SIDES := 8
 
 var plan: FloorPlan
 var lamps: Dictionary[RoomPlan, DepthLamp] = {}
@@ -146,21 +146,28 @@ func _block(painter: Node3D, at: Vector3, size: Vector3, color: Color) -> ArenaB
 ## to draw all of it.
 func _looks_of(room: RoomPlan) -> BlockMesh:
 	var mesh := BlockMesh.new()
-	mesh.round = PIPE_SIDES
 	var place := Transform3D(Basis.IDENTITY, -room.middle)
-	var block := ArenaBlock.new()
 	for piece in room.looks:
-		piece.shape_block(block)
-		mesh.add(block, place * block.transform)
-	block.free()
+		mesh.add_plain(piece.shape, place * piece.place(), piece.paint, piece.glow)
 	for sheet in room.sheets:
-		mesh.add_sheet(place * sheet.points, sheet.normal, sheet.paint, sheet.glow)
+		mesh.add_sheet(sheet, place)
 	return mesh
 
 
 ## Everything from here on is seen from the middle of the room.
 func _add_floor(painter: Node3D, room: RoomPlan) -> void:
 	var half := RoomPlan.PITCH * 0.5
+	var paint := plan.theme.ground
+	var lines := plan.theme.lines
+	var pattern := ArenaBlock.Pattern.SLABS
+	var above := plan.theme.wall.darkened(0.35)
+	var look := plan.look_of(room)
+	if look and look.ground.a > 0.0:
+		paint = look.ground
+		lines = look.ground_lines
+		pattern = look.ground_pattern
+	if look and look.ceiling.a > 0.0:
+		above = look.ceiling
 	var parts: Array[Rect2] = [Rect2(-half, -half, RoomPlan.PITCH, RoomPlan.PITCH)]
 	for hole in room.holes:
 		var gap := Rect2(hole.position - Vector2(room.middle.x, room.middle.z), hole.size)
@@ -170,10 +177,10 @@ func _add_floor(painter: Node3D, room: RoomPlan) -> void:
 		]
 	for part in parts:
 		var middle := part.get_center()
-		var slab := _block(painter, Vector3(middle.x, -SLAB, middle.y), Vector3(part.size.x, SLAB, part.size.y), plan.theme.ground)
-		slab.pattern = ArenaBlock.Pattern.SLABS
-		slab.accent = plan.theme.lines
-	_block(painter, Vector3(0.0, room.height, 0.0), Vector3(RoomPlan.PITCH, SLAB, RoomPlan.PITCH), plan.theme.wall.darkened(0.35))
+		var slab := _block(painter, Vector3(middle.x, -SLAB, middle.y), Vector3(part.size.x, SLAB, part.size.y), paint)
+		slab.pattern = pattern
+		slab.accent = lines
+	_block(painter, Vector3(0.0, room.height, 0.0), Vector3(RoomPlan.PITCH, SLAB, RoomPlan.PITCH), above)
 
 
 ## Two rooms share the wall between them, and the one that comes first in their row builds it.
@@ -185,18 +192,19 @@ func _add_walls(painter: Node3D, room: RoomPlan) -> void:
 		if side < 2 and has_next and room.doors.get(side, Vector2.ZERO).y == RoomPlan.DOOR:
 			doorman.add(plan, room, side)
 	for corner in CORNERS:
-		if _is_last_at(corner, room):
-			# As high as the first room, because one of the others may be higher than this one.
-			_block(painter, corner * RoomPlan.PITCH * 0.5, Vector3(WALL, plan.entry().height, WALL), plan.theme.wall)
+		_add_post(painter, room, corner)
 
 
-## Up to four rooms share a corner, and the last of them to fall has the post there.
-func _is_last_at(corner: Vector3, room: RoomPlan) -> bool:
-	var at := room.middle + corner * RoomPlan.PITCH * 0.5
-	var others := CORNERS.map(func(way: Vector3) -> RoomPlan: return plan.room_at(at + way))
+## Up to four rooms share a corner. The last of them to fall has the post there, and it is as high as
+## the highest of them.
+func _add_post(painter: Node3D, room: RoomPlan, corner: Vector3) -> void:
+	var at := corner * RoomPlan.PITCH * 0.5
+	var others := CORNERS.map(func(way: Vector3) -> RoomPlan: return plan.room_at(room.middle + at + way))
 	others = others.filter(func(other: RoomPlan) -> bool: return other != null)
 	var last := others.map(plan.escape.place_of).max() as int
-	return room == others.filter(func(other: RoomPlan) -> bool: return plan.escape.place_of(other) == last)[0]
+	if room == others.filter(func(other: RoomPlan) -> bool: return plan.escape.place_of(other) == last)[0]:
+		var high := others.map(func(other: RoomPlan) -> float: return other.height).max() as float
+		_block(painter, at, Vector3(WALL, high, WALL), plan.theme.wall)
 
 
 func _add_wall(painter: Node3D, room: RoomPlan, side: int) -> void:
@@ -237,6 +245,9 @@ func _add_sign(painter: Node3D, room: RoomPlan, side: int, door: Vector2) -> voi
 	var out := RoomPlan.way(side)
 	var across := Vector3(absf(out.z), 0.0, absf(out.x))
 	var at := out * (RoomPlan.PITCH * 0.5 + seen_from * (WALL * 0.5 + EXIT_SIZE.z * 0.5)) + across * door.x
+	if door.y == RoomPlan.DOOR:
+		# To the left of the name of the room behind it.
+		at += Vector3.UP.cross(out) * seen_from * EXIT_ASIDE
 	var sign_block := RoomPiece.new(at + Vector3.UP * (RoomPlan.DOOR_HEIGHT + 0.12), EXIT_SIZE, EXIT).as_light()
 	sign_block.turns = 0 if out.x == 0.0 else 1
 	painter.add_child(sign_block.to_block())
@@ -256,7 +267,7 @@ func _add_lamp(room: RoomPlan) -> void:
 	lamp.swings = room.lamp == RoomPlan.Lamp.SWINGS
 	lamp.bursts = room.lamp == RoomPlan.Lamp.BURSTS
 	lamp.height = room.height
-	var aside := ASIDE if room.kind in [RoomPlan.Kind.BLOCK, RoomPlan.Kind.CHAMBERS] else Vector3.ZERO
+	var aside := ASIDE if plan.height_of(FloorPlan.cell_at(room.middle)) == FloorPlan.WALL else Vector3.ZERO
 	lamp.position = room.middle + aside + Vector3.UP * (room.height - DepthLamp.SIZE.y * 0.5)
 	lamps[room] = lamp
 	add_child(lamp)
@@ -277,6 +288,7 @@ func _add_deadly_places(room: RoomPlan) -> void:
 		place.kind = plan.theme.holes
 		place.clouds_light = DARK_CLOUDS[0]
 		place.clouds_shade = DARK_CLOUDS[1]
+		place.is_old = true
 		place.size = Vector3(hole.size.x, RoomPlan.DEEP, hole.size.y)
 		var middle := hole.get_center()
 		place.position = Vector3(middle.x, -BOTTOM[plan.theme.holes], middle.y)

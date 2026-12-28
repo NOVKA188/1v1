@@ -11,9 +11,9 @@ enum Shape { BOX, RAMP, PILLAR, HULL }
 ## Land is the ground of one side: the colour of a floor with a breath of its team's.
 enum Role { FLOOR, WALL, DECK, RAMP, COVER, CLIMB, TEAM, LAND }
 ## Lines in a second colour, for arenas that look like a place: ribs down a tiled roof,
-## the beams of a plastered wall, boards, slabs of stone, light on water, and the broad
-## stripes of a tent.
-enum Pattern { NONE, TILES, BEAMS, BOARDS, SLABS, WAVES, STRIPES }
+## the beams of a plastered wall, boards, slabs of stone, light on water, the broad stripes of
+## a tent, and small tiles on a wall or the ground.
+enum Pattern { NONE, TILES, BEAMS, BOARDS, SLABS, WAVES, STRIPES, GRID }
 
 const SHADER := preload("res://scripts/arena/arena_block.gdshader")
 

@@ -96,6 +96,8 @@ func test_nothing_of_a_room_stays_behind() -> void:
 		await _start_run(number, 9)
 		var before := _pieces_in(_route.slice(0, 2))
 		await _wait_for(func() -> bool: return _collapse.fallen >= 2, 8.0)
+		# Whoever sleeps there only falls if they are let.
+		_descent.lair.open()
 		await _wait(Collapse.OUT_OF_SIGHT + 0.1)
 		var left := _pieces_in(_route.slice(0, 2))
 		_check(before.size() > 10 and left.is_empty(), "%d of %d pieces on floor %d: %s" % [left.size(), before.size(), number, ", ".join(left.slice(0, 5))])

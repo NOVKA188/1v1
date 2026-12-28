@@ -10,13 +10,14 @@ func _ways(plan: FloorPlan) -> Ways:
 	return ways
 
 
-func _room_of(kind: RoomPlan.Kind) -> Array:
+## One on the second floor that was for that, and in which there is a piece of that size.
+func _room_with(title: String, size: Vector3) -> Array:
 	for seed_number in 60:
-		for number in range(1, FloorPlan.FLOORS + 1):
-			var plan := FloorPlan.of(seed_number, number)
-			for room in plan.rooms:
-				if room.kind == kind:
-					return [plan, room]
+		var plan := FloorPlan.of(seed_number, 2)
+		for room in plan.rooms:
+			for piece in room.pieces:
+				if room.purpose and room.purpose.title == title and piece.size == size:
+					return [plan, piece]
 	return []
 
 
@@ -44,25 +45,24 @@ func test_nobody_walks_through_a_wall_or_into_a_hole() -> void:
 
 
 func test_only_climbers_get_onto_a_container() -> void:
-	var found := _room_of(RoomPlan.Kind.CONTAINERS)
+	var found := _room_with("Containers", Vector3(2.2, 2.6, 6.0))
 	var plan: FloorPlan = found[0]
-	var room: RoomPlan = found[1]
+	var container: RoomPiece = found[1]
 	var ways := _ways(plan)
-	var top := room.pieces.filter(func(piece: RoomPiece) -> bool: return piece.size.z == 6.0)[0].at as Vector3
+	var top := container.at
 	var from := Vector3.ZERO
 	var climbed := ways.between(from, top, true)
 	var walked := ways.between(from, top, false)
 	_check(plan.height_of(Vector2i(climbed[-1])) > 2.0, "a climber gets up there")
 	_check(plan.height_of(Vector2i(walked[-1])) < 1.0, "a walker stays below")
-	_check(not ways.is_open(top + Vector3(3.0, 0.0, 0.0), top, false), "and a walker cannot go straight there")
+	var beside := Vector3.RIGHT.rotated(Vector3.UP, container.turns * PI * 0.5) * 2.0
+	_check(not ways.is_open(top + beside, top, false), "and a walker cannot go straight there")
 
 
-func test_walkers_take_the_ramp_to_a_gallery() -> void:
-	var found := _room_of(RoomPlan.Kind.GALLERY)
+func test_walkers_take_the_ramp_to_a_deck() -> void:
+	var found := _room_with("Upper stock", Vector3(RoomPlan.INSIDE, RoomPlan.DECK, 3.0))
 	var plan: FloorPlan = found[0]
-	var room: RoomPlan = found[1]
-	var deck := room.pieces.filter(func(piece: RoomPiece) -> bool: return piece.size.x == RoomPlan.INSIDE)[0].at as Vector3
-	var way := _ways(plan).between(Vector3.ZERO, deck, false)
+	var way := _ways(plan).between(Vector3.ZERO, (found[1] as RoomPiece).at, false)
 	_check(absf(plan.height_of(Vector2i(way[-1])) - RoomPlan.DECK) < 0.1, "they get up to %.1f" % plan.height_of(Vector2i(way[-1])))
 
 
