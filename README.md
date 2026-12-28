@@ -5,8 +5,8 @@ guns, four melee weapons, eight abilities and eight maps. Play a duel with guns,
 abilities or with cards that make whoever dies a bit stronger, dodgeball with bats and a
 single rocket, sumo on a pillar above the clouds, or a free for all, with up to four others:
 friends online, the computer, or both. Or take an elevator down into the dark together, and
-clear one floor after the other. Draw on your figure and your weapons for them to see, and
-watch your matches again afterwards.
+bring its power back on one floor after the other. Draw on your figure and your weapons for them
+to see, and watch your matches again afterwards.
 
 ## Play
 
@@ -282,15 +282,24 @@ bottom waits the Giant. Everybody carries three guns, a melee weapon and a flash
 floors are different in each run, and the map you chose does not matter. The first has 20 rooms
 and hallways, the fifth 42, and nowhere is a dead end.
 
-- Get rid of everything that lives on a floor. The top of the screen tells how many are left.
-  Then a sign shows the way back to the elevator, which leaves as soon as everybody who can
-  stand is on board, or half a minute after half of you are. On the way down you get back to
-  half of your health.
+- Down there the elevator has no power, and almost no lamp works. Bring the power back, and
+  nobody has to die for that. The first floor has three things to do and the fifth seven, and one
+  more if there are three or more of you. The top of the screen tells how far you are.
+- Each thing that is done brings the lamps of some rooms back. But for a moment all of them go
+  out, and somebody else is on their way to you.
+- When everything is done, a siren goes off, all light turns red, and everybody who lives there
+  wakes up and knows where you are, the small ones first. The elevator needs 20 seconds to
+  start. It leaves as soon as everybody who can stand is on board, or half a minute after half of
+  you are. On the way down you get back to half of your health.
+- Doors are heavy. Without power, somebody has to stand in front of one and lift it, which takes a
+  bit more than a second, and it falls shut again behind you. More people are faster. Whatever is
+  after you has to do the same, except for a Brute that runs. With power a door opens by itself
+  before you get there.
 - Fog hides whatever is more than about 16 metres away. What shines gets through it first: their
   eyes, and the head of a Thrower. The fog takes on the light of the lamp in the room that you
-  are in, and it lifts once the floor is clear.
-- Hold Tab for a map of all rooms that any of you have been in, with what still lies there. A
-  bright end is a door that nobody has gone through yet.
+  are in.
+- Hold Tab for a map of all rooms that any of you have been in, with what lies there and what
+  there is to do. A bright end is a door that nobody has gone through yet.
 - Shots run out, except while you slide. You begin with two more boxes for each gun, and can
   carry three. Golden bullets are one more box for each of your guns, and a white cross is 50
   health. They lie in the rooms, and each is there only once. After a floor on which somebody
@@ -306,8 +315,18 @@ and hallways, the fifth 42, and nowhere is a dead end.
   they last saw you, and then the rooms around it. Only the last few of a floor always know where
   you are, so you do not have to look for them.
 - What groans or bangs far away is where the closest one is. Whoever is dead makes no sound any
-  more, and once a floor is clear, it stays quiet.
-- Now and then the lights go out. Then some more of them come, and they know where you are.
+  more.
+- If nothing gets done for 80 seconds, a few of them find you.
+
+| What to do | How |
+| --- | --- |
+| Fuses | They beep and lie somewhere. Walk over one, and you carry it in both hands, without a gun. Take it to the box next to the elevator, and a sign shows the way. A click puts it down. |
+| Generators | Stay next to one for 8 seconds until it runs. Every friend who helps adds half of that pace. Everybody within 20 metres hears it. |
+| Breakers | Walk up to one to throw it. Then a clock ticks, and all of them have to be thrown before it is over, or they fall back. It is enough for one person who knows the way, so find them first or share them out. |
+
+The first floor brings fuses or generators, and each of the next two one more kind. A cable on
+the ground leads from the elevator to the closest generator or breaker. All the others have to be
+found, but over the last 24 metres a cable leads to each of them, too.
 
 | Who | First on floor | What it does |
 | --- | --- | --- |
@@ -667,7 +686,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
-| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own. |
+| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |

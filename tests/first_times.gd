@@ -272,13 +272,18 @@ func _go_below() -> void:
 	await _look("You go down", func() -> void: _me.take(_bite(_me)), 0.6)
 	await _look("They help you", func() -> void: _them.put_at(descent.rescue.place_of(_me)), Rescue.SECONDS + 1.0)
 	_check(not _me.down, "You are up again")
-	await _look("The floor is clear", descent._find_it_clear)
 	await _look("The board below", func() -> void: _press(&"scores"))
+	await _lift_a_door(descent)
+	var seen: Array[ErrandPlan.Kind] = []
+	await _do_something_new(descent, seen)
+	await _look("Everything is done", descent._find_it_clear, Elevator.SIREN_TURN * 0.5)
 	for number in range(2, FloorPlan.FLOORS + 1):
 		descent.go_down_to(number, 2)
 		await _arrive(descent)
 		descent.lair.set_physics_process(false)
 		await _walk_around(descent.plan)
+		await _do_something_new(descent, seen)
+	_check(seen.size() == ErrandPlan.Kind.size(), "You have done everything that there is to do")
 	await _meet_the_giant(descent)
 
 
@@ -306,6 +311,34 @@ func _stand_in(plan: FloorPlan, room: RoomPlan) -> void:
 	_me.put_at(plan.place_of(plan.ground_of(room)[0]))
 	var way := room.middle - _me.position
 	_me.yaw = atan2(-way.x, -way.z)
+
+
+func _lift_a_door(descent: Descent) -> void:
+	var door: HeavyDoor = descent.built.doorman.doors[0]
+	_me.put_at(Vector3(door.position.x, 0.0, door.position.z) + door.global_basis.z)
+	_me.yaw = door.rotation.y
+	await _look("You lift a door", func() -> void: pass, HeavyDoor.LIFTS + 0.2)
+	_check(door.open == 1.0, "It is open")
+
+
+## Whatever this floor has that none before had.
+func _do_something_new(descent: Descent, seen: Array[ErrandPlan.Kind]) -> void:
+	var chores := descent.errand.chores.filter(func(chore: Chore) -> bool: return chore.job.kind not in seen)
+	if chores.is_empty():
+		return
+	var chore: Chore = chores[0]
+	seen.append(chore.job.kind)
+	var title: String = ErrandPlan.Kind.find_key(chore.job.kind)
+	await _look("A %s waits" % title, func() -> void:
+		_me.put_at(chore.job.stand() + chore.job.into)
+		_me.yaw = atan2(chore.job.into.x, chore.job.into.z), 0.1)
+	await _look("You get to work", func() -> void: _me.put_at(chore.job.stand()), Errand.CALM)
+	if chore is Fuse:
+		_check(_me.burden != null, "You carry it")
+		await _look("You put it down", _me.let_go.emit)
+	if chore is Breaker:
+		await _look("It falls back", func() -> void: descent.errand.time_left = 0.01, Errand.RESTS + 0.5)
+	await _look("It is done", descent.errand.turn.bind(chore, Chore.State.DONE, null, chore.position), Descent.DARK + SOON)
 
 
 func _meet_the_giant(descent: Descent) -> void:

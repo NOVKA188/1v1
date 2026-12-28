@@ -4,6 +4,15 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.30.0": [
+		["Bring the power back", "The descent is no longer about killing everybody. The elevator is dead when you get there. Carry fuses to it, start generators, or throw all breakers in one go"],
+		["Something is coming", "Each thing that is done lights some rooms again. But first all lamps go out, and somebody else is on their way to you"],
+		["Run", "Once everything is done, the siren goes off, all light turns red, and all of them wake up. The elevator needs 20 seconds to start"],
+		["Both hands", "Whoever carries a fuse has no gun. A click puts it down"],
+		["Heavy doors", "Without power you have to lift them, and you never know what is behind one. Whatever is after you has to lift them, too"],
+		["You have to find it", "One cable shows the way to the closest thing. For the rest, listen and look around. {scores} shows what you have found"],
+		["Do not wait", "If nothing gets done for 80 seconds, a few of them find you"],
+	],
 	"0.29.2": [
 		["No more waiting for the next shell", "Click while you load the shotgun or a launcher, and what is already in it goes off at once"],
 		["No shots you did not want", "A click while nothing is in it yet is forgotten, so it no longer fires later by itself"],

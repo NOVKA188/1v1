@@ -1,15 +1,18 @@
 class_name PlainShapes
 ## What the things on the floors below are made of: a few boxes and wheels in plain colours. Those
-## of the same colour share what they look like, so the graphics card knows all of it soon.
+## of the same colour share what they look like, so the graphics card knows all of it soon, and it
+## draws all boxes of the same size and colour at once.
 
+static var _boxes: Dictionary[Vector3, BoxMesh] = {}
 static var _looks: Dictionary[Color, StandardMaterial3D] = {}
 static var _lights: Dictionary[Color, StandardMaterial3D] = {}
 
 
 static func box(under: Node3D, size: Vector3, at: Vector3, look: Material) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	return shape(under, mesh, at, look)
+	if not _boxes.has(size):
+		_boxes[size] = BoxMesh.new()
+		_boxes[size].size = size
+	return shape(under, _boxes[size], at, look)
 
 
 ## It stands on its flat side.

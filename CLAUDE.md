@@ -49,6 +49,12 @@ tools/test.sh gun_tests  # one file
 - A card never changes what a shot takes, plain jumps or gravity, so skill still wins. A new
   one needs a picture, one short line that fits into its box, and a row in the README. The
   computer has to know what it does to it.
+- The descent is about suspense, not about killing: nobody has to die for the elevator to go on.
+  Whatever there is to do there sends you somewhere, keeps you there or makes you hurry, and
+  brings some light and more monsters along. A new thing to do (`chore.gd`) needs a place in
+  `ErrandPlan`, a line for the top of the screen and one for the arrival (`Errand`), a light that
+  tells from far away whether it is done, a sound, a row in the README, and a turn in
+  `tests/first_times.gd`.
 - A new monster needs a shape and motions that tell what it is about to do (`scripts/descent`),
   sounds that end when it does (`say`), a picture in the kill feed, a row in the README, and a
   turn in `tests/first_times.gd`.
@@ -76,8 +82,8 @@ tools/test.sh gun_tests  # one file
 - `.uid` and `.import` files belong into git. After adding a class, a shader or a sound, run
   `godot --headless --import` twice. The second time it must not find anything wrong.
 - Guns, maps, modes, opponents, abilities, cards and monsters are saved and sent as numbers. Add
-  new ones at the end and never change the order. The same goes for `Say` in `online_match.gd`
-  and `Tell` in `descent_post.gd`.
+  new ones at the end and never change the order. The same goes for `Say` in `online_match.gd`,
+  `Tell` in `descent_post.gd`, `Kind` in `errand_plan.gd` and `State` in `chore.gd`.
 - Tests and other scripts started with `-s` are compiled before the autoloads `Settings` and
   `Online` exist. So whatever they name as a type must not use those: movement, fighters,
   guns, abilities, cards, bodies, effects, the computer and the descent are handed their numbers
