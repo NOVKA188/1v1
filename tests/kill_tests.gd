@@ -2,6 +2,9 @@ extends "res://tests/fight_case.gd"
 ## What a kill does: sparks fly, the feed tells of it, and you feel it. What is left of
 ## them is up to body_tests.gd.
 
+## Far above any map.
+const HIGH_UP := Vector3(0.0, 60.0, 0.0)
+
 # These are left untyped. Their scripts use the Settings autoload, which does not exist
 # yet while this file is being compiled.
 var _settings: Variant
@@ -239,6 +242,52 @@ func test_your_view_goes_along_with_what_is_left_of_you() -> void:
 		_check(Trace.is_clear(_player, camera.global_position, from), "%s: with no wall between" % title)
 		_player.appear_at(_player.spawn)
 		_near(camera.global_position.distance_to(_player.eyes()), 0.0, 0.05, "metres from your eyes as soon as you are back")
+	_settings.change(_settings.options, &"killcam", true)
+
+
+## High up where nothing else is, with what is left of you held in one place.
+func _lie_at(at: Vector3) -> void:
+	_player.yaw = 0.0
+	_player.die(_hit(_game.rival(), RIFLE))
+	for piece: Remains in _player.dead_body.pieces:
+		piece.freeze = true
+	_player.dead_body._biggest.global_position = HIGH_UP + at
+
+
+func _wall_up_there(at: Vector3, size: Vector3) -> void:
+	_block(HIGH_UP + at - _origin(), size)
+
+
+func test_your_view_keeps_away_from_you_in_a_corner() -> void:
+	await _play()
+	_settings.change(_settings.options, &"killcam", false)
+	_wall_up_there(Vector3(0.0, -1.0, 0.0), Vector3(10.0, 1.0, 10.0))
+	_wall_up_there(Vector3(0.0, 0.0, 0.75), Vector3(10.0, 4.0, 1.0))
+	_wall_up_there(Vector3(0.75, 0.0, 0.0), Vector3(1.0, 4.0, 10.0))
+	_lie_at(Vector3(0.0, 0.1, 0.0))
+	await _wait(2.0)
+	var camera: Camera3D = _player.get_node("View").camera()
+	_between(camera.global_position.distance_to(_player.lies_at()), 0.5, 1.2, "metres from it, though there is no room to step back")
+	_settings.change(_settings.options, &"killcam", true)
+
+
+func test_your_view_slips_past_an_edge() -> void:
+	await _play()
+	_settings.change(_settings.options, &"killcam", false)
+	_wall_up_there(Vector3(0.0, -0.4, 0.0), Vector3(4.0, 0.4, 4.0))
+	_lie_at(Vector3(1.7, 0.1, 0.0))
+	await _wait(1.0)
+	# It slides off and hangs below.
+	_player.dead_body._biggest.global_position = HIGH_UP + Vector3(1.8, -0.8, 0.0)
+	var view: Node3D = _player.get_node("View")
+	var fastest := 0.0
+	var from := view.global_position
+	for i in 120:
+		await tree.physics_frame
+		fastest = maxf(fastest, view.global_position.distance_to(from))
+		from = view.global_position
+	_check(fastest < 0.3, "it never jumps (%.2f m)" % fastest)
+	_check(Trace.is_clear(_player, _player.lies_at(), from), "and nothing is between in the end")
 	_settings.change(_settings.options, &"killcam", true)
 
 

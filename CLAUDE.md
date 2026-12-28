@@ -50,7 +50,8 @@ tools/test.sh gun_tests  # one file
   one needs a picture, one short line that fits into its box, and a row in the README. The
   computer has to know what it does to it.
 - A new monster needs a shape and motions that tell what it is about to do (`scripts/descent`),
-  sounds, a picture in the kill feed, a row in the README, and a turn in `tests/first_times.gd`.
+  sounds that end when it does (`say`), a picture in the kill feed, a row in the README, and a
+  turn in `tests/first_times.gd`.
   Whatever it does leaves time to get out of the way. The floors are dark and full of fog, but
   whoever has a flashlight can see everything close by, and what comes for you has eyes that
   shine through the fog.

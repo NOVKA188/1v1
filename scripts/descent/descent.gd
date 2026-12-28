@@ -326,6 +326,7 @@ func _build_next() -> void:
 	if _is_furnished():
 		for i in _taken:
 			built.supplies[i].go_away(INF)
+		Effects.look_over(built, plan.box())
 		furnished.emit()
 
 

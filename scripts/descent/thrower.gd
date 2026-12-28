@@ -87,7 +87,7 @@ func _rest(delta: float) -> void:
 
 func _show_change() -> void:
 	if state == State.WARN:
-		Effects.sound(self, middle(), preload("res://audio/thrower_rips.wav"), -2.0)
+		say(preload("res://audio/thrower_rips.wav"), -2.0)
 	if is_awake() and not _hum.playing:
 		_hum.play(randf() * 3.0)
 

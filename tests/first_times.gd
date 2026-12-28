@@ -15,6 +15,8 @@ const PLACE := Vector3(-1.5, 0.0, -4.0)
 const DEADLY := 1000.0
 ## The numbers of monsters that no floor has by itself.
 const EXTRA := 900
+## A run in which nobody waits close to the elevator, so nothing is there to see at first.
+const SEED := 50
 
 var _settings: Variant
 var _game: Variant
@@ -34,6 +36,8 @@ func _initialize() -> void:
 	if not "below" in OS.get_cmdline_user_args():
 		await _fight_each_other()
 	if not "above" in OS.get_cmdline_user_args():
+		# Godot prepares new shapes for smooth edges by itself, but not for a picture without them.
+		_settings.options.use(GameOptions.Quality.LOW)
 		await _start(Mode.DESCENT)
 		await _go_below()
 	_close()
@@ -76,6 +80,8 @@ func _start(mode: MatchRules.Mode, map := MatchRules.Map.FIGURE_EIGHT) -> void:
 	_me = _game.get_node("Player")
 	if mode == Mode.DESCENT:
 		_bring_a_friend()
+		_game.descent.seed_number = SEED
+		_game.descent.go_down_to(1, 2)
 	_them = _game.others()[0]
 	# So that whatever happens to them lasts.
 	_game.get_node("Reveals").set_physics_process(false)
@@ -249,6 +255,7 @@ func _go_below() -> void:
 	var descent: Descent = _game.descent
 	await _arrive(descent)
 	descent.lair.set_physics_process(false)
+	await _walk_around(descent.plan)
 	var room := descent.plan.entry().middle
 	_me.put_at(room + Vector3.BACK * 4.0)
 	_me.yaw = 0.0
@@ -267,6 +274,11 @@ func _go_below() -> void:
 	_check(not _me.down, "You are up again")
 	await _look("The floor is clear", descent._find_it_clear)
 	await _look("The board below", func() -> void: _press(&"scores"))
+	for number in range(2, FloorPlan.FLOORS + 1):
+		descent.go_down_to(number, 2)
+		await _arrive(descent)
+		descent.lair.set_physics_process(false)
+		await _walk_around(descent.plan)
 	await _meet_the_giant(descent)
 
 
@@ -279,6 +291,21 @@ func _arrive(descent: Descent) -> void:
 	print("Learned on the way to floor %d: %d" % [descent.number, _made_so_far() - _made])
 	_made = _made_so_far()
 	await _look("The gate opens", func() -> void: descent.elevator.ride_left = 0.05, BEFORE)
+
+
+## The fog hides what is far away, so everything is new to whoever gets there.
+func _walk_around(plan: FloorPlan) -> void:
+	var known: Array[RoomPlan.Kind] = []
+	for room in plan.rooms:
+		if room.kind not in known:
+			known.append(room.kind)
+			await _look("Floor %d, %s" % [plan.number, RoomPlan.Kind.find_key(room.kind)], _stand_in.bind(plan, room))
+
+
+func _stand_in(plan: FloorPlan, room: RoomPlan) -> void:
+	_me.put_at(plan.place_of(plan.ground_of(room)[0]))
+	var way := room.middle - _me.position
+	_me.yaw = atan2(-way.x, -way.z)
 
 
 func _meet_the_giant(descent: Descent) -> void:

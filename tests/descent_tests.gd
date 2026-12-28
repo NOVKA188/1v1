@@ -59,6 +59,25 @@ func test_even_the_biggest_floor_is_there_in_time() -> void:
 		_check(parts * Descent.BUILDS <= covered, "floor %d takes %d of %d ticks" % [number, parts * Descent.BUILDS, covered])
 
 
+## Otherwise the picture would stop for a moment whenever something new comes out of the fog.
+func test_the_graphics_card_gets_to_see_the_whole_floor_on_the_way() -> void:
+	for number: int in [1, FloorPlan.FLOORS, FloorPlan.FLOORS + 1]:
+		await _start_floor(number)
+		var cameras := _descent.built.find_children("*", "Camera3D", true, false)
+		_check(cameras.size() == 1, "floor %d: one look from above" % number)
+		var camera: Camera3D = cameras.front()
+		_check(camera.get_viewport() != _player.get_viewport(), "in a picture that nobody sees")
+		_check(camera.get_viewport().msaa_3d == _player.get_viewport().msaa_3d, "drawn like the big one")
+		var missed := 0
+		var looks := _descent.built.find_children("*", "GeometryInstance3D", true, false)
+		for look: GeometryInstance3D in looks:
+			if not camera.is_position_in_frustum((look.global_transform * look.get_aabb()).get_center()):
+				missed += 1
+		_check(looks.size() > 20 and missed == 0, "floor %d: %d of %d things are not in it" % [number, missed, looks.size()])
+		await _wait(Effects.WARM_UP + 0.1)
+		_check(_descent.built.find_children("*", "Camera3D", true, false).is_empty(), "and it is gone again")
+
+
 func test_everybody_has_to_be_on_board() -> void:
 	await _start_floor(1)
 	_descent._turn_to(Phase.CLEAR)

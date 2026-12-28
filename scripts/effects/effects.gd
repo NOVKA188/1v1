@@ -51,7 +51,9 @@ static var _fading: StandardMaterial3D
 ## graphics card only learns what is in a picture, and somebody who plays may look anywhere.
 static func warm_up(near: Fighter) -> void:
 	var at := Vector3.DOWN * BELOW
-	_open_small_view(near, at)
+	var camera := Camera3D.new()
+	camera.position = at + Vector3.BACK * 8.0
+	_open_small_view(near.get_parent(), camera).add_child(FirstLook.new())
 	streak(near, at, at + Vector3.FORWARD, Color.WHITE, 0.02, WARM_UP)
 	beam(near, at, at + Vector3.FORWARD, Color.WHITE)
 	burn(near, at, Vector3.UP, Color.WHITE, Color.WHITE, 1.0)
@@ -98,18 +100,28 @@ static func _show_gun(near: Node, gun: Gun, at: Vector3, glass: ShaderMaterial) 
 		_show_for_a_moment(near, gun.shot_model.instantiate(), at)
 
 
+## The same for a place with everything in it, seen from straight above. It does not matter that
+## the ceiling hides the rest.
+static func look_over(place: Node3D, all: AABB) -> void:
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = maxf(all.size.x, all.size.z)
+	camera.far = all.size.y + 2.0
+	camera.position = all.get_center() + Vector3.UP * (all.size.y * 0.5 + 1.0)
+	camera.rotation.x = -PI * 0.5
+	_open_small_view(place, camera)
+
+
 ## The graphics card has to draw it like the big one, or it would learn something else.
-static func _open_small_view(near: Fighter, at: Vector3) -> void:
+static func _open_small_view(near: Node, camera: Camera3D) -> SubViewport:
 	var view := SubViewport.new()
 	view.size = SMALL
 	view.msaa_3d = near.get_viewport().msaa_3d
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var camera := Camera3D.new()
-	camera.position = at + Vector3.BACK * 8.0
 	view.add_child(camera)
-	view.add_child(FirstLook.new())
-	near.get_parent().add_child(view)
+	near.add_child(view)
 	_take_away_soon(view)
+	return view
 
 
 static func _show_for_a_moment(near: Node, what: Node3D, at: Vector3) -> void:
@@ -494,7 +506,7 @@ static func swallow(near: Node, at: Vector3, color: Color) -> void:
 
 ## A sound that stays where it was made. It has its full volume up to a few metres
 ## away and fades from there.
-static func sound(near: Node, at: Vector3, stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> void:
+static func sound(near: Node, at: Vector3, stream: AudioStream, volume_db := 0.0, pitch := 1.0) -> AudioStreamPlayer3D:
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.volume_db = volume_db
@@ -504,6 +516,7 @@ static func sound(near: Node, at: Vector3, stream: AudioStream, volume_db := 0.0
 	player.finished.connect(player.queue_free)
 	_put(near, player, at)
 	player.play()
+	return player
 
 
 static func _swell(shape: MeshInstance3D, from: float, to: float, solid: float, seconds: float) -> void:

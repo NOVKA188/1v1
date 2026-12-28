@@ -266,6 +266,34 @@ func test_whoever_is_slain_is_gone_after_a_while() -> void:
 	_check(_lair.monsters.is_empty() and not is_instance_valid(one), "and then it is gone")
 
 
+## All that can be heard of those who live here, by the names of the files.
+func _heard() -> Array[String]:
+	var names: Array[String] = []
+	for sound: AudioStreamPlayer3D in _lair.find_children("*", "AudioStreamPlayer3D", true, false):
+		if sound.playing:
+			names.append(sound.stream.resource_path.get_file())
+	return names
+
+
+func test_nobody_who_is_dead_makes_a_sound() -> void:
+	for kind in MonsterKind.NAMES.size():
+		var title := MonsterKind.NAMES[kind]
+		# Nobody looks at it while it comes.
+		await _hall(Vector3(0.0, 0.0, -24.0))
+		var one := _awake(kind, Vector3(0.0, 0.0, -12.0))
+		await _wait(0.3)
+		for state: State in [State.WARN, State.ATTACK, State.REST]:
+			one.turn_to(state)
+		_check(not _heard().is_empty(), "%s: you hear it while it lives" % title)
+		one.die(null)
+		var after := _heard().filter(func(file: String) -> bool: return not file.ends_with("_dies.wav"))
+		_check(after.is_empty(), "%s: and then only its end, not %s" % [title, after])
+		one.turn_to(State.HUNT)
+		one.turn_to(State.WARN)
+		after = _heard().filter(func(file: String) -> bool: return not file.ends_with("_dies.wav"))
+		_check(after.is_empty(), "%s: whatever it was up to, not %s" % [title, after])
+
+
 func test_a_push_into_a_hole_gets_them_all() -> void:
 	for seed_number in 40:
 		var plan := FloorPlan.of(seed_number, 3)

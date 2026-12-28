@@ -127,6 +127,12 @@ func middle_of_hall() -> Vector3:
 	return Vector3(0.0, 0.0, -FIRST_ROOM - RoomPlan.PITCH)
 
 
+## All of it, from the bottoms of its holes to its highest ceiling.
+func box() -> AABB:
+	var low := Vector3(area.position.x, -RoomPlan.DEEP, area.position.y)
+	return AABB(low, Vector3(area.size.x, RoomPlan.DEEP + HALL_HEIGHT, area.size.y))
+
+
 func room_at(at: Vector3) -> RoomPlan:
 	return _by_place.get(Vector2i(roundi(at.x / RoomPlan.PITCH) + _first, roundi((-FIRST_ROOM - at.z) / RoomPlan.PITCH)))
 

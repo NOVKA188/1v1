@@ -209,17 +209,33 @@ func test_there_is_something_to_hear_down_there() -> void:
 
 func test_what_groans_far_away_is_where_the_closest_one_is() -> void:
 	await _start_floor(1)
-	var ears := Vector3(0.0, 1.6, -4.0)
-	var closest: Monster = null
-	for one: Monster in _descent.lair.monsters.values():
-		if closest == null or one.position.distance_to(ears) < closest.position.distance_to(ears):
-			closest = one
-	_check(_descent.hush._way_from(ears).is_equal_approx(ears.direction_to(closest.middle())), "so whoever listens knows where to look")
-	closest.down = true
-	_check(not _descent.hush._way_from(ears).is_equal_approx(ears.direction_to(closest.middle())), "and nobody who is dead groans")
-	for one: Monster in _descent.lair.monsters.values():
-		one.down = true
-	_check(is_equal_approx(_descent.hush._way_from(ears).length(), 1.0), "it goes on when nobody is left")
+	var ears: Vector3 = tree.root.get_camera_3d().global_position
+	var closest := _descent.lair.closest_to(ears)
+	_descent.hush._groan()
+	var groan := _groan_of(closest)
+	_check(groan != null and groan.playing, "the closest one groans")
+	_check(ears.direction_to(groan.global_position).is_equal_approx(ears.direction_to(closest.middle())), "so whoever listens knows where to look")
+	_near(ears.distance_to(groan.global_position), Hush.AWAY, 0.01, "metres away, wherever it is")
+	closest.die(null)
+	_check(not groan.playing, "it ends along with it")
+	_descent.hush._groan()
+	_check(_groan_of(closest) == groan and _groan_of(_descent.lair.closest_to(ears)) != null, "and then somebody else does")
+
+
+func test_once_nobody_is_left_nothing_groans() -> void:
+	await _start_floor(1)
+	_descent.lair.give_up()
+	var before := _descent.find_children("*", "AudioStreamPlayer3D", true, false).size()
+	_descent.hush._groan()
+	_check(_descent.find_children("*", "AudioStreamPlayer3D", true, false).size() == before, "so quiet means that you got them all")
+
+
+## The last one, or null.
+func _groan_of(who: Monster) -> AudioStreamPlayer3D:
+	for sound: AudioStreamPlayer3D in who.find_children("*", "AudioStreamPlayer3D", true, false):
+		if sound.stream in Hush.FAR:
+			return sound
+	return null
 
 
 # --- Helpers --------------------------------------------------------------

@@ -217,14 +217,14 @@ func beam_way() -> Vector3:
 func _show_change() -> void:
 	match [state, act]:
 		[State.HUNT, Act.NOTHING]:
-			Effects.sound(self, lamp_at(), preload("res://audio/giant_groan.wav"), 4.0)
+			say(preload("res://audio/giant_groan.wav"), 4.0)
 		[State.ATTACK, Act.STOMP]:
 			lair.add_child(StompWave.new(self, position + ahead() * 1.2))
-			Effects.sound(self, position, preload("res://audio/giant_stomp.wav"), 6.0)
+			say(preload("res://audio/giant_stomp.wav"), 6.0)
 		[State.ATTACK, Act.SLAM], [State.ATTACK, Act.SPIN]:
-			Effects.sound(self, middle(), preload("res://audio/brute_roars.wav"), 4.0, 0.62)
+			say(preload("res://audio/brute_roars.wav"), 4.0, 0.62)
 		[State.WARN, Act.CALL]:
-			Effects.sound(self, lamp_at(), preload("res://audio/giant_groan.wav"), 5.0, 0.8)
+			say(preload("res://audio/giant_groan.wav"), 5.0, 0.8)
 		[State.ATTACK, Act.CALL]:
 			lair.call_others(CALLED + CALLED_FOR_EACH * (lair.plan.people - 1))
 		[State.WARN, Act.BEAM]:
@@ -319,7 +319,6 @@ func die(hit: Hit) -> void:
 	super(hit)
 	_beam.visible = false
 	_lamp.visible = false
-	_hum.stop()
 	lair.give_up()
 	Effects.sound(self, lamp_at(), preload("res://audio/giant_dies.wav"), 6.0)
 

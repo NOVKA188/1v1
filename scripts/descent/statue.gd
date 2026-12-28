@@ -88,7 +88,7 @@ func harm() -> void:
 
 func _show_change() -> void:
 	if state == State.ATTACK:
-		Effects.sound(self, middle(), preload("res://audio/statue_strike.wav"), 0.0)
+		say(preload("res://audio/statue_strike.wav"))
 
 
 ## What there is to hear and to see of it in every game: it scrapes over the floor, and stands

@@ -91,7 +91,7 @@ const CHAPTERS := {
 		["Keeping quiet", "They sleep until somebody comes close. Hold {slide} to crouch, and you get closer. A shot wakes whoever hears it through the doors, and they come and have a look. A melee weapon makes no noise"],
 		["The fog", "You only see what is close, but the eyes of whoever comes for you shine through it. Get out of sight for a few seconds, and they lose you. Once a floor is clear, the fog lifts"],
 		["{all scores}", "Hold it for a map of the rooms that any of you have been in, with what still lies there"],
-		["Groans far away", "They come from where the closest one is"],
+		["Groans far away", "They come from where the closest one is. Once a floor is clear, it stays quiet"],
 		["Lights out", "Some more of them are on their way, and they come from behind"],
 		["Crawler", "Small, quick and never alone. It screeches before it leaps, so step aside or hit it then"],
 		["Statue", "It only moves while nobody looks at it, and shots in its front do little. One of you keeps an eye on it while the other gets behind it"],

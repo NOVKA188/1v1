@@ -66,13 +66,13 @@ func harm() -> void:
 func _show_change() -> void:
 	match state:
 		State.WARN:
-			Effects.sound(self, middle(), preload("res://audio/brute_roars.wav"), 0.0, randf_range(0.93, 1.05))
+			say(preload("res://audio/brute_roars.wav"), 0.0, randf_range(0.93, 1.05))
 		State.REST:
-			Effects.sound(self, middle(), preload("res://audio/brute_crash.wav"), 0.0)
+			say(preload("res://audio/brute_crash.wav"))
 
 
 ## Everybody can hear it come.
 func _process(_delta: float) -> void:
 	if int(gait / STRIDE) != _steps and not down:
 		_steps = int(gait / STRIDE)
-		Effects.sound(self, position, preload("res://audio/brute_step.wav"), -4.0, randf_range(0.9, 1.1))
+		say(preload("res://audio/brute_step.wav"), -4.0, randf_range(0.9, 1.1))

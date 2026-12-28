@@ -4,6 +4,11 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.29.1": [
+		["Quiet once they are dead", "A monster in the descent makes no sound any more from the moment it dies. And once a floor is clear, nothing groans far away"],
+		["No more hitches", "With Low or Medium on the page Graphics, the picture no longer stops for a moment when something down there comes into view for the first time"],
+		["In a corner", "If you die in a corner, your view no longer ends up right inside what is left of you"],
+	],
 	"0.29.0": [
 		["Much bigger floors", "A floor of the descent now has three times as many rooms, with hallways in between, and the way winds around"],
 		["Fog", "You no longer see from one end to the other. First there are only eyes, or a head that shines. Once nobody is left, the fog lifts, so you find the way back"],

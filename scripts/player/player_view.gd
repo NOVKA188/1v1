@@ -119,9 +119,12 @@ const TOO_CLOSE := 0.9
 const CAMERA_SIZE := 0.1
 
 ## While you are down, the eyes are this far above what is left of you, and this is how
-## quickly they follow it. With a wall right behind it the camera is closer, and they are lower.
+## quickly they follow it. With a wall behind it the camera is closer, and they are lower. But
+## without any room at all they stay up, or it would be in your face.
 const ABOVE_YOU := 0.9
 const GOES_ALONG := 8.0
+## If something gets between, they slip past it this fast, in m/s.
+const SLIPS_PAST := 18.0
 
 ## How many times closer things look because you zoom in.
 var closer := 1.0
@@ -256,7 +259,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Nobody wants to look at lava from below, so the eyes stay outside of any deadly place. They
-## lag behind a little, but only as far as no wall gets between.
+## lag behind a little, but only as far as no wall is between.
 func _go_along(delta: float) -> void:
 	var seat := _player.looks_on_from()
 	if seat != Vector3.INF:
@@ -267,9 +270,11 @@ func _go_along(delta: float) -> void:
 		return
 	var lies := _player.lies_at()
 	if DeadlyPlace.kind_at(lies, _player) == DeadlyPlace.Kind.NONE:
-		_rest = _reach(lies, Vector3.UP * ABOVE_YOU * minf(_distance / SHOULDER.z, 1.0))
+		var above := maxf(ABOVE_YOU * minf(_distance / SHOULDER.z, 1.0), ABOVE_YOU - _distance)
+		_rest = _reach(lies, Vector3.UP * above)
 	var here := global_position.lerp(_rest, _ease(GOES_ALONG, delta))
-	global_position = _reach(_rest, here - _rest)
+	var furthest := global_position.distance_to(here) + SLIPS_PAST * delta
+	global_position = global_position.move_toward(_reach(_rest, here - _rest), furthest)
 
 
 func _process(delta: float) -> void:

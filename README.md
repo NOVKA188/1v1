@@ -305,7 +305,8 @@ and hallways, the fifth 42, and nowhere is a dead end.
 - Whoever has not seen you for three and a half seconds has lost you. They search the place where
   they last saw you, and then the rooms around it. Only the last few of a floor always know where
   you are, so you do not have to look for them.
-- What groans or bangs far away is where the closest one is.
+- What groans or bangs far away is where the closest one is. Whoever is dead makes no sound any
+  more, and once a floor is clear, it stays quiet.
 - Now and then the lights go out. Then some more of them come, and they know where you are.
 
 | Who | First on floor | What it does |
@@ -726,15 +727,17 @@ godot -s tests/below_pictures.gd -- below.jpg
 
 The picture stops for a moment whenever the graphics card has to draw something for the first
 time. So each match shows it everything before the fight, in a small picture that nobody sees:
-`Effects.warm_up` what stands in the world, and `FirstLook` what is on the screen. This lets
-everything happen once in real matches, and tells what was still new to the card:
+`Effects.warm_up` what stands in the world, and `FirstLook` what is on the screen. On the way
+down, `Effects.look_over` does the same with all of the next floor. This lets everything happen
+once in real matches, and tells what was still new to the card:
 
 ```
 godot --fixed-fps 20 -s tests/first_times.gd -- first.jpg
 ```
 
 With `above` behind it only the matches against each other take their turn, and with `below`
-only the floors of the descent.
+only the floors of the descent. Those are drawn in low quality, because Godot prepares new
+shapes by itself, but only for smooth edges.
 
 `tests/update_tests.py` tests the update file. GitHub runs it on a real Windows whenever
 that file changes. It also tries each new version there: it gets it the way a player

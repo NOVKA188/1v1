@@ -88,7 +88,7 @@ func harm() -> void:
 
 func _show_change() -> void:
 	if state == State.WARN:
-		Effects.sound(self, middle(), preload("res://audio/crawler_screech.wav"), -5.0, randf_range(0.9, 1.15))
+		say(preload("res://audio/crawler_screech.wav"), -5.0, randf_range(0.9, 1.15))
 	if is_awake() and not _voice.playing:
 		_voice.play(randf() * 0.8)
 
