@@ -167,11 +167,13 @@ func left() -> int:
 	return count
 
 
-## Null if nobody is here any more.
-func closest_to(at: Vector3) -> Monster:
+## Null if nobody is here any more, or nobody who is awake.
+func closest_to(at: Vector3, is_up := false) -> Monster:
 	var closest: Monster = null
 	for one: Monster in monsters.values():
-		if not one.down and (closest == null or one.position.distance_to(at) < closest.position.distance_to(at)):
+		if one.down or is_up and not one.is_awake():
+			continue
+		if closest == null or one.position.distance_to(at) < closest.position.distance_to(at):
 			closest = one
 	return closest
 

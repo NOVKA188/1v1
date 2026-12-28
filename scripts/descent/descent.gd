@@ -243,6 +243,7 @@ func _physics_process(delta: float) -> void:
 func _run_errand(delta: float) -> void:
 	if elevator.has_power and lair.time > GOES_DARK:
 		elevator.lose_power()
+		hush.hold_breath()
 	errand.step(_living(), delta)
 	if _decides and errand.is_done():
 		_find_it_clear(STARTS_UP)
@@ -346,6 +347,7 @@ func _change_floor() -> void:
 	built = BuiltFloor.new(plan)
 	add_child(built)
 	murk.built = built
+	hush.built = built
 	ways = Ways.new(plan)
 	errand = Errand.new(plan, ways, _decides)
 	errand.heard.connect(func(at: Vector3, how_far: float) -> void: lair.hear(at, how_far))
@@ -388,6 +390,7 @@ func _leave_floor() -> void:
 		errand = null
 		lair = null
 		murk.built = null
+		hush.built = null
 		hush.lair = null
 
 
@@ -505,6 +508,7 @@ func hear_of_wound(id: int, hit: Hit) -> void:
 
 func go_dark() -> void:
 	_dark_left = DARK
+	hush.hold_breath()
 	Effects.sound(self, Vector3.UP * 2.0, preload("res://audio/lights_out.wav"), 2.0)
 
 
@@ -532,6 +536,7 @@ func _hand_out_torches() -> void:
 			add_child(_torches[id])
 			if who.own_camera():
 				murk.torch = _torches[id]
+				hush.who = who
 
 
 func _put_torches_away() -> void:

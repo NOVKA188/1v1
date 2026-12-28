@@ -67,6 +67,13 @@ var gait := 0.0
 ## Counts up each time a statue stands still again.
 var variant := 0
 var body: MonsterBody
+## Whoever plays this game does not hear all of it.
+var is_behind_a_wall := false:
+	set(is_there):
+		if is_there != is_behind_a_wall:
+			is_behind_a_wall = is_there
+			for sound: AudioStreamPlayer3D in _sounds():
+				Echo.muffle(sound, is_there)
 
 ## Where it wants to go, in m/s, and how the others keep it away from them.
 var _wish := Vector3.ZERO
@@ -483,7 +490,7 @@ func shove(push: Vector3) -> void:
 ## The hit is null if nobody did it.
 func die(hit: Hit) -> void:
 	down = true
-	for sound: AudioStreamPlayer3D in find_children("*", "AudioStreamPlayer3D", true, false):
+	for sound: AudioStreamPlayer3D in _sounds():
 		sound.stop()
 	body.fall_apart(hit)
 	Effects.sound(self, middle(), preload("res://audio/monster_dies.wav"), -3.0, pitch())
@@ -495,7 +502,15 @@ func die(hit: Hit) -> void:
 ## Everything that it does or says goes along with it, and ends when it does. So whoever hears
 ## something knows that somebody is still there.
 func say(what: AudioStream, volume_db := 0.0, how_high := 1.0) -> AudioStreamPlayer3D:
-	return null if down else Effects.sound(body, middle() - position, what, volume_db, how_high)
+	if down:
+		return null
+	var sound := Effects.sound(body, middle() - position, what, volume_db, how_high)
+	Echo.muffle(sound, is_behind_a_wall)
+	return sound
+
+
+func _sounds() -> Array[Node]:
+	return find_children("*", "AudioStreamPlayer3D", true, false)
 
 
 ## The bigger it is, the lower it sounds.

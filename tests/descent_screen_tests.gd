@@ -210,10 +210,9 @@ func test_there_is_something_to_hear_down_there() -> void:
 	await _start_floor(1)
 	_check(_descent.hush.is_playing(), "a hum all the time")
 	_descent.hush._wait = 0.0
-	var before := _sounds()
 	await _wait(0.1)
-	_check(_sounds() > before, "and something far away now and then")
-	before = _sounds()
+	_check(_descent.lair.monsters.values().any(func(one: Monster) -> bool: return _groan_of(one) != null), "and something far away now and then")
+	var before := _sounds()
 	_kill(_player)
 	await _wait(0.1)
 	_check(_sounds() > before, "a sound for going down")
@@ -250,7 +249,7 @@ func test_once_nobody_is_left_nothing_groans() -> void:
 ## The last one, or null.
 func _groan_of(who: Monster) -> AudioStreamPlayer3D:
 	for sound: AudioStreamPlayer3D in who.find_children("*", "AudioStreamPlayer3D", true, false):
-		if sound.stream in Hush.FAR:
+		if sound.stream in Hush.FAR or sound.stream == _descent.plan.theme.far:
 			return sound
 	return null
 

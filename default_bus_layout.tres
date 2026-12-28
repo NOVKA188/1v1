@@ -1,5 +1,14 @@
 [gd_resource type="AudioBusLayout" format=3]
 
+[sub_resource type="AudioEffectReverb" id="echo"]
+resource_name = "Reverb"
+predelay_msec = 40.0
+predelay_feedback = 0.2
+room_size = 0.0
+hipass = 0.15
+dry = 1.0
+wet = 0.0
+
 [sub_resource type="AudioEffectHardLimiter" id="limiter"]
 resource_name = "HardLimiter"
 
@@ -10,5 +19,7 @@ bus/0/mute = false
 bus/0/bypass_fx = false
 bus/0/volume_db = 0.0
 bus/0/send = &""
-bus/0/effect/0/effect = SubResource("limiter")
-bus/0/effect/0/enabled = true
+bus/0/effect/0/effect = SubResource("echo")
+bus/0/effect/0/enabled = false
+bus/0/effect/1/effect = SubResource("limiter")
+bus/0/effect/1/enabled = true

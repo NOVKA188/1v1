@@ -22,6 +22,12 @@ var holes := DeadlyPlace.Kind.VOID
 var rooms: Array[Kind] = []
 ## What there is to look at only here.
 var extra := Fittings.Extra.NONE
+## What the air sounds like, and what can be heard from far away only here.
+var air: AudioStream
+var far: AudioStream
+## How big it sounds, how much of the high notes the walls keep, and how much comes back from them,
+## each from 0 to 1.
+var echoes := Vector3.ZERO
 
 
 static func of(number: int) -> DepthTheme:
@@ -43,6 +49,9 @@ static func _offices() -> DepthTheme:
 	theme.wall_pattern = ArenaBlock.Pattern.BEAMS
 	theme.wall_lines = Color("6f788b")
 	theme.extra = Fittings.Extra.PAPERS
+	theme.air = preload("res://audio/air_offices.wav")
+	theme.far = preload("res://audio/far_phone.wav")
+	theme.echoes = Vector3(0.4, 0.7, 0.18)
 	theme.rooms = [Kind.DESKS, Kind.DESKS, Kind.PILLARS, Kind.CHAMBERS, Kind.BLOCK]
 	return theme
 
@@ -59,6 +68,9 @@ static func _storage() -> DepthTheme:
 	theme.wall_pattern = ArenaBlock.Pattern.TILES
 	theme.wall_lines = Color("6d655a")
 	theme.extra = Fittings.Extra.CHAINS
+	theme.air = preload("res://audio/air_storage.wav")
+	theme.far = preload("res://audio/far_chains.wav")
+	theme.echoes = Vector3(0.64, 0.5, 0.22)
 	theme.rooms = [Kind.SHELVES, Kind.SHELVES, Kind.CONTAINERS, Kind.CONTAINERS, Kind.GALLERY]
 	return theme
 
@@ -76,6 +88,9 @@ static func _baths() -> DepthTheme:
 	theme.wall_lines = Color("6f9596")
 	theme.holes = DeadlyPlace.Kind.SHARKS
 	theme.extra = Fittings.Extra.PUDDLES
+	theme.air = preload("res://audio/air_baths.wav")
+	theme.far = preload("res://audio/far_splash.wav")
+	theme.echoes = Vector3(0.85, 0.15, 0.3)
 	theme.rooms = [Kind.HOLE, Kind.HOLE, Kind.PILLARS, Kind.CHAMBERS, Kind.GALLERY]
 	return theme
 
@@ -93,6 +108,9 @@ static func _boilers() -> DepthTheme:
 	theme.wall_lines = Color("513730")
 	theme.holes = DeadlyPlace.Kind.LAVA
 	theme.extra = Fittings.Extra.FURNACES
+	theme.air = preload("res://audio/air_boilers.wav")
+	theme.far = preload("res://audio/far_steam.wav")
+	theme.echoes = Vector3(0.72, 0.35, 0.24)
 	theme.rooms = [Kind.BLOCK, Kind.HOLE, Kind.PILLARS, Kind.GALLERY, Kind.CONTAINERS]
 	return theme
 
@@ -107,6 +125,9 @@ static func _foundations() -> DepthTheme:
 	theme.lamp = Color("ff8a7a")
 	theme.fog = Color("96747c")
 	theme.extra = Fittings.Extra.COCOONS
+	theme.air = preload("res://audio/air_foundations.wav")
+	theme.far = preload("res://audio/far_voices.wav")
+	theme.echoes = Vector3(0.86, 0.5, 0.28)
 	theme.rooms = [Kind.HOLE, Kind.CHAMBERS, Kind.PILLARS, Kind.SHELVES, Kind.BLOCK, Kind.GALLERY]
 	return theme
 
@@ -115,6 +136,7 @@ static func _foundations() -> DepthTheme:
 static func _bottom() -> DepthTheme:
 	var theme := _foundations()
 	theme.title = "The bottom"
+	theme.echoes = Vector3(0.93, 0.4, 0.3)
 	theme.wall = Color("5b5560")
 	theme.ground = Color("47434c")
 	theme.lines = Color("37343c")
