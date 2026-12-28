@@ -65,6 +65,7 @@ static func warm_up(near: Fighter) -> void:
 	var corners := PackedVector3Array([Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT])
 	_show_for_a_moment(near, MeltedBody.pour(corners, 0.0, 0.0, Color.WHITE), at)
 	_show_for_a_moment(near, Rescue.new_ring(Color.WHITE), at)
+	_show_for_a_moment(near, ThrownHead.new_look(), at)
 	var wave := GhostLight.new()
 	wave.spread(at, 1.0, 1.0, 1.0)
 	_show_for_a_moment(near, wave, at)

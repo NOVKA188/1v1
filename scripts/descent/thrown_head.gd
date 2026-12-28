@@ -24,6 +24,10 @@ const LONGEST := 4.0
 const REVENGE := 90.0
 const SENT_BACK := 26.0
 
+## All of them share it. If each one brought its own, Godot would forget how to draw it whenever
+## none is left.
+static var _skin: StandardMaterial3D
+
 var number := 0
 var velocity := Vector3.ZERO
 var harm := 1.0
@@ -42,17 +46,7 @@ func _init(id: int, start: Vector3, how_fast: Vector3, how_hard: float) -> void:
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	var look := MeshInstance3D.new()
-	look.mesh = SphereMesh.new()
-	look.mesh.radius = SIZE
-	look.mesh.height = SIZE * 2.0
-	look.material_override = StandardMaterial3D.new()
-	look.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.material_override.albedo_color = MonsterKind.LIGHTS[MonsterKind.THROWER]
-	# Everybody sees it come, no matter how thick the fog is.
-	look.material_override.disable_fog = true
-	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(look)
+	add_child(new_look())
 	var light := OmniLight3D.new()
 	light.light_color = MonsterKind.LIGHTS[MonsterKind.THROWER]
 	light.light_specular = 0.0
@@ -65,6 +59,22 @@ func _ready() -> void:
 	add_child(sound)
 	sound.play()
 	reset_physics_interpolation()
+
+
+## Everybody sees it come, no matter how thick the fog is.
+static func new_look() -> MeshInstance3D:
+	var look := MeshInstance3D.new()
+	look.mesh = SphereMesh.new()
+	look.mesh.radius = SIZE
+	look.mesh.height = SIZE * 2.0
+	if _skin == null:
+		_skin = StandardMaterial3D.new()
+		_skin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_skin.albedo_color = MonsterKind.LIGHTS[MonsterKind.THROWER]
+		_skin.disable_fog = true
+	look.material_override = _skin
+	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return look
 
 
 func _physics_process(delta: float) -> void:
