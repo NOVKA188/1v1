@@ -4,8 +4,9 @@ extends RefCounted
 ##
 ## Only the gun in hand can be loaded, and it cannot fire meanwhile. Most guns get a new
 ## magazine: whatever was left in the old one is gone, and whoever puts the gun away
-## too early comes back to an empty one. Others take their shots one by one, and firing
-## stops that. So it pays off to swap guns, and to load while nobody is around.
+## too early comes back to an empty one. Others take their shots one by one, and a click
+## breaks that off and fires at once. If nothing is in them yet, it is forgotten. So it pays
+## off to swap guns, and to load while nobody is around.
 ##
 ## A revolver only fires once the trigger is let go. Until then, more and more of its
 ## bullets get ready, and all of them leave at once.
@@ -128,9 +129,14 @@ func _show_off(s: GunState) -> void:
 
 
 func _handle_gun(s: GunState, gun: Gun, cmd: GunCommand, is_ready: bool, dt: float) -> void:
+	var is_click := cmd.fire and not s.was_pulled
+	if is_click or not cmd.fire:
+		s.is_in_vain = is_click and gun.loads_singly and s.loaded[s.current] == 0
+	if s.is_loading and is_click and gun.loads_singly and not s.is_in_vain:
+		s.stop_loading()
+		load_changed.emit()
 	if s.is_loading:
-		if cmd.fire and not s.was_pulled:
-			s.wants_fire = gun.loads_singly
+		if is_click:
 			clicked.emit()
 		_load(s, gun, dt)
 		return
@@ -151,7 +157,7 @@ func _handle_gun(s: GunState, gun: Gun, cmd: GunCommand, is_ready: bool, dt: flo
 			_pull_in_vain(s, cmd)
 		elif revolver:
 			_charge(s, revolver, cmd, dt)
-		elif cmd.fire or s.wants_fire:
+		elif cmd.fire and not s.is_in_vain:
 			_pull_trigger(s, gun, cmd.is_free)
 	if s.wants_twirl and s.raise_left <= 0.0 and (is_ready or not gun.trick_waits):
 		_show_off(s)
@@ -209,7 +215,7 @@ func _load(s: GunState, gun: Gun, dt: float) -> void:
 	if s.load_left > dt * 0.5:
 		return
 	_put_in(s, s.current)
-	if not s.can_load(s.current, gun) or s.wants_fire:
+	if not s.can_load(s.current, gun):
 		s.is_loading = false
 		s.load_left = 0.0
 	else:

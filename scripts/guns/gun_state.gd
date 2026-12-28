@@ -30,6 +30,9 @@ var wants_load := false
 var wants_fire := false
 ## The trigger was already down in the last tick.
 var was_pulled := false
+## It was pulled while nothing was in a gun that takes its shots one by one. Until it is let
+## go, that fires nothing.
+var is_in_vain := false
 ## How many bullets of a revolver are ready to go, and the time until there is one more.
 var charged := 0
 var charge_left := 0.0

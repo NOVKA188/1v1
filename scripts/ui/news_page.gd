@@ -4,6 +4,10 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.29.2": [
+		["No more waiting for the next shell", "Click while you load the shotgun or a launcher, and what is already in it goes off at once"],
+		["No shots you did not want", "A click while nothing is in it yet is forgotten, so it no longer fires later by itself"],
+	],
 	"0.29.1": [
 		["Quiet once they are dead", "A monster in the descent makes no sound any more from the moment it dies. And once a floor is clear, nothing groans far away"],
 		["No more hitches", "With Low or Medium on the page Graphics, the picture no longer stops for a moment when something down there comes into view for the first time"],

@@ -31,7 +31,7 @@ const CHAPTERS := {
 	],
 	"Fighting": [
 		["{all fire}", "Fire. While you slide, shots use up nothing"],
-		["{all reload}", "Load the gun in your hand. It cannot fire meanwhile, and what was left in the magazine is gone"],
+		["{all reload}", "Load the gun in your hand. It cannot fire meanwhile, and what was left in the magazine is gone. Only the shotgun and the launchers take one shot after the other, and a click fires what is in them at once"],
 		["{all zoom}", "Zoom in, and shots stray less. The rail gun has a 4× scope, and no crosshair without it"],
 		["{gun_1}, {gun_2}, {gun_3}", "Take out one of your three guns. You choose them on the page Guns, and your melee weapon too"],
 		["{next_gun} or {previous_gun}", "Go through what you carry. {last_gun} takes out what you had before"],

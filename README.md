@@ -79,10 +79,10 @@ With friends, new guns come with your next life.
 
 Press R to load the gun in your hand. It takes two to three seconds in which it cannot
 fire, and whatever was left in the old magazine is gone. The shotgun and both launchers
-take one shot after the other instead, and firing stops that. An empty gun loads by
-itself, but none of them loads on your back, and one you put away too early is still
-empty when you come back. So take out another one, or slide: **while you slide, shots
-use up nothing**.
+take one shot after the other instead, and as soon as one is in, a click fires it at
+once. An empty gun loads by itself, but none of them loads on your back, and one you put
+away too early is still empty when you come back. So take out another one, or slide:
+**while you slide, shots use up nothing**.
 
 Shots stray less while you zoom in, most of all those of the shotgun. A small ring around
 the dot fills up while you reload, and a white one runs out until a slow gun can fire

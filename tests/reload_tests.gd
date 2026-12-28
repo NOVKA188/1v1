@@ -29,15 +29,40 @@ func test_other_guns_take_one_shot_after_the_other() -> void:
 		_check(g.state.is_loading, "%s: empty, it loads by itself" % gun.title)
 		g.wait(gun.reload_time)
 		_check(g.state.loaded[0] == 1 and g.state.is_loading, "one is in, and the next is on its way")
-		g.pull(0.01)
-		_check(g.state.fired == 0, "firing has to wait for that one")
 		g.wait(gun.reload_time)
-		_check(g.state.fired == 1 and g.state.loaded[0] == 1, "then it fires, and one is left (%d)" % g.state.loaded[0])
+		g.pull(0.0)
+		_check(g.state.fired == 1 and g.state.loaded[0] == 1 and not g.state.is_loading,
+				"a click does not wait for that one, it fires at once (%d shots)" % g.state.fired)
 		g.wait(3.0)
 		_check(not g.state.is_loading and g.state.loaded[0] == 1, "nobody goes on loading it")
 		g.press_reload()
 		g.wait(gun.reload_time * (gun.shots - 1) + 0.05)
 		_check(g.state.loaded[0] == gun.shots and not g.state.is_loading, "until you say so")
+
+
+func test_a_click_with_nothing_in_the_gun_is_forgotten() -> void:
+	for which: int in [SHOTGUN, ROCKETS, GRENADES]:
+		var gun := _guns[which]
+		var g := Hands.new([gun])
+		g.state.loaded[0] = 1
+		g.pull(0.0)
+		g.wait(0.1)
+		g.pull(0.1)
+		g.wait(1.0 / gun.fire_rate)
+		_check(g.state.is_loading and g.state.loaded[0] == 0, "%s: that was the last shot" % gun.title)
+		g.pull(0.1)
+		_check(g.state.fired == 1 and g.clicks > 0, "so it only clicks")
+		g.wait(gun.reload_time * gun.shots + 0.1)
+		_check(g.state.fired == 1 and g.state.loaded[0] == gun.shots, "and does not fire later either (%d shots)" % g.state.fired)
+		g.state.loaded[0] = 0
+		g.wait(0.02)
+		g.trigger.fire = true
+		g.wait(gun.reload_time * gun.shots + 0.5)
+		_check(g.state.fired == 1 and not g.state.is_loading, "not even if you never let go (%d shots)" % g.state.fired)
+		g.trigger.fire = false
+		g.wait(0.0)
+		g.pull(0.0)
+		_check(g.state.fired == 2, "only once you press again")
 
 
 func test_an_empty_gun_loads_itself_after_the_last_shot() -> void:
