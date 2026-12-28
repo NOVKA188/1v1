@@ -43,6 +43,7 @@ func _init() -> void:
 	fire_rate = 3.0
 	zoom = 1.6
 	shots = 6
+	in_a_box = 12
 	reload_time = 2.6
 	pace_alone = 0.85
 	spread = 6.0

@@ -63,9 +63,10 @@ func finish() -> void:
 	_left = AFTERWARDS
 
 
-## Nothing happens while you are alone.
+## Nothing happens while you are alone, and on the floors below there is nobody to look out of the
+## eyes of.
 func is_running() -> bool:
-	return recording != null and _left != 0 and not _match.others().is_empty()
+	return recording != null and _left != 0 and not _match.others().is_empty() and not _match.is_descent()
 
 
 func _physics_process(_delta: float) -> void:

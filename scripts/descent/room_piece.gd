@@ -71,11 +71,6 @@ func turned(quarters: int) -> RoomPiece:
 	return self
 
 
-func moved(by: Vector3) -> RoomPiece:
-	at += by
-	return self
-
-
 func to_block() -> ArenaBlock:
 	var block := ArenaBlock.new()
 	block.shape = shape

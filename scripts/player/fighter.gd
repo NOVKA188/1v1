@@ -244,23 +244,46 @@ func appear_at(spot: Node3D) -> void:
 	# Somebody may have changed what they do.
 	_use_cards()
 	uses.reset(abilities.size())
-	# A little above the floor, so the first tick can find it.
-	_mover.place(state, spot.global_position + Vector3.UP * 0.05)
-	position = state.position
+	_handler.refill(guns)
 	yaw = spot.global_rotation.y
 	pitch = 0.0
+	_stand_up(spot.global_position, most_health())
+
+
+## They get up again where somebody helps them, with this share of their health and whatever
+## they had with them.
+func get_up(at: Vector3, share: float) -> void:
+	_powers.stop_all()
+	guns.stop_loading()
+	guns.stop_showing_off()
+	_stand_up(at, most_health() * share)
+
+
+func _stand_up(at: Vector3, with_health: float) -> void:
+	# A little above the floor, so the first tick can find it.
+	_mover.place(state, at + Vector3.UP * 0.05)
+	position = state.position
 	_throw = Vector2.ZERO
 	_thrown = Vector2.ZERO
 	_looked = Vector2(yaw, pitch)
-	health = most_health()
+	health = with_health
 	down = false
 	life += 1
 	quiet_for = 0.0
 	_push_left = 0.0
 	_unhurt_for = 0.0
-	_handler.refill(guns)
 	reset_physics_interpolation()
 	spawned.emit()
+
+
+## From now on shots are scarce: they have only so many boxes more for each of their guns.
+func ration(boxes: int) -> void:
+	_handler.ration(guns, boxes)
+
+
+## A box with shots for all that they carry. Returns false if they cannot take any of it.
+func restock(most: int) -> bool:
+	return not down and _handler.restock(guns, carried, most)
 
 
 ## Looks out of the other gate the way they looked into the first one.
@@ -372,7 +395,7 @@ func takes_to_answer() -> float:
 func take(hit: Hit) -> void:
 	if down or is_safe():
 		return
-	if hit.shooter == self:
+	if hit.shooter == self and hit.monster == Hit.NOTHING:
 		hit.amount *= rules.self_damage / 100.0
 	if hit.ability:
 		# Those only help. It takes a gun, a blade or a deadly place to kill somebody.
@@ -452,8 +475,11 @@ func _wants_back() -> bool:
 	return false
 
 
-## In sumo all of them are back at once, for the next round. Only alone there is none.
+## In sumo all of them are back at once, for the next round. Only alone there is none. On the
+## floors below somebody has to help them up.
 func may_be_back() -> bool:
+	if rules.is_together():
+		return false
 	return not rules.has_rounds() or Nearby.all(GROUP, self).size() < 2
 
 

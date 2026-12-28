@@ -84,6 +84,10 @@ var trick_time := 1.6
 var trick_sounds := {}
 ## Whether that has to wait until the gun can fire again.
 var trick_waits := true
+## Where shots are scarce, a box of them holds so many for this gun. 0 is one magazine.
+var in_a_box := 0:
+	get:
+		return in_a_box if in_a_box > 0 else shots
 ## Metres between which this gun beats the others. The opponent chooses by it.
 var best_from := 0.0
 var best_to := 10.0

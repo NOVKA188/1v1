@@ -9,10 +9,13 @@ extends RefCounted
 ##
 ## A revolver only fires once the trigger is let go. Until then, more and more of its
 ## bullets get ready, and all of them leave at once.
+##
+## Where shots are scarce, nothing is gone: what was left in a magazine is put away for later.
+## But once a gun has none left at all, there is nothing to load it with.
 
 signal fired(gun: Gun, number: int)
 signal swapped(gun: Gun)
-## The trigger was pulled, but the gun is being loaded.
+## The trigger was pulled, but the gun is being loaded, or there is nothing left for it.
 signal clicked
 ## Loading began or ended, or one more shot is in.
 signal load_changed
@@ -30,9 +33,10 @@ func _init(all_guns: Array[Gun]) -> void:
 	guns = all_guns
 
 
-## Fills every gun. The one in hand stays.
+## Fills every gun, and there is no end to the shots for it. The one in hand stays.
 func refill(s: GunState) -> void:
 	s.loaded.clear()
+	s.spare.clear()
 	s.fire_wait.clear()
 	s.spare_wait.clear()
 	s.raise_left = 0.0
@@ -42,8 +46,27 @@ func refill(s: GunState) -> void:
 	s.stop_loading()
 	for gun in guns:
 		s.loaded.append(gun.shots)
+		s.spare.append(GunState.ENDLESS)
 		s.fire_wait.append(0.0)
 		s.spare_wait.append(gun.reload_time)
+
+
+## From now on shots are scarce: there are only so many boxes more for each gun.
+func ration(s: GunState, boxes: int) -> void:
+	for i in guns.size():
+		s.spare[i] = guns[i].in_a_box * boxes
+
+
+## One more box for each of these guns, but nobody can carry more than that many. Returns
+## whether that was of any use.
+func restock(s: GunState, which: Array[int], most: int) -> bool:
+	var was_useful := false
+	for i in which:
+		var room := guns[i].in_a_box * most - s.spare[i]
+		if not guns[i] is Blade and s.spare[i] != GunState.ENDLESS and room > 0:
+			s.spare[i] += mini(guns[i].in_a_box, room)
+			was_useful = true
+	return was_useful
 
 
 func step(s: GunState, cmd: GunCommand, dt: float) -> void:
@@ -80,13 +103,19 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 ## Each of them takes as long as it would in their hands.
 func _load_the_others(s: GunState, dt: float) -> void:
 	for i in guns.size():
-		if i == s.current or s.loaded[i] >= guns[i].shots:
+		if i == s.current or not s.can_load(i, guns[i]):
 			s.spare_wait[i] = guns[i].reload_time
 			continue
 		s.spare_wait[i] -= dt
 		if s.spare_wait[i] <= dt * 0.5:
 			s.spare_wait[i] += guns[i].reload_time
-			s.loaded[i] = s.loaded[i] + 1 if guns[i].loads_singly else guns[i].shots
+			_put_in(s, i)
+
+
+## One shot, or all that are missing.
+func _put_in(s: GunState, which: int) -> void:
+	var gun := guns[which]
+	s.fill(which, 1 if gun.loads_singly else gun.shots - s.loaded[which])
 
 
 func _show_off(s: GunState) -> void:
@@ -109,21 +138,31 @@ func _handle_gun(s: GunState, gun: Gun, cmd: GunCommand, is_ready: bool, dt: flo
 		s.stop_showing_off()
 	elif cmd.show_off and s.twirl_left == 0.0:
 		s.wants_twirl = true
-	if cmd.reload and s.loaded[s.current] < gun.shots:
+	if cmd.reload and s.can_load(s.current, gun):
 		s.wants_load = true
 	var revolver := gun as Revolver
 	if revolver and cmd.fire and not s.was_pulled:
 		# A click between two shots is over before the gun is ready.
 		s.wants_fire = true
 	if is_ready:
-		if s.wants_load or s.loaded[s.current] == 0:
+		if s.can_load(s.current, gun) and (s.wants_load or s.loaded[s.current] == 0):
 			_start_loading(s, gun)
+		elif s.loaded[s.current] == 0:
+			_pull_in_vain(s, cmd)
 		elif revolver:
 			_charge(s, revolver, cmd, dt)
 		elif cmd.fire or s.wants_fire:
 			_pull_trigger(s, gun, cmd.is_free)
 	if s.wants_twirl and s.raise_left <= 0.0 and (is_ready or not gun.trick_waits):
 		_show_off(s)
+
+
+## There is nothing left to load it with.
+func _pull_in_vain(s: GunState, cmd: GunCommand) -> void:
+	s.wants_fire = false
+	s.charged = 0
+	if cmd.fire and not s.was_pulled:
+		clicked.emit()
 
 
 ## The first bullet is ready as soon as the trigger is pulled.
@@ -161,7 +200,7 @@ func _start_loading(s: GunState, gun: Gun) -> void:
 	s.is_loading = true
 	s.load_left = gun.reload_time
 	if not gun.loads_singly:
-		s.loaded[s.current] = 0
+		s.empty(s.current)
 	load_changed.emit()
 
 
@@ -169,8 +208,8 @@ func _load(s: GunState, gun: Gun, dt: float) -> void:
 	s.load_left -= dt
 	if s.load_left > dt * 0.5:
 		return
-	s.loaded[s.current] = s.loaded[s.current] + 1 if gun.loads_singly else gun.shots
-	if s.loaded[s.current] >= gun.shots or s.wants_fire:
+	_put_in(s, s.current)
+	if not s.can_load(s.current, gun) or s.wants_fire:
 		s.is_loading = false
 		s.load_left = 0.0
 	else:

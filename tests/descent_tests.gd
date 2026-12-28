@@ -1,0 +1,243 @@
+extends "res://tests/fight_case.gd"
+## A run on the floors below: the elevator, what there is to find, and how somebody gets up again.
+
+const Phase := Descent.Phase
+const Supply := FloorPlan.Supply
+
+var _game: Variant
+var _player: Variant
+var _settings: Variant
+var _descent: Descent
+
+
+func prepare() -> void:
+	await super()
+	_settings = tree.root.get_node("Settings")
+	_settings.rules.mode = MatchRules.Mode.DESCENT
+	_game = load("res://scenes/main.tscn").instantiate()
+	stage.add_child(_game)
+	_player = _game.get_node("Player")
+	_descent = _game.descent
+	await _wait(0.1)
+
+
+# --- The elevator ---------------------------------------------------------
+
+
+func test_the_elevator_takes_you_to_the_first_floor() -> void:
+	_game.restart()
+	_check(_descent.phase == Phase.RIDE and _descent.number == 1, "it is on its way")
+	_check(Elevator.holds(_player.position), "with you in it")
+	_check(_game.others().is_empty(), "and nobody else is there to fight")
+	await _wait(1.0)
+	_check(_descent.elevator.gate_open == 0.0, "its gate is shut")
+	await _arrive()
+	await _wait(Elevator.GATE_TIME + 0.1)
+	_check(_descent.elevator.gate_open == 1.0, "then it opens")
+	_check(_descent.built.is_finished() and _descent.built.plan.number == 1, "and the floor is there")
+	_check(Trace.is_clear(_player, _player.eyes(), _descent.plan.entry().middle + Vector3.UP), "you can see into the first room")
+
+
+func test_nobody_sees_one_floor_go_and_the_next_one_come() -> void:
+	await _start_floor(1)
+	var before := _descent.built
+	_descent.go_down_to(2, 1)
+	while is_instance_valid(before) and not before.is_queued_for_deletion():
+		_check(_descent.built == before, "the old floor stays for now")
+		await _physics_ticks(1)
+	_check(_descent.elevator.is_covered(), "it goes when nobody can see it")
+	await _arrive()
+	_check(_descent.built.plan.number == 2 and _descent.number == 2, "and the next one is there")
+
+
+func test_everybody_has_to_be_on_board() -> void:
+	await _start_floor(1)
+	_descent._turn_to(Phase.CLEAR)
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(Descent.WAITS + 0.5)
+	_check(_descent.number == 1 and _descent.phase == Phase.CLEAR, "it waits for you")
+	_player.put_at(Vector3(1.0, 0.1, 1.0))
+	await _wait(Descent.WAITS - 0.3)
+	_check(_descent.number == 1, "and a moment longer")
+	await _wait(0.5)
+	_check(_descent.number == 2 and _descent.phase == Phase.RIDE, "and then it goes on")
+
+
+func test_a_ride_gives_you_some_of_your_health_back() -> void:
+	await _start_floor(1)
+	_player.health = 12.0
+	_descent.go_down_to(2, 1)
+	_check(_player.health == 50.0, "half of it")
+	_player.health = 80.0
+	_descent.go_down_to(3, 1)
+	_check(_player.health == 80.0, "but no more than that")
+
+
+# --- What is scarce -------------------------------------------------------
+
+
+func test_you_start_with_a_few_magazines() -> void:
+	_game.restart()
+	for which: int in _player.carried:
+		var gun: Gun = _player.arsenal[which]
+		if not gun is Blade:
+			_check(_player.guns.loaded[which] == gun.shots, "the %s is full" % gun.title)
+			_check(_player.guns.spare[which] == gun.in_a_box * Descent.BOXES, "and there is some more for it")
+
+
+func test_other_modes_count_no_shots() -> void:
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.GUNS)
+	await _wait(0.1)
+	_check(_player.guns.spare[0] == GunState.ENDLESS, "there is no end to them")
+	_settings.change(_settings.rules, &"mode", MatchRules.Mode.DESCENT)
+	await _wait(0.1)
+	_check(_player.guns.spare[0] > 0, "but here there is")
+
+
+func test_a_box_of_shots_is_for_whoever_takes_it() -> void:
+	await _start_floor(1)
+	var box := _box(Supply.AMMO)
+	var before: int = _player.guns.spare[0]
+	_player.put_at(box.global_position)
+	await _physics_ticks(3)
+	_check(not box.is_there(), "it is gone")
+	_check(_player.guns.spare[0] == before + _player.arsenal[0].in_a_box, "and you have more shots")
+	_player.guns.spare[0] = 0
+	await _wait(0.3)
+	_check(_player.guns.spare[0] == 0, "and nobody brings another one")
+
+
+func test_whoever_has_enough_leaves_it_there() -> void:
+	await _start_floor(1)
+	var box := _box(Supply.AMMO)
+	_player.ration(SupplyBox.MOST)
+	_player.put_at(box.global_position)
+	await _physics_ticks(3)
+	_check(box.is_there(), "for somebody else")
+
+
+func test_health_comes_once_too() -> void:
+	await _start_floor(1)
+	var box := _box(Supply.HEALTH)
+	_player.put_at(box.global_position)
+	await _physics_ticks(3)
+	_check(box.is_there(), "nobody needs it with full health")
+	_player.health = 30.0
+	await _physics_ticks(3)
+	_check(_player.health == 80.0 and not box.is_there(), "it helps half way")
+
+
+# --- Getting up again -----------------------------------------------------
+
+
+func test_alone_you_get_up_once_on_each_floor() -> void:
+	await _start_floor(1)
+	var at := _descent.plan.entry().middle
+	_player.put_at(at)
+	await _wait(0.2)
+	_player.guns.spare[0] = 5
+	_kill(_player)
+	_check(_player.down, "you are down")
+	await _wait(Rescue.ALONE - 0.3)
+	_check(_player.down and _descent.phase == Phase.HUNT, "for a while")
+	await _wait(0.6)
+	_check(not _player.down and _player.health == 50.0, "then you get up with half of your health")
+	_near(_player.position.distance_to(at), 0.0, 0.3, "where you were")
+	_check(_player.guns.spare[0] == 5, "and with the shots that you had")
+
+
+func test_the_second_time_it_is_over() -> void:
+	await _start_floor(1)
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(0.1)
+	_kill(_player)
+	await _wait(Rescue.ALONE + 0.3)
+	_kill(_player)
+	await _wait(Descent.GIVES_UP + 0.2)
+	_check(_descent.phase == Phase.OVER and _game.is_over() and not _descent.is_won, "nobody could help you")
+	await _wait(_game.LAST_LOOK + 0.2)
+	_check(_descent.phase == Phase.RIDE and _descent.number == 1 and not _player.down, "and a new run begins")
+	_check(_player.guns.spare[0] > 5, "with new shots")
+
+
+func test_a_friend_helps_you_up() -> void:
+	var friend := await _with_a_friend()
+	var place := _descent.plan.entry().middle
+	_player.put_at(place)
+	friend.put_at(place + Vector3(5.0, 0.0, 0.0))
+	await _wait(0.2)
+	_kill(_player)
+	await _wait(Rescue.ALONE + 0.5)
+	_check(_player.down and _descent.phase == Phase.HUNT, "nobody gets up alone while a friend is there")
+	friend.put_at(place + Vector3(1.0, 0.0, 0.0))
+	await _wait(Rescue.SECONDS * 0.5)
+	_near(_descent.rescue.progress_of(_player), 0.5, 0.05, "half way up")
+	friend.put_at(place + Vector3(5.0, 0.0, 0.0))
+	await _wait(1.0)
+	_between(_descent.rescue.progress_of(_player), 0.25, 0.4, "it goes back slowly if they leave")
+	friend.put_at(place + Vector3(1.0, 0.0, 0.0))
+	await _wait(Rescue.SECONDS)
+	_check(not _player.down and _player.health == 50.0, "then you are up")
+	_check(_game.tally_of(friend).assists == 1, "and that counts for them")
+	_game._remove(friend)
+
+
+func test_all_of_you_down_is_the_end() -> void:
+	var friend := await _with_a_friend()
+	_kill(_player)
+	_kill(friend)
+	await _wait(Descent.GIVES_UP + 0.2)
+	_check(_descent.phase == Phase.OVER, "nobody is left to help")
+	_game._remove(friend)
+
+
+func test_the_elevator_takes_those_along_who_are_down() -> void:
+	var friend := await _with_a_friend()
+	friend.put_at(_descent.plan.entry().middle)
+	await _wait(0.1)
+	_kill(friend)
+	_player.put_at(Vector3(0.0, 0.1, 0.0))
+	_descent._turn_to(Phase.CLEAR)
+	await _wait(Descent.WAITS + 0.3)
+	_check(_descent.number == 2, "it does not wait for them")
+	_check(not friend.down and friend.health == 50.0 and Elevator.holds(friend.position), "they are up and on board")
+	_game._remove(friend)
+
+
+# --- Helpers --------------------------------------------------------------
+
+
+func _arrive() -> void:
+	while _descent.phase == Phase.RIDE:
+		await _physics_ticks(1)
+	await _physics_ticks(2)
+
+
+## The next run, and right to that floor.
+func _start_floor(number: int) -> void:
+	_game.restart()
+	if number > 1:
+		_descent.go_down_to(number, 1)
+	_descent.elevator.ride(0.05)
+	await _arrive()
+
+
+func _with_a_friend() -> Fighter:
+	var friend: Node3D = preload("res://scenes/bot.tscn").instantiate()
+	friend.set_script(Dummy)
+	_game._add(friend, 1)
+	await _start_floor(1)
+	return friend
+
+
+func _box(kind: Supply) -> SupplyBox:
+	return _descent.built.supplies.filter(func(box: SupplyBox) -> bool: return box.kind == kind)[0]
+
+
+func _kill(who: Fighter) -> void:
+	var hit := Hit.new()
+	hit.shooter = who
+	hit.amount = 1000.0
+	hit.from = who.position + Vector3.FORWARD
+	hit.monster = MonsterKind.CRAWLER
+	who.take(hit)

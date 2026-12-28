@@ -86,6 +86,8 @@ func _ready() -> void:
 	add_child(dodgeball)
 	sumo.went_by.connect(_on_break_went_by)
 	add_child(sumo)
+	descent.ended.connect(_on_run_ended)
+	descent.rescue.got_up.connect(_on_got_up)
 	add_child(descent)
 	add_child(recorder)
 	_take_seat(_player, Seat.FIRST)
@@ -267,7 +269,8 @@ func _new_bot() -> Bot:
 
 func restart() -> void:
 	_give_places()
-	var held := GET_READY if online else Sumo.HELD if is_sumo() else 0.0
+	# On the floors below, the elevator gives everybody time enough.
+	var held := 0.0 if is_descent() else GET_READY if online else Sumo.HELD if is_sumo() else 0.0
 	if online:
 		online.tell_start(held)
 	start(held)
@@ -386,7 +389,7 @@ func _wanted_place() -> String:
 
 func _use_health_packs() -> void:
 	for pack: HealthPack in Nearby.all(HealthPack.GROUP, self):
-		pack.visible = Settings.rules.health_packs
+		pack.visible = Settings.rules.health_packs or is_descent()
 
 
 func _on_settings_changed() -> void:
@@ -434,12 +437,12 @@ func _on_fired(which: Gun, who: Fighter) -> void:
 
 ## How well a friend aims, their own game knows best.
 func _counts_for_accuracy(who: Fighter, which: Gun) -> bool:
-	return not (who is Friend or which is Blade or _is_over or others().is_empty())
+	return is_on() and not (who is Friend or which is Blade or _is_over)
 
 
 func _on_died(hit: Hit, who: Fighter) -> void:
 	somebody_died.emit(who, hit)
-	if not (_is_over or others().is_empty() or sumo.is_break()):
+	if is_on() and not (_is_over or sumo.is_break()):
 		var gets_it := _gets_the_point(hit, who)
 		if not Online.is_guest():
 			_count(hit, who, gets_it)
@@ -448,6 +451,8 @@ func _on_died(hit: Hit, who: Fighter) -> void:
 
 ## Nobody, as long as others are still in the round.
 func _gets_the_point(hit: Hit, who: Fighter) -> Fighter:
+	if is_descent():
+		return null
 	if is_sumo():
 		return sumo.fall(who)
 	if is_duel():
@@ -479,6 +484,21 @@ func _deal(hit: Hit, who: Fighter) -> void:
 		who.offer = Deck.deal(who.deck, who.cards)
 
 
+func _on_run_ended(_is_won: bool) -> void:
+	_end()
+	if online:
+		online.tell_score()
+
+
+## On the floors below, helping somebody up is what an assist is anywhere else.
+func _on_got_up(_who: Fighter, helper: Fighter) -> void:
+	if helper and not (_is_over or Online.is_guest()):
+		tally_of(helper).assists += 1
+		scored.emit()
+		if online:
+			online.tell_score()
+
+
 ## The last one to die stays down, and everybody has a moment to look at it.
 func _end() -> void:
 	_is_over = true
@@ -489,6 +509,7 @@ func _end() -> void:
 			who.stay_down(INF)
 	dodgeball.stop()
 	sumo.stop()
+	descent.stop()
 	recorder.finish()
 	ended.emit(ranking()[0])
 
@@ -525,6 +546,7 @@ func _wait_for_friends() -> void:
 	start()
 	dodgeball.stop()
 	sumo.stop()
+	descent.stop()
 	_is_over = true
 	_start_wait = 0.0
 	scored.emit()

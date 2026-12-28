@@ -91,7 +91,7 @@ func _clean_up() -> void:
 
 ## So that nobody has to wait for the arena later.
 func _prepare() -> void:
-	if Settings.options.killcam:
+	if Settings.options.killcam and not Settings.rules.is_together():
 		stage.bring_arena(Settings.rules.map)
 
 

@@ -94,6 +94,10 @@ func heal(_amount: float) -> bool:
 	return false
 
 
+func restock(_most: int) -> bool:
+	return false
+
+
 func take(hit: Hit) -> void:
 	if down or is_safe() or hit.shooter == self:
 		return

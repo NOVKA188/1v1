@@ -41,6 +41,8 @@ func _init(of: Fighter, seen_by: Camera3D = null) -> void:
 
 
 func _process(_delta: float) -> void:
+	if not is_instance_valid(who):
+		return
 	visible = not who.down
 	light_energy = STRENGTH * power
 	_around.light_energy = NEAR_STRENGTH * (0.4 + 0.6 * power)

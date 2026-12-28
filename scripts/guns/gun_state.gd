@@ -3,12 +3,17 @@ extends RefCounted
 ## Everything a fighter's guns remember from one tick to the next. The lists hold
 ## one number for each gun.
 
+## Nobody counts the shots that are not in the gun.
+const ENDLESS := -1
+
 var current := 0
 ## The gun before this one, for swapping back.
 var last := 1
 ## Time until the gun in hand is up and can fire.
 var raise_left := 0.0
 var loaded: Array[int] = []
+## Shots that they carry for each gun besides those that are in it, or ENDLESS.
+var spare: Array[int] = []
 ## Time until each gun can fire again.
 var fire_wait: Array[float] = []
 ## Time until somebody with spare hands has loaded each gun that they put away, or one more
@@ -38,6 +43,26 @@ var swing_left := 0.0
 ## Time left on showing off what is in hand, and whether that was asked for while it was busy.
 var twirl_left := 0.0
 var wants_twirl := false
+
+
+## Whether there is room for more shots, and any to put in.
+func can_load(which: int, gun: Gun) -> bool:
+	return loaded[which] < gun.shots and spare[which] != 0
+
+
+## Puts so many more shots in, or as many as there are left.
+func fill(which: int, shots: int) -> void:
+	if spare[which] != ENDLESS:
+		shots = mini(shots, spare[which])
+		spare[which] -= shots
+	loaded[which] += shots
+
+
+## The magazine goes out. What was left in it is gone, unless somebody has to save shots.
+func empty(which: int) -> void:
+	if spare[which] != ENDLESS:
+		spare[which] += loaded[which]
+	loaded[which] = 0
 
 
 ## From 1 right after a shot down to 0 once the gun in hand can fire again.

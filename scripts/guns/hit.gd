@@ -14,6 +14,8 @@ var is_unscoped := false
 ## No shot killed them, but a place like this. The shooter is then whoever had hit them
 ## right before, or themselves if nobody had, and there may be no gun.
 var place := DeadlyPlace.Kind.NONE
+## Or a monster of this kind did it, see MonsterKind. Then the shooter is whoever was hit.
+var monster := NOTHING
 var shooter: Fighter
 var gun: Gun
 ## The ability that did it, if it was no gun.

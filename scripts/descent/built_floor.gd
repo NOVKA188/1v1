@@ -17,6 +17,7 @@ const DARK_CLOUDS := [Color(0.16, 0.17, 0.2), Color(0.05, 0.05, 0.07)]
 
 var plan: FloorPlan
 var lamps: Array[DepthLamp] = []
+var supplies: Array[SupplyBox] = []
 
 var _next := 0
 var _posts: Dictionary[Vector3, bool] = {}
@@ -47,6 +48,8 @@ func build_next() -> void:
 	add_child(painter)
 	_add_lamp(room)
 	_add_deadly_places(room)
+	if is_finished():
+		_add_supplies()
 
 
 func build_all() -> void:
@@ -156,6 +159,15 @@ func _add_lamp(room: RoomPlan) -> void:
 	lamp.position = room.middle + aside + Vector3.UP * (room.height - DepthLamp.SIZE.y * 0.5)
 	lamps.append(lamp)
 	add_child(lamp)
+
+
+## In the order of the plan, so that every game means the same one.
+func _add_supplies() -> void:
+	for spot in plan.supplies:
+		var box := SupplyBox.new(spot.kind)
+		box.position = spot.at
+		supplies.append(box)
+		add_child(box)
 
 
 func _add_deadly_places(room: RoomPlan) -> void:

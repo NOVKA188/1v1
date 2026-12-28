@@ -68,10 +68,14 @@ func looks_on_from() -> Vector3:
 ## Against a friend, new guns have to wait for this. Nobody should get a fresh one in
 ## the middle of a fight.
 func appear_at(spot: Node3D) -> void:
-	_is_impatient = false
-	_looks_on_from = Vector3.INF
 	_pack()
 	super(spot)
+
+
+func _stand_up(at: Vector3, with_health: float) -> void:
+	_is_impatient = false
+	_looks_on_from = Vector3.INF
+	super(at, with_health)
 
 
 ## Takes along what you chose for a match of this kind.
@@ -80,8 +84,9 @@ func _pack() -> void:
 	equip(perks.abilities if rules.has_cards() else Settings.loadout.equipped(abilities, rules.mode))
 
 
+## On the floors below, a gun that nobody has fired yet would be a present.
 func _on_settings_changed() -> void:
-	if not Online.is_playing():
+	if not (Online.is_playing() or rules.is_together()):
 		_pack()
 
 

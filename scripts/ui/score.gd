@@ -1,6 +1,7 @@
 extends Control
 ## Your points at the top of the screen next to those of the best other one, and how well
-## both of you aim. In the middle stands what just happened to you.
+## both of you aim. On the floors below it only says how far down you are and what is left to do.
+## In the middle stands what just happened to you.
 
 ## Where somebody fell or was pushed to.
 const PLACES := {
@@ -41,6 +42,9 @@ func _process(_delta: float) -> void:
 		%Banner.visible = false
 	elif _game.sumo.is_break() and not %Banner.visible:
 		_announce("", _game.sumo.what_comes())
+	elif _game.is_descent():
+		if _player.down and not _game.is_over():
+			%BannerNote.text = _game.descent.what_comes(_player)
 	elif _game.sumo.is_break() or (_player.down and not _player.may_be_back()):
 		%BannerNote.text = _game.sumo.what_comes()
 	elif _player.down and not _game.is_over():
@@ -49,7 +53,9 @@ func _process(_delta: float) -> void:
 
 func _show_score() -> void:
 	var rival := _game.rival()
-	%Score.visible = rival != null
+	%Score.visible = rival != null or _game.is_descent()
+	%Yours.get_parent().visible = not _game.is_descent()
+	%Theirs.get_parent().visible = not _game.is_descent()
 	if rival:
 		_show_points(_player, %Yours)
 		_show_points(rival, %Theirs)
@@ -58,6 +64,9 @@ func _show_score() -> void:
 
 ## Below it stands how fast the rocket of a dodgeball match is by now.
 func _show_goal() -> void:
+	if _game.is_descent():
+		%Goal.text = "Floor %d\n%s" % [_game.descent.number, _game.descent.what_to_do()]
+		return
 	%Goal.text = "First to %d" % Settings.rules.kills_to_win
 	var rocket := _game.dodgeball.rocket
 	if is_instance_valid(rocket):
@@ -78,7 +87,9 @@ func _on_died(hit: Hit) -> void:
 	var where: String = PLACES.get(hit.place, "")
 	var is_own := hit.shooter == _player
 	var killer := "" if is_own else _game.name_of(hit.shooter)
-	if where:
+	if hit.monster != Hit.NOTHING:
+		_announce("A %s got you" % MonsterKind.NAMES[hit.monster].to_lower(), "")
+	elif where:
 		_announce("You fell %s" % where if is_own else "%s pushed you %s" % [killer, where], "")
 	else:
 		var fault := "The rocket got you" if _game.is_dodgeball() else "You blew yourself up"
@@ -86,8 +97,19 @@ func _on_died(hit: Hit) -> void:
 
 
 func _on_ended(winner: Fighter) -> void:
+	if _game.is_descent():
+		_announce("You made it out" if _game.descent.is_won else "You got to floor %d" % _game.descent.number, _story_of_run())
+		return
 	_announce("You win" if winner == _player else "%s wins" % _game.name_of(winner),
 			"%d to %d. Next match in a moment" % [_game.tally_of(_player).points, _game.tally_of(_game.rival()).points])
+
+
+func _story_of_run() -> String:
+	var kills := 0
+	for who in _game.everybody():
+		kills += _game.tally_of(who).kills
+	var seconds := roundi(_game.descent.time)
+	return "%d monsters in %d:%02d. The next run starts in a moment" % [kills, seconds / 60, seconds % 60]
 
 
 func _announce(title: String, note: String) -> void:

@@ -27,7 +27,7 @@ const BOB := 0.05
 		width = value
 		_rebuild()
 
-## Seconds until it is back. 0 while it is there.
+## Seconds until it is back. 0 while it is there, and INF if it never comes back.
 var wait_left := 0.0
 
 var _ring: MeshInstance3D
@@ -63,7 +63,7 @@ func _physics_process(delta: float) -> void:
 			_back.play()
 		return
 	for fighter: Fighter in Nearby.all(Fighter.GROUP, self):
-		if _touches(fighter) and fighter.heal(gain_for(fighter)):
+		if _touches(fighter) and _helps(fighter):
 			go_away()
 			taken.emit(fighter)
 			return
@@ -77,6 +77,11 @@ func _process(delta: float) -> void:
 	_cross.scale = Vector3.ONE * move_toward(_cross.scale.x, maxf(goal, 0.001), delta * 6.0)
 	_cross.visible = _cross.scale.x > 0.01
 	_ring.set_instance_shader_parameter(&"filled", 1.0 - maxf(wait_left, 0.0) / back_after)
+
+
+## Gives them what it has. Returns false if they have no use for it.
+func _helps(fighter: Fighter) -> bool:
+	return fighter.heal(gain_for(fighter))
 
 
 ## Somebody took it, that many seconds ago.

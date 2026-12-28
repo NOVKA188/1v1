@@ -10,6 +10,10 @@ extends Node3D
 enum Phase { OFF, RIDE, HUNT, CLEAR, OVER }
 
 signal turned(to: Phase)
+## All of the next floor is there.
+signal furnished
+## All of you are down, or the biggest of them is.
+signal ended(is_won: bool)
 
 const PLACE := "res://scenes/arena/depths.tscn"
 ## Seconds from one floor to the next, and to the first one.
@@ -17,20 +21,36 @@ const RIDE := 7.0
 const FIRST_RIDE := 5.0
 ## Everybody has to be on board for that long.
 const WAITS := 1.2
+## Nobody could help any more for that long.
+const GIVES_UP := 1.5
 const BOTTOM := FloorPlan.FLOORS + 1
+## Everybody starts with so many boxes of shots for each gun, besides what is in it.
+const BOXES := 2
+## On the way down everybody gets back to this share of their health, if they had less.
+const RESTED := 0.5
 
 var phase := Phase.OFF
 ## Which floor it is, counted down from the top.
 var number := 0
 var seed_number := 0
 var people := 1
+var is_won := false
+## Seconds since the first ride began, until it is over.
+var time := 0.0
 var plan: FloorPlan
 var built: BuiltFloor
 var elevator: Elevator
+var rescue := Rescue.new()
 
 var _decides := false
-var _torches: Dictionary[Fighter, Torch] = {}
+## By the ids of those who carry them, because somebody may leave.
+var _torches: Dictionary[int, Torch] = {}
 var _aboard_for := 0.0
+var _hopeless_for := 0.0
+
+
+func _ready() -> void:
+	add_child(rescue)
 
 
 func is_on() -> bool:
@@ -40,15 +60,54 @@ func is_on() -> bool:
 ## A new run, from the top. Only one game decides, and the others hear of it.
 func begin(is_descent: bool, decides: bool) -> void:
 	_leave_floor()
+	rescue.stop()
 	_decides = decides
+	number = 0
+	time = 0.0
+	is_won = false
 	elevator = Nearby.all(Elevator.GROUP, self).front() if is_descent else null
 	if elevator == null:
 		_turn_to(Phase.OFF)
 		_put_torches_away()
 		return
+	for who in everybody():
+		if who.decides_hits():
+			who.ration(BOXES)
 	if decides:
 		seed_number = randi() & 0xffffff
 		go_down_to(1, everybody().size())
+
+
+## Nothing goes on until the next run.
+func stop() -> void:
+	if phase not in [Phase.OFF, Phase.OVER]:
+		_turn_to(Phase.OVER)
+
+
+## What the middle of the screen says while somebody is down.
+func what_comes(who: Fighter) -> String:
+	if phase == Phase.OVER or rescue.is_hopeless(everybody()):
+		return "Nobody is left to help you"
+	if rescue.is_strong(who, everybody()):
+		return "You get up in %.1f" % ((1.0 - rescue.progress_of(who)) * Rescue.ALONE)
+	if rescue.helper_of(who):
+		return "Up in %.1f" % ((1.0 - rescue.progress_of(who)) * Rescue.SECONDS)
+	return "Somebody has to stand next to you"
+
+
+## What there is to do right now, for the top of the screen.
+func what_to_do() -> String:
+	match phase:
+		Phase.HUNT:
+			return "%d left" % left()
+		Phase.CLEAR:
+			return "Go back to the elevator"
+	return ""
+
+
+## Monsters that are still somewhere on this floor.
+func left() -> int:
+	return 0
 
 
 func everybody() -> Array[Fighter]:
@@ -60,6 +119,7 @@ func everybody() -> Array[Fighter]:
 func _turn_to(next: Phase) -> void:
 	phase = next
 	_aboard_for = 0.0
+	_hopeless_for = 0.0
 	turned.emit(phase)
 
 
@@ -67,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on():
 		return
 	_hand_out_torches()
+	rescue.step(everybody(), delta)
 	match phase:
 		Phase.RIDE:
 			_go_on_with_ride()
@@ -78,6 +139,9 @@ func _physics_process(delta: float) -> void:
 			_aboard_for = _aboard_for + delta if _are_all_aboard() else 0.0
 			if _decides and _aboard_for >= WAITS:
 				go_down_to(number + 1, everybody().size())
+	if phase in [Phase.HUNT, Phase.CLEAR]:
+		time += delta
+		_look_for_hope(delta)
 
 
 # --- From floor to floor --------------------------------------------------
@@ -91,27 +155,52 @@ func go_down_to(next: int, how_many: int) -> void:
 	elevator.call_back(false)
 	elevator.show_floor(number)
 	elevator.ride(FIRST_RIDE if number == 1 else RIDE)
+	rescue.begin_floor()
 	for who in everybody():
-		if who.decides_hits() and not Elevator.holds(who.position):
-			who.put_at(who.spawn.global_position)
+		if who.decides_hits():
+			_take_along(who)
 	_turn_to(Phase.RIDE)
+
+
+## Nobody stays behind, whether they can stand or not.
+func _take_along(who: Fighter) -> void:
+	if who.down:
+		who.yaw = who.spawn.global_rotation.y
+		who.pitch = 0.0
+		who.get_up(who.spawn.global_position, RESTED)
+	elif not Elevator.holds(who.position):
+		who.put_at(who.spawn.global_position)
+	who.heal(maxf(who.most_health() * RESTED - who.health, 0.0))
 
 
 ## While nobody can see it, the old floor goes and the next one comes, one room at a time.
 func _go_on_with_ride() -> void:
-	if elevator.is_covered() and (built == null or built.plan != plan):
-		_leave_floor()
-		built = BuiltFloor.new(plan)
-		add_child(built)
-	elif built and built.plan == plan and Engine.get_physics_frames() % 3 == 0:
-		built.build_next()
+	if elevator.is_covered() and not _is_right_floor():
+		_change_floor()
+	elif _is_right_floor() and not built.is_finished() and Engine.get_physics_frames() % 3 == 0:
+		_build_next()
 	if not elevator.is_riding():
-		if built == null or built.plan != plan:
-			_leave_floor()
-			built = BuiltFloor.new(plan)
-			add_child(built)
-		built.build_all()
+		if not _is_right_floor():
+			_change_floor()
+		while not built.is_finished():
+			_build_next()
 		_turn_to(Phase.HUNT)
+
+
+func _is_right_floor() -> bool:
+	return built != null and built.plan == plan
+
+
+func _change_floor() -> void:
+	_leave_floor()
+	built = BuiltFloor.new(plan)
+	add_child(built)
+
+
+func _build_next() -> void:
+	built.build_next()
+	if built.is_finished():
+		furnished.emit()
 
 
 func _leave_floor() -> void:
@@ -129,18 +218,32 @@ func _are_all_aboard() -> bool:
 	return not living.is_empty() and living.all(func(who: Fighter) -> bool: return Elevator.holds(who.position))
 
 
+## Once nobody is left who could help anybody, it is over.
+func _look_for_hope(delta: float) -> void:
+	_hopeless_for = _hopeless_for + delta if rescue.is_hopeless(everybody()) else 0.0
+	if _decides and _hopeless_for >= GIVES_UP:
+		_finish(false)
+
+
+func _finish(won: bool) -> void:
+	is_won = won
+	_turn_to(Phase.OVER)
+	ended.emit(won)
+
+
 # --- Light ----------------------------------------------------------------
 
 
 func _hand_out_torches() -> void:
-	for who: Variant in _torches.keys():
-		if not is_instance_valid(who):
-			_torches[who].queue_free()
-			_torches.erase(who)
+	for id: int in _torches.keys():
+		if not is_instance_id_valid(id):
+			_torches[id].queue_free()
+			_torches.erase(id)
 	for who in everybody():
-		if not _torches.has(who):
-			_torches[who] = Torch.new(who, who.own_camera())
-			add_child(_torches[who])
+		var id := who.get_instance_id()
+		if not _torches.has(id):
+			_torches[id] = Torch.new(who, who.own_camera())
+			add_child(_torches[id])
 
 
 func _put_torches_away() -> void:
