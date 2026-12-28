@@ -125,9 +125,7 @@ func _rebuild() -> void:
 
 	for bar in _cross.get_children():
 		bar.free()
-	var white := ShaderMaterial.new()
-	white.shader = PLAIN_SHADER
-	white.set_shader_parameter("color", Color.WHITE)
+	var white := _painted(Color.WHITE)
 	var long := width * 0.62
 	var thick := width * 0.2
 	for size: Vector3 in [Vector3(long, thick, thick), Vector3(thick, long, thick)]:
@@ -136,3 +134,10 @@ func _rebuild() -> void:
 		bar.mesh.size = size
 		bar.material_override = white
 		_cross.add_child(bar)
+
+
+func _painted(color: Color) -> Material:
+	var look := ShaderMaterial.new()
+	look.shader = PLAIN_SHADER
+	look.set_shader_parameter("color", color)
+	return look

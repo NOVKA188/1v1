@@ -20,7 +20,11 @@ const SPACING := {
 	Pattern.TILES: 0.9, Pattern.BEAMS: 2.6, Pattern.BOARDS: 0.5, Pattern.SLABS: 3.0, Pattern.WAVES: 1.6, Pattern.STRIPES: 1.6,
 }
 
-static var _material: ShaderMaterial
+## By the colour of their trims.
+static var _materials: Dictionary[Color, ShaderMaterial] = {}
+
+## The fewest sides that a pillar has.
+var round := ROUND
 
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -67,8 +71,16 @@ func add(block: ArenaBlock, place: Transform3D) -> void:
 		_add_face(face)
 
 
+## One flat side and nothing else, for what is painted on other blocks or lies on them.
+func add_sheet(points: PackedVector3Array, normal: Vector3, color: Color, glow: float) -> void:
+	_color = color
+	_accent.fill(0)
+	_accent[3] = roundi(glow * 255.0)
+	_add_part(points, normal, Axes.new(), Plane(Vector3.ZERO, -NO_EDGE))
+
+
 ## Null if nothing was added.
-func finish() -> ArrayMesh:
+func finish(trim := ArenaBlock.TRIM) -> ArrayMesh:
 	if _points.is_empty():
 		return null
 	var arrays := []
@@ -84,12 +96,16 @@ func finish() -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
 			Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 			| Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = SHADER
-		_material.set_shader_parameter(&"trim", ArenaBlock.TRIM)
-	mesh.surface_set_material(0, _material)
+	mesh.surface_set_material(0, _material_with(trim))
 	return mesh
+
+
+static func _material_with(trim: Color) -> ShaderMaterial:
+	if not _materials.has(trim):
+		_materials[trim] = ShaderMaterial.new()
+		_materials[trim].shader = SHADER
+		_materials[trim].set_shader_parameter(&"trim", trim)
+	return _materials[trim]
 
 
 # --- Faces ----------------------------------------------------------------
@@ -389,7 +405,7 @@ func _add_pillar() -> void:
 	var plain := Axes.new()
 	var up := _place.basis.y.normalized()
 	var rim := NO_EDGE if not _block.has_trim() else 0.0
-	var sides := maxi(ROUND, roundi(radius * ROUNDER))
+	var sides := maxi(round, roundi(radius * ROUNDER))
 	for i in sides:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
 		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)

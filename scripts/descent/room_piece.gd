@@ -20,6 +20,12 @@ var glow := 0.0
 var trimmed := false
 ## Nobody meets it otherwise.
 var solid := true
+## Something else is drawn in its place.
+var seen := true
+## How far it leans to its side, and how far it is turned beyond the quarters, in radians. Only
+## for what nobody can run into.
+var lean := 0.0
+var spin := 0.0
 
 
 func _init(where: Vector3, how_big: Vector3, color: Color) -> void:
@@ -43,6 +49,20 @@ func with_trim() -> RoomPiece:
 func as_light(how_much := 1.0) -> RoomPiece:
 	glow = how_much
 	solid = false
+	return self
+
+
+## Only there to be looked at.
+func as_look(sideways := 0.0, around := 0.0) -> RoomPiece:
+	solid = false
+	lean = sideways
+	spin = around
+	return self
+
+
+## Everybody runs into it, but it is not drawn.
+func as_core() -> RoomPiece:
+	seen = false
 	return self
 
 
@@ -73,15 +93,20 @@ func turned(quarters: int) -> RoomPiece:
 
 func to_block() -> ArenaBlock:
 	var block := ArenaBlock.new()
+	shape_block(block)
+	return block
+
+
+func shape_block(block: ArenaBlock) -> void:
 	block.shape = shape
 	block.role = ArenaBlock.Role.COVER
 	block.size = size
 	block.position = at
-	block.rotation.y = turns * PI * 0.5
+	block.rotation = Vector3(0.0, turns * PI * 0.5 + spin, lean)
+	block.visible = seen
 	block.trimmed = trimmed
 	block.paint = paint
 	block.pattern = pattern
 	block.accent = accent
 	block.glow = glow
 	block.solid = solid
-	return block

@@ -18,16 +18,23 @@ const LIFTS_FOR := 3.0
 ## From this far away not even eyes can be seen any more.
 const HIDES := 16.0
 ## How much of its colour there is without a lamp and right below one.
-const DARK := 0.035
-const LIT := 0.3
+const DARK := 0.011
+const LIT := 0.12
 ## How far it turns red in an alarm.
 const REDDENS := 0.85
 ## The faint light that is everywhere, and how bright it gets in an alarm while the siren is loud.
 const FAINT := Color(0.5, 0.6, 0.85)
-const FAINTLY := 0.09
+const FAINTLY := 0.03
 const ALARMING := 0.6
 ## How much of the light that you carry comes back from it.
-const GLOW := 0.09
+const GLOW := 0.05
+## Whatever shines by itself so that it can be told apart in any light, such as your gun, is only
+## this bright in the dark. So much more it gets from a lamp, from a wall right in front of you,
+## and from a shot.
+const DIM := 0.2
+const BY_LAMP := 0.55
+const BY_WALL := 0.25
+const BY_SHOT := 0.8
 ## How quickly it follows the light, per second.
 const PACE := 8.0
 ## The camera sees this much further than the fog lets it, in metres, and what catches the last
@@ -90,6 +97,7 @@ func stop() -> void:
 	set_process(false)
 	_look_through(null)
 	_air = null
+	_light_up(Color.WHITE)
 
 
 func _process(delta: float) -> void:
@@ -110,6 +118,8 @@ func _process(delta: float) -> void:
 	_air.ambient_light_color = FAINT.lerp(DepthLamp.ALARM, _red / REDDENS)
 	_air.ambient_light_energy = lerpf(FAINTLY, ALARMING * built.swell, _red / REDDENS)
 	_glow_from(camera)
+	var tint := Color.WHITE.lerp(built.plan.theme.lamp, _light).lerp(DepthLamp.ALARM, _red * built.swell)
+	_light_up(tint * (DIM + BY_LAMP * maxf(_light, _red * built.swell) + _light_of_torch()))
 
 
 ## How thick it is depends on the floor.
@@ -133,6 +143,15 @@ func _glow_from(camera: Camera3D) -> void:
 		power = torch.power * maxf(ahead.dot(-torch.global_basis.z), 0.0)
 	_air.fog_sun_scatter = GLOW * power
 	_halo.global_basis = camera.global_basis.orthonormalized().rotated(camera.global_basis.y.normalized(), PI)
+
+
+func _light_of_torch() -> float:
+	return torch.bounces * torch.power * BY_WALL + torch.flash * BY_SHOT if is_instance_valid(torch) else 0.0
+
+
+## What the shaders of all guns and figures take on.
+static func _light_up(color: Color) -> void:
+	RenderingServer.global_shader_parameter_set(&"light_around", color)
 
 
 ## It does not see further than the fog lets it. The last one sees as far as before.

@@ -45,6 +45,9 @@ var doors: Dictionary[int, Vector2] = {}
 var pieces: Array[RoomPiece] = []
 ## Where there is no floor, seen from above.
 var holes: Array[Rect2] = []
+## What is only there to be looked at. Nobody can run into it.
+var looks: Array[RoomPiece] = []
+var sheets: Array[Sheet] = []
 
 
 ## Puts things into the room, turned the way they fit best between the doors.
@@ -94,9 +97,37 @@ func lane(side: int) -> Rect2:
 	return Rect2(-half, along - wide * 0.5, LANE, wide)
 
 
+## Whether whoever stands there is in front of a door.
+func is_in_a_lane(at: Vector3) -> bool:
+	return doors.keys().any(func(side: int) -> bool: return lane(side).grow(0.4).has_point(Vector2(at.x - middle.x, at.z - middle.z)))
+
+
+static func way(side: int) -> Vector3:
+	return Vector3(SIDES[side].x, 0.0, -SIDES[side].y)
+
+
+## A place at a wall, with x along it, y up and z into the room.
+static func facing(at: Vector3, into: Vector3) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at)
+
+
+## Somewhere at the wall on that side. In a hallway it is beside the way to the door there.
+func at_wall(side: int, chance: RandomNumberGenerator) -> Transform3D:
+	var out := way(side)
+	var across := Vector3(out.z, 0.0, out.x)
+	var half := HALLWAY * 0.5
+	if not is_hallway():
+		return facing(middle + out * INSIDE * 0.5 + across * chance.randf_range(-5.0, 5.0), -out)
+	if not doors.has(side):
+		return facing(middle + out * half + across * chance.randf_range(-1.0, 1.0), -out)
+	if chance.randf() < 0.5:
+		across = -across
+	return facing(middle + out * chance.randf_range(half + 0.8, INSIDE * 0.5 - 0.8) + across * half, -across)
+
+
 ## Where somebody goes through that door on their way from here to there, on the floor.
 func through(side: int, from: Vector3, to: Vector3) -> Vector3:
-	var out := Vector3(SIDES[side].x, 0.0, -SIDES[side].y)
+	var out := way(side)
 	var along := Vector3(absf(out.z), 0.0, absf(out.x))
 	var room := maxf(doors[side].y * 0.5 - 0.5, 0.0)
 	var where := clampf(((from + to) * 0.5 - middle).dot(along), doors[side].x - room, doors[side].x + room)
@@ -199,8 +230,8 @@ func _add_hallway(theme: DepthTheme) -> void:
 			_add(Vector3(x * out, 0.0, z * out), Vector3(thick, height, thick), theme.wall)
 	for side in 4:
 		if not doors.has(side):
-			var way := Vector3(SIDES[side].x, 0.0, -SIDES[side].y)
-			_add(way * out, way.abs() * thick + Vector3(absf(way.z), 0.0, absf(way.x)) * HALLWAY + Vector3.UP * height, theme.wall)
+			var there := way(side)
+			_add(there * out, there.abs() * thick + Vector3(absf(there.z), 0.0, absf(there.x)) * HALLWAY + Vector3.UP * height, theme.wall)
 	for piece in pieces:
 		piece.with_pattern(theme.wall_pattern, theme.wall_lines)
 

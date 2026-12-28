@@ -3,9 +3,12 @@ class_name PlainShapes
 ## of the same colour share what they look like, so the graphics card knows all of it soon, and it
 ## draws all boxes of the same size and colour at once.
 
+const GLINT := 0.14
+
 static var _boxes: Dictionary[Vector3, BoxMesh] = {}
 static var _looks: Dictionary[Color, StandardMaterial3D] = {}
 static var _lights: Dictionary[Color, StandardMaterial3D] = {}
+static var _glints: Dictionary[Color, StandardMaterial3D] = {}
 
 
 static func box(under: Node3D, size: Vector3, at: Vector3, look: Material) -> MeshInstance3D:
@@ -65,6 +68,16 @@ static func painted(color: Color) -> StandardMaterial3D:
 		_looks[color].albedo_color = color
 		_looks[color].metallic_specular = 0.2
 	return _looks[color]
+
+
+## Shows a little in the dark, too, so that somebody finds it.
+static func glinting(color: Color) -> StandardMaterial3D:
+	if not _glints.has(color):
+		_glints[color] = painted(color).duplicate()
+		_glints[color].emission_enabled = true
+		_glints[color].emission = color
+		_glints[color].emission_energy_multiplier = GLINT
+	return _glints[color]
 
 
 ## Shines by itself.

@@ -50,14 +50,20 @@ static func set_fog(from: float, to: float, curve: float) -> void:
 		skin_of(kind).set_shader_parameter(&"fog", Vector3(from, to, curve))
 
 
+## What all parts of a figure are drawn with.
+static func parts() -> MultiMesh:
+	var made := MultiMesh.new()
+	made.transform_format = MultiMesh.TRANSFORM_3D
+	made.use_custom_data = true
+	made.mesh = MonsterShape.mesh()
+	made.custom_aabb = ROOM
+	made.instance_count = MonsterShape.PARTS
+	return made
+
+
 func _init(of: Monster) -> void:
 	who = of
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_custom_data = true
-	multimesh.mesh = MonsterShape.mesh()
-	multimesh.custom_aabb = ROOM
-	multimesh.instance_count = MonsterShape.PARTS
+	multimesh = parts()
 	material_override = skin_of(who.kind)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wait = fmod(who.number * 0.37, 1.0) / POSES

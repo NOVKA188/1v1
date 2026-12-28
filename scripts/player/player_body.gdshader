@@ -12,6 +12,8 @@ uniform vec3 color : source_color = vec3(1.0);
 uniform float rim = 0.68;
 // 1 right after a hit, then back to 0.
 uniform float flash = 0.0;
+// See gun_model.gdshader.
+global uniform vec4 light_around : source_color;
 
 void vertex() {
 	paint_at = paint_place(VERTEX);
@@ -20,5 +22,5 @@ void vertex() {
 
 void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	ALBEDO = mix(painted(color) * mix(rim, 1.0, smoothstep(0.1, 0.6, facing)), vec3(1.0), flash);
+	ALBEDO = mix(painted(color) * light_around.rgb * mix(rim, 1.0, smoothstep(0.1, 0.6, facing)), vec3(1.0), flash);
 }

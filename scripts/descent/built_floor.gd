@@ -16,6 +16,9 @@ const BOTTOM := {DeadlyPlace.Kind.VOID: 3.6, DeadlyPlace.Kind.LAVA: 2.6, DeadlyP
 const DARK_CLOUDS := [Color(0.16, 0.17, 0.2), Color(0.05, 0.05, 0.07)]
 ## In an alarm, so much of its light gets into rooms without a lamp.
 const LEAKS := 0.45
+## Edges to boost off do not shine down here.
+const TRIM := Color("5c5a57")
+const PIPE_SIDES := 8
 
 var plan: FloorPlan
 var lamps: Dictionary[RoomPlan, DepthLamp] = {}
@@ -24,6 +27,8 @@ var doorman := Doorman.new()
 var is_alarm := false
 ## How loud the siren is, from 0 to 1.
 var swell := 0.0
+## How bright it is in the elevator, from 0 to 1.
+var cabin_light := 1.0
 
 var _next := 0
 var _posts: Dictionary[Vector3, bool] = {}
@@ -43,8 +48,10 @@ func build_next() -> void:
 		return
 	var room := plan.rooms[_next]
 	_next += 1
+	plan.dress(room)
 	# All of its blocks have to be there before the painter gets to work.
 	var painter := ArenaPainter.new()
+	painter.trim = TRIM
 	painter.position = room.middle
 	_add_floor(painter, room)
 	_add_walls(painter, room)
@@ -52,11 +59,15 @@ func build_next() -> void:
 		var block := piece.to_block()
 		block.position -= room.middle
 		painter.add_child(block)
+	if DisplayServer.get_name() != "headless":
+		painter.looks = _looks_of(room)
 	add_child(painter)
 	_add_lamp(room)
 	_add_deadly_places(room)
 	if is_finished():
 		_add_supplies()
+		for figure in plan.dressing.figures:
+			add_child(StillFigure.new(figure))
 
 
 func build_all() -> void:
@@ -79,11 +90,11 @@ func shine(share: float, errand: Errand, alarm := 0.0) -> void:
 		lamps[room].swell = swell
 
 
-## How bright it is there because of a lamp, from 0 to 1. The elevator has one of its own.
+## How bright it is there because of a lamp, from 0 to 1.
 func light_at(at: Vector3) -> float:
 	var room := plan.room_at(at)
 	if room == null:
-		return 1.0
+		return cabin_light
 	if lamps.has(room):
 		return lamps[room].glow
 	return LEAKS * swell if is_alarm else 0.0
@@ -92,7 +103,7 @@ func light_at(at: Vector3) -> float:
 func refill() -> void:
 	for box in supplies:
 		if not box.is_there():
-			box.come_back()
+			box.renew()
 
 
 # --- What a room is made of -----------------------------------------------
@@ -102,6 +113,22 @@ func _block(painter: Node3D, at: Vector3, size: Vector3, color: Color) -> ArenaB
 	var block := RoomPiece.new(at, size, color).to_block()
 	painter.add_child(block)
 	return block
+
+
+## What there is to look at and nothing more. Nobody has to run into it, so one block is enough
+## to draw all of it.
+func _looks_of(room: RoomPlan) -> BlockMesh:
+	var mesh := BlockMesh.new()
+	mesh.round = PIPE_SIDES
+	var place := Transform3D(Basis.IDENTITY, -room.middle)
+	var block := ArenaBlock.new()
+	for piece in room.looks:
+		piece.shape_block(block)
+		mesh.add(block, place * block.transform)
+	block.free()
+	for sheet in room.sheets:
+		mesh.add_sheet(place * sheet.points, sheet.normal, sheet.paint, sheet.glow)
+	return mesh
 
 
 ## Everything from here on is seen from the middle of the room.
@@ -155,16 +182,12 @@ func _add_wall(painter: Node3D, room: RoomPlan, side: int) -> void:
 
 ## One part of a wall, from here to there along it.
 func _add_part(painter: Node3D, side: int, ends: Vector2, low: float, high: float) -> void:
-	var out := _way(side) * RoomPlan.PITCH * 0.5
+	var out := RoomPlan.way(side) * RoomPlan.PITCH * 0.5
 	var along := Vector3(absf(out.z), 0.0, absf(out.x)).normalized()
-	var size := along * (ends.y - ends.x) + _way(side).abs() * WALL + Vector3.UP * (high - low)
+	var size := along * (ends.y - ends.x) + RoomPlan.way(side).abs() * WALL + Vector3.UP * (high - low)
 	var wall := _block(painter, out + along * (ends.x + ends.y) * 0.5 + Vector3.UP * low, size, plan.theme.wall)
 	wall.pattern = plan.theme.wall_pattern
 	wall.accent = plan.theme.wall_lines
-
-
-static func _way(side: int) -> Vector3:
-	return Vector3(SIDES[side].x, 0.0, -SIDES[side].y)
 
 
 ## Hangs on the side from which it leads back, on the wall or from the ceiling of a hallway.
@@ -178,7 +201,7 @@ func _add_sign(painter: Node3D, room: RoomPlan, side: int, door: Vector2) -> voi
 		seen_from = 1.0 if next.depth > room.depth else -1.0
 	else:
 		return
-	var out := _way(side)
+	var out := RoomPlan.way(side)
 	var across := Vector3(absf(out.z), 0.0, absf(out.x))
 	var at := out * (RoomPlan.PITCH * 0.5 + seen_from * (WALL * 0.5 + EXIT_SIZE.z * 0.5)) + across * door.x
 	var sign_block := RoomPiece.new(at + Vector3.UP * (RoomPlan.DOOR_HEIGHT + 0.12), EXIT_SIZE, EXIT).as_light()

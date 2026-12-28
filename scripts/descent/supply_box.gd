@@ -17,22 +17,16 @@ func _init(what: FloorPlan.Supply) -> void:
 
 func _ready() -> void:
 	super()
+	# It tells when one comes back, and nobody brings another one.
+	_ring.visible = false
 	if kind == FloorPlan.Supply.AMMO:
 		_taken.stream = load("res://audio/ammo_box.wav")
 		_show_shots()
 
 
-## Nobody brings another one.
 func go_away(ago := 0.0) -> void:
 	super(ago)
 	wait_left = INF
-	_ring.visible = false
-
-
-## Another one lies there after all.
-func come_back() -> void:
-	renew()
-	_ring.visible = true
 
 
 func is_there() -> bool:
@@ -65,7 +59,9 @@ func _add_shape(mesh: PrimitiveMesh, at: Vector3, color: Color) -> void:
 	var shape := MeshInstance3D.new()
 	shape.mesh = mesh
 	shape.position = at
-	shape.material_override = ShaderMaterial.new()
-	shape.material_override.shader = PLAIN_SHADER
-	shape.material_override.set_shader_parameter("color", color)
+	shape.material_override = _painted(color)
 	_cross.add_child(shape)
+
+
+func _painted(color: Color) -> Material:
+	return PlainShapes.glinting(color)

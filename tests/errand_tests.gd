@@ -231,7 +231,7 @@ func test_everybody_around_hears_an_engine_that_does_not_want_to_start() -> void
 	var noises: Array[Vector3] = []
 	_errand.heard.connect(func(at: Vector3, _how_far: float) -> void: noises.append(at))
 	var sleeper := _descent.lair.bring(900, MonsterKind.CRAWLER, chores[0].job.room.middle)
-	sleeper.position = _descent.plan.somewhere_in(chores[0].job.room)
+	sleeper.position = _descent.plan.some_ground_in(chores[0].job.room)
 	await _go_to(_player, chores[0])
 	await _wait(3.2)
 	_check(noises.size() == 3 and noises[0] == chores[0].job.at, "again and again (%d times)" % noises.size())

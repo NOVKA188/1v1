@@ -515,6 +515,7 @@ func _shine(delta: float) -> void:
 	_alarm_for = _alarm_for + delta if phase == Phase.CLEAR and not plan.is_bottom() else 0.0
 	if built:
 		built.shine(power, errand, _alarm_for)
+		built.cabin_light = elevator.light()
 	for torch: Torch in _torches.values():
 		torch.power = move_toward(torch.power, WEAK if _dark_left > 0.0 else 1.0, delta * 4.0)
 

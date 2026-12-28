@@ -92,10 +92,16 @@ static func _crawl(shape: MonsterShape, who: Monster) -> void:
 ## It never moves while somebody can see it, but each time it stands there in another way. The
 ## closer it is, the further it reaches out.
 static func _freeze(shape: MonsterShape, who: Monster) -> void:
-	var hands := _both(0.32, 0.86, -0.02)
-	var lean := 0.0
 	var reach := 1.0 - clampf((who.gap - 1.5) / 4.5, 0.0, 1.0) if who.state != State.ASLEEP else 0.0
-	match who.variant % 4:
+	if who.state in [State.WARN, State.ATTACK]:
+		reach = 1.0
+	stand_still(shape, who.variant, reach, who.state == State.ATTACK)
+
+
+## Those that are made of stone never do anything else.
+static func stand_still(shape: MonsterShape, variant: int, reach := 0.0, strikes := false) -> void:
+	var hands := _both(0.32, 0.86, -0.02)
+	match variant % 4:
 		0:
 			# It covers its face.
 			hands = _both(0.07, 1.62, -0.2)
@@ -103,29 +109,37 @@ static func _freeze(shape: MonsterShape, who: Monster) -> void:
 			hands = [Vector3(-0.3, 0.86, 0.0), Vector3(0.24, 1.35, -0.5)]
 		2:
 			hands = [Vector3(-0.42, 1.78, -0.2), Vector3(0.3, 0.86, 0.02)]
-	if who.state in [State.WARN, State.ATTACK]:
-		reach = 1.0
-	if reach > 0.0:
-		lean = reach * 0.16
-		for side in 2:
-			hands[side] = hands[side].lerp(Vector3(side * 0.44 - 0.22, 1.5, -0.62), reach)
-	if who.state == State.ATTACK:
+	for side in 2:
+		hands[side] = hands[side].lerp(Vector3(side * 0.44 - 0.22, 1.5, -0.62), reach)
+	if strikes:
 		hands[1] = Vector3(0.1, 1.1, -0.7)
-	var step := 0.16 if who.variant % 2 else -0.16
+	var step := 0.16 if variant % 2 else -0.16
 	var feet: Array[Vector3] = [Vector3(-0.1, 0.07, -step), Vector3(0.1, 0.07, step)]
-	_stand(shape, Vector3(0.0, 0.93, 0.0), Vector3(0.0, 1.42, -lean), hands, feet, 0.0)
+	_stand(shape, Vector3(0.0, 0.93, 0.0), Vector3(0.0, 1.42, -reach * 0.16), hands, feet, 0.0)
+
+
+## Somebody with a wall behind them, and their head on their chest.
+static func sit(shape: MonsterShape) -> void:
+	_stand(shape, Vector3(0.0, 0.14, -0.04), Vector3(0.03, 0.63, 0.06), [Vector3(-0.42, 0.06, -0.18), Vector3(0.36, 0.07, -0.36)],
+			[Vector3(-0.17, 0.07, -0.88), Vector3(0.24, 0.07, -0.7)], 0.0, Vector3(0.05, 0.19, -0.17))
+
+
+## Somebody on their face, with one arm stretched out.
+static func lie(shape: MonsterShape) -> void:
+	_stand(shape, Vector3(0.0, 0.13, 0.2), Vector3(0.05, 0.13, -0.32), [Vector3(-0.42, 0.06, -0.88), Vector3(0.6, 0.06, 0.2)],
+			[Vector3(-0.2, 0.06, 1.06), Vector3(0.24, 0.06, 0.98)], 0.0, Vector3(0.05, 0.0, -0.28))
 
 
 ## Somebody on two legs, with the same measures as you.
-static func _stand(shape: MonsterShape, hips: Vector3, neck: Vector3, hands: Array[Vector3], feet: Array[Vector3], eyes: float) -> void:
-	var head := neck + Vector3(0.0, 0.27, -0.02)
+static func _stand(shape: MonsterShape, hips: Vector3, neck: Vector3, hands: Array[Vector3], feet: Array[Vector3], eyes: float, up := Vector3(0.0, 0.27, -0.02)) -> void:
+	var head := neck + up
 	shape.ball(Part.HEAD, head, 0.165)
 	shape.tube(Part.TRUNK, hips, neck, 0.15, 0.17)
 	shape.tube(Part.SHOULDERS, neck + Vector3(-0.23, 0.0, 0.0), neck + Vector3(0.23, 0.0, 0.0), 0.085)
 	for side in 2:
 		var out := Vector3(side * 2.0 - 1.0, 0.0, 0.0)
 		shape.limb(Part.UPPER_L + side, Part.FOREARM_L + side, neck + out * 0.27, hands[side], Vector2(0.31, 0.31), out * 0.6 + Vector3(0.0, -1.0, 0.3), Vector3(0.075, 0.07, 0.065))
-		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.1, feet[side], Vector2(0.44, 0.44), Vector3.FORWARD, Vector3(0.1, 0.09, 0.08))
+		shape.limb(Part.THIGH_L + side, Part.SHIN_L + side, hips + out * 0.1, feet[side], Vector2(0.44, 0.44), Vector3(0.0, 0.5, -1.0), Vector3(0.1, 0.09, 0.08))
 		shape.ball(Part.EYE_L + side, head + Vector3(out.x * 0.065, 0.02, -0.135), 0.036, eyes)
 
 

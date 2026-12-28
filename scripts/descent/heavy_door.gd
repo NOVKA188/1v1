@@ -43,7 +43,7 @@ func _init(from: RoomPlan, to: RoomPlan, side: int) -> void:
 	sync_to_physics = false
 	collision_layer = PlayerMover.WORLD_LAYER
 	collision_mask = 0
-	var out := Vector3(RoomPlan.SIDES[side].x, 0.0, -RoomPlan.SIDES[side].y)
+	var out := RoomPlan.way(side)
 	var along := Vector3(absf(out.z), 0.0, absf(out.x))
 	position = from.middle + out * RoomPlan.PITCH * 0.5 + along * from.doors[side].x
 	rotation.y = 0.0 if out.x == 0.0 else PI * 0.5

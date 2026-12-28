@@ -17,6 +17,8 @@ uniform vec3 at_the_end : source_color = vec3(0.5);
 // Above 0 for the gun in your own hands: how much bigger it is drawn than the
 // camera would. It then also stays in front of every wall.
 instance uniform float close_up = 0.0;
+// White, except where it is so dark that nobody could see the gun this well.
+global uniform vec4 light_around : source_color;
 // Light runs along a blade, and is that far down its sheet right now.
 instance uniform float shine = -1.0;
 
@@ -43,5 +45,5 @@ void fragment() {
 		plain = mix(mix(color, halfway, smoothstep(0.0, 0.5, UV.y)), at_the_end, smoothstep(0.45, 1.0, UV.y));
 	}
 	float lit = max(1.0 - abs(UV.y - shine) * 5.0, 0.0);
-	ALBEDO = mix(painted(plain) * light, vec3(1.0), lit * lit);
+	ALBEDO = mix(painted(plain) * light, vec3(1.0), lit * lit) * light_around.rgb;
 }

@@ -280,7 +280,7 @@ func send_on(who: Monster) -> void:
 	for one: Monster in monsters.values():
 		if one == who or one.kind == who.kind and one.state == Monster.State.SEARCH and one.position.distance_to(who.position) < PACK:
 			one.came_from = here
-			one.look_for(plan.somewhere_in(next), false)
+			one.look_for(plan.some_ground_in(next), false)
 
 
 ## The door that somebody would run into there, or null.
@@ -426,7 +426,7 @@ func give_up() -> void:
 func place_out_of_sight(target: Fighter, otherwise: Vector3) -> Vector3:
 	var rooms := plan.rooms_around(plan.room_near(target.position), DOORS_AWAY)
 	for i in TRIES:
-		var at := plan.somewhere_in(rooms.pick_random())
+		var at := plan.some_ground_in(rooms.pick_random())
 		if living.all(func(who: Fighter) -> bool: return who.position.distance_to(at) > OUT_OF_SIGHT) and not _is_seen(at + Vector3.UP):
 			return at
 	return otherwise

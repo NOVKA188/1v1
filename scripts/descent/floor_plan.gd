@@ -36,6 +36,8 @@ const AT_LAST := 0.2
 ## Crawlers stay together in groups like this, and with every second friend there is one more in
 ## each of them.
 const PACK := 3
+## So many statues stand among those that are made of stone, as a share.
+const AMONG_STONE := 0.7
 ## So many of these groups on each floor never sleep.
 const ROAMING: Array[int] = [0, 1, 1, 2, 2]
 
@@ -92,6 +94,9 @@ var rooms: Array[RoomPlan] = []
 var errand: ErrandPlan
 var monsters: Array[Spot] = []
 var supplies: Array[Spot] = []
+## What there is to look at and nothing more.
+var dressing: Dressing
+var fittings: Fittings
 ## All whole metres that somebody can be on.
 var area := Rect2i()
 
@@ -119,11 +124,27 @@ static func of(seed_number: int, which: int, how_many := 1, crowd := 1.0, needs 
 	# The number of people must not change the rooms, or the crowd what there is to find.
 	plan._chance.seed = hash([seed_number, which, "errand"])
 	plan.errand = ErrandPlan.of(plan, seed_number, plan._chance)
+	plan._chance.seed = hash([seed_number, which, "dressing"])
+	plan.dressing = Dressing.new(plan, plan._chance)
+	plan.dressing.add_statues()
 	plan._chance.seed = hash([seed_number, which, "supplies"])
 	plan._add_supplies()
 	plan._chance.seed = hash([seed_number, which, "monsters"])
 	plan._add_monsters(crowd)
+	plan._chance.seed = hash([seed_number, which, "looks"])
+	plan.fittings = Fittings.new(plan, plan._chance)
+	if not plan.is_bottom():
+		plan.dressing.add_those_who_were_here()
 	return plan
+
+
+## Adds all that there is only to look at. That takes a while, so it is for whoever builds the room.
+## All games have to do it in the order of the rooms, or they do not look the same.
+func dress(room: RoomPlan) -> void:
+	if not is_bottom():
+		fittings.fit(room)
+	if room != entry():
+		dressing.leave_traces(room)
 
 
 func is_bottom() -> bool:
@@ -225,8 +246,28 @@ func rooms_around(room: RoomPlan, doors: int) -> Array[RoomPlan]:
 
 
 ## Any place in there that is open ground. Every game would find another one.
-func somewhere_in(room: RoomPlan) -> Vector3:
+func some_ground_in(room: RoomPlan) -> Vector3:
 	return place_of(ground_of(room).pick_random())
+
+
+## Any whole metre in there, whether there is something or not.
+func somewhere_in(room: RoomPlan, chance: RandomNumberGenerator) -> Vector3:
+	return place_of(cell_at(room.middle) + Vector2i(chance.randi_range(-6, 6), chance.randi_range(-6, 6)))
+
+
+## Whether there is only ground, and nothing next to it either.
+func is_open(at: Vector3) -> bool:
+	return is_ground(cell_at(at)) and is_flat(cell_at(at))
+
+
+## Whether there is a wall and nothing else, so wide, and open ground in front of it.
+func has_bare_wall(place: Transform3D, wide: float) -> bool:
+	var steps := ceili(wide)
+	for i in steps + 1:
+		var x := wide * (float(i) / steps - 0.5)
+		if height_of(cell_at(place * Vector3(x, 0.0, -0.5))) != WALL or not is_ground(cell_at(place * Vector3(x, 0.0, 0.5))):
+			return false
+	return true
 
 
 ## All whole metres of a room that are open ground.
@@ -518,14 +559,14 @@ func hidden_place(room: RoomPlan) -> Vector3:
 		for side: int in room.doors:
 			var lane := room.lane(side)
 			worth += minf(Vector2(cell).distance_to(Vector2(room.middle.x, room.middle.z) + lane.get_center()), 7.0) * 0.5
-		if worth > most and _is_flat(cell):
+		if worth > most and is_flat(cell):
 			most = worth
 			best = place_of(cell)
 	return best
 
 
 ## All around it is as high as there.
-func _is_flat(cell: Vector2i) -> bool:
+func is_flat(cell: Vector2i) -> bool:
 	return RoomPlan.SIDES.all(func(step: Vector2i) -> bool: return absf(height_of(cell + step) - height_of(cell)) < 0.1)
 
 
@@ -566,6 +607,9 @@ func _add_monsters(crowd: float) -> void:
 ## slow or need space wait further away.
 func _room_for(kind: int) -> RoomPlan:
 	var fitting := rooms_from(3 if kind in [MonsterKind.CRAWLER, MonsterKind.STATUE] else 4)
+	if kind == MonsterKind.STATUE and _chance.randf() < AMONG_STONE:
+		var among := fitting.filter(dressing.has_statue)
+		fitting = among if among else fitting
 	var fewest: int = fitting.map(func(room: RoomPlan) -> int: return _groups.get(room, 0)).min()
 	fitting = fitting.filter(func(room: RoomPlan) -> bool: return _groups.get(room, 0) == fewest)
 	return fitting[_chance.randi() % fitting.size()]
@@ -575,7 +619,7 @@ func _waiting_place(room: RoomPlan) -> Vector3:
 	var from := cell_at(room.middle) - Vector2i.ONE * 6
 	for attempt in 40:
 		var cell := from + Vector2i(_chance.randi() % 13, _chance.randi() % 13)
-		if is_ground(cell) and _is_flat(cell) and monsters.all(func(spot: Spot) -> bool: return cell_at(spot.at).distance_to(cell) >= 2.0):
+		if is_ground(cell) and is_flat(cell) and monsters.all(func(spot: Spot) -> bool: return cell_at(spot.at).distance_to(cell) >= 2.0):
 			return place_of(cell)
 	var ground := ground_of(room)
 	return place_of(ground[_chance.randi() % ground.size()])

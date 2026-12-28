@@ -147,6 +147,11 @@ static func swell(seconds: float) -> float:
 	return 0.5 - 0.5 * cos(TAU * seconds / SIREN_TURN)
 
 
+## How bright it is in there right now, from 0 to 1.
+func light() -> float:
+	return clampf(_glow, 0.0, 1.0)
+
+
 func is_starting() -> bool:
 	return start_left > 0.0
 

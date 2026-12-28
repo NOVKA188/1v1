@@ -142,7 +142,7 @@ func _fit(kind: Kind, room: RoomPlan) -> Job:
 
 ## Whether it can stand at that wall of its room, so far along it.
 func _fits_at(job: Job, side: int, along: int) -> bool:
-	var out := Vector3(RoomPlan.SIDES[side].x, 0.0, -RoomPlan.SIDES[side].y)
+	var out := RoomPlan.way(side)
 	var aside := Vector3(absf(out.z), 0.0, absf(out.x))
 	if job.room.doors.get(side, Vector2.ZERO).y > RoomPlan.DOOR:
 		return false
