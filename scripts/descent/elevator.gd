@@ -6,7 +6,7 @@ extends Node3D
 ## Down there it has no power. Once it gets some, it takes a while until it can go on. Its siren
 ## tells everybody where to run.
 ##
-## Nobody can get hurt in it, and on most rides nobody can be quite sure of that.
+## Nobody can get hurt on the way, and on most rides nobody can be quite sure of that.
 
 ## It has arrived, and the gate begins to open.
 signal arrived

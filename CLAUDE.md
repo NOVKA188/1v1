@@ -55,6 +55,10 @@ tools/test.sh gun_tests  # one file
   `ErrandPlan`, a line for the top of the screen and one for the arrival (`Errand`), a light that
   tells from far away whether it is done, a sound, a row in the README, and a turn in
   `tests/first_times.gd`.
+- Whatever only frightens you there (`dressing.gd`, `unseen.gd`, the rides in `elevator.gd`) never
+  hurts anybody, and what sounds far away is always where the closest monster is. It is in the one
+  shape of its room or can only be heard, so it costs next to nothing. The news and the README do
+  not say what exactly happens, so nobody knows it before.
 - A new monster needs a shape and motions that tell what it is about to do (`scripts/descent`),
   sounds that end when it does (`say`), a picture in the kill feed, a row in the README, and a
   turn in `tests/first_times.gd`.

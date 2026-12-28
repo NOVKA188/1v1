@@ -277,14 +277,39 @@ func _go_below() -> void:
 	var seen: Array[ErrandPlan.Kind] = []
 	await _do_something_new(descent, seen)
 	await _look("Everything is done", descent._find_it_clear, Elevator.SIREN_TURN * 0.5)
+	var has_burst := false
 	for number in range(2, FloorPlan.FLOORS + 1):
 		descent.go_down_to(number, 2)
+		if number == 2:
+			await _see_the_shaft(descent.elevator)
 		await _arrive(descent)
 		descent.lair.set_physics_process(false)
 		await _walk_around(descent.plan)
+		has_burst = has_burst or await _let_a_lamp_burst(descent.built)
 		await _do_something_new(descent, seen)
 	_check(seen.size() == ErrandPlan.Kind.size(), "You have done everything that there is to do")
+	_check(has_burst, "You have been below a lamp that bursts")
 	await _meet_the_giant(descent)
+
+
+## On the way down, before one floor is swapped for the next.
+func _see_the_shaft(elevator: Elevator) -> void:
+	_me.put_at(Vector3(0.0, 0.0, 1.0))
+	_me.yaw = 0.0
+	await _look("What goes by on the way down", func() -> void: pass)
+	await _look("Somebody in the shaft", elevator.shaft.show_stranger)
+	_check(not elevator.is_covered() and elevator.is_riding(), "The floor is still the old one")
+	elevator.shaft.stranger.hide()
+
+
+## True if there is one that has power.
+func _let_a_lamp_burst(built: BuiltFloor) -> bool:
+	for room in built.lamps:
+		var lamp := built.lamps[room]
+		if lamp.bursts and lamp.glow > 0.5:
+			await _look("A lamp bursts", func() -> void: _me.put_at(room.middle * Vector3(1.0, 0.0, 1.0) + Vector3.BACK), DepthLamp.TREMBLES + 0.5)
+			return lamp.is_broken
+	return false
 
 
 ## A floor is built while nobody can see it. That is a good moment to learn something new, because

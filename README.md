@@ -298,6 +298,12 @@ and hallways, the fifth 42, and nowhere is a dead end.
 - Fog hides whatever is more than about 16 metres away. What shines gets through it first: their
   eyes, and the head of a Thrower. The fog takes on the light of the lamp in the room that you
   are in.
+- Away from the lamps your flashlight is all you have, and even your gun gets as dark as the room.
+  Each shot lights it up for a moment, a heavy gun more than a light one. Some lamps swing, some
+  flicker and buzz, and a few burst as soon as somebody is below them.
+- Somebody has been there before you. They left warnings on the walls, and some of them are still
+  there, each with a box beside them. The statues of the second floor and below are often only made
+  of stone. Those never move, but nobody can tell by looking.
 - Hold Tab for a map of all rooms that any of you have been in, with what lies there and what
   there is to do. A bright end is a door that nobody has gone through yet.
 - Shots run out, except while you slide. You begin with two more boxes for each gun, and can
@@ -314,8 +320,12 @@ and hallways, the fifth 42, and nowhere is a dead end.
 - Whoever has not seen you for three and a half seconds has lost you. They search the place where
   they last saw you, and then the rooms around it. Only the last few of a floor always know where
   you are, so you do not have to look for them.
-- What groans or bangs far away is where the closest one is. Whoever is dead makes no sound any
-  more.
+- What groans, bangs or rings far away is where the closest one is. Whoever is dead makes no sound
+  any more. What you hear close by may not be there at all, and your friends have not heard it.
+- The floors echo, each in its own way. Your heart beats louder the worse it gets: while something
+  is after you, or when you are hurt, alone or in the dark.
+- The first ride is always calm. On the others something may happen, but nobody gets hurt on the
+  way.
 - If nothing gets done for 80 seconds, a few of them find you.
 
 | What to do | How |
@@ -686,7 +696,7 @@ openssl rsa -in admin.key -pubout
 | `scripts/bot` | The opponent: what it notices, how it aims and how it gets around. What it knows about the others is always a moment old (`Late`). `Runner` thinks of a few tricks five times a second, plays them through in its head with the real rules of movement, and does the best one. `Wrestler` is for the ring of a sumo match, and `Gloater` makes fun of you once you are down. |
 | `scripts/paint` | What you draw: how the surface of a model lies on a flat sheet, the brush and the filling, and how all of it becomes a file. |
 | `scripts/match` | The rules, the score, who gets the next rocket in dodgeball, when a round of sumo is over, and what two games tell each other during a match. |
-| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. |
+| `scripts/descent` | The floors below. `Descent` runs the match, `FloorPlan` makes a floor out of nothing but a number, so all games have the same one, `BuiltFloor` builds it, and `Murk` is the fog on it. `ErrandPlan` says what there is to do there and `Errand` how far it is, and each kind of `Chore` has a file of its own. `Doorman` looks after the doors. `Lair` looks after the monsters and says who hears what, and each kind of them has a file of its own, too. `Dressing` puts there what is only to be looked at, `Fittings` what hangs from the ceiling and `Scrawl` what is written on the walls. What you hear is up to `Hush`, with `Echo`, `Unseen` for what is not there and `Dread` for how bad it is. `Elevator` knows what can happen on the way down, and its `Shaft` is what goes by outside. |
 | `scripts/replay` | Writes down what happens in a match, keeps it in a file, and plays it again in an arena of its own, for the killcam and the Replays page. |
 | `scripts/effects` | What flashes and sparks, and the marks shots leave on walls. |
 | `scripts/bodies` | What each weapon leaves of whoever it kills. |

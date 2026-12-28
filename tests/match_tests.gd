@@ -340,7 +340,9 @@ func test_the_last_rocket_ends_a_match_of_dodgeball() -> void:
 
 ## Left alone, the engine lets every sound that is close enough grow just as loud.
 func test_nothing_beside_you_gets_painfully_loud() -> void:
-	_check(AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter, "a limiter keeps the mix from distorting")
+	var last := AudioServer.get_bus_effect_count(0) - 1
+	_check(AudioServer.get_bus_effect(0, last) is AudioEffectHardLimiter and AudioServer.is_bus_effect_enabled(0, last),
+			"a limiter keeps the mix from distorting, and it comes last, so whatever echoes is in it")
 	_game.restart()
 	for gun: Gun in _settings.guns:
 		_game.rival().fired.emit(gun)

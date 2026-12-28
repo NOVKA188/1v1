@@ -4,6 +4,14 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.31.0": [
+		["Darker", "Away from the lamps of the descent, your flashlight is all you have. Even your gun gets as dark as the room, and each shot lights it up for a moment"],
+		["Somebody was here before you", "They left words on the walls, and some of them are still there. Have a look at what lies next to them"],
+		["Stone or not", "More statues stand around now. Many are only made of stone, but nobody can tell by looking"],
+		["Listen", "The floors echo, each in its own way, and your heart tells you how bad it is. Not everything that you hear is there"],
+		["Lamps", "Some swing, some buzz, and some do not last"],
+		["The way down", "Only the first ride is always calm. But nobody gets hurt before the gate opens"],
+	],
 	"0.30.0": [
 		["Bring the power back", "The descent is no longer about killing everybody. The elevator is dead when you get there. Carry fuses to it, start generators, or throw all breakers in one go"],
 		["Something is coming", "Each thing that is done lights some rooms again. But first all lamps go out, and somebody else is on their way to you"],
