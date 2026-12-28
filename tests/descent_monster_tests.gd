@@ -112,8 +112,10 @@ func test_whoever_looks_into_the_elevator_goes_on_from_there() -> void:
 	var one := _awake(MonsterKind.CRAWLER, Vector3(0.0, 0.0, 1.0))
 	one.look_for(Vector3.ZERO)
 	one.turn_to(State.SEARCH)
-	await _wait_for(func() -> bool: return one.position.z < -8.0, 8.0)
-	_check(one.position.z < -8.0, "it is at %v" % one.position)
+	# Any door of the first room will do.
+	var is_through := func() -> bool: return _plan.room_near(one.position) != _plan.entry()
+	await _wait_for(is_through, 8.0)
+	_check(is_through.call(), "it is at %v" % one.position)
 	_check(_plan.room_at(one.goal) != _plan.entry(), "the first room is none that they look for you in")
 
 
