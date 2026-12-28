@@ -21,7 +21,7 @@ func _process(_delta: float) -> void:
 		_name_them()
 	for i in _shown.size():
 		var gun := _player.arsenal[_shown[i]]
-		var held := _shown[i] == _player.guns.current
+		var held := gun == _player.gun()
 		var row := _rows[i]
 		row[2].text = "" if gun is Blade else str(_player.guns.loaded[_shown[i]] + maxi(_player.guns.spare[_shown[i]], 0))
 		row[1].modulate = gun.color if held else FAINT

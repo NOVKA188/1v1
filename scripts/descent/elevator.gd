@@ -2,6 +2,8 @@ class_name Elevator
 extends Node3D
 ## The cabin that takes everybody down. It never moves itself: while its gate is shut, the wall
 ## of a shaft goes by in front of it, and behind that wall one floor is swapped for the next.
+##
+## Down there it has no power. Once it gets some, it takes a while until it can go on.
 
 ## It has arrived, and the gate begins to open.
 signal arrived
@@ -20,17 +22,31 @@ const BARS := 7
 const CABIN_LIGHT := Color("ffe2b8")
 const CALLS := Color("3ee08a")
 const HOLDS := Color("e8604c")
+## The light in the cabin with power, and a red one that is left without.
+const BRIGHT := 0.9
+const EMERGENCY := Color("ff3a28")
+const EMERGENCY_GLOW := 0.5
+## How quickly the light goes and comes, per second.
+const FADES := 5.0
 
 ## From 0 while it is shut to 1.
 var gate_open := 0.0
 ## Seconds that the ride takes, and that are left of it. 0 while it stands.
 var ride_time := 0.0
 var ride_left := 0.0
+var has_power := true
+## Seconds that it takes to start, and that are left of that. 0 if it does not.
+var start_time := 0.0
+var start_left := 0.0
 
 var _wants_open := false
 var _halves: Array[AnimatableBody3D] = []
 var _shaft := Node3D.new()
 var _light := OmniLight3D.new()
+var _red_light := OmniLight3D.new()
+var _lamp_look := StandardMaterial3D.new()
+## How bright it is in there, from 0 to 1.
+var _glow := 1.0
 var _label := Label3D.new()
 var _call_light := StandardMaterial3D.new()
 var _hum := AudioStreamPlayer3D.new()
@@ -49,6 +65,12 @@ func _ready() -> void:
 	_light.light_specular = 0.0
 	_light.position = Vector3(0.0, HEIGHT - 0.5, 0.0)
 	add_child(_light)
+	_red_light.light_color = EMERGENCY
+	_red_light.omni_range = 6.0
+	_red_light.light_specular = 0.0
+	_red_light.light_energy = 0.0
+	_red_light.position = Vector3(0.0, HEIGHT - 0.6, 1.8)
+	add_child(_red_light)
 	_label.position = Vector3(0.0, HEIGHT - 0.42, -2.36)
 	_label.font_size = 96
 	_label.pixel_size = 0.004
@@ -71,11 +93,14 @@ func show_floor(number: int) -> void:
 
 ## Takes that many seconds until the gate opens again.
 func ride(seconds: float) -> void:
+	has_power = true
+	start_left = 0.0
 	_wants_open = false
 	if gate_open > 0.0:
 		_gate_sound.play()
 	ride_time = seconds
 	ride_left = seconds
+	_hum.pitch_scale = 1.0
 	_hum.play()
 
 
@@ -91,6 +116,26 @@ func progress() -> float:
 ## Nobody can see the floor right now, so it can be swapped.
 func is_covered() -> bool:
 	return is_riding() and progress() > COVERED.x and progress() < COVERED.y
+
+
+## Something takes the last of its power away.
+func lose_power() -> void:
+	has_power = false
+	_glow = 1.0
+	Effects.sound(self, Vector3(0.0, 2.0, -1.0), preload("res://audio/lights_out.wav"), 0.0)
+
+
+## There is power again. It takes so many seconds until it can go on.
+func start_up(seconds: float) -> void:
+	has_power = true
+	start_time = seconds
+	start_left = seconds
+	_hum.pitch_scale = 0.4
+	_hum.play()
+
+
+func is_starting() -> bool:
+	return start_left > 0.0
 
 
 ## Everybody can go, and it waits.
@@ -118,11 +163,18 @@ func _physics_process(delta: float) -> void:
 			_bell.play()
 			open()
 			arrived.emit()
+	if start_left > 0.0:
+		start_left = maxf(start_left - delta, 0.0)
+		_hum.pitch_scale = lerpf(1.0, 0.4, start_left / start_time)
+		if start_left == 0.0:
+			_hum.stop()
+			call_back(true)
 	gate_open = move_toward(gate_open, 1.0 if _wants_open else 0.0, delta / GATE_TIME)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		_halves[i].position.x = side * (RoomPlan.DOOR * 0.25 + smoothstep(0.0, 1.0, gate_open) * RoomPlan.DOOR * 0.5)
 	_move_shaft()
+	_shine(delta)
 
 
 ## It starts and stops softly.
@@ -130,9 +182,19 @@ func _move_shaft() -> void:
 	_shaft.visible = is_riding()
 	if is_riding():
 		_shaft.position.y = -WAY + smoothstep(0.02, 0.98, progress()) * (WAY + HEIGHT)
-		_light.light_energy = 0.9 + 0.12 * sin(_time * 17.0) * sin(_time * 7.3)
-	else:
-		_light.light_energy = 0.9
+
+
+## On the way the light is not quite even, and while it starts it comes and goes.
+func _shine(delta: float) -> void:
+	var wanted := 1.0 if has_power else 0.0
+	if is_riding():
+		wanted += 0.13 * sin(_time * 17.0) * sin(_time * 7.3)
+	elif is_starting():
+		wanted = (1.0 - start_left / start_time) * (0.6 + 0.4 * signf(sin(_time * 23.0) + sin(_time * 7.1)))
+	_glow = lerpf(_glow, wanted, 1.0 - exp(-FADES * delta))
+	_light.light_energy = BRIGHT * _glow
+	_red_light.light_energy = EMERGENCY_GLOW * (1.0 - clampf(_glow, 0.0, 1.0))
+	_lamp_look.albedo_color = CABIN_LIGHT * (0.06 + 0.94 * clampf(_glow, 0.0, 1.0))
 
 
 # --- What it is made of ---------------------------------------------------
@@ -164,10 +226,10 @@ func _build_cabin() -> void:
 	lamp.mesh = BoxMesh.new()
 	lamp.mesh.size = Vector3(1.2, 0.06, 1.2)
 	lamp.position.y = HEIGHT - 0.03
-	lamp.material_override = StandardMaterial3D.new()
-	lamp.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lamp.material_override.albedo_color = CABIN_LIGHT
+	_lamp_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp.material_override = _lamp_look
 	add_child(lamp)
+	PlainShapes.box(self, Vector3(0.5, 0.1, 0.06), Vector3(0.0, HEIGHT - 0.35, 2.46), PlainShapes.shining(EMERGENCY))
 	# Next to the door, so it can be seen from inside and from the first room.
 	_call_light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_call_light.albedo_color = HOLDS

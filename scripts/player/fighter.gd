@@ -45,6 +45,8 @@ signal shot_turned(shot: Projectile, new_number: int, at: Vector3, velocity: Vec
 signal head_turned(head: ThrownHead, from: Vector3, way: Vector3)
 ## They have one more card, which counts from now on.
 signal picked(card: int)
+## They would rather have a gun in their hands than what they carry.
+signal let_go
 ## Their figure or their weapons have other colours now.
 signal repainted
 
@@ -125,6 +127,14 @@ var uses := AbilityState.new()
 var pitch := 0.0
 ## How far they have zoomed in, from 0 to 1. Shots stray less then.
 var zoomed := 0.0
+## What they carry in both hands, or null. Until it is gone, their guns have to wait.
+var burden: Burden:
+	set(what):
+		if what != burden:
+			burden = what
+			guns.drop_everything()
+			guns.raise_left = GunHandler.SWAP_TIME if decides_hits() else 0.0
+			swapped.emit(gun())
 ## Goes up each time they appear somewhere new.
 var life := 0
 ## Seconds since they last made a sound that others can hear.
@@ -231,6 +241,14 @@ func _physics_process(delta: float) -> void:
 	if place != DeadlyPlace.Kind.NONE:
 		_perish(place)
 		return
+	_use_hands(delta)
+
+
+func _use_hands(delta: float) -> void:
+	if burden:
+		if _handler.rest(guns, _trigger, delta):
+			let_go.emit()
+		return
 	_trigger.is_free = fires_for_free()
 	_trigger.has_spare_hands = perks.has_spare_hands
 	_handler.step(guns, _trigger, delta)
@@ -303,8 +321,9 @@ func start_over(held := 0.0) -> void:
 	held_left = held
 
 
+## Whatever is in their hands.
 func gun() -> Gun:
-	return arsenal[guns.current]
+	return burden if burden else arsenal[guns.current]
 
 
 ## A match with abilities leaves everybody a single gun. The weaker ones are faster and

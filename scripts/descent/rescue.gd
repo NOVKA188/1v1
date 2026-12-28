@@ -80,6 +80,14 @@ func place_of(who: Fighter) -> Vector3:
 	return case.stood if case else who.position
 
 
+## Their own game knows best where they went down.
+func hear_place(who: Fighter, at: Vector3) -> void:
+	var case: Case = _cases.get_or_add(who.get_instance_id(), Case.new())
+	case.stood = at
+	if case.ring:
+		_lay(case)
+
+
 ## Whoever stands next to them right now, or null.
 func helper_of(who: Fighter) -> Fighter:
 	var case := _case_of(who)
@@ -123,7 +131,7 @@ func _help(who: Fighter, case: Case, everybody: Array[Fighter], delta: float) ->
 	if case.ring == null:
 		case.ring = new_ring(who.color())
 		add_child(case.ring)
-		case.ring.global_position = case.stood + Vector3.UP * HEIGHT
+		_lay(case)
 		went_down.emit(who)
 	var alone := is_strong(who, everybody)
 	var helpers := everybody.filter(func(other: Fighter) -> bool: return helps(other, who))
@@ -139,6 +147,10 @@ func _help(who: Fighter, case: Case, everybody: Array[Fighter], delta: float) ->
 		if alone:
 			case.has_strength = false
 		who.get_up(case.stood, SHARE)
+
+
+func _lay(case: Case) -> void:
+	case.ring.global_position = case.stood + Vector3.UP * HEIGHT
 
 
 func _is_next_to(place: Vector3, who: Fighter) -> bool:

@@ -8,8 +8,16 @@ static func fits(values: Array, form: Array) -> bool:
 	if values.size() != form.size():
 		return false
 	for i in form.size():
-		var value: Variant = values[i]
-		if typeof(value) != form[i] or (value is float and not is_finite(value))\
-				or ((value is Vector3 or value is Vector2) and not value.is_finite()):
+		if typeof(values[i]) != form[i] or not _has_an_end(values[i]):
 			return false
+	return true
+
+
+static func _has_an_end(value: Variant) -> bool:
+	if value is float:
+		return is_finite(value)
+	if value is Vector2 or value is Vector3:
+		return value.is_finite()
+	if value is PackedFloat32Array or value is PackedVector3Array:
+		return Array(value).all(_has_an_end)
 	return true

@@ -1,0 +1,109 @@
+class_name Fuse
+extends Chore
+## A fuse that lies somewhere on a floor below. Whoever walks over it takes it along in both hands,
+## and it belongs into the box next to the elevator. It glows and beeps, so it can be found in the
+## dark.
+
+## How close somebody has to come, in metres, and how far whoever put it down has to go before
+## they take it again.
+const TAKES := 1.1
+const LEAVES := 1.7
+const HIGH := 0.12
+## On the ground it is so many times as big as in your hands, or nobody would see it.
+const BIGGER := 1.9
+const CARRIED_AT := 1.1
+## Seconds between two beeps.
+const BEEPS := 2.4
+
+## The same for everybody who carries one.
+static var _in_hand := Burden.new()
+
+var _model: Node3D
+var _light: OmniLight3D
+var _beep: AudioStreamPlayer3D
+var _wait := 0.0
+## Where whoever carries it last stood on solid ground.
+var _ground := Vector3.ZERO
+## Whoever has just put it down.
+var _tired: Fighter
+
+
+func _init(what: ErrandPlan.Job) -> void:
+	super(what)
+	_ground = what.at
+	_wait = fmod(what.at.x * 0.37 + what.at.z * 0.61, BEEPS)
+	_model = _in_hand.model.instantiate()
+	_model.position = Vector3(0.27 * BIGGER, HIGH, 0.0)
+	_model.scale = Vector3.ONE * BIGGER
+	rotation.y = what.at.x + what.at.z
+	add_child(_model)
+	_light = PlainShapes.lamp(self, TO_DO, 5.0, 1.1, Vector3.UP * 0.6)
+	_beep = PlainShapes.voice(self, preload("res://audio/fuse_beep.wav"), -4.0, 6.0)
+
+
+func step(errand: Errand, living: Array[Fighter], _delta: float) -> void:
+	if not is_instance_valid(_tired) or not is_close(_tired, position, LEAVES):
+		_tired = null
+	if state == State.HELD:
+		_go_along(errand)
+	elif state == State.WAITS and errand.decides:
+		for who in living:
+			if who != _tired and is_close(who, position, TAKES) and errand.is_free(who):
+				errand.turn(self, State.HELD, who, position)
+				return
+
+
+func _go_along(errand: Errand) -> void:
+	var is_there := is_instance_valid(holder) and not holder.down
+	if is_there:
+		position = holder.position + Vector3.UP * CARRIED_AT
+		if holder.state.on_ground():
+			_ground = holder.position
+	if not errand.decides:
+		return
+	if not is_there:
+		errand.turn(self, State.WAITS, null, _ground)
+	elif errand.board.is_in_reach(holder):
+		errand.turn(self, State.DONE, null, errand.board.position)
+
+
+## They have had enough of it.
+func put_down(errand: Errand) -> void:
+	_tired = holder
+	errand.turn(self, State.WAITS, null, _ground)
+
+
+func turn_to(next: State, who: Fighter, at: Vector3, quietly := false) -> void:
+	free_hands()
+	super(next, who, at, quietly)
+	position = at
+	if who:
+		_ground = who.position
+		who.burden = _in_hand
+	_model.visible = next == State.WAITS
+	_light.visible = next != State.DONE
+	if not quietly:
+		var sound := {
+			State.WAITS: preload("res://audio/fuse_down.wav"), State.HELD: preload("res://audio/fuse_up.wav"),
+			State.DONE: preload("res://audio/fuse_in.wav"),
+		}[next] as AudioStream
+		Effects.sound(self, at, sound, 0.0 if next == State.DONE else -5.0)
+
+
+func free_hands() -> void:
+	if is_instance_valid(holder):
+		holder.burden = null
+
+
+## The floor goes, and nobody takes anything along.
+func _exit_tree() -> void:
+	free_hands()
+
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if state == State.WAITS and _wait <= 0.0:
+		_wait = BEEPS
+		_beep.play()
+	# It shines up along with each beep.
+	_light.light_energy = 0.7 + 0.9 * maxf(1.0 - (BEEPS - _wait) * 3.0, 0.0)

@@ -28,7 +28,7 @@ func _process(_delta: float) -> void:
 
 ## Whether anything in the middle shows where you aim.
 func has_dot() -> bool:
-	return not _player.down and not _player.gun().has_scope
+	return not _player.down and not _player.gun().has_scope and _player.burden == null
 
 
 ## Around here is what you have to know at a glance. Without a dot, it stays away from

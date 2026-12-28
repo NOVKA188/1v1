@@ -42,14 +42,32 @@ func _tell_done(what: Tell, rest: Array, floor_number := 1) -> void:
 	_link.tell([_say.BELOW_BY, _there, _game.online._round, floor_number, what, rest])
 
 
-func _tell_word(phase: Phase, floor_number := 1, is_won := false, seconds := 0.0) -> void:
-	_tell_below(Tell.WORD, [SEED, 2, 0, phase, is_won, seconds], floor_number)
+func _tell_word(phase: Phase, floor_number := 1, is_won := false, seconds := 0.0, starts_in := 0.0) -> void:
+	_tell_below(Tell.WORD, [SEED, 2, 0, phase, is_won, seconds, starts_in], floor_number)
+
+
+## What the friend's game says about the errand: all of it waits but one thing, which somebody at
+## that seat has in their hands, or which is done if nobody has.
+func _tell_errand(which: int, seat: int, floor_number := 1) -> void:
+	var jobs := FloorPlan.of(SEED, floor_number, 2).errand.jobs
+	var states := jobs.map(func(_job: ErrandPlan.Job) -> int: return Chore.State.WAITS)
+	var seats := jobs.map(func(_job: ErrandPlan.Job) -> int: return -1)
+	states[which] = Chore.State.DONE if seat < 0 else Chore.State.HELD
+	seats[which] = seat
+	_tell_below(Tell.ERRAND, [PackedInt32Array(states), PackedInt32Array(seats),
+			PackedVector3Array(jobs.map(func(job: ErrandPlan.Job) -> Vector3: return job.at)),
+			PackedFloat32Array(jobs.map(func(_job: ErrandPlan.Job) -> float: return 0.0)), 0.0], floor_number)
+
+
+## The first floor that has something to carry.
+func _floor_with_fuses(seed_number: int) -> int:
+	return range(1, 4).filter(func(number: int) -> bool: return FloorPlan.of(seed_number, number).errand.count_of(ErrandPlan.Kind.FUSE) > 0)[0]
 
 
 ## The ride is over at once.
 func _arrive() -> void:
 	_descent.elevator.ride_left = 0.05
-	await _until(func() -> bool: return _descent.phase == Phase.HUNT, 1.0)
+	await _until(func() -> bool: return _descent.phase != Phase.RIDE, 1.0)
 
 
 func _until(what: Callable, longest: float) -> void:
@@ -90,13 +108,12 @@ func test_a_friend_hears_which_floor_it_is() -> void:
 	_check(_told(_say.START).size() == 1 and _heard.find(_told(_say.START)[0]) < _heard.find(_told(_say.BELOW)[0]), "after the start of the match")
 	_check(_player.held_left == 0.0, "nobody has to wait, because the elevator takes a while")
 	await _arrive()
-	for id: int in _descent.lair.monsters.keys():
-		_descent.lair.monsters[id].die(null)
-	for i in _descent.plan.monsters.size():
-		_descent._gone[i] = true
-	# News of so many deaths at once does not fit into one packet.
-	await _until(func() -> bool: return _told_below(Tell.WORD)[-1][3] == Phase.CLEAR, 1.0)
-	_check(_descent.phase == Phase.CLEAR and _told_below(Tell.WORD)[-1][3] == Phase.CLEAR, "they hear that it is clear")
+	for chore in _descent.errand.chores:
+		_descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
+	await _wait(0.1)
+	var last: Array = _told_below(Tell.WORD)[-1]
+	_check(last[3] == Phase.CLEAR and last[6] == Descent.STARTS_UP, "they hear that the elevator has power, and how long it takes (%s)" % [last])
+	_descent.elevator.start_left = 0.05
 	_look.position = Vector3(0.0, 0.0, -9.0)
 	await _wait(Descent.WAITS + 0.5)
 	_check(_descent.number == 1, "the elevator waits for them")
@@ -163,13 +180,55 @@ func test_somebody_who_comes_later_hears_how_far_it_is() -> void:
 	await _wait(0.1)
 	_check(_told_below(Tell.WORD)[0][3] == Phase.HUNT, "which floor")
 	_check(_told_below(Tell.SO_FAR) == [[PackedInt32Array([0]), PackedInt32Array([1])]], "and who is gone and which box is empty")
+	_check(_told_below(Tell.ERRAND).size() == 1, "and what there is left to do")
+	await _come_back()
+
+
+func test_a_friend_carries_a_fuse() -> void:
+	await _go_below(true)
+	var number := _floor_with_fuses(_descent.seed_number)
+	_descent.go_down_to(number, 2)
+	await _arrive()
+	var fuse := _descent.errand.chores[0]
+	_look.position = fuse.job.at
+	await _wait(0.3)
+	var told: Array = _told_below(Tell.ERRAND)[-1]
+	_check(told[0][0] == Chore.State.HELD and told[1][0] == _there, "they hear that they have it (%s)" % [told.slice(0, 2)])
+	_check(_game.rival().gun() is Burden, "and you see it")
+	_tell_done(Tell.LET_GO, [], number)
+	await _wait(0.1)
+	told = _told_below(Tell.ERRAND)[-1]
+	_check(told[0][0] == Chore.State.WAITS and fuse.state == Chore.State.WAITS and _game.rival().burden == null, "until they let go")
+	_near(told[2][0].distance_to(fuse.job.at), 0.0, 0.5, "metres from where it was")
+	await _come_back()
+
+
+func test_everybody_helps_a_friend_up_at_the_same_place() -> void:
+	await _go_below(true)
+	await _arrive()
+	_player.put_at(_descent.plan.entry().middle)
+	await _wait(0.2)
+	var hit := Hit.new()
+	hit.shooter = _player
+	hit.amount = 1000.0
+	hit.monster = MonsterKind.CRAWLER
+	_player.take(hit)
+	await _wait(0.1)
+	var told := _told_done(Tell.LIES)
+	_check(told.size() == 1 and told[0][0] == _descent.rescue.place_of(_player), "they hear where you lie (%s)" % [told])
+	_link.tell([_say.DEATH, _there, _game.online._round, _look.life, _there, Hit.NOTHING, Vector3.ZERO, Vector3.ZERO, false,
+			false, 0, MonsterKind.CRAWLER, Vector2.ZERO])
+	_look.down = true
+	_tell_done(Tell.LIES, [Vector3(4.0, 0.0, -9.0)])
+	await _wait(0.2)
+	_check(_descent.rescue.place_of(_game.rival()) == Vector3(4.0, 0.0, -9.0), "and their game knows best where they do")
 	await _come_back()
 
 
 func test_the_lights_go_out_in_both_games() -> void:
 	await _go_below(true)
 	await _arrive()
-	_descent.lair.time = Lair.AMBUSHES[0].y
+	_descent.lair.send(1)
 	await _wait(0.1)
 	_check(_told_below(Tell.DARK).size() == 1, "they hear that some more are coming")
 	await _come_back()
@@ -199,6 +258,32 @@ func test_you_help_a_friend_up() -> void:
 # --- In a guest's game ----------------------------------------------------
 
 
+func test_a_guest_does_what_there_is_to_do_along_with_the_host() -> void:
+	await _go_below(false)
+	var number := _floor_with_fuses(SEED)
+	_tell_word(Phase.RIDE, number)
+	await _wait(0.1)
+	await _arrive()
+	var fuse := _descent.errand.chores[0]
+	_player.put_at(fuse.job.at)
+	await _wait(0.3)
+	_check(fuse.state == Chore.State.WAITS and _player.burden == null, "it takes nothing without the host")
+	_tell_errand(0, _here, number)
+	await _wait(0.1)
+	_check(fuse.holder == _player and _player.gun() is Burden, "but when the host says so")
+	_player.let_go.emit()
+	await _wait(0.1)
+	_check(_told_done(Tell.LET_GO).size() == 1 and _player.burden != null, "and the host hears when they have enough of it")
+	_tell_errand(0, -1, number)
+	await _wait(0.1)
+	_check(fuse.is_done() and _player.burden == null, "now it is where it belongs")
+	_check(_descent.what_to_do() == "Fuses 1 / %d" % _descent.plan.errand.jobs.size(), _descent.what_to_do())
+	_tell_word(Phase.CLEAR, number, false, 40.0, 12.0)
+	await _wait(0.1)
+	_check(_descent.what_to_do() == "The elevator starts in 12", "the host also says how long that takes (%s)" % _descent.what_to_do())
+	await _come_back()
+
+
 func test_a_guest_goes_where_the_host_goes() -> void:
 	await _go_below(false)
 	_check(_descent.phase == Phase.RIDE and _descent.number == 0, "nothing begins without the host")
@@ -208,7 +293,7 @@ func test_a_guest_goes_where_the_host_goes() -> void:
 	var same := FloorPlan.of(SEED, 1, 2, Lair.CROWD[MatchRules.Opponent.HARD])
 	_check(_descent.plan._heights == same._heights and _descent.plan.monsters.size() == same.monsters.size(), "to the same floor")
 	await _arrive()
-	_check(not _descent.lair.decides and _descent.left() == same.monsters.size(), "with the same monsters")
+	_check(not _descent.lair.decides and _descent.lair.left() == same.monsters.size(), "with the same monsters")
 	_tell_word(Phase.CLEAR, 1, false, 33.0)
 	await _wait(0.1)
 	_check(_descent.phase == Phase.CLEAR and _descent.time > 32.9, "the host says when it is clear")
@@ -323,10 +408,13 @@ func test_somebody_who_comes_later_finds_what_is_left() -> void:
 	await _wait(0.1)
 	_check(_descent.number == 3 and _descent.phase == Phase.RIDE, "the elevator takes them there")
 	_tell_below(Tell.SLAIN, [1, -1, -1, Vector3.ZERO, Vector3.ZERO, false], 3)
-	_tell_word(Phase.CLEAR, 3)
+	_tell_errand(1, -1, 3)
+	_tell_word(Phase.CLEAR, 3, false, 200.0, 15.0)
 	await _wait(0.1)
 	await _arrive()
-	_check(not _descent.lair.monsters.has(0) and _descent.left() == _descent.plan.monsters.size() - 3, "three are gone already")
+	_check(_descent.errand.chores[1].is_done() and not _descent.errand.chores[0].is_done(), "one thing is done")
+	_between(_descent.elevator.start_left, 14.0, 14.99, "s until the elevator starts")
+	_check(not _descent.lair.monsters.has(0) and _descent.lair.left() == _descent.plan.monsters.size() - 3, "three are gone already")
 	_check(not _descent.built.supplies[1].is_there() and _descent.built.supplies[0].is_there(), "and one box is empty")
 	_check(_descent.phase == Phase.CLEAR, "it was clear before they got there")
 	await _come_back()
@@ -337,8 +425,11 @@ func test_nonsense_from_below_does_no_harm() -> void:
 	_tell_word(Phase.RIDE)
 	await _wait(0.1)
 	await _arrive()
-	for what in 12:
-		for rest: Array in [[], [1], [NAN, 2, 3], ["a", Vector3.ZERO], [99, 99, 99, Vector3.ZERO, Vector3.ZERO, true], [-1, 0, 0, 77, false, 0.0]]:
+	for what in 14:
+		for rest: Array in [[], [1], [NAN, 2, 3], ["a", Vector3.ZERO], [99, 99, 99, Vector3.ZERO, Vector3.ZERO, true], [-1, 0, 0, 77, false, 0.0, 0.0],
+				[PackedInt32Array([99]), PackedInt32Array([99]), PackedVector3Array([Vector3.ZERO]), PackedFloat32Array([0.0]), 0.0],
+				[PackedInt32Array([1, 1]), PackedInt32Array(), PackedVector3Array(), PackedFloat32Array(), 0.0],
+				[PackedInt32Array([2]), PackedInt32Array([0]), PackedVector3Array([Vector3.INF]), PackedFloat32Array([NAN]), 0.0]]:
 			_tell_below(what, rest)
 			_tell_below(what, rest, 77)
 			_tell_done(what, rest)

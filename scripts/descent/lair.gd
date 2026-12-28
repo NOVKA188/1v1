@@ -1,7 +1,8 @@
 class_name Lair
 extends Node3D
 ## Everybody who lives on one floor below. It lets them think one after the other, wakes them,
-## keeps them apart, and brings some more from behind when nobody expects it.
+## keeps them apart, and brings more of them out of the dark with each thing that somebody does
+## there, or if nobody does anything for a while.
 
 ## Somebody did it, or nobody if there is no hit.
 signal lost(who: Monster, hit: Hit)
@@ -31,14 +32,18 @@ const APART := 1.3
 const PUSHES := 5.0
 ## Not more than this many of a kind go for the same one at once.
 const AT_ONCE := {MonsterKind.CRAWLER: 3, MonsterKind.STATUE: 1}
-## The last few know where you are, so nobody has to look for them everywhere. How many that are at
-## least, and as a share of all.
-const LAST := 3
-const LAST_SHARE := 0.12
-## Those who come later do so in two groups: when this share of the first ones is gone, or after
-## so many seconds. For so long they know where you are.
-const AMBUSHES: Array[Vector2] = [Vector2(0.3, 80.0), Vector2(0.7, 170.0)]
+## Those who come out of the dark know for so many seconds where you are.
 const KNOW_FOR := 10.0
+## If nothing has been done for so many seconds, a few more find you, and with every second friend
+## there is one more of them. Unless so many are after you already.
+const DAWDLED := 80.0
+const STRAGGLERS := 2
+const ENOUGH := 10
+## Once all of it is done, everybody wakes up within so many seconds.
+const ROUSED := 5.0
+## Whoever is in the elevator when its gate shuts finds themselves in front of it.
+const BARS := -3.9
+const BESIDE := 3.0
 ## They come from somewhere out of sight, not closer than this, in metres, and not more doors away.
 const OUT_OF_SIGHT := 12.0
 const DOORS_AWAY := 3
@@ -66,6 +71,8 @@ var monsters: Dictionary[int, Monster] = {}
 var harm := 1.0
 ## All of them always know where everybody is, no matter how far away.
 var tells_all := false
+## The gate is shut, and nobody gets anybody through the bars.
+var is_shut_out := false
 ## This game lets them think and move. If it does not, this tells the time in the pictures of the
 ## one that does.
 var decides := true
@@ -81,11 +88,13 @@ var gone: Dictionary[int, bool] = {}
 var _is_open := false
 var _next := 0
 var _later: Array[FloorPlan.Spot] = []
-var _first := 0
-var _ambushes := 0
+## Seconds since something has last been done here.
+var _dawdled := 0.0
 var _thrown := 0
 var _called := 0
 var _turn := 0
+## The ids of everybody whose shots they hear.
+var _heard: Dictionary[int, bool] = {}
 
 
 ## What is left of the numbers of the menu: whoever wants no computer at all gets the easiest.
@@ -114,10 +123,9 @@ func build_next() -> void:
 	var spot := plan.monsters[_next]
 	if gone.has(_next):
 		pass
-	elif spot.comes_later:
+	elif spot.wave > 0:
 		_later.append(spot)
 	else:
-		_first += 1
 		var one := bring(_next, spot.kind, spot.at)
 		if spot.roams:
 			one.look_for(spot.at, false)
@@ -136,8 +144,15 @@ func bring(number: int, kind: int, at: Vector3) -> Monster:
 ## The gate opens. Before that, nobody hears or sees anybody.
 func open() -> void:
 	_is_open = true
+	_listen()
+
+
+## Somebody may have come here just now.
+func _listen() -> void:
 	for who: Fighter in Nearby.all(Fighter.GROUP, self):
-		who.fired.connect(_on_fired.bind(who))
+		if not _heard.has(who.get_instance_id()):
+			_heard[who.get_instance_id()] = true
+			who.fired.connect(_on_fired.bind(who))
 
 
 ## The small ones that somebody called do not count.
@@ -165,10 +180,11 @@ func _physics_process(delta: float) -> void:
 	if not _is_open:
 		return
 	time += delta
+	_listen()
 	living.assign(Nearby.all(Fighter.GROUP, self).filter(func(who: Fighter) -> bool: return not who.down))
 	own = living.filter(func(who: Fighter) -> bool: return who.decides_hits())
 	if decides:
-		_wait_for_ambush()
+		_look_at_the_time(delta)
 		var turn := Engine.get_physics_frames() % THINKS
 		for one: Monster in monsters.values():
 			if one.down:
@@ -182,8 +198,12 @@ func _physics_process(delta: float) -> void:
 			if not one.down:
 				one.follow(now, delta)
 	for one: Monster in monsters.values():
-		if not one.down:
+		if one.down:
+			continue
+		if not is_shut_out:
 			one.harm()
+		elif one.position.z > BARS and absf(one.position.x) < BESIDE:
+			one.position.z = BARS
 
 
 func lose(who: Monster, hit: Hit) -> void:
@@ -193,10 +213,6 @@ func lose(who: Monster, hit: Hit) -> void:
 		if is_instance_valid(who):
 			monsters.erase(who.number)
 			who.queue_free())
-	if left() <= maxi(LAST, roundi(plan.monsters.size() * LAST_SHARE)) and _later.is_empty():
-		tells_all = true
-		for one: Monster in monsters.values():
-			one.wake(randf() * DAWDLES * 2.0)
 
 
 # --- Between games --------------------------------------------------------
@@ -326,25 +342,54 @@ func head_by_number(number: int) -> ThrownHead:
 	return null
 
 
-# --- From behind ----------------------------------------------------------
+# --- Out of the dark ------------------------------------------------------
 
 
-func _wait_for_ambush() -> void:
-	if _later.is_empty() or living.is_empty():
-		return
-	var when := AMBUSHES[_ambushes]
-	if gone.size() < _first * when.x and time < when.y:
-		return
-	_ambushes += 1
-	var how_many := ceili(_later.size() * 0.5) if _ambushes < AMBUSHES.size() else _later.size()
-	for spot: FloorPlan.Spot in _later.slice(0, how_many):
-		var target: Fighter = living.pick_random()
-		var one := bring(plan.monsters.find(spot), spot.kind, place_out_of_sight(target, spot.at))
-		one.notice(target, KNOW_FOR)
-		one.wake(randf_range(0.4, 2.0))
-	_later = _later.slice(how_many)
+## So many things are done here now, and that brings some more of them.
+func send(wave: int) -> void:
+	_dawdled = 0.0
+	var coming := _later.filter(func(spot: FloorPlan.Spot) -> bool: return spot.wave <= wave)
+	_later = _later.filter(func(spot: FloorPlan.Spot) -> bool: return spot not in coming)
+	for spot: FloorPlan.Spot in coming:
+		_come_after_somebody(plan.monsters.find(spot), spot.kind, spot.at)
 	ambushed.emit()
 	sprung.emit()
+
+
+## Those who have not come yet do, everybody wakes up, and all of them know where you are.
+func rouse() -> void:
+	send(plan.errand.jobs.size() + 1)
+	tells_all = true
+	for one: Monster in monsters.values():
+		one.wake(randf() * ROUSED)
+
+
+func _come_after_somebody(number: int, kind: int, otherwise: Vector3) -> void:
+	var target: Fighter = living.pick_random() if living else null
+	var one := bring(number, kind, place_out_of_sight(target, otherwise) if target else otherwise)
+	if target:
+		one.notice(target, KNOW_FOR)
+	one.wake(randf_range(0.4, 2.0))
+
+
+## Nobody can sit down here and wait.
+func _look_at_the_time(delta: float) -> void:
+	_dawdled += delta
+	if _dawdled < DAWDLED or plan.is_bottom() or living.is_empty():
+		return
+	_dawdled = 0.0
+	if monsters.values().filter(func(one: Monster) -> bool: return one.is_awake()).size() >= ENOUGH:
+		return
+	for i in STRAGGLERS + living.size() / 2:
+		_called += 1
+		_come_after_somebody(plan.monsters.size() + _called, MonsterKind.CRAWLER, plan.rooms.back().middle)
+
+
+## The gate shuts in front of them. Whatever flies towards you is gone.
+func shut_out() -> void:
+	is_shut_out = true
+	for head: ThrownHead in Nearby.all(ThrownHead.GROUP, self):
+		head.queue_free()
 
 
 ## The Giant calls for help. They come out of the dark on all sides, and what lies around there

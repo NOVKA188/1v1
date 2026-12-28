@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/guns/fuse_model.gd" id="model"]
+[ext_resource type="Shader" path="res://scripts/guns/gun_model.gdshader" id="shader"]
+
+[sub_resource type="ShaderMaterial" id="glass"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(1, 0.8, 0.36, 1)
+
+[sub_resource type="ShaderMaterial" id="steel"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.36, 0.39, 0.45, 1)
+
+[sub_resource type="ShaderMaterial" id="copper"]
+shader = ExtResource("shader")
+shader_parameter/color = Color(0.72, 0.42, 0.24, 1)
+
+[sub_resource type="CylinderMesh" id="tube"]
+top_radius = 0.034
+bottom_radius = 0.034
+height = 0.15
+radial_segments = 20
+rings = 1
+
+[sub_resource type="CylinderMesh" id="cap"]
+top_radius = 0.043
+bottom_radius = 0.043
+height = 0.045
+radial_segments = 20
+rings = 1
+
+[sub_resource type="CylinderMesh" id="tip"]
+top_radius = 0.018
+bottom_radius = 0.018
+height = 0.035
+radial_segments = 14
+rings = 1
+
+[node name="Fuse" type="Node3D"]
+script = ExtResource("model")
+
+[node name="Held" type="Node3D" parent="."]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.27, 0, 0)
+
+[node name="Tube" type="MeshInstance3D" parent="Held"]
+material_override = SubResource("glass")
+mesh = SubResource("tube")
+
+[node name="CapRight" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0975, 0)
+material_override = SubResource("steel")
+mesh = SubResource("cap")
+
+[node name="CapLeft" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0975, 0)
+material_override = SubResource("steel")
+mesh = SubResource("cap")
+
+[node name="TipRight" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1325, 0)
+material_override = SubResource("copper")
+mesh = SubResource("tip")
+
+[node name="TipLeft" type="MeshInstance3D" parent="Held"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1325, 0)
+material_override = SubResource("copper")
+mesh = SubResource("tip")
+
+[node name="Muzzle" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.27, 0, 0)

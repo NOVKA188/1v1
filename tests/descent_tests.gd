@@ -1,24 +1,5 @@
-extends "res://tests/fight_case.gd"
+extends "res://tests/descent_case.gd"
 ## A run on the floors below: the elevator, what there is to find, and how somebody gets up again.
-
-const Phase := Descent.Phase
-const Supply := FloorPlan.Supply
-
-var _game: Variant
-var _player: Variant
-var _settings: Variant
-var _descent: Descent
-
-
-func prepare() -> void:
-	await super()
-	_settings = tree.root.get_node("Settings")
-	_settings.rules.mode = MatchRules.Mode.DESCENT
-	_game = load("res://scenes/main.tscn").instantiate()
-	stage.add_child(_game)
-	_player = _game.get_node("Player")
-	_descent = _game.descent
-	await _wait(0.1)
 
 
 # --- The elevator ---------------------------------------------------------
@@ -53,7 +34,7 @@ func test_nobody_sees_one_floor_go_and_the_next_one_come() -> void:
 func test_even_the_biggest_floor_is_there_in_time() -> void:
 	for number in range(1, FloorPlan.FLOORS + 1):
 		var plan := FloorPlan.of(4711, number, Seat.MOST, Lair.CROWD[Lair.Opponent.EXTRA_HARD])
-		var parts := plan.rooms.size() + plan.area.size.y + 1 + plan.monsters.size()
+		var parts := plan.rooms.size() + plan.area.size.y + 1 + plan.errand.jobs.size() + plan.monsters.size()
 		var ride := Descent.FIRST_RIDE if number == 1 else Descent.RIDE
 		var covered := (Elevator.COVERED.y - Elevator.COVERED.x) * ride * Engine.physics_ticks_per_second
 		_check(parts * Descent.BUILDS <= covered, "floor %d takes %d of %d ticks" % [number, parts * Descent.BUILDS, covered])
@@ -80,8 +61,8 @@ func test_the_graphics_card_gets_to_see_the_whole_floor_on_the_way() -> void:
 
 func test_everybody_has_to_be_on_board() -> void:
 	await _start_floor(1)
-	_descent._turn_to(Phase.CLEAR)
 	_player.put_at(_descent.plan.entry().middle)
+	await _bring_elevator_back()
 	await _wait(Descent.WAITS + 0.5)
 	_check(_descent.number == 1 and _descent.phase == Phase.CLEAR, "it waits for you")
 	_player.put_at(Vector3(1.0, 0.1, 1.0))
@@ -95,7 +76,7 @@ func test_it_does_not_wait_for_ever_for_somebody_who_is_away() -> void:
 	var friend := await _with_a_friend()
 	for who: Variant in [_player, friend]:
 		who.put_at(_descent.plan.entry().middle)
-	_descent._turn_to(Phase.CLEAR)
+	await _bring_elevator_back()
 	await _wait(1.0)
 	_check(_descent.what_to_do() == "Go back to the elevator", "nobody is on board yet")
 	_player.put_at(Vector3(1.0, 0.1, 1.0))
@@ -149,31 +130,36 @@ func test_nobody_draws_what_the_fog_hides() -> void:
 	await _wait(0.1)
 
 
-func test_the_fog_lifts_once_nobody_is_left() -> void:
-	await _start_floor(1)
+func test_the_fog_lifts_once_the_giant_is_dead() -> void:
+	await _start_floor(FloorPlan.FLOORS + 1)
 	_player.put_at(_descent.plan.entry().middle)
 	await _wait(0.2)
 	var air := _descent.get_world_3d().environment
-	_descent._find_it_clear()
+	_descent.lair.monsters[0].die(null)
 	await _wait(1.0)
-	_check(air.fog_depth_end > Murk.TO + 1.0 and air.fog_depth_end < Murk.LIFTS_TO, "bit by bit")
-	await _wait(Murk.LIFTS_FOR)
-	_check(air.fog_depth_end == Murk.LIFTS_TO, "until you can see the way back")
-	_descent.go_down_to(2, 1)
-	await _arrive()
-	_check(air.fog_depth_end == Murk.TO, "on the next floor it is as thick as ever")
+	_check(_descent.phase == Phase.CLEAR and air.fog_depth_end > Murk.TO_BELOW + 1.0, "bit by bit")
+
+
+func test_no_errand_makes_the_fog_any_thinner() -> void:
+	await _start_floor(1)
+	var air := _descent.get_world_3d().environment
+	_finish_errand()
+	await _wait(1.0)
+	_check(_descent.phase == Phase.CLEAR and air.fog_depth_end == Murk.TO, "the way back is as dark as the way there")
 
 
 func test_the_fog_takes_on_the_light_of_the_room() -> void:
 	await _start_floor(1)
 	var air := _descent.get_world_3d().environment
-	var seen := {}
-	for lamp: RoomPlan.Lamp in [RoomPlan.Lamp.NONE, RoomPlan.Lamp.STEADY]:
-		var room: RoomPlan = _descent.plan.rooms.filter(func(one: RoomPlan) -> bool: return one.lamp == lamp)[0]
-		_player.put_at(_descent.plan.place_of(_descent.plan.ground_of(room)[0]))
-		await _wait(1.0)
-		seen[lamp] = air.fog_light_color.get_luminance()
-	_check(seen[RoomPlan.Lamp.STEADY] > seen[RoomPlan.Lamp.NONE] * 3.0, "%.3f below a lamp and %.3f without one" % [seen[RoomPlan.Lamp.STEADY], seen[RoomPlan.Lamp.NONE]])
+	var room: RoomPlan = _descent.plan.rooms.filter(func(one: RoomPlan) -> bool: return one.lamp == RoomPlan.Lamp.STEADY and one.part >= 0)[0]
+	_player.put_at(_descent.plan.place_of(_descent.plan.ground_of(room)[0]))
+	await _wait(1.0)
+	var before := air.fog_light_color.get_luminance()
+	var chore := _descent.errand.chores[room.part]
+	_descent.errand.turn(chore, Chore.State.DONE, null, chore.position)
+	await _wait(Descent.DARK + 1.0)
+	var after := air.fog_light_color.get_luminance()
+	_check(after > before * 3.0, "%.3f below a lamp with power and %.3f without" % [after, before])
 
 
 func test_you_can_see_the_eyes_of_whoever_sees_you() -> void:
@@ -323,49 +309,8 @@ func test_the_elevator_takes_those_along_who_are_down() -> void:
 	await _wait(0.1)
 	_kill(friend)
 	_player.put_at(Vector3(0.0, 0.1, 0.0))
-	_descent._turn_to(Phase.CLEAR)
+	await _bring_elevator_back()
 	await _wait(Descent.WAITS + 0.3)
 	_check(_descent.number == 2, "it does not wait for them")
 	_check(not friend.down and friend.health == 50.0 and Elevator.holds(friend.position), "they are up and on board")
 	_game._remove(friend)
-
-
-# --- Helpers --------------------------------------------------------------
-
-
-func _arrive() -> void:
-	while _descent.phase == Phase.RIDE:
-		await _physics_ticks(1)
-	await _physics_ticks(2)
-
-
-## The next run, and right to that floor.
-func _start_floor(number: int) -> void:
-	_game.restart()
-	if number > 1:
-		_descent.go_down_to(number, 1)
-	_descent.elevator.ride(0.05)
-	await _arrive()
-	# Nobody who lives there gets in the way.
-	_descent.lair._is_open = false
-
-
-func _with_a_friend() -> Fighter:
-	var friend: Node3D = preload("res://scenes/bot.tscn").instantiate()
-	friend.set_script(Dummy)
-	_game._add(friend, 1)
-	await _start_floor(1)
-	return friend
-
-
-func _box(kind: Supply) -> SupplyBox:
-	return _descent.built.supplies.filter(func(box: SupplyBox) -> bool: return box.kind == kind)[0]
-
-
-func _kill(who: Fighter) -> void:
-	var hit := Hit.new()
-	hit.shooter = who
-	hit.amount = 1000.0
-	hit.from = who.position + Vector3.FORWARD
-	hit.monster = MonsterKind.CRAWLER
-	who.take(hit)

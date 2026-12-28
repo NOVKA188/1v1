@@ -619,7 +619,7 @@ func test_the_giant_has_more_health_for_two_of_you() -> void:
 	_near(giant.most_health(), alone * (1.0 + MonsterKind.FOR_EACH_FRIEND), 0.1, "health")
 
 
-# --- From behind ----------------------------------------------------------
+# --- Out of the dark ------------------------------------------------------
 
 
 func test_some_of_them_come_later_from_out_of_sight() -> void:
@@ -629,15 +629,17 @@ func test_some_of_them_come_later_from_out_of_sight() -> void:
 	while not _lair.is_finished():
 		_lair.build_next()
 	var all := plan.monsters.size()
-	var later := plan.monsters.filter(func(spot: FloorPlan.Spot) -> bool: return spot.comes_later).size()
-	_check(later > 0 and _lair.monsters.size() == all - later, "%d of %d are not there" % [later, all])
+	var later := plan.monsters.filter(func(spot: FloorPlan.Spot) -> bool: return spot.wave > 0).size()
+	var first := plan.monsters.filter(func(spot: FloorPlan.Spot) -> bool: return spot.wave == 1).size()
+	_check(later > first and _lair.monsters.size() == all - later, "%d of %d are not there" % [later, all])
 	_check(_lair.left() == all, "but they count")
-	var before := _lair.monsters.keys()
-	for number: int in before.slice(0, ceili(before.size() * 0.4)):
-		_wound(_lair.monsters[number], Blade.DEADLY * 10.0)
 	await _physics_ticks(3)
+	var before := _lair.monsters.keys()
+	var dark := [0]
+	_lair.sprung.connect(func() -> void: dark[0] += 1)
+	_lair.send(1)
 	var new_ones := _lair.monsters.values().filter(func(one: Monster) -> bool: return one.number not in before)
-	_check(new_ones.size() == ceili(later * 0.5), "half of them come once some are gone")
+	_check(first > 0 and new_ones.size() == first and dark[0] == 1, "%d of them come along with the first thing that is done" % new_ones.size())
 	for one: Monster in new_ones:
 		var away := one.position.distance_to(_target.position)
 		_check(away > 11.0, "one is %.1f m away" % away)
@@ -646,19 +648,17 @@ func test_some_of_them_come_later_from_out_of_sight() -> void:
 	_check(new_ones.all(func(one: Monster) -> bool: return one.is_awake() or one.down), "and all of them are awake")
 
 
-func test_the_last_few_come_to_you() -> void:
+func test_at_the_end_all_of_them_know_where_you_are() -> void:
 	await _hall(Vector3.ZERO, 2)
-	for i in 5:
-		_plan.monsters.append(FloorPlan.Spot.new(MonsterKind.CRAWLER, _plan.place_of(_plan.ground_of(_plan.rooms.back())[i * 7])))
+	_plan.monsters = FloorPlan.of(3, 2).monsters
 	while not _lair.is_finished():
 		_lair.build_next()
-	_wound(_lair.monsters[0], 1000.0)
-	_lair.monsters[1].state = State.ASLEEP
-	await _wait(0.1)
-	_wound(_lair.monsters[1], 1000.0)
-	await _wait(1.5)
-	_check(_lair.left() == 3 and _lair.monsters.values().all(func(one: Monster) -> bool: return one.is_awake() or one.down), "nobody has to look for them")
-	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.prey == _target or one.down), "they know where to go")
+	await _physics_ticks(3)
+	_lair.rouse()
+	_check(_lair.monsters.size() == _plan.monsters.size(), "nobody is missing")
+	await _wait(Lair.ROUSED + 0.3)
+	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.is_awake() or one.down), "nobody sleeps through it")
+	_check(_lair.monsters.values().all(func(one: Monster) -> bool: return one.prey == _target or one.down), "and nobody has to look for you")
 
 
 func test_some_of_them_never_sleep() -> void:

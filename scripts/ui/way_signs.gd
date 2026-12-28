@@ -2,8 +2,8 @@ class_name WaySigns
 extends Control
 ## On the floors below you see where your friends are, also behind walls. If one of them is down,
 ## a ring shows the way there and how far they are on their way up. While you help them, it is
-## right in front of you. And once nothing is left to do, another sign shows the way back to the
-## elevator.
+## right in front of you. Another sign shows the way back to the elevator once nothing is left to
+## do, and while you carry something that belongs there.
 
 const SHADE := Pointer.SHADE
 const HELP := Color("ff6a50")
@@ -70,13 +70,14 @@ func _wanted() -> Array:
 	if not descent.is_on() or descent.phase == Descent.Phase.OVER:
 		return []
 	var wanted: Array = _match.others()
-	if descent.phase == Descent.Phase.CLEAR and not descent.plan.is_bottom() and not Elevator.holds(_player.position):
+	var is_leaving := descent.phase == Descent.Phase.CLEAR and not descent.plan.is_bottom()
+	if _player.burden or (is_leaving and not Elevator.holds(_player.position)):
 		wanted.append(null)
 	return wanted
 
 
 func _update(spot: Spot) -> void:
-	var there := Vector3.UP * LIFT_HEIGHT
+	var there := Switchboard.AT if _player.burden else Vector3.UP * LIFT_HEIGHT
 	spot.is_urgent = spot.who == null or spot.who.down
 	if spot.who:
 		var stood := _match.descent.rescue.place_of(spot.who)

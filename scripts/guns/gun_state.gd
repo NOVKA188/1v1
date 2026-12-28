@@ -104,3 +104,11 @@ func stop_loading() -> void:
 func stop_showing_off() -> void:
 	twirl_left = 0.0
 	wants_twirl = false
+
+
+## Whatever the gun in hand was doing is over, because both hands are needed for something else.
+func drop_everything() -> void:
+	strike_wait = 0.0
+	swing_left = 0.0
+	stop_loading()
+	stop_showing_off()

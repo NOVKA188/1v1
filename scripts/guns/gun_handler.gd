@@ -70,14 +70,32 @@ func restock(s: GunState, which: Array[int], most: int) -> bool:
 	return was_useful
 
 
-func step(s: GunState, cmd: GunCommand, dt: float) -> void:
-	s.twirl_left = maxf(s.twirl_left - dt, 0.0)
-	s.swing_left = maxf(s.swing_left - dt, 0.0)
-	dt *= cmd.haste
+## They have both hands full, so nothing happens but that time passes. Returns whether they want a
+## gun instead: its key takes that one, and a click the last one.
+func rest(s: GunState, cmd: GunCommand, dt: float) -> bool:
+	_let_time_pass(s, dt)
+	var wants_gun := cmd.fire and not s.was_pulled
+	s.was_pulled = cmd.fire
+	if cmd.choose >= 0 and cmd.choose < guns.size():
+		wants_gun = true
+		if cmd.choose != s.current:
+			s.last = s.current
+			s.current = cmd.choose
+	return wants_gun
+
+
+func _let_time_pass(s: GunState, dt: float) -> void:
 	for i in guns.size():
 		s.fire_wait[i] = maxf(s.fire_wait[i] - dt, 0.0)
 		s.loaded[i] = mini(s.loaded[i], guns[i].shots)
 	s.raise_left = maxf(s.raise_left - dt, 0.0)
+
+
+func step(s: GunState, cmd: GunCommand, dt: float) -> void:
+	s.twirl_left = maxf(s.twirl_left - dt, 0.0)
+	s.swing_left = maxf(s.swing_left - dt, 0.0)
+	dt *= cmd.haste
+	_let_time_pass(s, dt)
 	if cmd.has_spare_hands:
 		_load_the_others(s, dt)
 
@@ -85,10 +103,7 @@ func step(s: GunState, cmd: GunCommand, dt: float) -> void:
 		s.last = s.current
 		s.current = cmd.choose
 		s.raise_left = SWAP_TIME
-		s.strike_wait = 0.0
-		s.swing_left = 0.0
-		s.stop_showing_off()
-		s.stop_loading()
+		s.drop_everything()
 		swapped.emit(guns[s.current])
 
 	# Half a tick early is closer to the right moment than half a tick late.

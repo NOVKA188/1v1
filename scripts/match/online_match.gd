@@ -303,6 +303,9 @@ func tell_how_far(seat: int) -> void:
 	if _match.is_descent():
 		for news in _below.how_far():
 			_tell([Say.BELOW, _round] + news, _contacts[seat])
+		for who in _match.everybody():
+			if who.down:
+				_tell([Say.BELOW_BY, who.seat, _round] + _below.where_it_is(who), _contacts[seat])
 
 
 func tell_score() -> void:

@@ -29,8 +29,10 @@ const SHOTS_FOR_EACH_FRIEND := 0.75
 ## So many more for each one who comes along, as a share, but never more than this in all.
 const FOR_EACH_FRIEND := 0.5
 const MOST := 60
-## This share of them is not there at first.
-const LATER := 0.25
+## This share of them is there from the start, and this one only comes at the very end. All the
+## others come bit by bit, with each thing that somebody does here.
+const AT_FIRST := 0.55
+const AT_LAST := 0.2
 ## Crawlers stay together in groups like this, and with every second friend there is one more in
 ## each of them.
 const PACK := 3
@@ -51,6 +53,12 @@ const HALLS := 0.25
 ## as a share of all rooms.
 const HALLWAYS: Array[float] = [0.45, 0.35, 0.2]
 const MOST_HALLWAYS := 0.42
+## Chances for a lamp, how much less that is on each floor, and for one that flickers. The lamps of
+## a few rooms have power from the start.
+const LAMPS := 0.62
+const FEWER_LAMPS := 0.03
+const FLICKERS := 0.12
+const OWN_POWER := 0.13
 ## Whatever begins above this nobody runs into.
 const HEAD_ROOM := 2.0
 ## How high it is where there is a wall up to the ceiling, and where there is no floor.
@@ -62,15 +70,16 @@ const HOLE := -99.0
 class Spot:
 	var kind := 0
 	var at := Vector3.ZERO
-	## Nobody is there at first. They come from behind when nobody expects it.
-	var comes_later := false
+	## Whoever has a number here is not there at first. They come from out of sight along with that
+	## many things that somebody has done, and those with the highest once all of it is done.
+	var wave := 0
 	## They never sleep, and go from room to room instead.
 	var roams := false
 
-	func _init(what: int, where: Vector3, later := false) -> void:
+	func _init(what: int, where: Vector3, comes_with := 0) -> void:
 		kind = what
 		at = where
-		comes_later = later
+		wave = comes_with
 
 
 var number := 1
@@ -79,6 +88,8 @@ var people := 1
 var help := 0
 var theme: DepthTheme
 var rooms: Array[RoomPlan] = []
+## What there is to do before the elevator goes on.
+var errand: ErrandPlan
 var monsters: Array[Spot] = []
 var supplies: Array[Spot] = []
 ## All whole metres that somebody can be on.
@@ -106,6 +117,8 @@ static func of(seed_number: int, which: int, how_many := 1, crowd := 1.0, needs 
 	plan._lay_out()
 	plan._furnish()
 	# The number of people must not change the rooms, or the crowd what there is to find.
+	plan._chance.seed = hash([seed_number, which, "errand"])
+	plan.errand = ErrandPlan.of(plan, seed_number, plan._chance)
 	plan._chance.seed = hash([seed_number, which, "supplies"])
 	plan._add_supplies()
 	plan._chance.seed = hash([seed_number, which, "monsters"])
@@ -354,7 +367,7 @@ func _furnish() -> void:
 			room.lamp = Lamp.NONE if room.place == Vector2i(1, 1) else Lamp.FLICKERS
 		elif room != entry():
 			room.furnish(Kind.HALLWAY if room.is_hallway() else _some_kind(room), theme, _chance)
-			room.lamp = _some_lamp()
+			_hang_lamp(room)
 		_carve_room(room)
 		if not _hangs_together(room):
 			room.furnish(Kind.EMPTY, theme, _chance)
@@ -369,12 +382,15 @@ func _some_kind(room: RoomPlan) -> Kind:
 	return kind
 
 
-## It gets darker the further down it is.
-func _some_lamp() -> Lamp:
+## It gets darker the further down it is. Most of them do not work until somebody does something
+## about it, and those that do are on their last legs.
+func _hang_lamp(room: RoomPlan) -> void:
 	var luck := _chance.randf()
-	if luck < 0.18 - number * 0.02:
-		return Lamp.STEADY
-	return Lamp.FLICKERS if luck < 0.5 - number * 0.05 else Lamp.NONE
+	room.has_own_power = luck < OWN_POWER
+	if room.has_own_power or luck > 1.0 - FLICKERS:
+		room.lamp = Lamp.FLICKERS
+	elif luck < LAMPS - number * FEWER_LAMPS:
+		room.lamp = Lamp.STEADY
 
 
 ## Thick ones carry the hall at the bottom, where four of its rooms meet. Whoever stands
@@ -424,6 +440,17 @@ func _carve_room(room: RoomPlan) -> void:
 			_raise(piece.ground(), piece.height_at if piece.top() < room.height else func(_at: Vector2) -> float: return WALL, true)
 
 
+## Puts something more into a room, unless that would shut somebody in. Tells whether it is there.
+func put_in(room: RoomPlan, piece: RoomPiece) -> bool:
+	var before := _heights.duplicate()
+	_raise(piece.ground(), piece.height_at, true)
+	if not _hangs_together(room):
+		_heights = before
+		return false
+	room.pieces.append(piece)
+	return true
+
+
 ## Whether all doors of a room lead to each other inside of it, and nobody is shut in.
 func _hangs_together(room: RoomPlan) -> bool:
 	if room.is_hallway() or room.kind == Kind.EMPTY:
@@ -458,14 +485,16 @@ func _add_supplies() -> void:
 	var far: Array[RoomPlan] = []
 	for i in ammo + health:
 		if far.is_empty():
-			far = _rooms_from(2)
+			# Something to do has the best place in its room for itself.
+			far = rooms_from(2).filter(func(room: RoomPlan) -> bool:
+				return errand.jobs.all(func(job: ErrandPlan.Job) -> bool: return job.room != room))
 		var room: RoomPlan = far[_chance.randi() % far.size()]
 		far.erase(room)
-		_lay(Supply.AMMO if i < ammo else Supply.HEALTH, _hidden_place(room))
+		_lay(Supply.AMMO if i < ammo else Supply.HEALTH, hidden_place(room))
 
 
 ## Those that are at least so deep. Nobody waits in a hallway, and nothing lies there.
-func _rooms_from(depth: int) -> Array[RoomPlan]:
+func rooms_from(depth: int) -> Array[RoomPlan]:
 	return rooms.filter(func(room: RoomPlan) -> bool: return room.depth >= depth and not room.is_hallway())
 
 
@@ -474,7 +503,7 @@ func _lay(what: Supply, at: Vector3) -> void:
 
 
 ## Up on a deck if there is one, else in a corner away from the doors.
-func _hidden_place(room: RoomPlan) -> Vector3:
+func hidden_place(room: RoomPlan) -> Vector3:
 	var best := room.middle
 	var most := -INF
 	var from := cell_at(room.middle) - Vector2i.ONE * 5
@@ -510,25 +539,32 @@ func _add_monsters(crowd: float) -> void:
 	for kind: int in living:
 		all += living[kind] * share
 	share *= minf(MOST / maxf(all, 1.0), 1.0)
+	var with_steps := 0
 	for kind: int in living:
 		var count := maxi(roundi(living[kind] * share), 1)
-		var here := count - roundi(count * LATER)
+		var here := ceili(count * AT_FIRST)
+		var at_last := roundi(count * AT_LAST)
 		var pack := PACK + people / 2 if kind == MonsterKind.CRAWLER else 1
 		var room: RoomPlan = null
 		for i in count:
-			if i % pack == 0 or i == here:
+			if i % pack == 0 or i >= here:
 				room = _room_for(kind)
 				if i < here:
 					_groups[room] = _groups.get(room, 0) + 1
-			var spot := Spot.new(kind, _waiting_place(room), i >= here)
+			var spot := Spot.new(kind, _waiting_place(room))
 			spot.roams = kind == MonsterKind.CRAWLER and i < mini(ROAMING[number - 1] * pack, here)
+			if i >= count - at_last:
+				spot.wave = errand.jobs.size() + 1
+			elif i >= here:
+				spot.wave = with_steps % errand.jobs.size() + 1
+				with_steps += 1
 			monsters.append(spot)
 
 
 ## One of those that have the least in them, so that the whole floor is lived in. Those who are
 ## slow or need space wait further away.
 func _room_for(kind: int) -> RoomPlan:
-	var fitting := _rooms_from(2 if kind in [MonsterKind.CRAWLER, MonsterKind.STATUE] else 4)
+	var fitting := rooms_from(3 if kind in [MonsterKind.CRAWLER, MonsterKind.STATUE] else 4)
 	var fewest: int = fitting.map(func(room: RoomPlan) -> int: return _groups.get(room, 0)).min()
 	fitting = fitting.filter(func(room: RoomPlan) -> bool: return _groups.get(room, 0) == fewest)
 	return fitting[_chance.randi() % fitting.size()]

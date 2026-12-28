@@ -57,10 +57,12 @@ func build_all() -> void:
 		build_next()
 
 
-## Turns all lamps down to this share of their light.
-func dim(power: float) -> void:
-	for lamp: DepthLamp in lamps.values():
-		lamp.power = power
+## All lamps get this share of their light, but only those that have power. In an alarm, every one
+## of them glows red instead.
+func shine(share: float, errand: Errand, is_alarm: bool) -> void:
+	for room in lamps:
+		lamps[room].power = share if is_alarm or errand.is_lit(room.part) else 0.0
+		lamps[room].is_alarm = is_alarm
 
 
 ## How bright it is there because of a lamp, from 0 to 1. The elevator has one of its own.

@@ -25,6 +25,8 @@ const HALLWAY_HEIGHT := 3.6
 const DECK := 2.4
 ## A hole goes down this far.
 const DEEP := 6.0
+## The lamp of a room works no matter what anybody does.
+const ALONE := -1
 ## In rooms of these kinds there is no space for anything else.
 const FULL: Array[Kind] = [Kind.HOLE, Kind.CHAMBERS, Kind.SHELVES, Kind.HALLWAY]
 
@@ -33,6 +35,9 @@ var middle := Vector3.ZERO
 var height := 5.0
 var kind := Kind.EMPTY
 var lamp := Lamp.NONE
+var has_own_power := false
+## Which of the things that there are to do on this floor brings the light in here back, or ALONE.
+var part := ALONE
 ## Rooms to go through from the elevator, with this one.
 var depth := 0
 ## By side: where along the wall the middle of the door is, and how wide it is.

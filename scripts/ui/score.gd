@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 		%BannerNote.text = "Back in %.1f" % maxf(_player.down_left, 0.0)
 
 
-## The name of a floor goes away again. Whoever is down sees what they wait for.
+## What stands there about a floor goes away again. Whoever is down sees what they wait for.
 func _show_run(delta: float) -> void:
 	if _player.down and not _game.is_over():
 		%BannerNote.text = _game.descent.what_comes(_player)
@@ -66,8 +66,12 @@ func _show_run(delta: float) -> void:
 
 func _on_run_turned(to: Descent.Phase) -> void:
 	_floor_left = 0.0
+	var descent := _game.descent
 	if to == Descent.Phase.HUNT:
-		_announce("Floor %d" % _game.descent.number, _game.descent.plan.theme.title)
+		_announce("Floor %d" % descent.number, "%s\n%s" % [descent.plan.theme.title, descent.orders()])
+		_floor_left = FLOOR_SECONDS
+	elif to == Descent.Phase.CLEAR and not descent.plan.is_bottom():
+		_announce("Run", "The elevator is starting up")
 		_floor_left = FLOOR_SECONDS
 
 

@@ -49,8 +49,8 @@ func _process(delta: float) -> void:
 	var spare := _player.guns.spare[_player.guns.current]
 	var is_empty := loaded == 0 and spare == 0
 	%GunName.text = "Loading" if _player.guns.is_loading else "Free shots" if is_free else "Nothing left" if is_empty else gun.title
-	# A blade never runs out.
-	var counts := not gun is Blade
+	# A blade never runs out, and what somebody carries does not fire at all.
+	var counts := not (gun is Blade or gun is Burden)
 	if not counts:
 		%GunName.text = gun.title
 	%Reserve.visible = counts and spare != GunState.ENDLESS and _player is Player

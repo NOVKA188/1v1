@@ -1626,6 +1626,319 @@ def ammo_box():
     return mix(*grains, later(0.2, clack(0.9)))
 
 
+def buzzing(seconds, drive=1.4):
+    """Current where it should not be."""
+    t = times(seconds)
+    return np.tanh(sum(np.sin(2.0 * np.pi * 100.0 * part * t + part * part) / part ** 0.6 for part in [1, 2, 3, 5, 7, 9]) * drive)
+
+
+def swell(seconds, bend=1.0):
+    """Comes up and goes away again."""
+    return np.sin(np.pi * np.arange(int(seconds * RATE)) / (seconds * RATE)).clip(0.0) ** bend
+
+
+def far_echo(sound, after, high, loud):
+    """The same once more from the other end of a hallway."""
+    return mix(sound, later(after, muffled(sound, high) * loud))
+
+
+def fuse_beep():
+    """Two short notes that do not quite fit together, and hang in the air."""
+    dry = mix(tone(0.4, 1174.7, 1174.7) * envelope(0.4, 0.003, 0.05), later(0.1, tone(0.6, 880.0, 872.0, 0.2) * envelope(0.6, 0.003, 0.09)))
+    return mix(dry, later(0.19, muffled(dry, 1500.0) * 0.3), later(0.41, muffled(dry, 900.0) * 0.18))
+
+
+def fuse_up():
+    """Glass and steel that somebody lifts, and it begins to hum."""
+    return mix(clack(0.7, 1900.0), later(0.04, ring(0.4, 940.0, 0.07) * 0.6), buzzing(0.6) * envelope(0.6, 0.12, 0.14) * 0.16,
+        band_noise(0.2, 300, 1800) * envelope(0.2, 0.01, 0.04))
+
+
+def fuse_down():
+    return mix(punch(0.2, 190, 90, 0.035) * 0.7, ring(0.4, 720.0, 0.05) * 0.7, later(0.07, clack(0.4, 1500.0)), later(0.13, clack(0.2, 1700.0)))
+
+
+def rising_hum(seconds, attack, decay):
+    """The power comes back."""
+    t = times(seconds)
+    turn = np.cumsum(38.0 + 62.0 * (1.0 - np.exp(-t / 0.22))) / RATE
+    hum = np.tanh((np.sin(2.0 * np.pi * turn) + 0.6 * np.sin(4.0 * np.pi * turn) + 0.4 * np.sin(6.0 * np.pi * turn)) * 2.0)
+    return hum * envelope(seconds, attack, decay)
+
+
+def fuse_in():
+    """It snaps into its socket, and something big wakes up behind the wall."""
+    return mix(crack(0.05, 1200, 8000, 0.006) * 1.2, punch(0.35, 220, 60, 0.07) * 1.1, ring(0.5, 520.0, 0.09) * 0.6,
+        later(0.08, rising_hum(1.7, 0.25, 0.4) * 0.6), later(0.06, sparking(0.6, 60, 0.25) * 0.5))
+
+
+def generator_starts():
+    """Somebody turns an engine over, and it does not want to."""
+    seconds = 1.2
+    out = band_noise(seconds, 90, 500) * flutter(seconds, 15.0, 0.5) * 0.5
+    for number in range(9):
+        stroke = mix(punch(0.14, 150, 70, 0.03) * 0.8, crack(0.1, 200, 1800, 0.022) * 0.8, ring(0.12, 480.0, 0.02) * 0.25)
+        out += around(seconds, stroke * rng.uniform(0.7, 1.0), number * seconds / 9.0)
+    return out
+
+
+def beats(turn):
+    """One push of an engine each time around."""
+    share = turn % 1.0
+    return np.minimum(share / 0.07, 1.0) * (1.0 - share) ** 3 * 1.3
+
+
+def generator_on():
+    """It coughs, catches and runs up."""
+    seconds = 1.7
+    t = times(seconds)
+    turn = np.cumsum(np.interp(t, [0.0, 0.5, seconds], [13.0, 31.0, 27.0])) / RATE
+    beat = beats(turn)
+    roar = beat * band_noise(seconds, 70, 1100) * 2.6 + sum(np.sin(2.0 * np.pi * turn * part) / part ** 0.6 for part in [1, 2, 3, 4, 6]) * 0.2
+    coughs = [later(at, mix(punch(0.25, 160, 60, 0.05), crack(0.2, 150, 1800, 0.04)) * loud) for at, loud in [(0.0, 0.7), (0.26, 0.85), (0.44, 1.0)]]
+    return mix(later(0.55, roar * envelope(seconds, 0.18, 0.75)), *coughs)
+
+
+def generator_runs():
+    """Low and even, and it shakes the floor a little."""
+    seconds = 2.0
+    t = times(seconds)
+    turn = 27.0 * t
+    beat = beats(turn)
+    tones = sum(np.sin(2.0 * np.pi * turn * part + part) / part ** 0.6 for part in [1, 2, 3, 4, 5, 6, 8])
+    return tones * 0.16 + beat * (band_noise(seconds, 60, 900) * 2.0 + band_noise(seconds, 900, 3500) * 0.25)
+
+
+def breaker_on():
+    """A lever as long as an arm goes down, and the current jumps across."""
+    return mix(crack(0.06, 700, 6000, 0.009) * 1.2, punch(0.35, 240, 64, 0.07) * 1.2, ring(0.6, 330.0, 0.11) * 0.7,
+        later(0.03, buzzing(0.35) * envelope(0.35, 0.004, 0.07) * 0.5), later(0.04, sparking(0.5, 80, 0.2) * 0.7))
+
+
+def breaker_off():
+    """It lets go, and all of the building can hear that."""
+    return mix(buzzing(1.0, 3.0) * envelope(1.0, 0.004, 0.3) * 0.8, later(0.12, punch(0.35, 200, 58, 0.07) * 1.1),
+        later(0.12, crack(0.06, 500, 5000, 0.01)), later(0.5, rising_hum(0.8, 0.004, 0.2)[::-1] * 0.25))
+
+
+def breaker_tick():
+    """Time that runs out."""
+    tick = mix(ping(0.2, 1046.5, 0.02), crack(0.02, 2000, 9000, 0.002) * 0.6)
+    return far_echo(tick, 0.07, 900.0, 0.4)
+
+
+def siren_loop():
+    """A horn somewhere in the building that rises and falls."""
+    seconds = 4.0
+    t = times(seconds)
+    turn = np.cumsum(311.0 - 74.0 * np.cos(2.0 * np.pi * t / seconds)) / RATE
+    horn = np.tanh((np.sin(2.0 * np.pi * turn) + 0.5 * np.sin(4.0 * np.pi * turn) + 0.35 * np.sin(6.0 * np.pi * turn)) * 1.8)
+    horn *= 0.25 + 0.75 * (0.5 - 0.5 * np.cos(2.0 * np.pi * t / seconds))
+    return muffled(horn, 1500.0) + around(seconds, muffled(horn, 800.0) * 0.4, 0.31)
+
+
+def unseen_steps():
+    """Somebody else walks around down here, and stops."""
+    steps, at = [], 0.0
+    for number in range(6):
+        steps.append(later(at, mix(punch(0.2, 150, 66, 0.035) * rng.uniform(0.5, 0.75), crack(0.09, 260, 1900, 0.018) * 1.3,
+            later(0.05, band_noise(0.12, 600, 2600) * envelope(0.12, 0.03, 0.03) * 1.3))))
+        at += 0.53 - 0.03 * number + rng.uniform(-0.04, 0.05)
+    return muffled(far_echo(mix(*steps), 0.09, 700.0, 0.4), 1500.0)
+
+
+def unseen_scratches():
+    """Nails, on the other side of a wall."""
+    strokes = []
+    for at, seconds, loud in [(0.0, 0.5, 0.8), (0.62, 0.42, 0.6), (1.2, 0.95, 1.0)]:
+        grain = band_noise(seconds, 1100, 5200) * flutter(seconds, 95.0, 0.95) ** 2 * 2.0
+        squeal = tone(seconds, 1900, 2500, seconds) * flutter(seconds, 40.0, 0.9) * 0.14
+        strokes.append(later(at, (grain + squeal) * swell(seconds, 0.6) * loud))
+    return muffled(mix(*strokes), 3200.0)
+
+
+def unseen_drag():
+    """Something heavy that does not want to come along."""
+    pulls = []
+    for at, seconds in [(0.0, 0.8), (1.0, 0.7), (1.95, 1.1)]:
+        grain = band_noise(seconds, 60, 420) * 1.6 + band_noise(seconds, 400, 1800) * flutter(seconds, 50.0, 0.9) * 0.8
+        pulls.append(later(at, grain * swell(seconds, 0.7)))
+    return muffled(mix(*pulls), 1300.0)
+
+
+def unseen_knocks():
+    """Three times, and then once more."""
+    knock = mix(punch(0.2, 230, 110, 0.035), crack(0.06, 250, 1700, 0.012) * 0.8, ping(0.2, 310.0, 0.03) * 0.4)
+    dry = mix(knock * 0.8, later(0.34, knock * 0.9), later(0.68, knock), later(1.8, knock * 1.15))
+    return muffled(far_echo(dry, 0.08, 600.0, 0.5), 1700.0)
+
+
+def unseen_door():
+    """A door opens slowly, and falls shut."""
+    seconds = 1.6
+    share = times(seconds) / seconds
+    turn = np.cumsum(np.interp(share, [0.0, 0.35, 0.6, 1.0], [310.0, 460.0, 390.0, 640.0])) / RATE
+    sticks = (1.0 - (np.cumsum(np.interp(share, [0.0, 0.5, 1.0], [26.0, 17.0, 44.0])) / RATE) % 1.0) ** 2.5
+    creak = np.tanh((np.sin(2.0 * np.pi * turn) + 0.6 * np.sin(2.0 * np.pi * turn * 2.63)) * 2.0) * sticks * swell(seconds, 0.5)
+    slam = mix(punch(0.7, 150, 46, 0.1) * 1.3, crack(0.2, 150, 1800, 0.04), echoes(1.4, 0.4) * 0.6)
+    return muffled(mix(creak * 0.5, later(1.75, slam)), 1900.0)
+
+
+def unseen_breath():
+    """Right behind you."""
+    draws = whoosh(0.9, 900, 1700, 1400, width=0.5) * swell(0.9, 0.8) * flutter(0.9, 24.0, 0.4)
+    lets_go = whoosh(1.4, 1300, 700, 380, width=0.6) * envelope(1.4, 0.16, 0.45) * flutter(1.4, 30.0, 0.5)
+    return mix(draws * 0.6, later(1.05, lets_go))
+
+
+def far_phone():
+    """In one of the offices a phone rings, twice. Nobody works there any more."""
+    seconds = 1.4
+    t = times(seconds)
+    hammer = 0.5 + 0.5 * np.sign(np.sin(2.0 * np.pi * 22.0 * t))
+    bell = sum(np.sin(2.0 * np.pi * pitch * t) * loud for pitch, loud in [(1046.0, 1.0), (1318.0, 0.8), (2637.0, 0.3)])
+    one = bell * (0.35 + 0.65 * hammer) * np.minimum(1.0, (seconds - t) / 0.35) * np.minimum(t / 0.01, 1.0)
+    return muffled(far_echo(mix(one, later(2.5, one * 0.9)), 0.12, 700.0, 0.5), 1200.0)
+
+
+def far_chains():
+    """Something swings between the shelves."""
+    links = []
+    for swing in range(4):
+        for number in range(7):
+            at = swing * 0.72 + number * 0.035 * rng.uniform(0.6, 1.5)
+            links.append(later(at, ring(0.3, rng.uniform(1500, 3100), 0.045) * rng.uniform(0.2, 0.8) * (1.0 - swing * 0.18)))
+    return muffled(far_echo(mix(*links), 0.11, 900.0, 0.45), 2600.0)
+
+
+def far_splash():
+    """Something gets into the water, or out of it."""
+    drops = [later(0.35 + rng.uniform(0.0, 1.0), tone(0.12, rng.uniform(500, 900), rng.uniform(900, 1700), 0.03) * envelope(0.12, 0.002, 0.02) * rng.uniform(0.1, 0.4))
+             for _ in range(12)]
+    body = mix(punch(0.4, 130, 60, 0.07) * 0.6, whoosh(1.1, 500, 1500, 700) * envelope(1.1, 0.03, 0.22) * 1.8)
+    return muffled(far_echo(mix(body, *drops), 0.14, 900.0, 0.5), 2200.0)
+
+
+def far_steam():
+    """One of the pipes has had enough."""
+    hiss = band_noise(2.0, 1800, 8000) * np.interp(times(2.0), [0.0, 0.05, 1.1, 2.0], [0.0, 1.0, 0.75, 0.0]) * flutter(2.0, 30.0, 0.3)
+    return muffled(mix(crack(0.08, 300, 3000, 0.012) * 0.8, ring(0.5, 260.0, 0.08) * 0.5, hiss * 1.5), 3400.0)
+
+
+def far_voices():
+    """Too far away to understand, and it may not even be somebody."""
+    words, at = [], 0.0
+    for number in range(11):
+        seconds = rng.uniform(0.12, 0.28)
+        pitch = rng.uniform(500, 1500)
+        words.append(later(at, band_noise(seconds, pitch, pitch * 1.7) * swell(seconds, 0.7) * rng.uniform(0.5, 1.0)))
+        at += seconds * rng.uniform(0.75, 1.15) + (0.4 if number in [3, 7] else 0.0)
+    return muffled(far_echo(mix(*words), 0.16, 900.0, 0.6), 2600.0)
+
+
+def dread_loop():
+    """More of a feeling than a sound: low notes that do not fit together, and high strings far above."""
+    seconds = 8.0
+    t = times(seconds)
+    low = sum(np.sin(2.0 * np.pi * pitch * t + pitch) * loud for pitch, loud in
+        [(55.0, 1.0), (58.25, 0.8), (87.25, 0.5), (92.5, 0.4), (116.5, 0.3), (174.5, 0.2)])
+    high = sum(np.tanh(np.sin(2.0 * np.pi * pitch * t + 0.6 * np.sin(2.0 * np.pi * 5.25 * t)) * 1.5) * loud for pitch, loud in
+        [(622.25, 1.0), (659.25, 1.0), (932.25, 0.5)])
+    return low * 0.25 * flutter(seconds, 0.5, 0.3) + high * flutter(seconds, 1.0, 0.7) * 0.11 + band_noise(seconds, 200, 700) * flutter(seconds, 0.75, 0.8) * 0.25
+
+
+def heartbeat():
+    """Your own."""
+    return mix(punch(0.35, 165, 54, 0.055, 5.0), crack(0.1, 90, 420, 0.02) * 0.6, later(0.23, punch(0.35, 140, 48, 0.045, 5.0) * 0.65))
+
+
+def sting():
+    """It has been there all along."""
+    seconds = 1.7
+    t = times(seconds)
+    strings = sum(np.tanh(np.sin(2.0 * np.pi * np.cumsum(pitch * (1.0 + 0.012 * np.sin(2.0 * np.pi * 6.3 * t + pitch))) / RATE) * 2.0)
+        for pitch in [740.0, 784.0, 1108.7, 1174.7, 1568.0]) * 0.2
+    return mix(strings * envelope(seconds, 0.012, 0.36), punch(0.9, 130, 36, 0.16) * 1.1, band_noise(0.5, 900, 6000) * envelope(0.5, 0.005, 0.09) * 0.7)
+
+
+def cabin_jolts():
+    """Something holds the cabin, and lets go again."""
+    seconds = 0.8
+    turn = np.cumsum(np.interp(times(seconds) / seconds, [0.0, 0.3, 1.0], [1250.0, 1750.0, 820.0])) / RATE
+    screech = np.tanh((np.sin(2.0 * np.pi * turn) + 0.7 * np.sin(2.0 * np.pi * turn * 1.51)) * 2.0) * flutter(seconds, 60.0, 0.8) * envelope(seconds, 0.03, 0.28)
+    return pressed(mix(punch(0.7, 150, 40, 0.12) * 1.4, ring(1.2, 210.0, 0.25), crack(0.3, 200, 3000, 0.05), later(0.1, screech * 0.4),
+        later(0.8, punch(0.4, 130, 50, 0.07) * 0.8), later(0.8, ring(0.8, 260.0, 0.12) * 0.5)), 2.0)
+
+
+def roof_steps():
+    """Something runs over the roof of the cabin, and is gone."""
+    steps = [later(number * 0.13 * rng.uniform(0.85, 1.1), mix(punch(0.16, 170, 80, 0.03) * 0.7, ping(0.3, rng.uniform(300, 420), 0.05) * 0.9,
+        crack(0.05, 400, 2600, 0.008) * 1.2) * rng.uniform(0.6, 1.0)) for number in range(8)]
+    return muffled(mix(*steps, later(1.25, punch(0.5, 120, 44, 0.09) * 0.9), later(1.25, ring(0.7, 190.0, 0.12) * 0.4)), 1900.0)
+
+
+def lamp_bursts():
+    """A tube that has had enough."""
+    shards = [later(0.03 + rng.uniform(0.0, 0.5), ring(0.12, rng.uniform(2800, 5200), 0.02) * rng.uniform(0.1, 0.4)) for _ in range(10)]
+    return mix(crack(0.05, 1500, 12000, 0.005) * 1.6, punch(0.12, 500, 200, 0.02) * 0.6, sparking(0.6, 70, 0.25) * 0.7, *shards)
+
+
+def lamp_loop():
+    """A tube that is not quite right."""
+    seconds = 1.0
+    gate = 0.6 + 0.4 * (flutter(seconds, 18.0, 1.0) > 0.35)
+    return (buzzing(seconds, 0.9) * 0.4 + band_noise(seconds, 2500, 8000) * 0.12) * gate
+
+
+def air_offices():
+    """A fan that still runs somewhere, and tubes that hum."""
+    seconds = 6.0
+    t = times(seconds)
+    hum = sum(np.sin(2.0 * np.pi * pitch * t + pitch) * loud for pitch, loud in [(100.0, 1.0), (200.0, 0.5), (300.0, 0.2), (117.5, 0.5)])
+    return hum * 0.1 + band_noise(seconds, 110, 800) * flutter(seconds, 1.5, 0.35) + band_noise(seconds, 2200, 5200) * flutter(seconds, 9.0, 0.6) * 0.06
+
+
+def air_storage():
+    """Wind that gets in somewhere, and steel that gives a little."""
+    seconds = 7.0
+    out = band_noise(seconds, 160, 620) * flutter(seconds, 0.6, 0.85) * 1.3 + band_noise(seconds, 50, 170) * flutter(seconds, 0.7, 0.4)
+    for at, pitch in [(1.4, 220.0), (4.9, 174.0)]:
+        out += around(seconds, muffled(ring(1.6, pitch, 0.3) * envelope(1.6, 0.25, 0.4), 900.0) * 0.5, at)
+    return out
+
+
+def air_baths():
+    """Drops that fall into the dark, each with its own echo."""
+    seconds = 7.0
+    out = band_noise(seconds, 90, 460) * flutter(seconds, 0.8, 0.4) * 0.5
+    for number in range(11):
+        pitch = rng.uniform(620, 1500)
+        drop = tone(0.16, pitch * 0.7, pitch * 1.25, 0.03) * envelope(0.16, 0.0015, 0.022) * rng.uniform(0.25, 0.9)
+        wet = mix(drop, later(0.13, muffled(drop, 1400.0) * 0.45), later(0.31, muffled(drop, 1000.0) * 0.25), later(0.55, muffled(drop, 700.0) * 0.15))
+        out += around(seconds, wet, (number + rng.random()) * seconds / 11.0)
+    return out
+
+
+def air_boilers():
+    """Fire behind steel, and steam that looks for a way out."""
+    seconds = 7.0
+    out = band_noise(seconds, 35, 210) * flutter(seconds, 2.0, 0.4) * 1.7 + band_noise(seconds, 210, 900) * flutter(seconds, 7.0, 0.7) * 0.35
+    for at, long, loud in [(0.8, 1.6, 0.9), (3.7, 0.9, 0.6), (5.4, 1.3, 0.8)]:
+        out += around(seconds, band_noise(long, 1700, 6500) * swell(long, 1.3) * loud, at)
+    return out
+
+
+def air_foundations():
+    """The deepest wind there is, and it almost sings."""
+    seconds = 8.0
+    t = times(seconds)
+    out = band_noise(seconds, 40, 190) * flutter(seconds, 0.6, 0.5) * 1.2
+    for pitch, turns, loud in [(196.0, 1, 0.5), (233.0, 2, 0.35), (311.0, 1, 0.25)]:
+        bend = np.cumsum(pitch + pitch * 0.035 * np.sin(2.0 * np.pi * turns * t / seconds)) / RATE
+        out += (np.sin(2.0 * np.pi * bend) * 0.4 + band_noise(seconds, pitch * 0.92, pitch * 1.08) * 0.8) * flutter(seconds, 0.9, 0.95) ** 2 * loud
+    return out
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -1668,6 +1981,12 @@ if __name__ == "__main__":
         crawler_loop, crawler_screech, monster_dies, statue_loop, statue_strike,
         thrower_loop, thrower_rips, head_flies, head_bursts, brute_roars, brute_step, brute_crash,
         giant_stomp, giant_groan, giant_beam_loop, giant_dies, got_up, went_down, ammo_box,
+        fuse_beep, fuse_up, fuse_down, fuse_in, generator_starts, generator_on, generator_runs,
+        breaker_on, breaker_off, breaker_tick, siren_loop,
+        unseen_steps, unseen_scratches, unseen_drag, unseen_knocks, unseen_door, unseen_breath,
+        far_phone, far_chains, far_splash, far_steam, far_voices, dread_loop, heartbeat, sting,
+        cabin_jolts, roof_steps, lamp_bursts, lamp_loop,
+        air_offices, air_storage, air_baths, air_boilers, air_foundations,
     ]):
         if make:
             save_changed(make, seed)

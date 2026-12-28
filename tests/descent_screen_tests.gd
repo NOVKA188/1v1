@@ -1,31 +1,36 @@
-extends "res://tests/fight_case.gd"
+extends "res://tests/descent_case.gd"
 ## What the screen, the board and the menu show on the floors below, and what there is to hear.
-
-const Phase := Descent.Phase
-
-var _game: Variant
-var _player: Variant
-var _settings: Variant
-var _descent: Descent
-
-
-func prepare() -> void:
-	await super()
-	_settings = tree.root.get_node("Settings")
-	_settings.rules.mode = MatchRules.Mode.DESCENT
-	_game = load("res://scenes/main.tscn").instantiate()
-	stage.add_child(_game)
-	_player = _game.get_node("Player")
-	_descent = _game.descent
-	await _wait(0.1)
 
 
 func test_the_name_of_a_floor_is_there_for_a_moment() -> void:
 	await _start_floor(2)
-	_check(_banner().visible and _banner_says() == ["Floor 2", "Storage"], "when the gate opens (%s)" % [_banner_says()])
+	_check(_banner().visible and _banner_says() == ["Floor 2", "Storage\n" + _descent.errand.orders()], "when the gate opens (%s)" % [_banner_says()])
 	await _wait(3.5)
 	_check(not _banner().visible, "and then nothing is in the way")
-	_check(_goal().begins_with("Floor 2\n") and _goal().ends_with(" left"), "at the top it says what is left to do (%s)" % _goal())
+	_check(_goal() == "Floor 2\n" + _descent.errand.what_to_do(), "at the top it says what is left to do (%s)" % _goal())
+	_finish_errand()
+	await _wait(0.1)
+	_check(_banner().visible and _banner_says()[0] == "Run", "in the end nobody has to read much (%s)" % [_banner_says()])
+	_check(_goal() == "Floor 2\nThe elevator starts in 20", "and sees how long it takes (%s)" % _goal())
+
+
+func test_with_both_hands_full_there_is_nothing_to_aim_with() -> void:
+	await _start_floor(1)
+	_player.guns.current = RIFLE
+	await _wait(0.1)
+	var hud: Node = _game.get_node("Hud")
+	var gun_name: Label = hud.find_child("GunName", true, false)
+	var rows: Array = hud.get_node("Screen/Guns/List")._rows
+	var lit := func() -> int: return rows.filter(func(row: Array) -> bool: return row[0].modulate == Color.WHITE and row[0].visible).size()
+	var crosshair: Variant = hud.find_child("Crosshair", true, false)
+	_check(crosshair.has_dot() and lit.call() == 1 and gun_name.text == "Rifle", "with a gun there is a dot (%s)" % gun_name.text)
+	_player.burden = Burden.new()
+	await _wait(0.1)
+	_check(not crosshair.has_dot() and lit.call() == 0 and gun_name.text == "Fuse", "with a fuse there is not (%s)" % gun_name.text)
+	_check(not hud.find_child("Reserve", true, false).visible and hud.find_child("Shots", true, false).self_modulate.a == 0.0, "and no shots to count")
+	_player.burden = null
+	await _wait(0.1)
+	_check(crosshair.has_dot() and lit.call() == 1, "then it is back")
 
 
 func test_you_see_all_the_shots_that_you_have() -> void:
@@ -83,9 +88,15 @@ func test_you_see_the_way_back_to_the_elevator() -> void:
 	_player.put_at(_descent.plan.entry().middle)
 	await _wait(0.1)
 	_check(_ways().spots.is_empty(), "not while there is something to do")
-	_descent._find_it_clear()
+	_player.burden = Burden.new()
 	await _wait(0.1)
-	_check(_ways().spots.size() == 1 and _ways().spots[0].who == null, "but as soon as all of them are gone")
+	_check(_ways().spots.size() == 1 and _ways().spots[0].who == null, "unless you have something that belongs there")
+	_player.burden = null
+	await _wait(0.1)
+	_check(_ways().spots.is_empty(), "and not any more after that")
+	_finish_errand()
+	await _wait(0.1)
+	_check(_ways().spots.size() == 1 and _ways().spots[0].who == null, "but once all of it is done")
 	_player.put_at(Vector3(0.0, 0.1, 0.0))
 	await _wait(0.1)
 	_check(_ways().spots.is_empty(), "until you are on board")
@@ -145,6 +156,9 @@ func test_the_board_has_a_map_of_the_rooms_that_you_have_been_in() -> void:
 	_check(cabin_spot.y > entry_spot.y and absf(cabin_spot.x - entry_spot.x) < 0.1, "the elevator is below the first room")
 	for room in _descent.plan.rooms:
 		_check(Rect2(Vector2.ZERO, board._map.get_combined_minimum_size()).has_point(board._map.spot_of(room.middle)), "all of them fit on it")
+	_check(board._map.marks().size() == _descent.errand.chores.size(), "where there is something to do is marked from the start")
+	_finish_errand()
+	_check(board._map.marks().all(func(chore: Chore) -> bool: return not chore is Fuse), "and a fuse that is in its box is not")
 	_descent.go_down_to(2, 1)
 	_check(_descent.seen.is_empty(), "the next floor is a new one")
 	await _start_floor(FloorPlan.FLOORS + 1)
@@ -239,39 +253,6 @@ func _groan_of(who: Monster) -> AudioStreamPlayer3D:
 
 
 # --- Helpers --------------------------------------------------------------
-
-
-func _start_floor(number: int) -> void:
-	_game.restart()
-	if number > 1:
-		_descent.go_down_to(number, 1)
-	_descent.elevator.ride(0.05)
-	while _descent.phase == Phase.RIDE:
-		await _physics_ticks(1)
-	await _physics_ticks(2)
-	# Nobody who lives there gets in the way.
-	_descent.lair._is_open = false
-
-
-func _with_a_friend() -> Fighter:
-	var friend: Node3D = preload("res://scenes/bot.tscn").instantiate()
-	friend.set_script(Dummy)
-	_game._add(friend, 1)
-	await _start_floor(1)
-	return friend
-
-
-func _kill(who: Fighter) -> void:
-	who.take(_bite(who, 1000.0))
-
-
-func _bite(who: Fighter, amount: float) -> Hit:
-	var hit := Hit.new()
-	hit.shooter = who
-	hit.amount = amount
-	hit.from = who.position + Vector3.FORWARD
-	hit.monster = MonsterKind.CRAWLER
-	return hit
 
 
 func _ways() -> Variant:

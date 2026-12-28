@@ -12,9 +12,8 @@ const CURVE := 0.75
 ## The same in the hall at the bottom, where somebody big has to be seen from far away.
 const FROM_BELOW := 3.0
 const TO_BELOW := 40.0
-## Once nobody is left, it lifts until you can see this far, in so many seconds, because everybody
-## has to find the way back.
-const LIFTS_TO := 36.0
+## Once the biggest of them is dead, it lifts until you can see this far, in so many seconds.
+const LIFTS_TO := 70.0
 const LIFTS_FOR := 3.0
 ## From this far away not even eyes can be seen any more.
 const HIDES := 16.0
@@ -38,7 +37,7 @@ var built: BuiltFloor:
 			_spread()
 ## The light that you carry.
 var torch: Torch
-## Nobody is left on this floor.
+## There is nobody left to be afraid of.
 var lifts := false
 
 var _air: Environment
@@ -93,7 +92,7 @@ func _process(delta: float) -> void:
 	_look_through(camera)
 	global_position = camera.global_position
 	if lifts:
-		_air.fog_depth_end = move_toward(_air.fog_depth_end, maxf(LIFTS_TO, _reach()), (LIFTS_TO - TO) / LIFTS_FOR * delta)
+		_air.fog_depth_end = move_toward(_air.fog_depth_end, LIFTS_TO, (LIFTS_TO - TO_BELOW) / LIFTS_FOR * delta)
 	_backdrop.scale = Vector3.ONE * (_air.fog_depth_end + BEYOND * 0.5)
 	_light = lerpf(_light, built.light_at(global_position), 1.0 - exp(-PACE * delta))
 	var color := built.plan.theme.fog * lerpf(DARK, LIT, _light)

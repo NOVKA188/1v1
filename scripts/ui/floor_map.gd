@@ -1,8 +1,9 @@
 class_name FloorMap
 extends Control
 ## The rooms of a floor below that any of you have been in, seen from above, with what still lies
-## in them. A bright end is a door that nobody has gone through yet. It is drawn in metres, and
-## the way ahead of the elevator is up.
+## in them. A bright end is a door that nobody has gone through yet. Where there is something to do
+## is marked from the start, but not how to get there. It is drawn in metres, and the way ahead of
+## the elevator is up.
 
 ## Pixels for each metre.
 const SCALE := 3.0
@@ -15,6 +16,9 @@ const BEHIND := WALL.y + 1.6
 const BULLET := Vector2(1.7, 3.2)
 const CROSS := Vector2(1.3, 3.8)
 const FRIEND := 1.7
+## What there is to do, from its middle to each of its tips.
+const MARK := 3.4
+const DONE := 2.2
 ## You, from your middle to the tip, and what is around it.
 const TIP := 3.0
 const EDGE := 0.9
@@ -39,6 +43,11 @@ func spot_of(at: Vector3) -> Vector2:
 	return _corner() + _flat(at) * SCALE
 
 
+## What there is to do somewhere on this floor, or was. Nobody needs to know where a fuse was.
+func marks() -> Array[Chore]:
+	return _descent.errand.chores.filter(func(chore: Chore) -> bool: return not (chore is Fuse and chore.is_done()))
+
+
 ## Where the middle of the elevator would be if it were drawn there.
 func _corner() -> Vector2:
 	var aside := maxf(size.x - custom_minimum_size.x, 0.0) * 0.5
@@ -60,6 +69,8 @@ func _draw() -> void:
 	for box in _descent.built.supplies:
 		if box.is_there() and _descent.seen.has(_descent.plan.room_at(box.position)):
 			_draw_box(_flat(box.position), box.kind)
+	for chore in marks():
+		_draw_mark(_flat(chore.position), chore.is_done())
 	for who in _descent.everybody():
 		if who != _you:
 			draw_circle(_flat(who.position), FRIEND + EDGE * 0.6, SHADE)
@@ -97,6 +108,15 @@ func _draw_box(at: Vector2, kind: FloorPlan.Supply) -> void:
 	else:
 		_draw_square(at, CROSS, Color.WHITE)
 		_draw_square(at, Vector2(CROSS.y, CROSS.x), Color.WHITE)
+
+
+func _draw_mark(at: Vector2, is_done: bool) -> void:
+	var tip := DONE if is_done else MARK
+	for edge: float in [EDGE, 0.0]:
+		var points := PackedVector2Array()
+		for way: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			points.append(at + way * (tip + edge))
+		draw_colored_polygon(points, SHADE if edge > 0.0 else Chore.READY if is_done else Chore.TO_DO)
 
 
 ## With a tip that shows where you look.

@@ -26,10 +26,12 @@ func _floors(number: int) -> Array[FloorPlan]:
 func _describe(plan: FloorPlan) -> Array:
 	var found: Array = [plan.area, plan._heights]
 	for room in plan.rooms:
-		found.append([room.place, room.kind, room.lamp, room.doors, room.pieces.map(func(piece: RoomPiece) -> Array:
+		found.append([room.place, room.kind, room.lamp, room.part, room.doors, room.pieces.map(func(piece: RoomPiece) -> Array:
 				return [piece.at, piece.size, piece.turns, piece.paint])])
 	for spot: FloorPlan.Spot in plan.monsters + plan.supplies:
-		found.append([spot.kind, spot.at, spot.comes_later])
+		found.append([spot.kind, spot.at, spot.wave])
+	for job in plan.errand.jobs:
+		found.append([job.kind, job.at, job.into])
 	return found
 
 
@@ -200,7 +202,7 @@ func test_they_are_spread_over_the_whole_floor() -> void:
 			continue
 		var inhabited: Dictionary[RoomPlan, int] = {}
 		for spot in plan.monsters:
-			if not spot.comes_later:
+			if spot.wave == 0:
 				var room := plan.room_at(spot.at)
 				inhabited[room] = inhabited.get(room, 0) + 1
 		_check(inhabited.size() >= 4, "%d rooms with somebody on floor %d" % [inhabited.size(), plan.number])
@@ -210,10 +212,3 @@ func test_they_are_spread_over_the_whole_floor() -> void:
 func test_there_are_never_too_many_of_them() -> void:
 	for number in range(1, FloorPlan.FLOORS + 1):
 		_check(FloorPlan.of(2, number, 5, 1.35).monsters.size() <= FloorPlan.MOST + 2, "floor %d is not too full" % number)
-
-
-func test_some_of_them_come_later() -> void:
-	for number in range(1, FloorPlan.FLOORS + 1):
-		var plan := FloorPlan.of(5, number)
-		var later := plan.monsters.filter(func(spot: FloorPlan.Spot) -> bool: return spot.comes_later).size()
-		_check(later >= 1 and later < plan.monsters.size() / 2, "%d of %d come later" % [later, plan.monsters.size()])
