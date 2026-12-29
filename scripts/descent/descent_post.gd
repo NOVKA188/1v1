@@ -122,26 +122,29 @@ func _on_turned(to: Descent.Phase) -> void:
 		said.emit(_descent.number, Tell.WORD, _word())
 
 
+## A floor goes on for a moment while the elevator already leaves it, and most of its monsters fall
+## with it right then. So the others hear on which floor it was, or they would miss the ones with the
+## same numbers on the next one.
 func _on_dug(lair: Lair) -> void:
-	lair.burst.connect(func(number: int, by: Fighter, at: Vector3) -> void:
-		done.emit(by, _descent.number, Tell.BURST, [number, at]))
+	var here := lair.plan.number
+	lair.burst.connect(func(number: int, by: Fighter, at: Vector3) -> void: done.emit(by, here, Tell.BURST, [number, at]))
 	if _is_host:
-		_descent.errand.changed.connect(func() -> void: said.emit(_descent.number, Tell.ERRAND, _errand()))
-		_descent.collapse.went_on.connect(func(cracked: int, fallen: int) -> void: said.emit(_descent.number, Tell.RIFT, [cracked, fallen]))
-		lair.stirred.connect(func(who: Fighter, from: Vector3) -> void: said.emit(_descent.number, Tell.BENEATH, [who.seat, from]))
-		lair.ambushed.connect(func() -> void: said.emit(_descent.number, Tell.DARK, []))
+		_descent.errand.changed.connect(func() -> void: said.emit(here, Tell.ERRAND, _errand()))
+		_descent.collapse.went_on.connect(func(cracked: int, fallen: int) -> void: said.emit(here, Tell.RIFT, [cracked, fallen]))
+		lair.stirred.connect(func(who: Fighter, from: Vector3) -> void: said.emit(here, Tell.BENEATH, [who.seat, from]))
+		lair.ambushed.connect(func() -> void: said.emit(here, Tell.DARK, []))
 		lair.threw.connect(func(number: int, from: Vector3, velocity: Vector3) -> void:
-			said.emit(_descent.number, Tell.HEAD, [number, from, velocity]))
+			said.emit(here, Tell.HEAD, [number, from, velocity]))
 	else:
-		_descent.errand.asked.connect(func(who: Fighter) -> void: done.emit(who, _descent.number, Tell.LET_GO, []))
+		_descent.errand.asked.connect(func(who: Fighter) -> void: done.emit(who, here, Tell.LET_GO, []))
 		lair.wounded.connect(func(who: Monster, hit: Hit) -> void:
-			done.emit(hit.shooter, _descent.number, Tell.WOUND,
+			done.emit(hit.shooter, here, Tell.WOUND,
 					[who.number, _cause(hit), hit.amount, hit.is_special, hit.push, hit.from]))
 
 
 func _on_slain(who: Monster, hit: Hit) -> void:
 	var by := hit.shooter if hit and is_instance_valid(hit.shooter) else null
-	said.emit(_descent.number, Tell.SLAIN, [who.number, by.seat if by else -1, _cause(hit) if by else Hit.NOTHING,
+	said.emit(who.lair.plan.number, Tell.SLAIN, [who.number, by.seat if by else -1, _cause(hit) if by else Hit.NOTHING,
 			hit.push if by else Vector3.ZERO, hit.from if by else Vector3.ZERO, by != null and hit.is_special])
 
 
@@ -166,14 +169,14 @@ func hear_host(floor_number: int, what: int, rest: Array) -> void:
 		word.time = rest[5]
 		word.fallen = maxi(rest[6], 0)
 		_descent.hear(word)
+	if what == Tell.SLAIN:
+		var by: Fighter = _fighter_at.call(rest[1])
+		_descent.hear_of_end(floor_number, rest[0], _hit(by, rest[2], rest[3], rest[4], rest[5]) if by else null)
 	if floor_number != _descent.number:
 		return
 	match what:
 		Tell.SO_FAR:
 			_descent.hear_what_is_gone(rest[0], rest[1])
-		Tell.SLAIN:
-			var by: Fighter = _fighter_at.call(rest[1])
-			_descent.hear_of_end(rest[0], _hit(by, rest[2], rest[3], rest[4], rest[5]) if by else null)
 		Tell.DARK:
 			_descent.go_dark()
 		Tell.HEAD when _descent.lair:

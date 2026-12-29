@@ -526,12 +526,14 @@ func hear_what_is_gone(monsters: PackedInt32Array, boxes: PackedInt32Array) -> v
 	_taken = boxes
 
 
-## A monster fell in the host's game. The hit is null if nobody did it.
-func hear_of_end(id: int, hit: Hit) -> void:
-	var one: Monster = lair.monsters.get(id) if lair else null
+## A monster fell in the host's game, perhaps behind the elevator that has just left. The hit is null
+## if nobody did it.
+func hear_of_end(floor_number: int, id: int, hit: Hit) -> void:
+	var one: Monster = lair.monsters.get(id) if lair and lair.plan.number == floor_number else null
 	if one and not one.down:
 		one.die(hit)
-	_gone[id] = true
+	if floor_number == number:
+		_gone[id] = true
 
 
 ## Somebody in another game has hit a monster.

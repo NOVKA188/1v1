@@ -251,6 +251,29 @@ func test_something_goes_by_below_in_both_games() -> void:
 	await _come_back()
 
 
+func test_what_falls_behind_the_elevator_is_not_missing_on_the_next_floor() -> void:
+	await _go_below(true)
+	await _arrive()
+	var old := _descent.lair
+	_descent.go_down_to(2, 2)
+	_heard.clear()
+	old.forget(old.monsters[0])
+	old.monsters[1].die(null)
+	old.ambushed.emit()
+	old.threw.emit(1, Vector3.ZERO, Vector3.UP)
+	old.stirred.emit(_player, Vector3.ZERO)
+	_descent.errand.changed.emit()
+	_descent.collapse.went_on.emit(1, 1)
+	await _wait(0.1)
+	var told := _told(_say.BELOW).filter(func(message: Array) -> bool: return message[3] != Tell.WORD)
+	var kinds := {}
+	for message: Array in told:
+		kinds[message[3]] = true
+	_check(kinds.size() == 6, "they still hear of all that (%s)" % [kinds.keys()])
+	_check(told.all(func(message: Array) -> bool: return message[2] == 1), "but it happened on the first floor (%s)" % [told])
+	await _come_back()
+
+
 func test_you_help_a_friend_up() -> void:
 	await _go_below(true)
 	await _arrive()
@@ -387,6 +410,32 @@ func test_a_guest_tells_what_they_hit() -> void:
 	_tell_below(Tell.SLAIN, [one.number, _here, RIFLE, Vector3.FORWARD, Vector3.ZERO, false])
 	await _wait(0.1)
 	_check(kills.size() == 1 and kills[0] == one and one.down, "and the host says when it was yours")
+	await _come_back()
+
+
+func test_a_shot_out_of_the_closing_gate_hurts_nobody_on_the_next_floor() -> void:
+	await _go_below(false)
+	_tell_word(Phase.RIDE)
+	await _wait(0.1)
+	await _arrive()
+	_tell_word(Phase.RIDE, 2)
+	await _wait(0.1)
+	_check(_descent.number == 2 and _descent.lair.plan.number == 1, "the old floor is still there while the gate shuts")
+	var hit := Hit.new()
+	hit.shooter = _player
+	_descent.lair.wounded.emit(_descent.lair.monsters[0], hit)
+	_descent.lair.burst.emit(1, _player, Vector3.ZERO)
+	await _wait(0.1)
+	var told := _told(_say.BELOW_BY)
+	_check(told.size() == 2 and told.all(func(message: Array) -> bool: return message[3] == 1), "the host hears where that was (%s)" % [told])
+	var last_one := _descent.lair.monsters[3]
+	_tell_below(Tell.SLAIN, [3, _there, RIFLE, Vector3.ZERO, Vector3.ZERO, false], 1)
+	_tell_below(Tell.SLAIN, [2, _there, RIFLE, Vector3.ZERO, Vector3.ZERO, false], 2)
+	await _wait(0.1)
+	_check(last_one.down and not _descent.lair.monsters[2].down, "whoever gets somebody up there still gets them")
+	await _arrive()
+	_check(_descent.lair.monsters.has(3) and not _descent.lair.monsters.has(2), "and down here, only those are missing who fell here")
+	_check(_descent.lair.left() == _descent.plan.monsters.size() - 1, "and nobody else")
 	await _come_back()
 
 

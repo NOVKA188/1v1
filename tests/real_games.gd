@@ -306,6 +306,9 @@ func _hunt(tick: int) -> void:
 	for i in KEYS.size():
 		_hold(KEYS[i], tick % 960 == i * 240)
 	_hold("reload", tick % 480 == 470)
+	if descent.is_run():
+		_run()
+		return
 	var prey := _closest_monster()
 	var fallen: Array = _game.others().filter(func(who: Variant) -> bool: return who.down)
 	var goal := descent.rescue.place_of(fallen[0]) if fallen else _next_place(prey)
@@ -318,14 +321,24 @@ func _hunt(tick: int) -> void:
 			_hold("move_left", tick % 160 < 80)
 			_hold("move_right", tick % 160 >= 80)
 		_hold("fire", tick % 200 < 170)
-	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
 	_player.pitch = lerpf(_player.pitch, asin(there.normalized().y) if Input.is_action_pressed("fire") else 0.0, 0.2)
-	_hold("move_forward", Vector2(there.x, there.z).length() > gap)
+	_go(there, gap)
 	_hold("jump", tick % 240 < 12)
 
 
-## In the end the elevator. Until then the host looks for monsters, and everybody else does what
-## there is to do.
+func _go(there: Vector3, gap: float) -> void:
+	_player.yaw = lerp_angle(_player.yaw, atan2(-there.x, -there.z), 0.2)
+	_hold("move_forward", Vector2(there.x, there.z).length() > gap)
+
+
+## The floor falls right behind them, so nothing else matters. If a monster got both of them here, a
+## new run would begin, and nobody would see how this one ends.
+func _run() -> void:
+	_player.health = _player.most_health()
+	_go(_next_corner(Vector3.ZERO) - _player.eyes(), 0.6)
+
+
+## The host looks for monsters, and everybody else does what there is to do.
 func _next_place(prey: Monster) -> Vector3:
 	var descent: Descent = _game.descent
 	if _player.burden:

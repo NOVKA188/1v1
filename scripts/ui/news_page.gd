@@ -10,6 +10,7 @@ const NEWS := {
 		["If you dare", "Some holes down there are not as empty as they look. Step closer and see for yourself"],
 		["Listen", "On each floor there is one room that you hear before you find it"],
 		["None of it hurts you", "That does not make it better"],
+		["With friends", "After the run to the elevator, a friend could no longer see a few monsters on the next floor. Now everybody sees all of them"],
 	],
 	"0.35.0": [
 		["You are very small", "Something in the descent is far bigger than the Giant. Nobody has ever seen all of it"],
