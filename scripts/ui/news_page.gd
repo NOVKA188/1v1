@@ -1,99 +1,29 @@
 extends ChapterPage
 ## The page of the menu that tells what each version has brought. The menu opens it by
-## itself when you play a new one for the first time.
+## itself when you play a new one for the first time and there is something to tell.
 
-## The latest version comes first. A test makes sure that none goes out without its news.
+## The latest version comes first. A test makes sure that none goes out without its news. What is
+## new in the descent stays hidden, so a version that changes nothing else has an empty list.
 const NEWS := {
-	"0.36.0": [
-		["Was that chair here before?", "Rooms in the descent do not always stay as you left them. Turn around now and then"],
-		["Ask your friends", "They may not see what you see"],
-		["If you dare", "Some holes down there are not as empty as they look. Step closer and see for yourself"],
-		["Listen", "On each floor there is one room that you hear before you find it"],
-		["None of it hurts you", "That does not make it better"],
-		["With friends", "After the run to the elevator, a friend could no longer see a few monsters on the next floor. Now everybody sees all of them"],
-	],
-	"0.35.0": [
-		["You are very small", "Something in the descent is far bigger than the Giant. Nobody has ever seen all of it"],
-		["When the lamps fail", "Now and then everything down there falls silent, and even the monsters do not dare to move. Better do not shoot then"],
-		["One ride takes longer", "Once in each run. Look outside"],
-		["After the Giant", "It is not over yet when it falls"],
-		["Nobody gets hurt by it", "You are far too small for that"],
-	],
-	"0.34.0": [
-		["Every room was something once", "You no longer walk through empty rooms in the descent, but through offices and kitchens, past containers and shelves, and through showers, furnaces and worse"],
-		["Plates above the doors", "They tell what is behind a door. The room that you are in stands below the small map, so you can tell a friend where you are"],
-		["Watch your step", "Some rooms have deep water, melted iron or nothing at all where there should be ground. Whoever falls in is down"],
-		["Somebody was here before you", "They have written on more walls now, and some rooms show what they were up to. Nobody tells you more than that"],
-		["The deeper you get", "The less it looks like a place that anybody has built"],
-	],
-	"0.33.0": [
-		["The main switch", "The last thing to do on each floor of the descent is now far from the elevator. A sign shows where, and together you are faster"],
-		["Then run", "The floor falls away behind you, one room after the other. It is 13 rooms to the elevator on the first floor, and up to 26 on the fifth"],
-		["Green arrows", "They show the way on the ground, and so does a line on the map"],
-		["Nobody waits at the elevator", "Whatever wakes up comes after you instead. The elevator leaves as soon as everybody who can stand is on board"],
-		["If you fall", "You lie in the next room that is still there. Alone, you get up by yourself once on each floor"],
-		["Do not look down", "Just run"],
-	],
-	"0.32.1": [
-		["Quiet doors", "Doors in the descent no longer rattle and ring. You hear a soft scrape in your own room and the next one, and nothing when you only brush past"],
-		["Calm fuses", "A fuse hums softly instead of beeping, less often, and only until you see it"],
-		["Silent moves", "Down there, jumps, slides and dashes make no sound any more, and neither does a kill. You hear your steps, and whatever else is there"],
-		["Darker", "All floors are darker now, the first three most of all. Brighter or darker still: Dark floors on the page Graphics"],
-		["A map in the corner", "It is always there and fills in as you explore. Light rooms have power, a bright end is a door that nobody has gone through yet, and {scores} still shows the big one"],
-	],
-	"0.32.0": [
-		["You are being followed", "From the second floor of the descent on, somebody tall stands in the dark and watches whoever is most alone. When your light flickers, it is close"],
-		["Do not stare", "Look away again, and it is gone for a while. Stare at it or shoot at it, and it comes for you"],
-		["It hates the light", "Nothing kills it. But it never goes where a lamp works, and enough shots or a hard strike in its back drive it off"],
-		["The siren", "From the third floor on, no lamp helps you any more once everything is done. Run"],
-		["Time to breathe", "When it gets really bad, nobody else comes by themselves until you have calmed down. Then it begins again"],
-	],
-	"0.31.0": [
-		["Darker", "Away from the lamps of the descent, your flashlight is all you have. Even your gun gets as dark as the room, and each shot lights it up for a moment"],
-		["Somebody was here before you", "They left words on the walls, and some of them are still there. Have a look at what lies next to them"],
-		["Stone or not", "More statues stand around now. Many are only made of stone, but nobody can tell by looking"],
-		["Listen", "The floors echo, each in its own way, and your heart tells you how bad it is. Not everything that you hear is there"],
-		["Lamps", "Some swing, some buzz, and some do not last"],
-		["The way down", "Only the first ride is always calm. But nobody gets hurt before the gate opens"],
-	],
-	"0.30.0": [
-		["Bring the power back", "The descent is no longer about killing everybody. The elevator is dead when you get there. Carry fuses to it, start generators, or throw all breakers in one go"],
-		["Something is coming", "Each thing that is done lights some rooms again. But first all lamps go out, and somebody else is on their way to you"],
-		["Run", "Once everything is done, the siren goes off, all light turns red, and all of them wake up. The elevator needs 20 seconds to start"],
-		["Both hands", "Whoever carries a fuse has no gun. A click puts it down"],
-		["Heavy doors", "Without power you have to lift them, and you never know what is behind one. Whatever is after you has to lift them, too"],
-		["You have to find it", "One cable shows the way to the closest thing. For the rest, listen and look around. {scores} shows what you have found"],
-		["Do not wait", "If nothing gets done for 80 seconds, a few of them find you"],
-	],
+	"0.36.1": [],
+	"0.36.0": [],
+	"0.35.0": [],
+	"0.34.0": [],
+	"0.33.0": [],
+	"0.32.1": [],
+	"0.32.0": [],
+	"0.31.0": [],
+	"0.30.0": [],
 	"0.29.2": [
 		["No more waiting for the next shell", "Click while you load the shotgun or a launcher, and what is already in it goes off at once"],
 		["No shots you did not want", "A click while nothing is in it yet is forgotten, so it no longer fires later by itself"],
 	],
 	"0.29.1": [
-		["Quiet once they are dead", "A monster in the descent makes no sound any more from the moment it dies. And once a floor is clear, nothing groans far away"],
-		["No more hitches", "With Low or Medium on the page Graphics, the picture no longer stops for a moment when something down there comes into view for the first time"],
 		["In a corner", "If you die in a corner, your view no longer ends up right inside what is left of you"],
 	],
-	"0.29.0": [
-		["Much bigger floors", "A floor of the descent now has three times as many rooms, with hallways in between, and the way winds around"],
-		["Fog", "You no longer see from one end to the other. First there are only eyes, or a head that shines. Once nobody is left, the fog lifts, so you find the way back"],
-		["Not all of them at once", "Noise only gets through doors now, so a shot wakes those close by and nobody else. They go to where it came from and have a look"],
-		["They can lose you", "Get out of sight, and they search the last place where they saw you. From floor 2 on, some never sleep and walk around"],
-		["A map", "Hold {scores} to see the rooms that any of you have been in, and what still lies there"],
-		["Listen", "What groans far away is where the closest of them is"],
-		["More to find", "There are more boxes on each floor, and a hit takes a little less from you"],
-	],
-	"0.28.1": [
-		["The elevator", "In a descent it no longer waits for ever for somebody who is away. With half of you on board it leaves after 30 seconds, and nobody stays behind"],
-		["The Giant", "The picture no longer stops for a moment when it stomps for the first time"],
-	],
+	"0.29.0": [],
+	"0.28.1": [],
 	"0.28.0": [
-		["Descent", "A new mode on the page Match, alone or with up to four friends, all on the same side. An elevator takes you down into the dark. Clear five floors, which are different in every run, and get past the Giant at the bottom"],
-		["Shots run out", "You only have what you carry. Golden bullets and white crosses lie in the rooms, and each of them is there only once"],
-		["Help each other up", "Whoever has no health left is down, but not lost. Stand in their ring for 3 seconds. Alone, you get up by yourself once on each floor"],
-		["Four of them live there", "The Crawler screeches before it leaps. The Statue only moves while nobody looks at it. The Thrower throws its own shining head, and a bat sends it back. The Brute runs straight ahead until a wall stops it"],
-		["The Giant", "Jump over its wave, hide behind a post from its light, and hit it in the back"],
-		["How hard it is", "Opponent on the page Match says how many there are and how much they hurt"],
 		["Accuracy", "A blast that hurts several at once now counts as one shot that hit, in every mode"],
 	],
 	"0.27.0": [
@@ -263,7 +193,7 @@ const NEWS := {
 	],
 }
 
-## The versions you have not read about yet.
+## The versions you have not read about yet, if they have something to tell.
 var missed: Array = []
 
 
@@ -272,9 +202,14 @@ func _init() -> void:
 	name = "News"
 	var versions := NEWS.keys()
 	missed = versions.slice(0, versions.find(Settings.news_read)) if Settings.news_read in versions else versions
-	for version: String in versions:
+	missed = missed.filter(_tells)
+	for version: String in versions.filter(_tells):
 		var top := _add_chapter("Version %s" % version, NEWS[version])
 		if version in missed:
 			var mark := _label("New")
 			mark.theme_type_variation = &"Key"
 			top.add_child(mark)
+
+
+func _tells(version: String) -> bool:
+	return NEWS[version].size() > 0

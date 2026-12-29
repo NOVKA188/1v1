@@ -18,7 +18,8 @@ to see, and watch your matches again afterwards.
 `Update` gets the newest version if you do not have it yet, and then starts the game.
 So start it that way every time, and you are always up to date. Your settings stay, and
 the menu shows which version you have. Without internet, `1v1.exe` starts the game, too.
-After an update, the game first tells you what is new. The News page keeps that.
+After an update, the game first tells you what is new, apart from the descent. The News
+page keeps that.
 
 You can also open this whole project in Godot 4.8 and press F5.
 
@@ -762,8 +763,9 @@ Add `-- slide` to the first line to run only the tests with "slide" in their nam
 
 The second line builds the game into `build` and packs what players load into `release`.
 To publish a new version, raise `config/version` in `project.godot` first and write its
-news into `scripts/ui/news_page.gd`. Then run it, try the game, commit and push. From then
-on `Update` finds it. Only the same versions can play each other online.
+news into `scripts/ui/news_page.gd`, apart from what is new in the descent. Then run it, try
+the game, commit and push. From then on `Update` finds it. Only the same versions can play
+each other online.
 
 The tests only use a pretend network. After changing how games talk to each other, let
 two real ones, or up to five, fight on this PC for a minute and compare what they saw.

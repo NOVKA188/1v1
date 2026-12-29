@@ -20,7 +20,9 @@ tools/test.sh gun_tests  # one file
   reaches nobody.
 - Each version needs a higher `config/version` in `project.godot` and its own entry on top
   of `NEWS` in `scripts/ui/news_page.gd`. The game shows it once after the update. Without
-  one, most tests fail.
+  one, most tests fail. The owner wants all news about the descent hidden, so nothing in there
+  tells about it. A version that changes nothing else gets an empty list, and then the page
+  neither shows it nor opens by itself.
 - First commit the sources. Then run `release/build.sh`, try the game, and commit
   `release/1v1-update.zip` and `release/Version.txt` as "Publish version X".
   `1v1-windows.zip` only changes along with Godot.
@@ -59,7 +61,7 @@ tools/test.sh gun_tests  # one file
 - Each floor ends with a run and not with a fight. `EscapePlan` is a long way back from the main
   switch, `Collapse` lets everything fall right behind the last of you, and nobody waits at the
   elevator. So whatever is built there has to hang on one room (`BuiltFloor.cut_loose`) and stay out
-  of the doors. What is below is never explained, not even in the news.
+  of the doors. What is below is never explained.
 - Every room down there was for something, and whoever comes in has to see at a glance what it was. A
   new kind is one function in the file of its floor in `scripts/descent/rooms` and one line in its
   `purposes()`. Whatever somebody can run into keeps to whole metres, and at least 2 m stay free
@@ -75,11 +77,11 @@ tools/test.sh gun_tests  # one file
   (`that_tells`). All of it is about the same: something old sleeps far below, those who worked there
   dreamt of it, fed it, prayed to it, and wanted to wake it. Seven went down after them. Each lamp
   and each main switch wakes it a bit more, so it is you who does it. The game never says so, and
-  neither does the README, the news or anything on the screen.
+  neither does the README or anything on the screen.
 - Whatever only frightens you there (`dressing.gd`, `unseen.gd`, the rides in `elevator.gd`) never
   hurts anybody, and what sounds far away is always where the closest monster is. It is in the one
-  shape of its room or can only be heard, so it costs next to nothing. The news and the README do
-  not say what exactly happens, so nobody knows it before.
+  shape of its room or can only be heard, so it costs next to nothing. The README does not say what
+  exactly happens, so nobody knows it before.
 - What sleeps below is only ever seen in parts, and it is always the same: an eye with three slits,
   far too big, that shines in the one colour of `GreatEye` and makes everything else go dark and
   silent. It never does anything but look. `Beneath` goes by under a floor, `Beyond` is outside of
