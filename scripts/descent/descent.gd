@@ -104,9 +104,10 @@ var _blink_left := 0.0
 var _alarm_for := 0.0
 ## How often somebody went down on this floor.
 var _downs := 0
-## Monsters that are gone from this floor, and boxes that are empty, by their numbers.
+## Monsters that are gone from this floor, boxes that are empty and lamps that are broken, by their numbers.
 var _gone: Dictionary[int, bool] = {}
 var _taken := PackedInt32Array()
+var _broken := PackedInt32Array()
 ## What the host is up to by now, while the ride here is not over yet: whether everybody is on
 ## their way back already, how much of the floor is gone, and what there is left to do.
 var _host_phase := Phase.OFF
@@ -292,6 +293,7 @@ func go_down_to(next: int, how_many: int) -> void:
 	_downs = 0
 	_gone = {}
 	_taken.clear()
+	_broken.clear()
 	_host_phase = Phase.RIDE
 	_host_fallen = 0
 	_host_errand = null
@@ -407,6 +409,7 @@ func _build_next() -> void:
 	if _is_furnished():
 		for i in _taken:
 			built.supplies[i].go_away(INF)
+		built.break_lamps(_broken)
 		if not plan.is_bottom():
 			collapse.prepare()
 		Effects.look_over(built, plan.box())
@@ -478,13 +481,13 @@ func word() -> Word:
 	return said
 
 
-## Monsters that are gone and boxes that are empty, for somebody who comes later.
+## Monsters that are gone, boxes that are empty and lamps that are broken, for somebody who comes later.
 func what_is_gone() -> Array[PackedInt32Array]:
 	var empty := PackedInt32Array()
 	for i in built.supplies.size() if built else 0:
 		if not built.supplies[i].is_there():
 			empty.append(i)
-	return [PackedInt32Array(_gone.keys()), empty]
+	return [PackedInt32Array(_gone.keys()), empty, built.broken_lamps() if built else PackedInt32Array()]
 
 
 ## The host's game has turned to something else, or it tells a newcomer how things are.
@@ -520,10 +523,11 @@ func hear_errand(news: Errand.News) -> void:
 		_host_errand = news
 
 
-func hear_what_is_gone(monsters: PackedInt32Array, boxes: PackedInt32Array) -> void:
+func hear_what_is_gone(monsters: PackedInt32Array, boxes: PackedInt32Array, lamps: PackedInt32Array) -> void:
 	for id in monsters:
 		_gone[id] = true
 	_taken = boxes
+	_broken = lamps
 
 
 ## A monster fell in the host's game, perhaps behind the elevator that has just left. The hit is null

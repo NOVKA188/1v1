@@ -58,6 +58,7 @@ func test_a_lamp_bursts_as_soon_as_somebody_is_below_it() -> void:
 	_check(lamp.is_broken and lamp.glow == 0.0, "then it does not (%.2f)" % lamp.glow)
 	var bangs := _playing(DepthLamp.BANG)
 	_check(bangs.size() == 1 and bangs[0].global_position.distance_to(lamp.global_position) < 0.1, "with a bang, right where it hangs")
+	_check(lamp.glass != null, "and its glass comes down")
 	_player.put_at(_descent.plan.entry().middle)
 	await _wait(1.0)
 	_check(lamp.glow == 0.0 and _descent.built.light_at(room.middle) == 0.0, "and never again")
@@ -107,6 +108,108 @@ func test_a_lamp_that_flickers_can_be_heard() -> void:
 func _playing(what: AudioStream) -> Array[Node]:
 	return _game.find_children("*", "AudioStreamPlayer3D", true, false).filter(func(sound: AudioStreamPlayer3D) -> bool:
 		return sound.stream == what)
+
+
+# --- What a lamp leaves behind --------------------------------------------
+
+
+## On a floor where nobody has done anything yet, somewhere in the room of such a lamp from where nothing
+## is in the way.
+func _face_a_lamp(kind: Lamp) -> DepthLamp:
+	await _start_floor(2, 3)
+	var room := _descent.plan.rooms.filter(func(one: RoomPlan) -> bool: return one.lamp == kind and one != _descent.plan.entry())[0] as RoomPlan
+	var lamp := _descent.built.lamps[room]
+	for cell in _descent.plan.ground_of(room):
+		_player.put_at(_descent.plan.place_of(cell))
+		if Trace.is_clear(_player, _player.eyes(), lamp.position):
+			return lamp
+	return null
+
+
+func _shoot_at(which: int, at: Vector3) -> void:
+	_guns[which].shoot(_player, _player.eyes(), _player.eyes().direction_to(at), 0)
+
+
+func test_a_lamp_that_bursts_comes_down_in_pieces() -> void:
+	var lamp := await _face_a_lamp(Lamp.STEADY)
+	_check(lamp.glass == null and lamp.leans() == 0.0, "until then it hangs there as always")
+	lamp.shatter()
+	_check(lamp.is_broken and lamp.glass.is_falling(), "its glass falls")
+	var highest := 0.0
+	for place in lamp.glass.places():
+		highest = maxf(highest, place.y)
+	_between(highest, lamp.height - 1.0, lamp.height + 0.1, "metres up, where it hangs")
+	_between(await _wait_for(func() -> bool: return not lamp.glass.is_falling(), 2.0), 0.4, 1.5, "seconds until all of it lies there")
+	var lands := _playing(Shards.LANDS)
+	_check(lands.size() == 1 and lands[0].global_position.y < 0.5, "which can be heard from the ground")
+	for place in lamp.glass.places():
+		_check(place.y < 1.6 and Vector2(place.x - lamp.position.x, place.z - lamp.position.z).length() < 3.0, "below it (%s)" % place)
+	_check(absf(lamp.leans()) > 0.3, "and what is left of it hangs down at one end (%.2f)" % lamp.leans())
+
+
+func test_a_shot_breaks_a_lamp_and_one_beside_it_does_not() -> void:
+	for kind: Lamp in [Lamp.STEADY, Lamp.SWINGS]:
+		var lamp := await _face_a_lamp(kind)
+		_player.zoomed = 1.0
+		var aside: Vector3 = (lamp.hangs_at() - _player.eyes()).cross(Vector3.UP).normalized() * 1.6
+		for way: float in [-1.0, 1.0]:
+			_shoot_at(EAGLE, lamp.hangs_at() + aside * way)
+		_check(not lamp.is_broken, "%s: only the ceiling" % Lamp.find_key(kind))
+		_shoot_at(EAGLE, lamp.hangs_at())
+		_check(lamp.is_broken, "%s: now the lamp" % Lamp.find_key(kind))
+		_player.zoomed = 0.0
+
+
+func test_nobody_breaks_a_lamp_through_a_wall() -> void:
+	var lamp := await _face_a_lamp(Lamp.STEADY)
+	for room in _descent.plan.rooms_around(_descent.plan.room_at(lamp.position), 1):
+		_player.put_at(room.middle)
+		if not Trace.is_clear(_player, _player.eyes(), lamp.position):
+			_shoot_at(RAIL, lamp.hangs_at())
+			DepthLamp.take_blast(_player, room.middle + Vector3.UP * 2.0, 20.0)
+	_check(not lamp.is_broken, "it hangs on the other side")
+
+
+func test_a_blast_breaks_the_lamps_close_to_it() -> void:
+	var lamp := await _face_a_lamp(Lamp.STEADY)
+	_guns[PLASMA].shoot(_player, lamp.position + Vector3(2.5, -1.0, 0.0), Vector3.UP, 1)
+	await _wait(0.3)
+	_check(not lamp.is_broken, "not a small one that is too far away")
+	_guns[ROCKETS].shoot(_player, lamp.position + Vector3(2.0, -1.0, 0.0), Vector3.UP, 2)
+	await _wait(0.3)
+	_check(lamp.is_broken, "but a rocket")
+	lamp = await _face_a_lamp(Lamp.STEADY)
+	_descent.lair.throw_head(lamp.position + Vector3.DOWN * 1.2, Vector3.UP * 6.0)
+	await _wait(0.6)
+	_check(lamp.is_broken, "and a head that somebody has thrown")
+
+
+func test_a_blade_reaches_a_lamp_that_is_low_enough() -> void:
+	var lamp := await _face_a_lamp(Lamp.STEADY)
+	_guns[KATANA].shoot(_player, lamp.position + Vector3.DOWN * 3.5, Vector3.UP, 0)
+	_check(not lamp.is_broken, "not from down there")
+	_guns[KATANA].shoot(_player, lamp.position + Vector3.DOWN * 1.2, Vector3.UP, 0)
+	_check(lamp.is_broken, "but from right below it")
+
+
+func test_a_lamp_without_power_breaks_like_any_glass() -> void:
+	var lamp := await _face_a_lamp(Lamp.STEADY)
+	_descent.set_physics_process(false)
+	lamp.is_alarm = false
+	lamp.power = 0.0
+	await _wait(0.5)
+	lamp.shatter(Vector3.UP)
+	_check(_playing(DepthLamp.BANG).is_empty() and _playing(DepthLamp.BREAKS).size() == 1, "nothing is in it that could go off")
+	_check(lamp.glass.is_falling(), "but it is glass")
+	_descent.set_physics_process(true)
+
+
+func test_the_lamps_of_a_room_that_falls_only_go_out() -> void:
+	var lamp := await _face_a_lamp(Lamp.STEADY)
+	lamp.go_out()
+	_check(lamp.is_broken and lamp.glass == null and lamp.leans() == 0.0, "there is no time for more")
+	DepthLamp.take_blast(_player, lamp.position + Vector3.DOWN, 4.0)
+	_check(lamp.glass == null, "and nothing is left to break")
 
 
 # --- The light that you carry ---------------------------------------------

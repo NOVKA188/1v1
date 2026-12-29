@@ -19,8 +19,8 @@ const FROM_THE_HOST := {
 	# up to (see Descent.Phase), whether you have won, seconds since the first gate opened, and how
 	# many rooms of the way out are gone.
 	Tell.WORD: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_BOOL, TYPE_FLOAT, TYPE_INT],
-	# Monsters that are gone and boxes that are empty.
-	Tell.SO_FAR: [TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY],
+	# Monsters that are gone, boxes that are empty, and rooms whose lamps are broken.
+	Tell.SO_FAR: [TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT32_ARRAY],
 	# Which monster, the seat of whoever did it or -1, with what (see Hit.cause), push, from where,
 	# and whether it was a special hit.
 	Tell.SLAIN: [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL],
@@ -176,7 +176,7 @@ func hear_host(floor_number: int, what: int, rest: Array) -> void:
 		return
 	match what:
 		Tell.SO_FAR:
-			_descent.hear_what_is_gone(rest[0], rest[1])
+			_descent.hear_what_is_gone(rest[0], rest[1], rest[2])
 		Tell.DARK:
 			_descent.go_dark()
 		Tell.HEAD when _descent.lair:

@@ -248,6 +248,7 @@ func go_off(at: Vector3, struck: Target = null) -> void:
 	shooter.shot_burst.emit(number, at)
 	gun.burst(at, shooter, struck, self)
 	RaisedWall.take_blast(self, at, gun)
+	DepthLamp.take_blast(self, at, gun.blast_radius)
 	_burst(at)
 
 

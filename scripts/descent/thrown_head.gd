@@ -109,6 +109,7 @@ func turn(by: Fighter, from: Vector3, way: Vector3) -> void:
 func burst(at: Vector3, struck: Target = null) -> void:
 	Effects.blast(self, at, BLAST, MonsterKind.LIGHTS[MonsterKind.THROWER])
 	Effects.sound(self, at, preload("res://audio/head_bursts.wav"), 1.0, randf_range(0.92, 1.08))
+	DepthLamp.take_blast(self, at, BLAST)
 	for who: Target in Nearby.all(Target.TARGETS, self):
 		if who.down or (who is Fighter) != (turned_by == null):
 			continue

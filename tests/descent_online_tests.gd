@@ -167,11 +167,14 @@ func test_somebody_who_comes_later_hears_how_far_it_is() -> void:
 	await _arrive()
 	_descent.lair.monsters[0].die(null)
 	_descent.built.supplies[1].go_away()
+	var dark := _descent.plan.rooms.find(_descent.built.lamps.keys()[2])
+	_descent.built.lamps[_descent.plan.rooms[dark]].shatter()
 	_heard.clear()
 	_game.online.tell_how_far(_there)
 	await _wait(0.1)
 	_check(_told_below(Tell.WORD)[0][3] == Phase.HUNT, "which floor")
-	_check(_told_below(Tell.SO_FAR) == [[PackedInt32Array([0]), PackedInt32Array([1])]], "and who is gone and which box is empty")
+	_check(_told_below(Tell.SO_FAR) == [[PackedInt32Array([0]), PackedInt32Array([1]), PackedInt32Array([dark])]],
+			"and who is gone, which box is empty and which lamp is broken")
 	_check(_told_below(Tell.ERRAND).size() == 1, "and what there is left to do")
 	await _come_back()
 
@@ -476,7 +479,7 @@ func test_a_head_that_meets_you_bursts_in_both_games() -> void:
 func test_somebody_who_comes_later_finds_what_is_left() -> void:
 	await _go_below(false)
 	_tell_word(Phase.HUNT, 3, false, 200.0)
-	_tell_below(Tell.SO_FAR, [PackedInt32Array([0, 2]), PackedInt32Array([1])], 3)
+	_tell_below(Tell.SO_FAR, [PackedInt32Array([0, 2]), PackedInt32Array([1]), PackedInt32Array(range(-1, 60))], 3)
 	await _wait(0.1)
 	_check(_descent.number == 3 and _descent.phase == Phase.RIDE, "the elevator takes them there")
 	_tell_below(Tell.SLAIN, [1, -1, -1, Vector3.ZERO, Vector3.ZERO, false], 3)
@@ -490,6 +493,7 @@ func test_somebody_who_comes_later_finds_what_is_left() -> void:
 	_check(not _descent.plan.is_gone(_descent.plan.escape.route[5]), "and no more than that")
 	_check(not _descent.lair.monsters.has(0) and _descent.lair.left() == _descent.plan.monsters.size() - 3, "three are gone already")
 	_check(not _descent.built.supplies[1].is_there() and _descent.built.supplies[0].is_there(), "and one box is empty")
+	_check(_descent.built.lamps.values().all(func(lamp: DepthLamp) -> bool: return lamp.is_broken and not lamp.glass.is_falling()), "somebody has broken every lamp a while ago")
 	_check(_descent.phase == Phase.CLEAR, "it was clear before they got there")
 	await _come_back()
 

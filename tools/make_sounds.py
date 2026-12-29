@@ -2282,6 +2282,24 @@ def nine_beats_loop():
     return muffled(around(seconds, beats, 0.1) + around(seconds, iron, 0.12) + around(seconds, iron * 0.7, 0.48), 700.0)
 
 
+def glass_breaks():
+    """A tube with nothing in it that could go off."""
+    shards = [later(rng.uniform(0.0, 0.17), ring(0.14, rng.uniform(2600, 5600), 0.022) * rng.uniform(0.12, 0.45)) for _ in range(10)]
+    return mix(crack(0.06, 1800, 12000, 0.008) * 1.5, punch(0.1, 620, 260, 0.018) * 0.5, *shards)
+
+
+def glass_lands():
+    """Some of it breaks once more down there, and the rest jumps about and lies still."""
+    pieces = []
+    for _ in range(24):
+        at = rng.exponential(0.17)
+        pitch = rng.uniform(2300, 6200)
+        loud = rng.uniform(0.15, 0.6) * np.exp(-at / 0.5)
+        pieces.append(later(at, mix(ring(0.1, pitch, 0.016), crack(0.03, 3000, 12000, 0.004) * 0.6) * loud))
+        pieces.append(later(at + rng.uniform(0.07, 0.15), ring(0.08, pitch * 1.04, 0.011) * loud * 0.4))
+    return mix(*pieces)
+
+
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
         save(make.__name__, make())
@@ -2336,6 +2354,7 @@ if __name__ == "__main__":
         it_passes_loop, it_wakes,
         turns_offices, turns_storage, turns_baths, turns_boilers, turns_foundations,
         lid_opens, they_sleep_loop, cage_swings_loop, they_sing_loop, they_pray_loop, nine_beats_loop,
+        glass_breaks, glass_lands,
     ]):
         if make:
             save_changed(make, seed)

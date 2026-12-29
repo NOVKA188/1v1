@@ -68,6 +68,7 @@ static func warm_up(near: Fighter) -> void:
 	_show_for_a_moment(near, MeltedBody.pour(corners, 0.0, 0.0, Color.WHITE), at)
 	_show_for_a_moment(near, Rescue.new_ring(Color.WHITE), at)
 	_show_for_a_moment(near, ThrownHead.new_look(), at)
+	_show_for_a_moment(near, Shards.new(1.0, 1.0, Vector3.ZERO, true), at)
 	var wave := GhostLight.new()
 	wave.spread(at, 1.0, 1.0, 1.0)
 	_show_for_a_moment(near, wave, at)

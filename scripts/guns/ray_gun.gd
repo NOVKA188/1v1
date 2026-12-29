@@ -35,6 +35,7 @@ func shoot(shooter: Fighter, eyes: Vector3, aim: Vector3, number: int) -> void:
 ## What a pellet does to whatever it met.
 func _land(shooter: Fighter, found: Trace, way: Vector3, hits: Dictionary) -> void:
 	shooter.shot_landed.emit(self, found)
+	DepthLamp.take_shot(shooter, found.point - way.normalized() * found.distance if found.from == Vector3.INF else found.from, found.point)
 	if found.block is RaisedWall:
 		found.block.take(damage_at(found.distance))
 	if found.target == null or not shooter.decides_hits():

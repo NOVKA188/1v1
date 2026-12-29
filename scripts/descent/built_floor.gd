@@ -125,6 +125,22 @@ func is_lit(at: Vector3) -> bool:
 	return room == null or not is_alarm and lamps.has(room) and lamps[room].has_power and not lamps[room].is_broken
 
 
+## Those that are broken, by the numbers of their rooms, for somebody who comes later.
+func broken_lamps() -> PackedInt32Array:
+	var found := PackedInt32Array()
+	for room in lamps:
+		if lamps[room].glass:
+			found.append(plan.rooms.find(room))
+	return found
+
+
+## They have been broken for a while.
+func break_lamps(rooms: PackedInt32Array) -> void:
+	for i in rooms:
+		if i >= 0 and i < plan.rooms.size() and lamps.has(plan.rooms[i]) and not lamps[plan.rooms[i]].is_broken:
+			lamps[plan.rooms[i]].shatter(Vector3.ZERO, 0.0, true)
+
+
 ## Nobody can stand on that room any more. Returns all that there is of it, the room itself first, for
 ## whoever lets it fall.
 func cut_loose(room: RoomPlan) -> Array[Node3D]:
