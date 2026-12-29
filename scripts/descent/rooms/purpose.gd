@@ -23,8 +23,12 @@ var lining_lines := Color.BLACK
 var lining_pattern := Pattern.NONE
 var lining_height := 0.0
 ## What stands there tells what has happened, so there is one of them on each floor, and only further
-## in.
+## in. That is what can be heard from there as long as nobody is close, and how loud it is.
 var tells := false
+var voice: AudioStream
+var voice_db := 0.0
+## Makes what looks at whoever comes in there, from a RoomPlan and its FloorPlan.
+var watcher := Callable()
 ## It is nothing without any part of it, so it only is where all of them have space.
 var needs_all := false
 ## Boxes lie up on what somebody can walk up to there.
@@ -70,8 +74,15 @@ func lined(metres: float, color: Color, lines := Color.BLACK, pattern := Pattern
 	return self
 
 
-func that_tells() -> Purpose:
+func that_tells(sounds_like: AudioStream, volume_db: float) -> Purpose:
 	tells = true
+	voice = sounds_like
+	voice_db = volume_db
+	return self
+
+
+func watched_by(who_looks: Callable) -> Purpose:
+	watcher = who_looks
 	return self
 
 

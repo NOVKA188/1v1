@@ -291,6 +291,8 @@ func _go_below() -> void:
 		if number == Director.FOLLOWS_FROM:
 			await _meet_the_stalker(descent)
 			await _ride_past_it(descent.elevator)
+		await _let_it_look(descent)
+		await _turn_your_back(descent)
 		await _do_something_new(descent, seen)
 	_check(seen.size() == ErrandPlan.Kind.size(), "You have done everything that there is to do")
 	await _let_it_go_by(descent)
@@ -377,6 +379,52 @@ func _let_it_go_by(descent: Descent) -> void:
 	await _look("It goes on", beneath.leave, 1.0)
 	beneath.queue_free()
 	_me.pitch = 0.0
+
+
+## One of each kind that looks at you on this floor. Nobody else is close.
+func _let_it_look(descent: Descent) -> void:
+	descent.hush.set_physics_process(false)
+	var known: Array[Script] = []
+	for room in descent.built.watchers:
+		var one := descent.built.watchers[room]
+		if one.get_script() in known:
+			continue
+		known.append(one.get_script())
+		_stand_in(descent.plan, room)
+		if one is HoleEye:
+			_me.put_at(Vector3(room.middle.x, 0.0, room.holes[0].end.y + 0.7))
+			_me.yaw = 0.0
+			_me.pitch = -0.8
+		elif one is LidEye:
+			_me.put_at(room.middle + one.basis.x * 2.0)
+			_me.yaw = atan2(-one.basis.z.x, -one.basis.z.z)
+		else:
+			_me.pitch = 0.9
+		one.who = _me
+		var most := [0.0]
+		await _look("Something looks at you", _watch.bind(one, most), 3.0)
+		_check(most[0] > 0.8, "It is there (%.2f)" % most[0])
+		one.who = null
+		_me.pitch = 0.0
+	descent.hush.set_physics_process(true)
+
+
+## Keeps how much there was of it at most.
+func _watch(one: Watcher, most: Array) -> void:
+	for i in 55:
+		await process_frame
+		most[0] = maxf(most[0], one.presence())
+
+
+## A room is drawn again while you do not look, and then you do.
+func _turn_your_back(descent: Descent) -> void:
+	for room in descent.plan.rooms:
+		if room.restless:
+			_stand_in(descent.plan, room)
+			await _look("This room was not like that", func() -> void:
+				room.turn_to(_me.position, descent.plan.theme)
+				descent.built.swap_looks(room, descent.built.looks_of(room)))
+			return
 
 
 ## It follows you, comes for you, and is gone again.

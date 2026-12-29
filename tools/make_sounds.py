@@ -2194,6 +2194,93 @@ def turns_foundations():
     return muffled(far_echo(mix(*cloth, *knees, later(0.62, breath)), 0.14, 800.0, 0.4), 2400.0)
 
 
+def lid_opens():
+    """Something wet and heavy comes apart."""
+    seconds = 1.0
+    sticks = whoosh(seconds, 380, 620, 1100, width=0.7) * flutter(seconds, 38.0, 0.95) ** 1.6 * swell(seconds, 1.2)
+    drips = [later(rng.uniform(0.25, 0.85), tone(0.07, rng.uniform(300, 520), rng.uniform(620, 1100), 0.02) * envelope(0.07, 0.002, 0.014) * rng.uniform(0.1, 0.3))
+             for _ in range(9)]
+    return muffled(mix(sticks, *drips, punch(0.3, 90, 52, 0.06) * 0.25), 1800.0)
+
+
+def they_sleep_loop():
+    """Many people sleep in the same room, each of them at their own pace. Repeats without a seam."""
+    seconds = 10.0
+    out = np.zeros(int(seconds * RATE))
+    for often, first, low, loud in [(2, 0.0, 420, 1.0), (3, 0.9, 560, 0.7), (2, 2.6, 330, 0.9), (3, 2.2, 640, 0.5)]:
+        for number in range(often):
+            at = first + number * seconds / often + rng.uniform(-0.15, 0.15)
+            draws = band_noise(1.3, low * 1.6, low * 4.2) * swell(1.3, 1.3) * 0.5
+            lets_go = band_noise(1.7, low, low * 3.0) * swell(1.7, 0.9)
+            out += around(seconds, draws * loud, at) + around(seconds, lets_go * loud, at + 1.5)
+    return muffled(out, 1500.0)
+
+
+def cage_swings_loop():
+    """Something heavy hangs from a chain and swings to and fro. Repeats without a seam."""
+    seconds = 8.0
+    out = np.zeros(int(seconds * RATE))
+    for at, length, pitch, loud in [(0.2, 1.2, 410.0, 1.0), (2.3, 1.0, 335.0, 0.7), (4.2, 1.3, 425.0, 0.9), (6.2, 0.9, 340.0, 0.75)]:
+        t = times(length)
+        # Old iron sticks and slips, so many times a second.
+        turn = np.cumsum(np.interp(t / length, [0.0, 0.5, 1.0], [24.0, 47.0, 28.0])) / RATE
+        creak = np.exp(-(turn % 1.0) * 7.0) * (np.sin(2.0 * np.pi * pitch * t) + 0.6 * np.sin(2.0 * np.pi * pitch * 2.27 * t))
+        out += around(seconds, creak * swell(length, 1.3) * loud, at)
+        for _ in range(3):
+            out += around(seconds, ring(0.25, rng.uniform(1300, 2300), 0.04) * rng.uniform(0.04, 0.12), at + length * rng.uniform(0.6, 1.2))
+    return muffled(out, 1900.0)
+
+
+def they_sing_loop():
+    """People sing without words, very low and all together. The notes hardly move, and they never get
+    to where a song would end. Repeats without a seam."""
+    seconds = 12.0
+    t = times(seconds)
+    out = band_noise(seconds, 300, 900) * 0.04
+    chords = [(110.0, 165.0, 261.5), (110.0, 174.5, 247.0), (104.0, 165.0, 247.0), (98.0, 155.5, 261.5)]
+    part = seconds / len(chords)
+    for number, notes in enumerate(chords):
+        away = np.abs((t - number * part + seconds * 0.5) % seconds - seconds * 0.5)
+        here = 0.5 + 0.5 * np.cos(np.pi * np.minimum(away / part, 1.0))
+        for note in notes:
+            for singer in range(3):
+                # Whatever goes round a whole number of times ends where it has begun.
+                pitch = np.round(note * rng.uniform(0.994, 1.006) * seconds) / seconds
+                wavers = 0.9 * np.sin(2.0 * np.pi * rng.integers(50, 70) / seconds * t + rng.uniform(0.0, 6.0))
+                turn = 2.0 * np.pi * pitch * t + wavers * note / 200.0
+                for over in range(1, 9):
+                    loud = np.exp(-(((note * over - 330.0) / 150.0) ** 2)) + 0.35 * np.exp(-(((note * over - 820.0) / 180.0) ** 2)) + 0.05 / over
+                    out += np.sin(turn * over + singer * over) * loud * here * 0.16
+    return muffled(out * flutter(seconds, 1.0, 0.25), 1300.0)
+
+
+def they_pray_loop():
+    """All of them say the same words at the same time, and nobody knows that language any more. Repeats
+    without a seam."""
+    seconds = 9.0
+    out = np.zeros(int(seconds * RATE))
+    vowels = [(310, 880), (520, 1050), (400, 1500), (620, 1250), (330, 1900)]
+    words, at = [], 0.2
+    while at < seconds - 0.9:
+        length = rng.choice([0.2, 0.26, 0.34])
+        words.append((at, length * 1.25, vowels[rng.integers(len(vowels))]))
+        at += length + (0.45 if rng.random() < 0.22 else 0.03)
+    for pitch, late, loud in [(87.0, 0.0, 1.0), (92.5, 0.035, 0.8), (104.0, 0.06, 0.6), (130.0, 0.02, 0.4)]:
+        for begins, length, (low, high) in words:
+            turn = 2.0 * np.pi * pitch * times(length)
+            voice = sum(np.sin(turn * over + over) * (np.exp(-(((pitch * over - low) / 90.0) ** 2)) + 0.5 * np.exp(-(((pitch * over - high) / 140.0) ** 2)))
+                        for over in range(1, 24))
+            out += around(seconds, voice * swell(length, 0.6) * loud, begins + late)
+    return muffled(out, 1300.0)
+
+
+def nine_beats_loop():
+    """Far too slow for a heart, and it is made of iron. Repeats without a seam."""
+    seconds = 3.6
+    beats = mix(punch(0.55, 190, 66, 0.09, 6.0), later(0.36, punch(0.5, 160, 58, 0.08, 6.0) * 0.7))
+    iron = mix(ring(1.8, 131.0, 0.5), ring(1.8, 218.0, 0.35) * 0.5) * 0.1
+    return muffled(around(seconds, beats, 0.1) + around(seconds, iron, 0.12) + around(seconds, iron * 0.7, 0.48), 700.0)
+
 
 if __name__ == "__main__":
     for make in [jump, land, slide, slide_loop, latch, kick, edge, wind_loop]:
@@ -2248,6 +2335,7 @@ if __name__ == "__main__":
         switch_loop, switch_thrown, room_cracks, room_falls, all_falls, it_stirs,
         it_passes_loop, it_wakes,
         turns_offices, turns_storage, turns_baths, turns_boilers, turns_foundations,
+        lid_opens, they_sleep_loop, cage_swings_loop, they_sing_loop, they_pray_loop, nine_beats_loop,
     ]):
         if make:
             save_changed(make, seed)

@@ -34,7 +34,8 @@ static func purposes() -> Array[Purpose]:
 		Purpose.of("Fan room", _fan_room).that_is("THROAT").high(5.6).lined(1.2, PLATES, RIVETS, Pattern.BEAMS),
 		Purpose.of("Pipes", _pipes).that_is("VEINS").high(6.0).with_own_ceiling(),
 		Purpose.of("Smelter", _smelter).that_is("STOMACH").high(6.4).lined(3.0, BRICK, MORTAR, Pattern.GRID).with_all_of_it().with_own_ceiling(),
-		Purpose.of("Boiler nine", _boiler_nine).high(7.0).lined(1.2, PLATES, RIVETS, Pattern.BEAMS).with_own_ceiling().that_tells(),
+		Purpose.of("Boiler nine", _boiler_nine).high(7.0).lined(1.2, PLATES, RIVETS, Pattern.BEAMS).with_own_ceiling()\
+				.that_tells(preload("res://audio/nine_beats_loop.wav"), -6.0),
 	]
 
 

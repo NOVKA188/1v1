@@ -63,9 +63,13 @@ tools/test.sh gun_tests  # one file
 - Every room down there was for something, and whoever comes in has to see at a glance what it was. A
   new kind is one function in the file of its floor in `scripts/descent/rooms` and one line in its
   `purposes()`. Whatever somebody can run into keeps to whole metres, and at least 2 m stay free
-  around it. The function never asks whether anybody looks, or two games build two different rooms. Its
-  name has to fit on a plate. Whatever fits within 3.5 m of the middle always has space. The fifth
-  floor has no plates, and the deeper it is, the less sense a room makes.
+  around it. Its name has to fit on a plate. Whatever fits within 3.5 m of the middle always has
+  space. The fifth floor has no plates, and the deeper it is, the less sense a room makes.
+- Rooms down there change once somebody has turned their back on them (`Behind`), each game for its
+  own player. So the function of a room may ask whether that has happened (`has_changed`), but then
+  only its looks may differ: the same things in the same order, the same solids, and no other luck
+  than `wild`, or two games build two different rooms. Whatever can change tells where
+  (`that_changes`), and a new room needs something that does.
 - What has happened there is only told by what lies around and by a few words on the walls (`STORIES`
   and `LAST_WORDS` in `dressing.gd`), a bit clearer on each floor, and by one room on each floor
   (`that_tells`). All of it is about the same: something old sleeps far below, those who worked there
@@ -79,7 +83,8 @@ tools/test.sh gun_tests  # one file
 - What sleeps below is only ever seen in parts, and it is always the same: an eye with three slits,
   far too big, that shines in the one colour of `GreatEye` and makes everything else go dark and
   silent. It never does anything but look. `Beneath` goes by under a floor, `Beyond` is outside of
-  the elevator, and `Awakening` is the end after the Giant. The ground of every arena can show it
+  the elevator, `Awakening` is the end after the Giant, and in a few rooms a `Watcher` looks at
+  whoever comes in, as long as nobody hunts them. The ground of every arena can show it
   (`arena_painter.gdshader`, the global numbers `beneath` and `beneath_eye`), which costs nothing
   while it is not there. Even the monsters fear it (`Monster.State.COWER`).
 - Whoever comes out of the dark there without anybody having done something asks the `Director`

@@ -63,6 +63,8 @@ var sheets: Array[Sheet] = []
 var words: Array[Dressing.Word] = []
 ## Where everything is that is not the same any more once nobody has looked for a while.
 var restless := PackedVector3Array()
+## Where something in there opens that nobody has built.
+var openings: Array[Transform3D] = []
 
 ## Where somebody was when all of that has changed, or nowhere if it is as it was.
 var turned_to := Vector3.INF
@@ -118,6 +120,7 @@ func add_looks(theme: DepthTheme) -> void:
 	_own_sheets.x = sheets.size()
 	for thing in _put_looks(theme):
 		restless.append_array(thing.restless)
+		openings.append_array(thing.openings)
 
 
 ## Returns those things that there is space for.

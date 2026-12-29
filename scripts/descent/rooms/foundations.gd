@@ -37,10 +37,11 @@ static func purposes() -> Array[Purpose]:
 		Purpose.of("Hair", _hair).high(6.0).with_own_ceiling(),
 		Purpose.of("Finger", _finger).high(8.0).with_own_ceiling(),
 		Purpose.of("Teeth", _teeth).high(5.6).on(GUM.darkened(0.3), GUM.darkened(0.5)).with_all_of_it().with_own_ceiling(),
-		Purpose.of("Night", _night).high(9.0).on(DUST, DUST).lined(9.0, NOTHING).under(NOTHING).with_own_ceiling(),
+		Purpose.of("Night", _night).high(9.0).on(DUST, DUST).lined(9.0, NOTHING).under(NOTHING).with_own_ceiling().watched_by(SkyLids.in_room),
 		Purpose.of("Office", _office_above).high(5.0).under(Color("3b4048")).with_own_ceiling(),
-		Purpose.of("Lid", _lid).high(6.4).with_all_of_it().with_own_ceiling(),
-		Purpose.of("Kneeling", _kneeling).high(7.0).on(OLD_STONE, Color("26262b")).with_own_ceiling().that_tells(),
+		Purpose.of("Lid", _lid).high(6.4).with_all_of_it().with_own_ceiling().watched_by(LidEye.in_room),
+		Purpose.of("Kneeling", _kneeling).high(7.0).on(OLD_STONE, Color("26262b")).with_own_ceiling()\
+				.that_tells(preload("res://audio/they_pray_loop.wav"), -15.0).watched_by(HoleEye.in_room),
 	]
 
 
@@ -315,6 +316,7 @@ static func _night(f: Furnisher) -> void:
 	for x: float in [-4.0, 4.0]:
 		for z: float in [-4.0, 4.0]:
 			sky.that_changes(Vector3(x, 8.4, z))
+	sky.that_opens(Vector3(0.0, 8.93, 0.0))
 	for i in 34:
 		var at := Vector3(f.some(-6.0, 6.0), 0.0, f.some(-6.0, 6.0))
 		for blade in 3:
@@ -390,7 +392,7 @@ static func _office_above(f: Furnisher) -> void:
 
 ## One of its walls is warm, and it is shut.
 static func _lid(f: Furnisher) -> void:
-	var it := f.against(0, 0.0, 10.0)
+	var it := f.against(0, 0.0, 10.0).that_opens(Vector3(0.0, 3.0, 0.0))
 	it.look(Vector3(0.0, 0.0, 0.03), Vector3(10.0, 6.4, 0.06), SKIN)
 	for i in 5:
 		var high := 1.0 - i * 0.2

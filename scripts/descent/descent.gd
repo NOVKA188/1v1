@@ -49,6 +49,8 @@ const WEAK := 0.25
 const QUICKLY := 9.0
 ## When something is suddenly not there any more, all light goes out for so many seconds.
 const BLINK := 0.3
+## While something looks at you, so much of the light that you carry is gone.
+const LOOKED_AT := 0.7
 
 
 ## How far a run has come, for the other games.
@@ -574,6 +576,8 @@ func _shine(delta: float) -> void:
 			torch.spared *= beneath.torch_left(torch.who.position)
 		if awakening:
 			torch.spared *= awakening.torch_left()
+		if built and torch.who == hush.who:
+			torch.spared *= 1.0 - LOOKED_AT * built.presence()
 		if elevator.is_dark():
 			torch.power = move_toward(torch.power, 0.0, delta * QUICKLY)
 		else:

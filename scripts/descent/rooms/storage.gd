@@ -35,7 +35,8 @@ static func purposes() -> Array[Purpose]:
 		Purpose.of("Workshop", _workshop).high(4.4).lined(1.2, GREEN, JOINTS),
 		Purpose.of("Sorting", _sorting).high(5.0),
 		Purpose.of("Upper stock", _upper_stock).high(6.4).with_all_of_it().with_deck(),
-		Purpose.of("Disposal", _disposal).high(6.4).lined(1.2, YELLOW, BLACK, Pattern.STRIPES).with_own_ceiling().that_tells(),
+		Purpose.of("Disposal", _disposal).high(6.4).lined(1.2, YELLOW, BLACK, Pattern.STRIPES).with_own_ceiling()\
+				.that_tells(preload("res://audio/cage_swings_loop.wav"), -8.0).watched_by(HoleEye.in_room),
 	]
 
 

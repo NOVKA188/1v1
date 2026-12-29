@@ -24,14 +24,15 @@ const CLOTHES: Array[Color] = [Color("3a4458"), Color("5b4636"), Color("6e2f2a")
 
 static func purposes() -> Array[Purpose]:
 	return [
-		_tiled("Pool", _pool).high(5.6).with_all_of_it(),
+		_tiled("Pool", _pool).high(5.6).with_all_of_it().watched_by(HoleEye.in_room),
 		_tiled("Showers", _showers).high(3.8),
 		_tiled("Changing room", _changing_room).high(3.8),
 		_tiled("Laundry", _laundry).high(4.0).with_own_ceiling(),
 		Purpose.of("Sauna", _sauna).high(3.6).on(SAUNA.darkened(0.25), SAUNA.darkened(0.6), Pattern.BOARDS).lined(9.0, SAUNA, SAUNA.darkened(0.5), Pattern.BEAMS).with_own_ceiling(),
 		_tiled("Tubs", _tubs).high(4.0).with_own_ceiling(),
 		_tiled("Mirrors", _mirrors).high(3.8),
-		_tiled("Basin", _basin).high(6.0).with_own_ceiling().that_tells(),
+		_tiled("Basin", _basin).high(6.0).with_own_ceiling()\
+				.that_tells(preload("res://audio/they_sing_loop.wav"), -11.0).watched_by(HoleEye.in_room),
 	]
 
 

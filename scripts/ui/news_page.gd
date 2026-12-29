@@ -4,6 +4,13 @@ extends ChapterPage
 
 ## The latest version comes first. A test makes sure that none goes out without its news.
 const NEWS := {
+	"0.36.0": [
+		["Was that chair here before?", "Rooms in the descent do not always stay as you left them. Turn around now and then"],
+		["Ask your friends", "They may not see what you see"],
+		["If you dare", "Some holes down there are not as empty as they look. Step closer and see for yourself"],
+		["Listen", "On each floor there is one room that you hear before you find it"],
+		["None of it hurts you", "That does not make it better"],
+	],
 	"0.35.0": [
 		["You are very small", "Something in the descent is far bigger than the Giant. Nobody has ever seen all of it"],
 		["When the lamps fail", "Now and then everything down there falls silent, and even the monsters do not dare to move. Better do not shoot then"],

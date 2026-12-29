@@ -32,7 +32,7 @@ static func purposes() -> Array[Purpose]:
 		Purpose.of("Servers", _servers).high(3.8).on(Color("2c3036"), Color("1d2024"), Pattern.GRID).with_own_ceiling(),
 		Purpose.of("Toilets", _toilets).high(3.6).on(Color("66706f"), JOINTS, Pattern.GRID).lined(2.2, Color("7d8a88"), JOINTS, Pattern.GRID),
 		Purpose.of("Director", _director).high(4.4).on(Color("442a28"), Color("3a2422")).lined(1.1, DARK_WOOD, WOOD, Pattern.BEAMS),
-		Purpose.of("Quiet room", _quiet_room).high(3.8).on(Color("3b4048"), Color("333841")).that_tells(),
+		Purpose.of("Quiet room", _quiet_room).high(3.8).on(Color("3b4048"), Color("333841")).that_tells(preload("res://audio/they_sleep_loop.wav"), -14.0),
 	]
 
 

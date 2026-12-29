@@ -9,7 +9,7 @@ extends Node
 const HUNTED := 0.7
 const HUNTS := Vector2(24.0, 5.0)
 ## So do somebody who sleeps closer than this, the dark, nobody around you, wounds, full hands, an
-## alarm, and what goes by below you.
+## alarm, and what goes by below you or looks at you, even if you do not see it.
 const SLEEPS := 9.0
 const SLEEPER := 0.2
 const IN_THE_DARK := 0.12
@@ -111,8 +111,7 @@ func _add_up(who: Fighter, living: Array[Fighter], built: BuiltFloor, lair: Lair
 		sum += FULL_HANDS
 	if built.is_alarm:
 		sum += ALARM
-	if lair.beneath:
-		sum += FAR_TOO_BIG * lair.beneath.closeness(who.position)
+	sum += FAR_TOO_BIG * maxf(built.presence(), lair.beneath.closeness(who.position) if lair.beneath else 0.0)
 	sum += WOUNDS * clampf(inverse_lerp(HEALTH.x, HEALTH.y, who.health), 0.0, 1.0)
 	return minf(sum, 1.0)
 

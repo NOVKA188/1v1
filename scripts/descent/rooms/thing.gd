@@ -15,6 +15,8 @@ var sheets: Array[Sheet] = []
 var hangs := 0.0
 ## Where something of it is that is not the same any more once nobody has looked for a while.
 var restless := PackedVector3Array()
+## Where something of it opens that nobody has built.
+var openings: Array[Transform3D] = []
 
 var _frame := Transform3D.IDENTITY
 ## Quarter turns to the left, and how far it is turned beyond them and leans to its side.
@@ -48,6 +50,12 @@ func in_room(middle: Vector3, quarters: int) -> Thing:
 ## At that place of it.
 func that_changes(where := Vector3.ZERO) -> Thing:
 	restless.append(_frame * where)
+	return self
+
+
+## At that place of it, and it faces whoever stands in front of the thing.
+func that_opens(where: Vector3) -> Thing:
+	openings.append(_frame * Transform3D(Basis.IDENTITY, where))
 	return self
 
 

@@ -23,6 +23,7 @@ const TRIM := Color("5c5a57")
 
 var plan: FloorPlan
 var lamps: Dictionary[RoomPlan, DepthLamp] = {}
+var watchers: Dictionary[RoomPlan, Watcher] = {}
 var supplies: Array[SupplyBox] = []
 var doorman := Doorman.new()
 var is_alarm := false
@@ -68,6 +69,9 @@ func build_next() -> void:
 	_painters[room] = painter
 	_add_lamp(room)
 	_add_deadly_places(room)
+	if room.purpose and room.purpose.watcher:
+		watchers[room] = room.purpose.watcher.call(room, plan)
+		add_child(watchers[room])
 	if is_finished():
 		_add_supplies()
 		for figure in plan.dressing.figures:
@@ -94,6 +98,14 @@ func shine(share: float, errand: Errand, alarm := 0.0) -> void:
 		lamps[room].power = share if lamps[room].has_power else 0.0
 		lamps[room].is_alarm = is_alarm
 		lamps[room].swell = swell
+	for room in watchers:
+		if lamps.has(room):
+			lamps[room].power *= 1.0 - watchers[room].presence()
+
+
+## How much there is of whatever looks at whoever plays this game, from 0 to 1.
+func presence() -> float:
+	return watchers.values().reduce(func(most: float, one: Watcher) -> float: return maxf(most, one.presence()), 0.0)
 
 
 ## How bright it is there because of a lamp, from 0 to 1.
@@ -119,6 +131,9 @@ func cut_loose(room: RoomPlan) -> Array[Node3D]:
 	var painter := _painters[room]
 	for block in painter.find_children("*", "ArenaBlock", true, false):
 		block.queue_free()
+	if watchers.has(room):
+		watchers[room].queue_free()
+		watchers.erase(room)
 	var parts: Array[Node3D] = [painter]
 	parts.append_array(doorman.let_go(room))
 	if lamps.has(room):
